@@ -67,6 +67,31 @@ function rpcError(id, code, message, data) {
   return { jsonrpc: '2.0', id: id ?? null, error: { code, message, ...(data ? { data } : {}) } };
 }
 
+/** One line from the host: { message }, { problem } to answer with, or {} for a blank line. */
+function readMessage(line) {
+  const trimmed = String(line ?? '').trim();
+  if (!trimmed) return {};
+  let message;
+  try { message = JSON.parse(trimmed); } catch { return { problem: rpcError(null, -32700, 'Parse error: expected a JSON-RPC 2.0 object per line') }; }
+  const valid = message && typeof message === 'object' && !Array.isArray(message) && message.jsonrpc === '2.0' && typeof message.method === 'string';
+  return valid ? { message } : { problem: rpcError(message?.id, -32600, 'Invalid Request: expected jsonrpc "2.0" and a string method') };
+}
+
+/** What the host reads for the site's answer to request `id`. */
+function repliesFrom({ networkError, response, text, json }, id) {
+  if (networkError) return [rpcError(id, -32000, networkError, { code: 'network_error' })];
+  if (!response.ok) {
+    const data = { status: response.status, ...(json && typeof json === 'object' ? json : { body: text.slice(0, 500) }) };
+    return [rpcError(id, -32000, json?.error || `MCP server answered HTTP ${response.status}`, data)];
+  }
+  if (response.status === 202 || response.status === 204 || !text.trim()) return [];
+  if ((response.headers.get('Content-Type') || '').includes('text/event-stream')) {
+    const parsed = parseSseJson(text);
+    return parsed.length ? parsed : [rpcError(id, -32000, 'MCP server returned an empty event stream')];
+  }
+  return [json ?? rpcError(id, -32000, 'MCP server returned non-JSON response', { status: response.status })];
+}
+
 /**
  * Create a line-oriented MCP stdio bridge that signs every POST to `url` with a fresh DPoP proof
  * from `getDevice()`, answers `401 use_dpop_nonce` (and timed RTT nonces), and attaches
@@ -101,56 +126,34 @@ export function createMcpBridge({ url, getDevice, getConfirmation, fetch = (...a
     return { response, text, json, challenged };
   }
 
-  async function handleLine(line) {
-    const trimmed = String(line ?? '').trim();
-    if (!trimmed) return [];
-    let message;
-    try { message = JSON.parse(trimmed); } catch {
-      return [rpcError(null, -32700, 'Parse error: expected a JSON-RPC 2.0 object per line')];
+  /** Send the message, answering a nonce challenge once, or as often as a timed one asks. */
+  async function send(device, confirmation, body) {
+    let result = await sendOnce(device, confirmation, body);
+    if (!result.challenged) return result;
+    let retries = 0; let timed = false;
+    const timedChallenge = () => Number.isSafeInteger(result.json?.rtt?.samples_left);
+    while (result.challenged && retries < (timedChallenge() ? MAX_TIMED_RETRIES : 1)) {
+      timed ||= timedChallenge(); retries++;
+      result = await sendOnce(device, confirmation, body);
     }
-    if (!message || typeof message !== 'object' || Array.isArray(message) || message.jsonrpc !== '2.0' || typeof message.method !== 'string') {
-      return [rpcError(message?.id, -32600, 'Invalid Request: expected jsonrpc "2.0" and a string method')];
-    }
-    const isNotification = message.id === undefined;
+    if (timed) nonce = undefined;
+    return result;
+  }
 
+  async function handleLine(line) {
+    const { message, problem } = readMessage(line);
+    if (!message) return problem ? [problem] : [];
+    // A notification has no id and never gets an answer, whatever happens to it.
+    const answer = replies => message.id === undefined ? [] : replies;
     let device;
     let confirmation;
     try {
       device = await getDevice();
       confirmation = getConfirmation ? await getConfirmation(device) : null;
     } catch (error) {
-      return isNotification ? [] : [rpcError(message.id, -32000, error.message || 'Could not load device credential', { code: error.code || 'device_error' })];
+      return answer([rpcError(message.id, -32000, error.message || 'Could not load device credential', { code: error.code || 'device_error' })]);
     }
-
-    const body = JSON.stringify(message);
-    let result = await sendOnce(device, confirmation, body);
-    if (result.challenged) {
-      let retries = 0; let timed = false;
-      const timedChallenge = () => Number.isSafeInteger(result.json?.rtt?.samples_left);
-      while (result.challenged && retries < (timedChallenge() ? MAX_TIMED_RETRIES : 1)) {
-        timed ||= timedChallenge(); retries++;
-        result = await sendOnce(device, confirmation, body);
-      }
-      if (timed) nonce = undefined;
-    }
-
-    if (result.networkError) {
-      return isNotification ? [] : [rpcError(message.id, -32000, result.networkError, { code: 'network_error' })];
-    }
-    const { response, text, json } = result;
-    if (!response.ok) {
-      if (isNotification) return [];
-      const data = { status: response.status, ...(json && typeof json === 'object' ? json : { body: text.slice(0, 500) }) };
-      return [rpcError(message.id, -32000, json?.error || `MCP server answered HTTP ${response.status}`, data)];
-    }
-    if (isNotification || response.status === 202 || response.status === 204 || !text.trim()) return [];
-    const contentType = response.headers.get('Content-Type') || '';
-    if (contentType.includes('text/event-stream')) {
-      const parsed = parseSseJson(text);
-      return parsed.length ? parsed : [rpcError(message.id, -32000, 'MCP server returned an empty event stream')];
-    }
-    if (json !== null) return [json];
-    return [rpcError(message.id, -32000, 'MCP server returned non-JSON response', { status: response.status })];
+    return answer(repliesFrom(await send(device, confirmation, JSON.stringify(message)), message.id));
   }
 
   return { url, handleLine };

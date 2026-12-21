@@ -51,62 +51,65 @@ function isPrivateHost(hostname) {
   return false;
 }
 
+/** A route filter's values as trimmed strings, or undefined when the route has none. */
+function filterValues(filters, name, max, valid, message) {
+  const values = filters?.[name];
+  if (!Array.isArray(values) || !values.length) return undefined;
+  assert(values.length <= max, 'invalid_route', `At most ${max} ${name} per route`);
+  return values.map(value => {
+    const text = String(value).trim();
+    assert(valid(text), 'invalid_route', message);
+    return text;
+  });
+}
+
+/** Where a webhook destination may point: public HTTPS, or loopback HTTP on the local server. */
+function webhookUrl(url, env) {
+  assert(typeof url === 'string' && url.length <= 1000, 'invalid_route', 'destination.url is required');
+  let parsed;
+  try { parsed = new URL(url); } catch { assert(false, 'invalid_route', 'destination.url must be a valid URL'); }
+  const allowLocal = env.ENVIRONMENT === 'local' && parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+  assert(allowLocal || (parsed.protocol === 'https:' && !isPrivateHost(parsed.hostname)), 'invalid_route', 'destination.url must be a public HTTPS URL');
+  return parsed.toString();
+}
+
+function webhookDestination(dest, env) {
+  const url = webhookUrl(dest.url, env);
+  const secret = dest.secret ?? null;
+  assert(secret === null || (typeof secret === 'string' && secret.startsWith('whsec_') && secret.length >= 24 && secret.length <= 256), 'invalid_route', 'destination.secret must be a whsec_ Standard Webhooks secret');
+  return { destination: { kind: 'webhook', url, has_secret: secret !== null }, secret };
+}
+
+/** Destinations on the sibling sites: the field that names one, its pattern and what it must be. */
+const SITE_DESTINATIONS = {
+  subetha: { field: 'topic', pattern: TOPIC_RE, what: 'a valid Subetha topic' },
+  cronly: { field: 'job_id', pattern: JOB_ID_RE, what: 'a valid Cronly job id' },
+  hashbin: { field: 'sync_id', pattern: SYNC_ID_RE, what: 'a hashbin.org import sync id (syn_…)' }
+};
+
+/** A route's destination: { destination, secret }. */
+function cleanDestination(adapter, dest, env) {
+  assert(dest && typeof dest === 'object', 'invalid_route', 'destination is required');
+  if (dest.kind === 'webhook') return webhookDestination(dest, env);
+  if (typeof dest.kind === 'string' && Object.hasOwn(SITE_DESTINATIONS, dest.kind)) {
+    const { field, pattern, what } = SITE_DESTINATIONS[dest.kind];
+    assert(typeof dest[field] === 'string' && pattern.test(dest[field]), 'invalid_route', `destination.${field} must be ${what}`);
+    return { destination: { kind: dest.kind, [field]: dest[field] }, secret: null };
+  }
+  const eventGrid = adapter.id === 'microsoft';
+  assert(eventGrid && dest.kind === 'event_grid', 'invalid_route', `destination.kind must be webhook, subetha, cronly or hashbin${eventGrid ? ', or event_grid' : ''}`);
+  return { destination: eventGridDestination(dest), secret: null };
+}
+
 /** Validate and normalize a VX4(a) event route definition. */
 export function validateRouteInput(adapter, body, env, allowed = GITHUB_ROUTE_EVENTS) {
   const events = Array.isArray(body.events) ? [...new Set(body.events.map(e => String(e).trim()).filter(Boolean))] : [];
   assert(events.length >= 1 && events.length <= 20, 'invalid_route', 'events must list 1–20 event names');
   for (const ev of events) assert(allowed.has(ev), 'invalid_route', `Unsupported ${adapter.name} route event "${ev}"`);
-
-  const rawFilters = body.filters && typeof body.filters === 'object' ? body.filters : {};
-  const filters = {};
-  if (Array.isArray(rawFilters.repository_ids) && rawFilters.repository_ids.length) {
-    assert(rawFilters.repository_ids.length <= 100, 'invalid_route', 'At most 100 repository_ids per route');
-    filters.repository_ids = rawFilters.repository_ids.map(id => {
-      const s = String(id).trim();
-      assert(/^\d{1,20}$/.test(s), 'invalid_route', 'repository_ids must be numeric ids');
-      return s;
-    });
-  }
-  if (Array.isArray(rawFilters.refs) && rawFilters.refs.length) {
-    assert(rawFilters.refs.length <= 50, 'invalid_route', 'At most 50 refs per route');
-    filters.refs = rawFilters.refs.map(r => {
-      const s = String(r).trim();
-      assert(s.length >= 1 && s.length <= 200 && !/\s/.test(s), 'invalid_route', 'Invalid ref pattern');
-      return s;
-    });
-  }
-
-  const dest = body.destination;
-  assert(dest && typeof dest === 'object', 'invalid_route', 'destination is required');
-  let cleanDest;
-  let secret = null;
-  if (dest.kind === 'webhook') {
-    assert(typeof dest.url === 'string' && dest.url.length <= 1000, 'invalid_route', 'destination.url is required');
-    let parsed;
-    try { parsed = new URL(dest.url); } catch { assert(false, 'invalid_route', 'destination.url must be a valid URL'); }
-    const allowLocal = env.ENVIRONMENT === 'local' && parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
-    assert(allowLocal || (parsed.protocol === 'https:' && !isPrivateHost(parsed.hostname)), 'invalid_route', 'destination.url must be a public HTTPS URL');
-    if (dest.secret !== undefined && dest.secret !== null) {
-      assert(typeof dest.secret === 'string' && dest.secret.startsWith('whsec_') && dest.secret.length >= 24 && dest.secret.length <= 256, 'invalid_route', 'destination.secret must be a whsec_ Standard Webhooks secret');
-      secret = dest.secret;
-    }
-    cleanDest = { kind: 'webhook', url: parsed.toString(), has_secret: Boolean(secret) };
-  } else if (dest.kind === 'subetha') {
-    assert(typeof dest.topic === 'string' && TOPIC_RE.test(dest.topic), 'invalid_route', 'destination.topic must be a valid Subetha topic');
-    cleanDest = { kind: 'subetha', topic: dest.topic };
-  } else if (dest.kind === 'cronly') {
-    assert(typeof dest.job_id === 'string' && JOB_ID_RE.test(dest.job_id), 'invalid_route', 'destination.job_id must be a valid Cronly job id');
-    cleanDest = { kind: 'cronly', job_id: dest.job_id };
-  } else if (dest.kind === 'hashbin') {
-    assert(typeof dest.sync_id === 'string' && SYNC_ID_RE.test(dest.sync_id), 'invalid_route', 'destination.sync_id must be a hashbin.org import sync id (syn_…)');
-    cleanDest = { kind: 'hashbin', sync_id: dest.sync_id };
-  } else if (dest.kind === 'event_grid' && adapter.id === 'microsoft') {
-    cleanDest = eventGridDestination(dest);
-  } else {
-    assert(false, 'invalid_route', `destination.kind must be webhook, subetha, cronly or hashbin${adapter.id === 'microsoft' ? ', or event_grid' : ''}`);
-  }
-
-  return { events, filters, destination: cleanDest, secret };
+  const repositories = filterValues(body.filters, 'repository_ids', 100, id => /^\d{1,20}$/.test(id), 'repository_ids must be numeric ids');
+  const refs = filterValues(body.filters, 'refs', 50, ref => /^\S{1,200}$/.test(ref), 'Invalid ref pattern');
+  const filters = { ...(repositories ? { repository_ids: repositories } : {}), ...(refs ? { refs } : {}) };
+  return { events, filters, ...cleanDestination(adapter, body.destination, env) };
 }
 
 /**

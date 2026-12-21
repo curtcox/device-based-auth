@@ -12,30 +12,43 @@ const CURL_VALUE_OPTIONS = new Set(['-X', '--request', '-H', '--header', '-d', '
   '-w', '--write-out', '-x', '--proxy', '-m', '--max-time', '--connect-timeout', '-r', '--range', '-E', '--cert', '--key', '--cacert', '--resolve', '--retry', '-K', '--config', '--url']);
 const CURL_SHORT_WITH_VALUE = new Set(['X', 'H', 'd', 'F', 'o', 'u', 'A', 'e', 'b', 'c', 'T', 'w', 'x', 'm', 'r', 'E', 'K']);
 
+/** One curl option: its name and its value when written as --name=value, -Xvalue or -X value. */
+function curlOption(args, i) {
+  const arg = args[i];
+  const equals = arg.startsWith('--') ? arg.indexOf('=') : -1;
+  if (equals > 0) return { name: arg.slice(0, equals), value: arg.slice(equals + 1) };
+  if (/^-[A-Za-z]./.test(arg) && CURL_SHORT_WITH_VALUE.has(arg[1])) return { name: arg.slice(0, 2), value: arg.slice(2) };
+  return CURL_VALUE_OPTIONS.has(arg) ? { name: arg, value: args[i + 1], next: true } : { name: arg };
+}
+
+/** What the options that decide the method and URL say. */
+const CURL_MEANINGS = { '-X': 'method', '--request': 'method', '--url': 'url', '-d': 'data', '--json': 'data', '-F': 'data', '-T': 'upload', '--upload-file': 'upload', '-G': 'get', '--get': 'get', '-I': 'head', '--head': 'head' };
+const curlMeaning = name => Object.hasOwn(CURL_MEANINGS, name) ? CURL_MEANINGS[name] : /^--(data|form)/.test(name) ? 'data' : null;
+
+function impliedMethod({ head, upload, data, get }) {
+  if (head) return 'HEAD';
+  if (upload) return 'PUT';
+  return data && !get ? 'POST' : 'GET';
+}
+
 /**
  * Work out the method and URL a curl command line will use, which the DPoP proof must name.
  * Method: -X/--request; else HEAD for -I, PUT for -T, POST for -d/--data*, --json or -F, unless
  * -G sends the data as a query; else GET. URL: --url, or the first http(s):// argument.
  */
 export function curlRequest(args) {
-  let method; let url; let data = false; let get = false; let head = false; let upload = false;
+  const said = {}; let method; let url;
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    let name = arg; let value;
-    if (arg.startsWith('--') && arg.includes('=')) { name = arg.slice(0, arg.indexOf('=')); value = arg.slice(arg.indexOf('=') + 1); }
-    else if (/^-[A-Za-z]./.test(arg) && CURL_SHORT_WITH_VALUE.has(arg[1])) { name = arg.slice(0, 2); value = arg.slice(2); }
-    else if (CURL_VALUE_OPTIONS.has(arg)) { value = args[++i]; }
-    if (name === '-X' || name === '--request') method = value;
-    else if (name === '--url') url ??= value;
-    else if (name === '-d' || name.startsWith('--data') || name === '--json' || name === '-F' || name.startsWith('--form')) data = true;
-    else if (name === '-T' || name === '--upload-file') upload = true;
-    else if (name === '-G' || name === '--get') get = true;
-    else if (name === '-I' || name === '--head') head = true;
-    else if (value === undefined && !arg.startsWith('-') && /^https?:\/\//i.test(arg)) url ??= arg;
+    const { name, value, next } = curlOption(args, i);
+    if (next) i++;
+    const meaning = curlMeaning(name);
+    if (meaning === 'method') method = value;
+    else if (meaning === 'url') url ??= value;
+    else if (meaning) said[meaning] = true;
+    else if (value === undefined && /^https?:\/\//i.test(name)) url ??= name;
   }
   if (!url) throw new UsageError('dba curl needs an http(s):// URL');
-  method ||= head ? 'HEAD' : upload ? 'PUT' : data && !get ? 'POST' : 'GET';
-  return { method: method.toUpperCase(), url };
+  return { method: (method || impliedMethod(said)).toUpperCase(), url };
 }
 
 /**

@@ -42,12 +42,8 @@
       "packages/browser-sdk/frame/session.js": 14,
       "packages/cli/audiences-run.js": 3,
       "packages/cli/commands/audiences.js": 2,
-      "packages/cli/commands/ca.js": 14,
       "packages/cli/commands/gates.js": 16,
       "packages/cli/commands/keys.js": 1,
-      "packages/cli/curl.js": 12,
-      "packages/cli/mcp.js": 15,
-      "packages/cli/relay.js": 14,
       "packages/cli/server-check.js": 6,
       "packages/docs-kit/node/build.mjs": 5,
       "packages/docs-kit/node/examples.mjs": 4,
@@ -75,7 +71,6 @@
       "src/api/circles.js": 10,
       "src/api/enrollments.js": 4,
       "src/api/sign-in-gates.js": 8,
-      "src/auth/cimd.js": 10,
       "src/auth/client-assertion.js": 5,
       "src/auth/middleware.js": 3,
       "src/durable-objects/account-do.js": 3,
@@ -89,16 +84,13 @@
       "src/durable-objects/roster-do.js": 5,
       "src/providers/links/google.js": 5,
       "src/providers/platform/core.js": 17,
-      "src/providers/platform/directory-sync.js": 15,
       "src/providers/platform/imports.js": 3,
-      "src/providers/platform/routes.js": 13,
       "src/services/broker-tools.js": 1,
       "src/services/cbor.js": 1,
       "src/services/credentials.js": 7,
       "src/services/customer-ca.js": 4,
-      "src/services/google-workspace-addon.js": 25,
-      "src/services/mcp-events.js": 3,
-      "src/services/ssf.js": 11
+      "src/services/google-workspace-addon.js": 5,
+      "src/services/mcp-events.js": 3
     },
     "max-statements": {
       "frontend/js/tools/builder.js": 23,
@@ -116,7 +108,6 @@
       "src/api/broker.js": 2,
       "src/api/claude-linked.js": 10,
       "src/providers/platform/core.js": 6,
-      "src/providers/platform/directory-sync.js": 5,
       "src/services/entra-mfa.js": 1
     },
     "max-lines-per-function": {
@@ -130,7 +121,7 @@
       "scripts/plugin-builds.mjs": 6,
       "scripts/sample-vendors.mjs": 25,
       "src/providers/platform/core.js": 3,
-      "src/services/google-workspace-addon.js": 40
+      "src/services/google-workspace-addon.js": 18
     },
     "max-depth": {
       "src/durable-objects/account/gates.js": 1,

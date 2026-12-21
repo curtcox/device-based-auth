@@ -48,6 +48,65 @@ async function readCapped(response) {
   return new TextDecoder().decode(bytes);
 }
 
+/** A JSON response under the size cap and how long it may be cached: { body, ttl }, or null. */
+async function readJsonResponse(fetching) {
+  try {
+    const response = await fetching;
+    if (response.status !== 200) return null;
+    const body = JSON.parse(await readCapped(response));
+    const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);
+    return { body, ttl: Math.min(Math.max(maxAge, 60), HOUR_SECONDS) * 1000 };
+  } catch { return null; }
+}
+
+/** A client's document: { body, ttl }, or null. */
+async function clientDocument(env, clientId) {
+  // devicebasedauth.org's own documents (/clients/…) come from its static assets: a Worker
+  // cannot fetch its own origin.
+  const own = env.ASSETS && new URL(clientId).origin === new URL(issuerName(env)).origin;
+  return own ? readJsonResponse(env.ASSETS.fetch(new Request(clientId))) : fetchCapped(env, clientId);
+}
+
+/** The document's redirect URIs, or null when it has none, too many or one we refuse. */
+function documentRedirects({ redirect_uris: uris }) {
+  if (!Array.isArray(uris) || uris.length < 1 || uris.length > 10) return null;
+  try { return [...new Set(uris.map(cleanRedirectUri))]; } catch { return null; }
+}
+
+function displayName(doc, clientId) {
+  const { hostname } = new URL(clientId);
+  return String(doc.client_name ?? hostname).replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || hostname;
+}
+
+/** The token endpoint methods a document names: its preferred one, then those it supports. */
+function authMethods(doc) {
+  const supported = doc.token_endpoint_auth_methods_supported;
+  return [doc.token_endpoint_auth_method ?? 'none', ...(Array.isArray(supported) ? supported : [])];
+}
+
+/** How a private_key_jwt client's assertions are verified: { jwks_uri, alg }, or null. */
+function assertionSettings(clientId, doc) {
+  const keys = authMethods(doc).includes('private_key_jwt') ? assertionKeysUrl(clientId, doc.jwks_uri) : null;
+  const alg = doc.token_endpoint_auth_signing_alg;
+  return keys && { jwks_uri: keys, alg: ['RS256', 'ES256'].includes(alg) ? alg : 'RS256' };
+}
+
+/** The client a document describes, or null when it is not one we accept. */
+function clientFromDocument(clientId, doc) {
+  if (!doc || typeof doc !== 'object' || doc.client_id !== clientId) return null;
+  // A public client (PKCE). A document that prefers another method but lists "none" among those
+  // it supports (ChatGPT's: private_key_jwt, with none) is taken as public; whatever assertion it
+  // then sends at the token endpoint is verified when it comes (src/auth/client-assertion.js) and
+  // binds the refresh token to the client's key; PKCE is what binds the code either way.
+  if (!authMethods(doc).includes('none')) return null;
+  const redirects = documentRedirects(doc);
+  if (!redirects) return null;
+  const known = knownClientByCimd(clientId);
+  if (known && !redirectsAllowedFor(known, redirects)) return null;
+  const assertion = assertionSettings(clientId, doc);
+  return { client_id: clientId, client_name: known?.name ?? displayName(doc, clientId), redirect_uris: redirects, cimd: true, ...(assertion ? { assertion } : {}), ...(known ? { known: { id: known.id, vendor: known.vendor, consent: known.consent } } : {}) };
+}
+
 /**
  * Resolve a CIMD client: { client_id, client_name, redirect_uris, known? } or null when the URL is
  * not acceptable, the document cannot be fetched or does not describe itself.
@@ -59,37 +118,10 @@ export async function cimdClient(env, clientId, { now = Date.now() } = {}) {
   if (!isCimdClientId(clientId)) return null;
   const hit = cache.get(clientId);
   if (hit && hit.until > now) return hit.client;
-  let doc; let ttl;
-  try {
-    // devicebasedauth.org's own documents (/clients/…) come from its static assets: a Worker
-    // cannot fetch its own origin.
-    const own = env.ASSETS && new URL(clientId).origin === new URL(issuerName(env)).origin;
-    const response = own ? await env.ASSETS.fetch(new Request(clientId)) : await cimdFetch(env)(clientId, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (response.status !== 200) return null;
-    doc = JSON.parse(await readCapped(response));
-    const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);
-    ttl = Math.min(Math.max(maxAge, 60), HOUR_SECONDS) * 1000;
-  } catch { return null; }
-  if (!doc || typeof doc !== 'object' || doc.client_id !== clientId) return null;
-  // A public client (PKCE). A document that prefers another method but lists "none" among those
-  // it supports (ChatGPT's: private_key_jwt, with none) is taken as public; whatever assertion it
-  // then sends at the token endpoint is verified when it comes (src/auth/client-assertion.js) and
-  // binds the refresh token to the client's key; PKCE is what binds the code either way.
-  const method = doc.token_endpoint_auth_method ?? 'none';
-  const supported = Array.isArray(doc.token_endpoint_auth_methods_supported) ? doc.token_endpoint_auth_methods_supported : [];
-  if (method !== 'none' && !supported.includes('none')) return null;
-  let redirects;
-  try {
-    if (!Array.isArray(doc.redirect_uris) || doc.redirect_uris.length < 1 || doc.redirect_uris.length > 10) return null;
-    redirects = [...new Set(doc.redirect_uris.map(cleanRedirectUri))];
-  } catch { return null; }
-  const known = knownClientByCimd(clientId);
-  if (known && !redirectsAllowedFor(known, redirects)) return null;
-  const name = known?.name ?? (String(doc.client_name ?? new URL(clientId).hostname).replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || new URL(clientId).hostname);
-  const jwksUri = [method, ...supported].includes('private_key_jwt') ? assertionKeysUrl(clientId, doc.jwks_uri) : null;
-  const alg = ['RS256', 'ES256'].includes(doc.token_endpoint_auth_signing_alg) ? doc.token_endpoint_auth_signing_alg : 'RS256';
-  const client = { client_id: clientId, client_name: name, redirect_uris: redirects, cimd: true, ...(jwksUri ? { assertion: { jwks_uri: jwksUri, alg } } : {}), ...(known ? { known: { id: known.id, vendor: known.vendor, consent: known.consent } } : {}) };
-  cache.set(clientId, { client, until: now + ttl });
+  const fetched = await clientDocument(env, clientId);
+  const client = fetched && clientFromDocument(clientId, fetched.body);
+  if (!client) return null;
+  cache.set(clientId, { client, until: now + fetched.ttl });
   return client;
 }
 
@@ -108,13 +140,8 @@ function assertionKeysUrl(clientId, jwksUri) {
  * or null.
  */
 export async function fetchCapped(env, url) {
-  try {
-    const response = await cimdFetch(env)(url, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (response.status !== 200) return null;
-    const body = JSON.parse(await readCapped(response));
-    const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);
-    return { body, ttl: Math.min(Math.max(maxAge, 60), HOUR_SECONDS) * 1000 };
-  } catch { return null; }
+  const request = async () => cimdFetch(env)(url, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  return readJsonResponse(request());
 }
 
 /** Tests: forget cached documents. */

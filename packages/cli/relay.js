@@ -29,6 +29,38 @@ export function forward(url, { method, headers, body }) {
   });
 }
 
+const isDepth = n => Number.isSafeInteger(n) && n >= 0 && n <= 3;
+const listed = value => String(value ?? '').split(',').map(s => s.trim()).filter(Boolean);
+
+/** Why a request is not forwarded, as [message, code], or null. */
+function refusal({ chal, depth, proof, carried }) {
+  // A route check (a challenge without a credential) needs no proof; anything else does.
+  if (!proof && !chal) return ['A request through this relay needs a DPoP proof', 'proof_required'];
+  if (!isDepth(depth)) return ['Too many relays on this route', 'route_malformed'];
+  if (carried.hops.length >= 4 || carried.hops.length !== carried.credentials.length) return ['Too many or mismatched relay hops', 'route_malformed'];
+  return null;
+}
+
+/** What a request says about its route so far. */
+const routeOf = req => ({
+  chal: routeChallengeOf({ 'dba-route-challenge': req.headers['dba-route-challenge'] }),
+  depth: Number(req.headers['dba-route-depth'] ?? 0),
+  proof: req.headers.dpop,
+  carried: routeFromHeaders({ get: name => req.headers[name.toLowerCase()] }) ?? { hops: [], credentials: [] }
+});
+
+async function readBody(req) {
+  const chunks = []; for await (const chunk of req) chunks.push(chunk);
+  return chunks.length ? Buffer.concat(chunks) : undefined;
+}
+
+/** A device behind a tunnel this machine carries asks for the hop to add itself. */
+async function answerHop(res, params, { hop, credential, prev }) {
+  const ath = params.get('ath'); const n = Number(params.get('n') ?? 0);
+  if (!/^[A-Za-z0-9_-]{43}$/.test(ath ?? '') || !isDepth(n)) return reply(res, 400, { error: 'ath must be the SHA-256 (base64url) of your DPoP proof; n your hop position (0–3)', code: 'invalid_request' });
+  return reply(res, 200, { hop: await hop({ prev, ath, n }), credential });
+}
+
 /**
  * `dba relay` (B10 N5, spec/relays.md §3): a relay with this machine's device key and its relay
  * credential (one with relay egress and a dba:relay:forward grant). Inline: every request is
@@ -46,23 +78,8 @@ export function createRelay({ device, upstream, send = forward, now = () => Math
   const hop = fields => signHop({ ...signer, now: now(), ...fields });
   const base = upstream ? new URL(upstream) : null;
 
-  return async function handle(req, res) {
-    const prev = peerAddress(req.socket);
-    const url = new URL(req.url, 'http://relay.invalid');
-    if (req.method === 'GET' && url.pathname === '/.well-known/dba-hop') {
-      const ath = url.searchParams.get('ath'); const n = Number(url.searchParams.get('n') ?? 0);
-      if (!/^[A-Za-z0-9_-]{43}$/.test(ath ?? '') || !Number.isSafeInteger(n) || n < 0 || n > 3) return reply(res, 400, { error: 'ath must be the SHA-256 (base64url) of your DPoP proof; n your hop position (0–3)', code: 'invalid_request' });
-      return reply(res, 200, { hop: await hop({ prev, ath, n }), credential });
-    }
-    if (!base) return reply(res, 404, { error: 'This relay only signs hops for its tunnel', code: 'not_found' });
-    const chal = routeChallengeOf({ 'dba-route-challenge': req.headers['dba-route-challenge'] });
-    const depth = Number(req.headers['dba-route-depth'] ?? 0);
-    const proof = req.headers.dpop;
-    // A route check (a challenge without a credential) needs no proof; anything else does.
-    if ((typeof proof !== 'string' || !proof) && !chal) return reply(res, 400, { error: 'A request through this relay needs a DPoP proof', code: 'proof_required' });
-    if (!Number.isSafeInteger(depth) || depth < 0 || depth > 3) return reply(res, 400, { error: 'Too many relays on this route', code: 'route_malformed' });
-    const carried = routeFromHeaders({ get: name => req.headers[name.toLowerCase()] }) ?? { hops: [], credentials: [] };
-    if (carried.hops.length >= 4 || carried.hops.length !== carried.credentials.length) return reply(res, 400, { error: 'Too many or mismatched relay hops', code: 'route_malformed' });
+  /** The request's headers, with this relay's hop added to its route. */
+  async function onwardHeaders(req, { chal, depth, proof, carried }, prev) {
     const headers = new Headers();
     for (const [name, value] of Object.entries(req.headers)) if (!DROP.has(name) && !ROUTE_HEADERS.has(name)) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
     if (proof) {
@@ -70,23 +87,37 @@ export function createRelay({ device, upstream, send = forward, now = () => Math
       headers.set('DBA-Route-Credentials', [...carried.credentials, credential].join(', '));
     }
     if (chal) headers.set(ROUTE_DEPTH_HEADER, String(depth + 1));
-    const chunks = []; for await (const chunk of req) chunks.push(chunk);
-    const body = chunks.length ? Buffer.concat(chunks) : undefined;
+    return headers;
+  }
+
+  /** The upstream's headers, with this relay's response hop first when the device asked for one. */
+  async function returnHeaders(response, { chal, depth }, { method, target, prev }) {
+    const out = {};
+    for (const [name, value] of Object.entries(response.headers)) if (!DROP.has(name)) out[name] = value;
+    if (!chal) return out;
+    const mine = await signResponseHop({ ...signer, n: depth, chal, method, url: target.href, prev, upstream: response.address, status: response.status, now: now() });
+    for (const [name, own] of [[ROUTE_RESPONSE_HEADER, mine], [ROUTE_RESPONSE_CREDENTIALS_HEADER, credential]]) {
+      delete out[name.toLowerCase()];
+      out[name] = [own, ...listed(response.headers[name.toLowerCase()])].join(', ');
+    }
+    return out;
+  }
+
+  return async function handle(req, res) {
+    const prev = peerAddress(req.socket);
+    const url = new URL(req.url, 'http://relay.invalid');
+    if (req.method === 'GET' && url.pathname === '/.well-known/dba-hop') return answerHop(res, url.searchParams, { hop, credential, prev });
+    if (!base) return reply(res, 404, { error: 'This relay only signs hops for its tunnel', code: 'not_found' });
+    const route = routeOf(req);
+    const refused = refusal(route);
+    if (refused) return reply(res, 400, { error: refused[0], code: refused[1] });
+    const headers = await onwardHeaders(req, route, prev);
+    const body = await readBody(req);
     const target = new URL(req.url, base);
     let response;
     try { response = await send(target, { method: req.method, headers, body }); }
     catch { return reply(res, 502, { error: 'The upstream did not answer', code: 'upstream_unavailable' }); }
-    const out = {};
-    for (const [name, value] of Object.entries(response.headers)) if (!DROP.has(name)) out[name] = value;
-    if (chal) {
-      const before = String(response.headers[ROUTE_RESPONSE_HEADER.toLowerCase()] ?? '').split(',').map(s => s.trim()).filter(Boolean);
-      const creds = String(response.headers[ROUTE_RESPONSE_CREDENTIALS_HEADER.toLowerCase()] ?? '').split(',').map(s => s.trim()).filter(Boolean);
-      const mine = await signResponseHop({ ...signer, n: depth, chal, method: req.method, url: target.href, prev, upstream: response.address, status: response.status, now: now() });
-      out[ROUTE_RESPONSE_HEADER] = [mine, ...before].join(', ');
-      out[ROUTE_RESPONSE_CREDENTIALS_HEADER] = [credential, ...creds].join(', ');
-      delete out[ROUTE_RESPONSE_HEADER.toLowerCase()]; delete out[ROUTE_RESPONSE_CREDENTIALS_HEADER.toLowerCase()];
-    }
-    res.writeHead(response.status, out).end(response.body);
+    res.writeHead(response.status, await returnHeaders(response, route, { method: req.method, target, prev })).end(response.body);
   };
 }
 

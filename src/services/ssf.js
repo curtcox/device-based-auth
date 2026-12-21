@@ -53,16 +53,17 @@ function eventSubject(payload, event) {
   return null;
 }
 
-/**
- * Verify one SET for a provider and apply its events. Returns { accepted, applied: [...] }; the
- * route answers 202 with no body whatever happened to the events, so a transmitter learns nothing
- * about who is linked.
- */
-export async function receiveSecurityEvent(env, providerId, set) {
+/** A provider's stream settings, with the audiences its tokens may name. */
+function streamSettings(env, providerId) {
   const spec = providerDescriptor(providerId)?.ssf;
   if (!spec) throw new ApiError(404, 'not_found', 'No security event stream for this provider');
   const audiences = String(env[spec.audiences] ?? '').split(',').map(a => a.trim()).filter(Boolean);
   if (!audiences.length) throw new ApiError(404, 'ssf_not_configured', 'This provider\'s security event stream is not configured');
+  return { spec, audiences };
+}
+
+/** The payload of a genuine, recent SET from this provider; refuses any other. */
+async function verifiedSet(env, providerId, { spec, audiences }, set) {
   if (typeof set !== 'string' || !set.length || set.length > MAX_SET_BYTES) throw refuse('invalid_request', 'The body must be one Security Event Token');
   let header; let unverified;
   try { ({ header, payload: unverified } = decodeJws(set, MAX_SET_BYTES)); } catch { throw refuse('invalid_request', 'The body is not a JWT'); }
@@ -74,19 +75,39 @@ export async function receiveSecurityEvent(env, providerId, set) {
   catch (error) { throw refuse(error.message === 'wrong_audience' ? 'invalid_audience' : 'authentication_failed', `The token was refused (${error.message})`); }
   if (typeof payload.jti !== 'string' || !payload.jti || payload.jti.length > 256 || !payload.events || typeof payload.events !== 'object') throw refuse('invalid_request', 'A Security Event Token needs jti and events');
   if (!(Number.isFinite(payload.iat) && payload.iat > Date.now() / 1000 - DAY_SECONDS)) throw refuse('invalid_request', 'The token is more than a day old');
+  return payload;
+}
+
+/** The account an event's subject is linked to: { account, key }, or null. */
+async function subjectAccount(env, spec, subject) {
+  if (!subject || !spec.identity || !spec.issuers.includes(subject.iss)) return null;
+  const identity = { ...spec.identity, subject: subject.sub };
+  let key;
+  try { key = identityIndexKey(cleanIdentity(identity)); } catch { return null; }
+  const account = key && await identityAccount(env, identity);
+  return account ? { account, key } : null;
+}
+
+/** Apply one event; returns what was done with it. */
+async function applyEvent(env, spec, payload, type, event) {
+  const signal = SIGNALS[type];
+  if (!signal || signal === 'verification') return { event: type, signal: signal ?? 'ignored' };
+  const linked = await subjectAccount(env, spec, eventSubject(payload, event));
+  if (!linked) return { event: type, signal, applied: false };
+  const reason = typeof event?.reason === 'string' ? event.reason.slice(0, 40) : undefined;
+  const result = await rpc(env.ACCOUNTS, linked.account, 'identity-signal', { key: linked.key, signal, jti: `${payload.jti}#${type}`, event: type.slice(type.lastIndexOf('/') + 1), ...(reason ? { reason } : {}) });
+  return { event: type, signal, ...result };
+}
+
+/**
+ * Verify one SET for a provider and apply its events. Returns { accepted, applied: [...] }; the
+ * route answers 202 with no body whatever happened to the events, so a transmitter learns nothing
+ * about who is linked.
+ */
+export async function receiveSecurityEvent(env, providerId, set) {
+  const settings = streamSettings(env, providerId);
+  const payload = await verifiedSet(env, providerId, settings, set);
   const applied = [];
-  for (const [type, event] of Object.entries(payload.events).slice(0, 8)) {
-    const signal = SIGNALS[type];
-    if (!signal || signal === 'verification') { applied.push({ event: type, signal: signal ?? 'ignored' }); continue; }
-    const subject = eventSubject(payload, event);
-    const identity = subject && spec.identity && spec.issuers.includes(subject.iss) ? { ...spec.identity, subject: subject.sub } : null;
-    let key = null;
-    try { key = identity ? identityIndexKey(cleanIdentity(identity)) : null; } catch { key = null; }
-    const account = key ? await identityAccount(env, identity) : null;
-    if (!account) { applied.push({ event: type, signal, applied: false }); continue; }
-    const reason = typeof event?.reason === 'string' ? event.reason.slice(0, 40) : undefined;
-    const result = await rpc(env.ACCOUNTS, account, 'identity-signal', { key, signal, jti: `${payload.jti}#${type}`, event: type.slice(type.lastIndexOf('/') + 1), ...(reason ? { reason } : {}) });
-    applied.push({ event: type, signal, ...result });
-  }
+  for (const [type, event] of Object.entries(payload.events).slice(0, 8)) applied.push(await applyEvent(env, settings.spec, payload, type, event));
   return { accepted: true, applied };
 }

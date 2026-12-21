@@ -226,14 +226,10 @@ export function addMember(members, sub, active, org) {
   members.set(sub, { active: (was?.active ?? false) || active, org: (was?.org ?? false) || org });
 }
 
-/**
- * What changed since the snapshot (`dir:u:<sub>` → { g: { group id → written at }, o?: written at }):
- * the facts to write (removals first) and the snapshot rows to rewrite (null deletes). A member
- * is `{ active, org }`: `org` marks the organisation's own users, who get organisation facts.
- */
-export function diff(config, read, snapshot, now) {
+/** Each user on the groups' pages: { groups: id → active, org, suspended }. */
+function seenUsers(groups) {
   const seen = new Map();
-  for (const g of read.groups) {
+  for (const g of groups) {
     for (const [sub, m] of g.members) {
       const s = seen.get(sub) ?? { groups: new Map(), org: false, suspended: false };
       s.groups.set(g.id, m.active);
@@ -241,33 +237,63 @@ export function diff(config, read, snapshot, now) {
       seen.set(sub, s);
     }
   }
+  return seen;
+}
+
+/**
+ * One fact's next state from when it was last written: `state` is true (holds), false (does not) or
+ * undefined (this run cannot tell, so it stays). Returns { at?: when it was written, write?: 1 | 0 }.
+ */
+function settle(was, state, now, changed = false) {
+  if (state) return !was || now - was >= REFRESH_MS || changed ? { at: now, write: 1 } : { at: was };
+  if (!was) return {};
+  return state === false ? { write: 0 } : { at: was };
+}
+
+/** Whether a user is the organisation's, going by the groups alone, and so with no role. */
+function orgFromGroups(user) {
+  if (user?.org && !user.suspended && [...user.groups.values()].some(Boolean)) return { state: true };
+  // Nobody listed them as the organisation's: the fact lapses without a removal.
+  return user?.org && user.suspended ? { state: false } : { lapses: true };
+}
+
+/** The same from the organisation's own list, whose members' facts carry their role. */
+function orgFromList(listed, sub, before) {
+  const member = listed.members.get(sub);
+  if (member) return { state: true, role: member.role };
+  return listed.complete ? { state: false } : { state: undefined, role: before.r };
+}
+
+/**
+ * What changed since the snapshot (`dir:u:<sub>` → { g: { group id → written at }, o?: written at }):
+ * the facts to write (removals first) and the snapshot rows to rewrite (null deletes). A member
+ * is `{ active, org }`: `org` marks the organisation's own users, who get organisation facts.
+ */
+export function diff(config, read, snapshot, now) {
+  const seen = seenUsers(read.groups);
   const complete = new Set(read.groups.filter(g => g.complete).map(g => g.id));
   const listed = read.orgMembers;
   const subs = new Set([...[...snapshot.keys()].map(k => k.slice('dir:u:'.length)), ...seen.keys(), ...(listed?.members.keys() ?? [])]);
   const adds = []; const removals = []; const rows = new Map();
-  const due = t => !t || now - t >= REFRESH_MS;
+  const record = (sub, group, write, role) => {
+    if (write === 1) adds.push([sub, group, 1, ...(role ? [role] : [])]);
+    if (write === 0) removals.push([sub, group, 0]);
+  };
   for (const sub of subs) {
     const before = snapshot.get(`dir:u:${sub}`) ?? { g: {} };
-    const s = seen.get(sub);
+    const user = seen.get(sub);
     const after = { g: {} };
     for (const { id } of config.groups) {
-      const was = before.g[id]; const active = s?.groups.get(id);
-      if (active) { if (due(was)) { adds.push([sub, id, 1]); after.g[id] = now; } else after.g[id] = was; }
-      else if (was) { if (active === false || complete.has(id)) removals.push([sub, id, 0]); else after.g[id] = was; }
+      const { at, write } = settle(before.g[id], user?.groups.get(id) ?? (complete.has(id) ? false : undefined), now);
+      if (at) after.g[id] = at;
+      record(sub, id, write);
     }
-    if (listed) {
-      // The organisation's own list: its members' facts carry their role (`r`), rewritten when it changes.
-      const m = listed.members.get(sub);
-      if (m) {
-        if (due(before.o) || (before.r ?? null) !== (m.role ?? null)) { adds.push(m.role ? [sub, '', 1, m.role] : [sub, '', 1]); after.o = now; } else after.o = before.o;
-        if (m.role) after.r = m.role;
-      } else if (before.o) {
-        if (listed.complete) removals.push([sub, '', 0]);
-        else { after.o = before.o; if (before.r) after.r = before.r; }
-      }
-    } else if (s?.org && s.suspended) { if (before.o) removals.push([sub, '', 0]); }
-    else if (s?.org && [...s.groups.values()].some(Boolean)) {
-      if (due(before.o)) { adds.push([sub, '', 1]); after.o = now; } else after.o = before.o;
+    const org = listed ? orgFromList(listed, sub, before) : orgFromGroups(user);
+    if (!org.lapses) {
+      // A changed role rewrites the fact even when it is not due.
+      const { at, write } = settle(before.o, org.state, now, Boolean(listed) && (before.r ?? null) !== (org.role ?? null));
+      if (at) { after.o = at; if (org.role) after.r = org.role; }
+      record(sub, '', write, org.role);
     }
     const empty = !Object.keys(after.g).length && !after.o;
     if (JSON.stringify(after) !== JSON.stringify(before)) rows.set(sub, empty ? null : after);
