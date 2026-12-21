@@ -328,8 +328,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 434,
-  "covered": 186,
+  "total": 436,
+  "covered": 187,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -376,6 +376,7 @@
    "dba:error/google_path_not_allowed",
    "dba:error/google_profile_failed",
    "dba:error/google_resync_required",
+   "dba:error/google_unreachable",
    "dba:error/google_watch_gone",
    "dba:error/host_not_allowed",
    "dba:error/identity_linked_elsewhere",
@@ -431,7 +432,6 @@
    "dba:error/invalid_key",
    "dba:error/invalid_key_proof",
    "dba:error/invalid_lifetime",
-   "dba:error/invalid_link",
    "dba:error/invalid_local_origins",
    "dba:error/invalid_manifest",
    "dba:error/invalid_max_tokens",
@@ -512,6 +512,7 @@
    "dba:error/microsoft_path_not_allowed",
    "dba:error/microsoft_profile_failed",
    "dba:error/microsoft_resync_required",
+   "dba:error/microsoft_unreachable",
    "dba:error/microsoft_watch_gone",
    "dba:error/model_not_granted",
    "dba:error/model_not_offered",

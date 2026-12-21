@@ -27,6 +27,8 @@ export async function readText(request, maxBytes = 300000) {
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
   return new TextDecoder().decode(bytes);
 }
+/** A JSON object: not null, not an array. */
+export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 /** Parse a bounded request object without trusting Content-Length. */
 export async function readJson(request, maxBytes = 300000) {
   if (!request.body) return {};
@@ -34,6 +36,6 @@ export async function readJson(request, maxBytes = 300000) {
   let value;
   try { value = JSON.parse(text); }
   catch { throw new ApiError(400, 'invalid_json', 'Invalid JSON'); }
-  assert(value !== null && typeof value === 'object' && !Array.isArray(value), 'invalid_json', 'Expected a JSON object');
+  assert(isObject(value), 'invalid_json', 'Expected a JSON object');
   return value;
 }

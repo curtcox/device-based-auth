@@ -1,3 +1,4 @@
+import { GRANT_LINK_ID } from '../../packages/verify/src/model-limits.js';
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
@@ -8,7 +9,6 @@ import { vendorFetch } from '../utils/vendor-fetch.js';
 import { VendorError } from '../providers/links/http.js';
 import { deviceSpendCap } from '../auth/scopes.js';
 
-const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const MAX_CAP = 1_000_000_000;
 
 function monthlyCap(value) {
@@ -27,7 +27,7 @@ function monthlyCap(value) {
  */
 export async function links(route, request, env, auth) {
   const id = route.params.id;
-  assert(id === undefined || LINK_ID.test(id), 'not_found', 'Link not found', 404);
+  assert(id === undefined || GRANT_LINK_ID.test(id), 'not_found', 'Link not found', 404);
   const action = new URL(request.url).pathname.split('/').at(-1);
   if (request.method === 'GET') return id ? rpc(env.ACCOUNTS, auth.account, 'get-link', { id }) : rpc(env.ACCOUNTS, auth.account, 'list-links');
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'delete-link', { id });

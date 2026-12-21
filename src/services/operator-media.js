@@ -10,7 +10,7 @@
  * could see different bytes; those stay refused. OpenAI files are refused too: OpenAI's moderation
  * (operator-moderation.js), which screens every operator-paid OpenAI call, cannot read them.
  */
-import { assert } from '../utils/errors.js';
+import { assert, isObject } from '../utils/errors.js';
 
 /** At most this many media items in one operator-paid call. */
 const MEDIA_LIMIT = 20;
@@ -22,7 +22,6 @@ const CLAUDE_IMAGES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/we
 const OPENAI_IMAGE = /^data:image\/(?:png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 const GEMINI_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/heic', 'image/heif', 'application/pdf', 'text/plain']);
 
-const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const refused = why => assert(false, 'content_not_supported', `Operator-paid calls take inline media only: ${why}`, 400);
 const base64 = data => typeof data === 'string' && data.length > 0 && data.length % 4 === 0 && BASE64.test(data);
 

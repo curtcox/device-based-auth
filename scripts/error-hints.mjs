@@ -27,6 +27,7 @@ export const ERROR_HINTS = {
   idempotency_key_reused: { summary: 'The Idempotency-Key was already used for a different request.', hint: 'Use a new key for a new request; reuse a key only to retry the same request.' },
   rate_limited: { summary: 'Too many requests.', hint: 'Wait for the Retry-After header and try again.' },
   agent_key_cap_reached: { summary: 'The agent key reached its monthly cap.', hint: 'Raise the cap with dba agent-key renew, or wait for next month.' },
+  invalid_link: { summary: 'A provider link was named or described wrongly, or an emailed link has expired.', hint: 'Name a link by its id (lnk_…, from GET /api/v1/links), or correct the member the message names. For an emailed link, ask for a new one on the Account page.' },
   invalid_json: { summary: 'The request body is not a JSON object.', hint: 'Send a JSON object with Content-Type: application/json. If a page here shows this, reload it and try again.' },
   invalid_money: { summary: 'An amount is not a whole, nonnegative number of micro-dollars, or is more than the operation allows.' },
   body_too_large: { summary: 'The request body is larger than the route accepts.', hint: 'Send less in one request: the message gives the limit. Split a list into several requests, or shorten the longest field.' },

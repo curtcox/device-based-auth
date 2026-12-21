@@ -7,34 +7,28 @@
  *
  * No request prompts or batch outputs are logged or stored. Refusals before the vendor call cost nothing.
  */
-import { assert, readText } from '../utils/errors.js';
-import { rpc } from '../utils/rpc.js';
-import { price } from '../utils/pricing.js';
-import { vendorFetch } from '../utils/vendor-fetch.js';
-import { BROKER_MAX_BODY, BROKER_MAX_TOKENS, FAMILIES, vendorError } from '../services/broker.js';
-import { recordLinkResult, requireModelGrant } from './broker.js';
-import { MINUTE } from '../utils/time.js';
+import { assert, isObject } from '../utils/errors.js';
+import { BROKER_MAX_TOKENS } from '../services/broker.js';
+import { checkLink, linkParam, listQuery, noOtherMembers, readBrokerJson } from '../services/broker-input.js';
+import { requireModelGrant } from './broker.js';
+import { jsonInit, linkAnswer, linkExchange, payThroughLink } from './broker-link.js';
 
-const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const FILE_ID = /^file-[A-Za-z0-9_-]{4,120}$/;
 const MODEL_RE = /^[a-z0-9][a-z0-9.:@_-]{0,99}$/;
 const CUSTOM_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
-const CURSOR_RE = /^[A-Za-z0-9_=-]{1,256}$/;
 const BATCH_ID_RE = {
   'openai-batches': /^batch_[A-Za-z0-9_-]{4,120}$/,
   'claude-batches': /^msgbatch_[A-Za-z0-9_-]{4,120}$/
 };
 const OPENAI_ENDPOINTS = new Set(['/v1/responses', '/v1/chat/completions', '/v1/embeddings']);
 const CLAUDE_FORBIDDEN = new Set(['mcp_servers', 'container', 'metadata']);
-const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Validate POST /api/v1/openai/batches body. */
 function cleanOpenaiBatchCreate(input) {
   assert(isObject(input), 'invalid_request', 'The body must be a JSON object');
   const { link, input_file_id: inputFileId, endpoint, completion_window: windowVal = '24h', metadata, ...rest } = input;
-  const extra = Object.keys(rest);
-  assert(!extra.length, 'invalid_request', `Unknown members: ${extra.join(', ')}`);
-  assert(link === undefined || (typeof link === 'string' && LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
+  noOtherMembers(rest);
+  checkLink(link);
   assert(typeof inputFileId === 'string' && FILE_ID.test(inputFileId), 'invalid_request', 'input_file_id must be an OpenAI file id (file-…)');
   assert(typeof endpoint === 'string' && OPENAI_ENDPOINTS.has(endpoint), 'invalid_request', `endpoint must be one of ${[...OPENAI_ENDPOINTS].join(', ')}`);
   assert(windowVal === '24h', 'invalid_request', 'completion_window must be "24h"');
@@ -60,9 +54,8 @@ function cleanOpenaiBatchCreate(input) {
 function cleanClaudeBatchCreate(input) {
   assert(isObject(input), 'invalid_request', 'The body must be a JSON object');
   const { link, requests, ...rest } = input;
-  const extra = Object.keys(rest);
-  assert(!extra.length, 'invalid_request', `Unknown members: ${extra.join(', ')}`);
-  assert(link === undefined || (typeof link === 'string' && LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
+  noOtherMembers(rest);
+  checkLink(link);
   assert(Array.isArray(requests) && requests.length >= 1 && requests.length <= 1000, 'invalid_request', 'requests must list 1–1000 batch items');
   const seen = new Set();
   const maxByModel = new Map();
@@ -84,27 +77,6 @@ function cleanClaudeBatchCreate(input) {
   return { link, maxByModel, body: { requests } };
 }
 
-function cleanListQuery(family, params) {
-  const allowed = family === 'openai-batches' ? new Set(['limit', 'after', 'link']) : new Set(['limit', 'after_id', 'before_id', 'link']);
-  for (const key of params.keys()) assert(allowed.has(key), 'invalid_request', `Unknown query parameter "${key}"`);
-  const link = params.get('link') ?? undefined;
-  assert(link === undefined || LINK_ID.test(link), 'invalid_link', 'link must be a link id (lnk_…)');
-  const out = new URLSearchParams();
-  const limit = params.get('limit');
-  if (limit !== null) {
-    assert(/^\d{1,3}$/.test(limit) && Number(limit) >= 1 && Number(limit) <= 100, 'invalid_request', 'limit must be 1–100');
-    out.set('limit', limit);
-  }
-  for (const key of ['after', 'after_id', 'before_id']) {
-    const val = params.get(key);
-    if (val !== null) {
-      assert(CURSOR_RE.test(val), 'invalid_request', `${key} has an invalid format`);
-      out.set(key, val);
-    }
-  }
-  return { link, qs: out.toString() };
-}
-
 /** Merge multiple credential caps (from multi-model Claude batches) by taking the strictest limit. */
 function mergeCaps(caps) {
   const valid = caps.filter(Boolean);
@@ -115,77 +87,40 @@ function mergeCaps(caps) {
   return { cid: valid[0].cid, limit_microdollars: Math.min(...withLimits.map(c => c.limit_microdollars)) };
 }
 
+const LIST_PARAMS = { 'openai-batches': ['limit', 'after'], 'claude-batches': ['limit', 'after_id', 'before_id'] };
+
+/** Check a new batch and its grant: { link, cap, body }. */
+function planCreate(family, input, auth) {
+  if (family === 'openai-batches') {
+    const { link, resourceTarget, body } = cleanOpenaiBatchCreate(input);
+    return { link, body, cap: requireModelGrant(auth, family, resourceTarget, undefined, link) };
+  }
+  const { link, maxByModel, body } = cleanClaudeBatchCreate(input);
+  const caps = [...maxByModel].map(([model, maxTokens]) => requireModelGrant(auth, family, model, maxTokens, link));
+  return { link, body, cap: mergeCaps(caps) };
+}
+
+/** What to ask the vendor for, checked against the credential's grants before anything is charged. */
+async function planBatchCall(route, request, auth) {
+  const { family, params: { id } } = route;
+  const search = new URL(request.url).searchParams;
+  if (id) {
+    assert(BATCH_ID_RE[family].test(id), 'not_found', 'Batch not found', 404);
+    const link = linkParam(search);
+    return { link, path: `/${encodeURIComponent(id)}${request.method === 'POST' ? '/cancel' : ''}`, cap: requireModelGrant(auth, family, '*', undefined, link) };
+  }
+  if (request.method === 'POST') return { path: '', ...planCreate(family, await readBrokerJson(request), auth) };
+  const { link, query } = listQuery(search, LIST_PARAMS[family]);
+  return { link, path: query, cap: requireModelGrant(auth, family, '*', undefined, link) };
+}
+
 /**
  * Shared handler for OpenAI Batches and Anthropic Message Batches (VX10, OA8 §11.4, AN8).
  */
 export async function brokerBatches(route, request, env, auth) {
-  const family = route.family;
-  const search = new URL(request.url).searchParams;
-  const isCancel = request.method === 'POST' && new URL(request.url).pathname.endsWith('/cancel');
-
-  let link;
-  let cap = null;
-  let method = request.method;
-  let vendorPath = '';
-  let bodyText;
-
-  if (request.method === 'POST' && !isCancel) {
-    let input;
-    try { input = JSON.parse(await readText(request, BROKER_MAX_BODY)); }
-    catch (error) { if (error.code) throw error; assert(false, 'invalid_json', 'The body is not valid JSON'); }
-    if (family === 'openai-batches') {
-      const cleaned = cleanOpenaiBatchCreate(input);
-      link = cleaned.link;
-      cap = requireModelGrant(auth, family, cleaned.resourceTarget, undefined, link);
-      bodyText = JSON.stringify(cleaned.body);
-    } else {
-      const cleaned = cleanClaudeBatchCreate(input);
-      link = cleaned.link;
-      const caps = [];
-      for (const [model, maxTokens] of cleaned.maxByModel) {
-        caps.push(requireModelGrant(auth, family, model, maxTokens, link));
-      }
-      cap = mergeCaps(caps);
-      bodyText = JSON.stringify(cleaned.body);
-    }
-  } else if (route.params.id) {
-    const id = route.params.id;
-    assert(BATCH_ID_RE[family].test(id), 'not_found', 'Batch not found', 404);
-    link = search.get('link') ?? undefined;
-    assert(link === undefined || LINK_ID.test(link), 'invalid_link', 'link must be a link id (lnk_…)');
-    cap = requireModelGrant(auth, family, '*', undefined, link);
-    vendorPath = isCancel ? `/${encodeURIComponent(id)}/cancel` : `/${encodeURIComponent(id)}`;
-  } else {
-    const q = cleanListQuery(family, search);
-    link = q.link;
-    cap = requireModelGrant(auth, family, '*', undefined, link);
-    vendorPath = q.qs ? `?${q.qs}` : '';
-  }
-
-  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
-  const spec = FAMILIES[family].routes[paid.provider];
-  const url = `${spec.url(paid)}${vendorPath}`;
-  let response;
-  try {
-    response = await vendorFetch(env)(url, {
-      method, redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
-      headers: { ...spec.headers(paid.access_token, request), ...(bodyText !== undefined ? { 'Content-Type': 'application/json' } : {}) },
-      ...(bodyText !== undefined ? { body: bodyText } : {})
-    });
-  } catch {
-    assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
-  }
-  paid = await recordLinkResult(env, auth, paid, response);
-  const dba = {
-    'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars),
-    'Cache-Control': 'no-store', 'Content-Type': 'application/json'
-  };
-  if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
-  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
-  const text = await response.text();
-  if (!response.ok) {
-    const err = vendorError(paid.provider, response.status, text.slice(0, 8192));
-    return new Response(JSON.stringify(err.body), { status: err.status, headers: dba });
-  }
-  return new Response(text, { status: response.status, headers: dba });
+  const { link, cap, path, body } = await planBatchCall(route, request, auth);
+  const { paid, spec } = await payThroughLink(env, auth, { family: route.family, link, cap });
+  const headers = spec.headers(paid.access_token, request);
+  const init = body ? jsonInit(request.method, headers, body) : { method: request.method, headers };
+  return linkAnswer(await linkExchange(env, auth, paid, `${spec.url(paid)}${path}`, init));
 }

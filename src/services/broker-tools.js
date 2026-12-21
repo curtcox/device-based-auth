@@ -4,13 +4,12 @@
  * function tools, or a named server tool from BROKER_SERVER_TOOLS). Unknown tool types, remote
  * MCP servers and containers fail closed before any charge or link exchange.
  */
-import { assert } from '../utils/errors.js';
+import { assert, isObject } from '../utils/errors.js';
 import { BROKER_SERVER_TOOLS } from '../../packages/verify/src/index.js';
 
 const TOOL_NAME = /^[A-Za-z0-9_.-]{1,128}$/;
 const MAX_TOOLS = 128;
 const MAX_GEMINI_TOOL_GROUPS = 32;
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** True when a normalized requested tool name is a vendor-executed server tool. */
 export const isServerTool = tool => BROKER_SERVER_TOOLS.includes(tool);

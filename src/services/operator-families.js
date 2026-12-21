@@ -12,11 +12,10 @@
  * (the per-account id the vendor sees), `usage(raw)` → { input, cache_write, cache_read, output }
  * or null, `jsonUsage(answer)` and `eventUsage(event)` (a stream event's usage, if any).
  */
-import { assert } from '../utils/errors.js';
+import { assert, isObject } from '../utils/errors.js';
 import { checkClaudeMedia, checkGeminiInline, checkOpenAIImage, mediaWithin, OPENAI_IMAGE_LIMIT } from './operator-media.js';
 
 const whole = n => Number.isSafeInteger(n) && n >= 0;
-const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function onlyKeys(object, allowed, what) {
   const extra = Object.keys(object).filter(k => !allowed.has(k));

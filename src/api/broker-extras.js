@@ -5,17 +5,14 @@
  * - GET /api/v1/claude/usage (AN §11.2 / VX10 spend rows): organization usage & cost reports
  *   through an Anthropic link with the `usage` operation.
  */
-import { assert, readText } from '../utils/errors.js';
-import { rpc } from '../utils/rpc.js';
-import { price } from '../utils/pricing.js';
-import { vendorFetch } from '../utils/vendor-fetch.js';
-import { BROKER_MAX_BODY, BROKER_MAX_TOKENS, FAMILIES, vendorError, vendorUserId } from '../services/broker.js';
+import { assert, isObject } from '../utils/errors.js';
+import { BROKER_MAX_TOKENS, vendorUserId } from '../services/broker.js';
+import { checkLink, linkParam, noOtherMembers, onlyParams, readBrokerJson } from '../services/broker-input.js';
 import { extractRequestedTools, parseAllowedServerTools } from '../services/broker-tools.js';
-import { recordLinkResult, requireModelGrant } from './broker.js';
-import { MINUTE } from '../utils/time.js';
+import { requireModelGrant } from './broker.js';
+import { jsonInit, linkAnswer, linkExchange, payThroughLink } from './broker-link.js';
 
 const MODEL = /^[a-z0-9][a-z0-9.:@_-]{0,99}$/;
-const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const PAGE = /^[A-Za-z0-9_=-]{1,512}$/;
 const MAX_REALTIME_TTL_S = 120;
@@ -25,7 +22,6 @@ const USAGE_GROUP_BY = {
   cost: new Set(['workspace_id', 'description'])
 };
 const AZURE_GROUP_BY = new Set(['ServiceName', 'ResourceId', 'ResourceGroupName', 'MeterCategory']);
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * Validate a Realtime client-secret request: { link?, expires_after?: { anchor?, seconds }, session }.
@@ -34,9 +30,8 @@ const isObject = value => value !== null && typeof value === 'object' && !Array.
 export function cleanRealtimeRequest(input) {
   assert(isObject(input), 'invalid_request', 'The body must be a JSON object');
   const { link, expires_after: expiresAfter, session, ...rest } = input;
-  const extra = Object.keys(rest);
-  assert(!extra.length, 'invalid_request', `Unknown members: ${extra.join(', ')}`);
-  assert(link === undefined || (typeof link === 'string' && LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
+  noOtherMembers(rest);
+  checkLink(link);
 
   let expires = { anchor: 'created_at', seconds: 60 };
   if (expiresAfter !== undefined) {
@@ -74,34 +69,11 @@ export function cleanRealtimeRequest(input) {
  * (≤ 120 s) OpenAI Realtime client secret through an OpenAI link with the `realtime` operation.
  */
 export async function brokerRealtimeSecret(_route, request, env, auth) {
-  let input;
-  try { input = JSON.parse(await readText(request, BROKER_MAX_BODY)); } catch (error) { if (error.code) throw error; assert(false, 'invalid_json', 'The body is not valid JSON'); }
-  const { model, link, maxOutputTokens, tools, body } = cleanRealtimeRequest(input);
-  const allowedServerTools = parseAllowedServerTools(request);
-  const cap = requireModelGrant(auth, 'openai-realtime', model, maxOutputTokens, link, tools, allowedServerTools);
-  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: 'openai-realtime', link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
-  const spec = FAMILIES['openai-realtime'].routes[paid.provider];
+  const { model, link, maxOutputTokens, tools, body } = cleanRealtimeRequest(await readBrokerJson(request));
+  const cap = requireModelGrant(auth, 'openai-realtime', model, maxOutputTokens, link, tools, parseAllowedServerTools(request));
+  const { paid, spec } = await payThroughLink(env, auth, { family: 'openai-realtime', link, cap });
   const safetyId = await vendorUserId(env.TOKEN_SIGNING_KEY, 'openai', auth.account);
-  let response;
-  try {
-    response = await vendorFetch(env)(spec.url(paid), {
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
-      headers: { ...spec.headers(paid.access_token, request, safetyId), 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-  } catch {
-    assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
-  }
-  paid = await recordLinkResult(env, auth, paid, response);
-  const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
-  if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
-  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
-  const text = await response.text();
-  if (!response.ok) {
-    const error = vendorError(paid.provider, response.status, text.slice(0, 8192));
-    return new Response(JSON.stringify(error.body), { status: error.status, headers: dba });
-  }
-  return new Response(text, { status: response.status, headers: dba });
+  return linkAnswer(await linkExchange(env, auth, paid, spec.url(paid), jsonInit('POST', spec.headers(paid.access_token, request, safetyId), body)));
 }
 
 /**
@@ -109,8 +81,7 @@ export async function brokerRealtimeSecret(_route, request, env, auth) {
  * Supports Anthropic's messages usage report (`report=messages`, default) and cost report (`report=cost`).
  */
 export function cleanUsageQuery(params) {
-  const allowed = new Set(['report', 'starting_at', 'ending_at', 'bucket_width', 'group_by', 'limit', 'page', 'link']);
-  for (const key of params.keys()) assert(allowed.has(key), 'invalid_request', `Unknown query parameter "${key}"`);
+  onlyParams(params, ['report', 'starting_at', 'ending_at', 'bucket_width', 'group_by', 'limit', 'page', 'link']);
   const report = params.get('report') ?? 'messages';
   assert(report === 'messages' || report === 'cost', 'invalid_request', 'report must be "messages" or "cost"');
   const startingAt = params.get('starting_at');
@@ -124,8 +95,7 @@ export function cleanUsageQuery(params) {
   assert(limit === null || (/^\d{1,2}$/.test(limit) && Number(limit) >= 1 && Number(limit) <= 31), 'invalid_request', 'limit must be an integer from 1 to 31');
   const page = params.get('page');
   assert(page === null || PAGE.test(page), 'invalid_request', 'page must be a valid pagination token');
-  const link = params.get('link') ?? undefined;
-  assert(link === undefined || LINK_ID.test(link), 'invalid_link', 'link must be a link id (lnk_…)');
+  const link = linkParam(params);
   const groupBy = params.getAll('group_by');
   assert(groupBy.length <= 6 && groupBy.every(g => USAGE_GROUP_BY[report].has(g)), 'invalid_request', `group_by values for ${report} must be from ${[...USAGE_GROUP_BY[report]].join(', ')}`);
 
@@ -144,27 +114,8 @@ export function cleanUsageQuery(params) {
  */
 export async function brokerClaudeUsage(_route, request, env, auth) {
   const query = cleanUsageQuery(new URL(request.url).searchParams);
-  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: 'claude-usage', link: query.link, price: price('broker_fee') });
-  const spec = FAMILIES['claude-usage'].routes[paid.provider];
-  let response;
-  try {
-    response = await vendorFetch(env)(spec.url(paid, query), {
-      method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
-      headers: spec.headers(paid.access_token, request)
-    });
-  } catch {
-    assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
-  }
-  paid = await recordLinkResult(env, auth, paid, response);
-  const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
-  if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
-  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
-  const text = await response.text();
-  if (!response.ok) {
-    const error = vendorError(paid.provider, response.status, text.slice(0, 8192));
-    return new Response(JSON.stringify(error.body), { status: error.status, headers: dba });
-  }
-  return new Response(text, { status: response.status, headers: dba });
+  const { paid, spec } = await payThroughLink(env, auth, { family: 'claude-usage', link: query.link });
+  return linkAnswer(await linkExchange(env, auth, paid, spec.url(paid, query), { method: 'GET', headers: spec.headers(paid.access_token, request) }));
 }
 
 /**
@@ -173,8 +124,7 @@ export async function brokerClaudeUsage(_route, request, env, auth) {
  * is not `subscription`, filters to that Foundry resource.
  */
 export function cleanAzureUsageQuery(params) {
-  const allowed = new Set(['starting_at', 'ending_at', 'granularity', 'group_by', 'scope', 'link']);
-  for (const key of params.keys()) assert(allowed.has(key), 'invalid_request', `Unknown query parameter "${key}"`);
+  onlyParams(params, ['starting_at', 'ending_at', 'granularity', 'group_by', 'scope', 'link']);
   const startingAt = params.get('starting_at');
   const endingAt = params.get('ending_at');
   assert(startingAt === null || ISO_UTC.test(startingAt), 'invalid_request', 'starting_at must be ISO-8601 UTC (YYYY-MM-DDTHH:MM:SSZ)');
@@ -187,8 +137,7 @@ export function cleanAzureUsageQuery(params) {
   assert(scope === 'foundry' || scope === 'subscription', 'invalid_request', 'scope must be "foundry" or "subscription"');
   const groupBy = params.getAll('group_by');
   assert(groupBy.length <= 2 && groupBy.every(g => AZURE_GROUP_BY.has(g)), 'invalid_request', `group_by may name at most 2 dimensions from ${[...AZURE_GROUP_BY].join(', ')}`);
-  const link = params.get('link') ?? undefined;
-  assert(link === undefined || LINK_ID.test(link), 'invalid_link', 'link must be a link id (lnk_…)');
+  const link = linkParam(params);
   return { link, startingAt, endingAt, granularity, scope, groupBy };
 }
 
@@ -216,27 +165,7 @@ function azureUsageBody(query, target, now = Date.now()) {
  */
 export async function brokerAzureUsage(_route, request, env, auth) {
   const query = cleanAzureUsageQuery(new URL(request.url).searchParams);
-  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: 'azure-usage', link: query.link, price: price('broker_fee') });
-  const spec = FAMILIES['azure-usage'].routes[paid.provider];
-  const body = azureUsageBody(query, paid.target);
-  let response;
-  try {
-    response = await vendorFetch(env)(spec.url(paid), {
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
-      headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-  } catch {
-    assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
-  }
-  paid = await recordLinkResult(env, auth, paid, response);
-  const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
-  if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
-  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
-  const text = await response.text();
-  if (!response.ok) {
-    const error = vendorError(paid.provider, response.status, text.slice(0, 8192));
-    return new Response(JSON.stringify(error.body), { status: error.status, headers: dba });
-  }
-  return new Response(text, { status: response.status, headers: dba });
+  const { paid, spec } = await payThroughLink(env, auth, { family: 'azure-usage', link: query.link });
+  const init = jsonInit('POST', spec.headers(paid.access_token, request), azureUsageBody(query, paid.target));
+  return linkAnswer(await linkExchange(env, auth, paid, spec.url(paid), init));
 }

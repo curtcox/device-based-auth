@@ -11,7 +11,7 @@
  * Links are not screened (the vendor bills and polices the link owner's own organization), nor are
  * Claude and Gemini operator calls (their content is not sent to a second vendor).
  */
-import { assert } from '../utils/errors.js';
+import { assert, isObject } from '../utils/errors.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { openaiImages } from './operator-media.js';
 
@@ -26,7 +26,6 @@ const ITEMS = 32;
 const ITEM_CHARS = 32_768;
 const TIMEOUT_MS = 10_000;
 
-const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Every caller-supplied text in a Responses request (checked by operator-families.js first). */
 export function moderationTexts(body) {

@@ -12,7 +12,7 @@
  * sexual/minors whenever flagged), the bar DBA's operator-paid calls are held to. The text is not
  * kept or logged.
  */
-import { assert, readText } from '../utils/errors.js';
+import { assert, readText, isObject } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { requireModelGrant } from './broker.js';
@@ -22,7 +22,6 @@ import { MODERATION_MODEL, MODERATION_THRESHOLD, moderate, refusedCategories } f
 const MAX_BODY = 256 * 1024;
 const MAX_ITEMS = 32;
 const MAX_CHARS = 32_768;
-const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function cleanInput(text) {
   let body;

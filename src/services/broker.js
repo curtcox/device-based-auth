@@ -13,6 +13,7 @@
  */
 import { assert } from '../utils/errors.js';
 import { extractRequestedTools } from './broker-tools.js';
+import { GRANT_LINK_ID } from '../../packages/verify/src/model-limits.js';
 import { DAY } from '../utils/time.js';
 
 /** Payers a call may name (task B17 VX10, B13 AN7). */
@@ -24,7 +25,6 @@ export const BROKER_MAX_TOKENS = 64_000;
 /** Request bodies above this are refused (long documents belong in a vendor Files API). */
 export const BROKER_MAX_BODY = 1024 * 1024;
 const MODEL = /^[a-z0-9][a-z0-9.:@_-]{0,99}$/;
-const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 /** A vendor's background response id (OpenAI and Azure OpenAI: resp_…). */
 export const RESPONSE_ID = /^resp_[A-Za-z0-9_-]{1,200}$/;
 /** How long DBA remembers which link made a background response (OpenAI keeps them 30 days). */
@@ -305,7 +305,7 @@ export function cleanBrokerRequest(family, input) {
   assert(!forbidden.length, 'tools_not_allowed', `The broker does not forward ${forbidden.join(', ')}: remote servers, containers and stateful features are off`, 400, { members: forbidden });
   const tools = extractRequestedTools(family, body);
   assert(body.stream === undefined || typeof body.stream === 'boolean', 'invalid_request', 'stream must be true or false');
-  assert(link === undefined || (typeof link === 'string' && LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
+  assert(link === undefined || (typeof link === 'string' && GRANT_LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
   assert(payer === undefined || PAYERS.includes(payer), 'invalid_payer', `payer must be one of ${PAYERS.join(', ')}`);
   assert(!(payer === 'balance' && link !== undefined), 'invalid_payer', 'An operator-paid call (payer balance) names no link');
   assert(!(payer === 'linked' && link !== undefined), 'invalid_payer', 'A Linked billing call (payer linked) names no link');
