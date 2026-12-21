@@ -426,3 +426,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Approved by the owner in session 2026-12-20: 25 µ$. Recorded in docs/business/pricing.md; nothing is left but to tick this
   Approved by the owner in session 2026-12-20
 - [/] Pay down what is left of the lint baseline: copied code in AccountDO, the CLI and scripts, then the most complex functions ^debt-paydown-2 needs:js,tests who:claude
+- [x] Offer cronly:account in the cronly catalog, as cronly.org's setup file has since 2026-12-21 (the deploy check fails without it) ^cronly-account-scope needs:js who:claude done:2026-12-21
+  Seed v27

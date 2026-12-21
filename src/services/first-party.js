@@ -85,6 +85,7 @@ export const FIRST_PARTY = Object.freeze([
     name: 'cronly.org', namespace: 'cronly', description: 'cronly: named HTTP and JavaScript actions on a schedule, paid per run.',
     catalog: catalog('cronly', {
       session: 'Sign in to cronly.org.',
+      account: 'Manage account-level settings (API keys, export, adoption, linking, closure); requires online approval.',
       'account:read': 'Read balance, holds, spending and caps without jobs or runs.',
       read: 'Read jobs, runs, costs and configuration.',
       run: 'Run jobs and test actions, paid from your cronly balance.',
