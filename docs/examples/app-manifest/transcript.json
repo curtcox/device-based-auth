@@ -214,6 +214,14 @@
         {
          "action": "subetha:routing:write",
          "description": "Create, verify, rename, set inbound_topic on, and delete endpoints used only by matching topics, and manage subscriptions (filters, escalation, pause) on those topics (resources: topic names or patterns). Routing to a new destination asks devicebasedauth.org online."
+        },
+        {
+         "action": "subetha:tokens:write",
+         "description": "Create scoped, daily-capped SubEtha API tokens (never admin) for matching topics with your gate approval each time, list them, and revoke them without approval. Token secrets are sealed to a caller-supplied P-256 public key.",
+         "gates": {
+          "require": true,
+          "fail_open": false
+         }
         }
        ]
       }

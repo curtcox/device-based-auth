@@ -46,7 +46,15 @@ export const DBA_SCOPES = Object.freeze({
 });
 
 const SERVICE_ACTIONS = new Set(['hashbin:balance:read', 'hashbin:transactions:read', 'cronly:account:read', 'subetha:account:read']);
-const catalog = (ns, entries) => Object.entries(entries).map(([action, description]) => ({ action: `${ns}:${action}`, description, ...(SERVICE_ACTIONS.has(`${ns}:${action}`) ? { service: true } : {}) }));
+const GATED_ACTIONS = Object.freeze({
+  'subetha:tokens:write': { require: true, fail_open: false }
+});
+const catalog = (ns, entries) => Object.entries(entries).map(([action, description]) => ({
+  action: `${ns}:${action}`,
+  description,
+  ...(SERVICE_ACTIONS.has(`${ns}:${action}`) ? { service: true } : {}),
+  ...(GATED_ACTIONS[`${ns}:${action}`] ? { gates: GATED_ACTIONS[`${ns}:${action}`] } : {})
+}));
 
 export const FIRST_PARTY = Object.freeze([
   {
@@ -107,7 +115,8 @@ export const FIRST_PARTY = Object.freeze([
       notify: 'Register Web Push endpoints owned by this device and subscribe them to topics (resources: topic names or patterns such as "@me/pages_*", as for subetha:subscribe; each topic must pass both). Deleted when the device\'s credential is revoked.',
       'topics:setup': 'Create topics and set whether anyone may read them, how long they are kept, spending caps, rate limits, min_priority, dead_letter, dead_letter_on, and quiet_hours (resources: topic names or patterns such as "@me/pages_*"). Who may publish or read, transports and other settings stay with the account.',
       'routing:read': 'List endpoints and subscriptions bound to matching topics (resources: topic names or patterns such as "@me/alerts_*"). Endpoints and subscriptions for other topics stay hidden.',
-      'routing:write': 'Create, verify, rename, set inbound_topic on, and delete endpoints used only by matching topics, and manage subscriptions (filters, escalation, pause) on those topics (resources: topic names or patterns). Routing to a new destination asks devicebasedauth.org online.'
+      'routing:write': 'Create, verify, rename, set inbound_topic on, and delete endpoints used only by matching topics, and manage subscriptions (filters, escalation, pause) on those topics (resources: topic names or patterns). Routing to a new destination asks devicebasedauth.org online.',
+      'tokens:write': 'Create scoped, daily-capped SubEtha API tokens (never admin) for matching topics with your gate approval each time, list them, and revoke them without approval. Token secrets are sealed to a caller-supplied P-256 public key.'
     }),
     summary_url: 'https://subetha.us/v1/dba/summary',
     // The linking callback in production and staging, and Clerk's callback for DBA as a custom

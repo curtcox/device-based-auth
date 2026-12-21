@@ -69,11 +69,12 @@ describe('first-party audience seeding', () => {
     expect((await ask(make(storage), { op: 'get', name: audience.name })).catalog).toEqual(current.catalog);
   });
 
-  it('adds subetha:notify, subetha:topics:setup and subetha:routing:* to a subetha.us catalog seeded at v3, keeping its gate policies and settings (task S16)', async () => {
+  it('adds subetha:notify, subetha:topics:setup, subetha:routing:* and subetha:tokens:write to a subetha.us catalog seeded at v3, keeping its gate policies and settings (task S16)', async () => {
     const storage = new MemoryStorage();
     const audience = FIRST_PARTY.find(a => a.name === 'subetha.us');
-    expect(audience.catalog.map(entry => entry.action)).toEqual(['subetha:session', 'subetha:account:read', 'subetha:publish', 'subetha:subscribe', 'subetha:notify', 'subetha:topics:setup', 'subetha:routing:read', 'subetha:routing:write']);
-    const added = ['subetha:notify', 'subetha:topics:setup', 'subetha:routing:read', 'subetha:routing:write'];
+    expect(audience.catalog.map(entry => entry.action)).toEqual(['subetha:session', 'subetha:account:read', 'subetha:publish', 'subetha:subscribe', 'subetha:notify', 'subetha:topics:setup', 'subetha:routing:read', 'subetha:routing:write', 'subetha:tokens:write']);
+    expect(audience.catalog.find(entry => entry.action === 'subetha:tokens:write').gates).toEqual({ require: true, fail_open: false });
+    const added = ['subetha:notify', 'subetha:topics:setup', 'subetha:routing:read', 'subetha:routing:write', 'subetha:tokens:write'];
     const current = { ...audience, catalog: audience.catalog.filter(entry => !added.includes(entry.action)).map(entry => entry.action === 'subetha:publish' ? { ...entry, gates: { require: true, fail_open: false } } : entry), owner: 'acct_operator', first_party: true, revocation_webhook: 'https://subetha.us/hooks/dba', redirect_uris: ['https://subetha.us/auth/dba/callback'] };
     await storage.put('aud:subetha.us', current);
     await storage.put('ns:subetha', 'subetha.us');
@@ -98,7 +99,9 @@ describe('first-party audience seeding', () => {
       const actual = await ask(registry, { op: 'get', name: expected.name });
       expect(actual.summary_url).toBe(expected.summary_url);
       for (const entry of expected.catalog) {
-        expect(actual.catalog).toContainEqual(expect.objectContaining(entry));
+        // Every entry here had operator gates, which seeding keeps: compare the rest.
+        const { gates: _gates, ...shape } = entry;
+        expect(actual.catalog).toContainEqual(expect.objectContaining(shape));
         if (entry.action === 'hashbin:balance:read') expect(actual.catalog.find(e => e.action === entry.action).gates).toEqual({ require: true });
       }
     }
