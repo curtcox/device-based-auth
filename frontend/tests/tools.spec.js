@@ -311,7 +311,7 @@ test('the location page samples a phone inside and away, and reports how each ch
   await expect(page.locator('#samples-count')).toContainText('3 samples');
 });
 
-test('the location page seals its samples to the CLI that asked, and sends them once', async ({ page, context, request }) => {
+test('the location page seals its samples to the CLI that asked, and sends them once', async ({ page, request }) => {
   const owner = uniqueName('handoff');
   await fund(request, owner);
   const cli = await enrollViaApi(request, owner, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }], name: 'Laptop' });
