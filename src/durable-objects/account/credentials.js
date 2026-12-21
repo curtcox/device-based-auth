@@ -24,6 +24,66 @@ const monthOf = now => new Date(now).toISOString().slice(0, 7);
 /** Credentials whose issuance was itself a fresh proof of ownership (a paid sign-up, a recovery). */
 const FRESH_SOURCES = Object.freeze(['signup', 'recovery']);
 
+/** Count one use of an enrollment token, refused unless it is still active. */
+async function useToken(tx, token, now) {
+  const state = enrollmentTokenState(token, now);
+  assert(state === 'active', 'enrollment_token_inactive', `Enrollment token is ${state}`, 403);
+  token.uses += 1; token.last_used_at = now;
+  await tx.put(`etok:${token.id}`, token);
+}
+
+/** Store the device a credential is issued to; was it a revoked one, now reinstated? */
+async function storeDevice(tx, device, reinstate, now) {
+  const existing = await tx.get(`device:${device.id}`);
+  const reinstated = !!existing?.revoked_at;
+  // A revoked device stays revoked unless a person who signed in recently issues to it again
+  // (master plan §10); a fleet token or a delegating device never brings it back.
+  assert(!reinstated || reinstate, 'device_revoked', 'This device was revoked. Only the account owner, signed in within the last few minutes, can issue to it again', 403, { device_id: device.id });
+  const attested = device.attestation ? { attestation: device.attestation, key_protection: device.key_protection } : {};
+  const stored = existing ? { ...existing, name: device.name || existing.name, ...attested, last_issued_at: now } : { ...device, created_at: now, last_issued_at: now };
+  if (reinstated) { delete stored.revoked_at; stored.reinstated_at = now; }
+  await tx.put(`device:${device.id}`, stored);
+  return reinstated;
+}
+
+/** What the owner is told about an issued credential. `announce` counts those since the last notice. */
+function issueNotice(device, record, { announce, reinstated, urgent }) {
+  const what = `${noticeText(device.name) || 'a device'} for ${noticeText(record.aud.join(', '), 120)}`;
+  const path = `#credential/${encodeURIComponent(record.cid)}`; const tag = `cred-${record.cid}`;
+  if (reinstated) return { title: 'Revoked device reinstated', body: `A revoked device, ${what}, was issued a credential again.`, path, tag };
+  if (urgent) return { title: 'Credential with account access issued', body: `${what} can now act on your devicebasedauth.org account.`, path, tag };
+  return { title: 'Credential issued', body: `${what}${announce > 1 ? ` (and ${announce - 1} more since the last notice)` : ''}.`, path, tag: 'issued' };
+}
+
+/** What an online status read says about a stored credential. */
+function statusView(cred, now) {
+  // When this credential's holder last proved it is the owner: re-verified through a gate, or
+  // issued by paying for a sign-up or by a recovery (done/clerk_free_accounts.md §3.3–§3.5).
+  const signedInAt = Math.max(cred.reverified_at ?? 0, FRESH_SOURCES.includes(cred.source) ? cred.created_at ?? 0 : 0) || null;
+  return {
+    signed_in_at: signedInAt, ...(cred.confirm ? { confirm: cred.confirm, confirmed_until: cred.confirmed_until ?? 0 } : {}),
+    revoked: !!cred.revoked_at, state: credentialState(cred, now), jti: cred.jti, exp: cred.exp, grants: cred.grants, aud: cred.aud, device_id: cred.device_id, jkt: cred.jkt,
+    lifetime: cred.lifetime, max_exp: cred.max_exp, status: cred.status, device: cred.device, ...(cred.parent_cid ? { parent_cid: cred.parent_cid } : {}), ...(cred.home ? { home: cred.home } : {})
+  };
+}
+
+/** Group `items` by `keys(item)`, which may name several groups. */
+function groupBy(items, keys) {
+  const groups = new Map();
+  for (const item of items) for (const key of keys(item)) (groups.get(key) || groups.set(key, []).get(key)).push(item);
+  return groups;
+}
+
+/** Count a webhook round for an entry whose audiences did not all answer: later, or never again. */
+function backOff(item, now) {
+  item.hook_attempts = (item.hook_attempts || 0) + 1;
+  if (item.hook_attempts >= WEBHOOK_ATTEMPTS) item.hooks = [];
+  else item.hook_next = now + WEBHOOK_BACKOFF_MS[item.hook_attempts - 1];
+}
+
+const outboxDone = item => item.status_done && !item.hooks?.length && (!item.home || item.home_done);
+const outboxChanged = (item, before) => item.status_done !== before.status_done || item.hooks?.length !== before.hooks?.length || item.hook_attempts !== before.hook_attempts || item.home_done !== before.home_done;
+
 /**
  * Credentials and devices: issuing, reading, renewing and rotating, revoking, and delivering
  * revocations (status lists and audiences' webhooks) from the outbox. Mixed into AccountDO
@@ -44,11 +104,7 @@ export class AccountCredentials {
       announce = 0; reinstated = false;
       const subscribed = (await tx.get('push:subs'))?.length > 0;
       const settings = await this.settings(tx);
-      let token = null;
-      if (enrollment_token) {
-        token = await tx.get(`etok:${enrollment_token.id}`);
-        assert(token && token.hash === enrollment_token.hash, 'invalid_enrollment_token', 'Enrollment token is invalid', 401);
-      }
+      const token = enrollment_token ? await this.enrollmentToken(tx, enrollment_token) : null;
       await checkGatesForIssue(tx, [...record.grants, ...(extra_gates.length ? [{ require: { gates: [{ any: extra_gates }] } }] : [])], record.device_id, gate_policies);
       await checkListsForIssue(tx, record.grants, now, audienceLists);
       await checkNamedListsForIssue(tx, record.grants, now);
@@ -60,56 +116,53 @@ export class AccountCredentials {
       // The same charge id again (an Idempotency-Key retry, two approvals of one enrollment racing):
       // hand back what the first request issued. Storing this one would be a credential nobody paid for.
       if (paid.duplicate) return this.issuedBefore(tx, paid, fingerprint, now);
-      let monitorPrice = 0;
-      if (record.app_budget) {
-        await this.checkAppBudgetConsent(tx, record.aud, now);
-        const balance = await readBalance(tx, now, { flush: false });
-        const monitors = { ...balance.app_budgets };
-        // A bounded index keeps alarm work independent of the account's entire credential list.
-        for (const cid of Object.keys(monitors)) {
-          const previous = await tx.get(`cred:${cid}`);
-          if (!previous || previous.revoked_at || previous.exp * 1000 <= now) delete monitors[cid];
-        }
-        assert(Object.keys(monitors).length < 32, 'app_limit', 'At most 32 monitored app credentials per account', 409);
-        monitorPrice = operationPrice('app_budget_check');
-        await charge(tx, { kind: 'app_budget_check', amount: monitorPrice, aggregate: true, annotate: state => { state.app_budgets = { ...monitors, [record.cid]: record.app_budget.next_check_at }; } }, now);
-        await this.scheduleWake(tx, record.app_budget.next_check_at);
-      }
+      const monitorPrice = record.app_budget ? await this.startAppMonitor(tx, record, now) : 0;
       // Count the token use in the same transaction that stores the credential, so a token can never
       // issue more than max_uses even under concurrent redemptions. A throw below undoes the charge.
       if (token) {
-        assert(enrollmentTokenState(token, now) === 'active', 'enrollment_token_inactive', `Enrollment token is ${enrollmentTokenState(token, now)}`, 403);
-        token.uses += 1; token.last_used_at = now;
-        await tx.put(`etok:${token.id}`, token);
+        await useToken(tx, token, now);
         record = { ...record, enrollment_token: token.id };
       }
       assert(!free_ledger || freeToday < FREE_LEDGER_ISSUES_PER_DAY, 'issuance_limit', `An account may sign in to tally from ${FREE_LEDGER_ISSUES_PER_DAY} devices a day (UTC)`, 429, { limit: FREE_LEDGER_ISSUES_PER_DAY });
       assert(issuedToday < settings.max_issues_per_day, 'issuance_limit', `This account may issue ${settings.max_issues_per_day} credentials a day (UTC); the owner can raise the limit in the dashboard`, 429, { limit: settings.max_issues_per_day });
-      const existing = await tx.get(`device:${device.id}`);
-      // A revoked device stays revoked unless a person who signed in recently issues to it again
-      // (master plan §10); a fleet token or a delegating device never brings it back.
-      assert(!existing?.revoked_at || reinstate, 'device_revoked', 'This device was revoked. Only the account owner, signed in within the last few minutes, can issue to it again', 403, { device_id: device.id });
-      const stored = existing ? { ...existing, name: device.name || existing.name, ...(device.attestation ? { attestation: device.attestation, key_protection: device.key_protection } : {}), last_issued_at: now } : { ...device, created_at: now, last_issued_at: now };
-      if (stored.revoked_at) { delete stored.revoked_at; stored.reinstated_at = now; }
-      await tx.put(`device:${device.id}`, stored);
+      reinstated = await storeDevice(tx, device, reinstate, now);
       const cred = { ...record, created_at: now, events: [{ at: now, type: 'issued', jti: record.jti, source }] };
       await tx.put(`cred:${record.cid}`, cred);
       await this.audit(tx, now, 'credential.issued', { cid: record.cid, device_id: device.id, aud: record.aud, source, ...(record.enrollment_token ? { token_id: record.enrollment_token } : {}) }, { security: urgent });
-      if (existing?.revoked_at) { reinstated = true; await this.audit(tx, now, 'device.reinstated', { device_id: device.id, cid: record.cid }); }
+      if (reinstated) await this.audit(tx, now, 'device.reinstated', { device_id: device.id, cid: record.cid });
       await scheduleCompaction(tx, now);
       return { cid: record.cid, charged: price + monitorPrice, balance_microdollars: paid.balance_microdollars - monitorPrice };
     });
-    const what = `${noticeText(device.name) || 'a device'} for ${noticeText(record.aud.join(', '), 120)}`;
-    const notice = {
-      title: reinstated ? 'Revoked device reinstated' : urgent ? 'Credential with account access issued' : 'Credential issued',
-      body: reinstated ? `A revoked device, ${what}, was issued a credential again.` : urgent ? `${what} can now act on your devicebasedauth.org account.` : `${what}${announce > 1 ? ` (and ${announce - 1} more since the last notice)` : ''}.`,
-      path: `#credential/${encodeURIComponent(record.cid)}`, tag: urgent || reinstated ? `cred-${record.cid}` : 'issued'
-    };
+    const notice = issueNotice(device, record, { announce, reinstated, urgent });
     if (announce || (reinstated && (await this.storage.get('push:subs'))?.length)) this.notify(notice, now);
     // Security email: at once for these, in the hourly digest for the rest (account/email.js).
     if (urgent || reinstated) await this.emailNow(notice, now);
     else await this.emailDigest(now);
     return stored;
+  }
+
+  /** The enrollment token an issuance presents, by its id and secret's hash. */
+  async enrollmentToken(tx, { id, hash }) {
+    const token = await tx.get(`etok:${id}`);
+    assert(token && token.hash === hash, 'invalid_enrollment_token', 'Enrollment token is invalid', 401);
+    return token;
+  }
+
+  /** Watch a connected app's combined budget: charge its first check and wake for it. Returns the price. */
+  async startAppMonitor(tx, record, now) {
+    await this.checkAppBudgetConsent(tx, record.aud, now);
+    const balance = await readBalance(tx, now, { flush: false });
+    const monitors = { ...balance.app_budgets };
+    // A bounded index keeps alarm work independent of the account's entire credential list.
+    for (const cid of Object.keys(monitors)) {
+      const previous = await tx.get(`cred:${cid}`);
+      if (!previous || previous.revoked_at || previous.exp * 1000 <= now) delete monitors[cid];
+    }
+    assert(Object.keys(monitors).length < 32, 'app_limit', 'At most 32 monitored app credentials per account', 409);
+    const amount = operationPrice('app_budget_check');
+    await charge(tx, { kind: 'app_budget_check', amount, aggregate: true, annotate: state => { state.app_budgets = { ...monitors, [record.cid]: record.app_budget.next_check_at }; } }, now);
+    await this.scheduleWake(tx, record.app_budget.next_check_at);
+    return amount;
   }
 
   /** The credential a repeated charge id already paid for, if the request is the same one. */
@@ -157,9 +210,8 @@ export class AccountCredentials {
     return { ...device, credentials: creds.map(({ jws: _jws, ...c }) => ({ ...c, state: credentialState(c, now) })) };
   }
 
-  /** Online status for one credential (used by the API's own DBA-credential auth and renewals). */
   /**
-   * proof_key/proof_exp: a DPoP proof presented to devicebasedauth.org's own API. DPoP does not
+   * Why a DPoP proof presented to devicebasedauth.org's own API is not taken, or null. DPoP does not
    * sign the body, so a proof seen once (a logging proxy, a leaked header) must not be accepted
    * again with another body. The account's single DO instance makes this a global check, except
    * that its memory starts empty when the object starts: a proof whose iat is less than
@@ -167,7 +219,21 @@ export class AccountCredentials {
    * an iat up to CLOCK_SKEW in its future), so it must carry this object's nonce, and gets
    * { nonce_required, dpop_nonce } otherwise (the Worker answers 401 use_dpop_nonce).
    */
-  async op_credential_status({ cid, with_jws = false, proof_key, proof_exp, proof_iat, proof_nonce, proof_nonce_issued_at, rate, session, addr }, now) {
+  proofRefusal({ proof_key, proof_exp, proof_iat, proof_nonce, proof_nonce_issued_at }, now) {
+    // An RTT nonce the Worker checked (B10 N8) was issued after this object started, so no proof
+    // made before a restart can carry it: it does the epoch nonce's job (network_constraints §7.1.1).
+    const fresh = proof_nonce === this.dpopNonce || (Number.isFinite(proof_iat) && proof_iat * 1000 >= this.startedAt + CLOCK_SKEW * 1000)
+      || (Number.isFinite(proof_nonce_issued_at) && proof_nonce_issued_at >= this.startedAt);
+    if (!fresh) return { exists: true, nonce_required: true, dpop_nonce: this.dpopNonce };
+    const nowSeconds = Math.floor(now / 1000);
+    for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }
+    if (this.proofs.has(proof_key)) return { exists: true, replayed: true };
+    this.proofs.set(proof_key, proof_exp);
+    return null;
+  }
+
+  /** Online status for one credential (used by the API's own DBA-credential auth and renewals). */
+  async op_credential_status({ cid, with_jws = false, rate, session, addr, ...proof }, now) {
     if (rate) await this.op_rate_limit(rate, now);
     const cred = await this.storage.get(`cred:${cid}`);
     // A dashboard device (dba:session) is a sign-in too: report whether the dashboard gate holds it.
@@ -175,21 +241,9 @@ export class AccountCredentials {
     const dashboard_net = session ? await this.dashboardNet(this.storage, session, addr, now) : undefined;
     if (dashboard_net === 'denied') await this.noteDashboardDenial(addr, now);
     if (!cred) return { exists: false, revoked: true };
-    if (proof_key) {
-      // An RTT nonce the Worker checked (B10 N8) was issued after this object started, so no proof
-      // made before a restart can carry it: it does the epoch nonce's job (network_constraints §7.1.1).
-      const fresh = proof_nonce === this.dpopNonce || (Number.isFinite(proof_iat) && proof_iat * 1000 >= this.startedAt + CLOCK_SKEW * 1000)
-        || (Number.isFinite(proof_nonce_issued_at) && proof_nonce_issued_at >= this.startedAt);
-      if (!fresh) return { exists: true, nonce_required: true, dpop_nonce: this.dpopNonce };
-      const nowSeconds = Math.floor(now / 1000);
-      for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }
-      if (this.proofs.has(proof_key)) return { exists: true, replayed: true };
-      this.proofs.set(proof_key, proof_exp);
-    }
-    // When this credential's holder last proved it is the owner: re-verified through a gate, or
-    // issued by paying for a sign-up or by a recovery (done/clerk_free_accounts.md §3.3–§3.5).
-    const signedInAt = Math.max(cred.reverified_at ?? 0, FRESH_SOURCES.includes(cred.source) ? cred.created_at ?? 0 : 0) || null;
-    return { exists: true, dpop_nonce: this.dpopNonce, signed_in_at: signedInAt, ...(dashboard ? { dashboard } : {}), ...(dashboard_net ? { dashboard_net } : {}), ...(cred.confirm ? { confirm: cred.confirm, confirmed_until: cred.confirmed_until ?? 0 } : {}), ...(with_jws ? { jws: cred.jws } : {}), revoked: !!cred.revoked_at, state: credentialState(cred, now), jti: cred.jti, exp: cred.exp, grants: cred.grants, aud: cred.aud, device_id: cred.device_id, jkt: cred.jkt, lifetime: cred.lifetime, max_exp: cred.max_exp, status: cred.status, device: cred.device, ...(cred.parent_cid ? { parent_cid: cred.parent_cid } : {}), ...(cred.home ? { home: cred.home } : {}) };
+    const refused = proof.proof_key ? this.proofRefusal(proof, now) : null;
+    if (refused) return refused;
+    return { exists: true, dpop_nonce: this.dpopNonce, ...(dashboard ? { dashboard } : {}), ...(dashboard_net ? { dashboard_net } : {}), ...(with_jws ? { jws: cred.jws } : {}), ...statusView(cred, now) };
   }
 
   async revokeOne(tx, cred, now, reason) {
@@ -208,29 +262,27 @@ export class AccountCredentials {
     return true;
   }
 
+  /** The credentials a revocation names; a device it names is marked revoked too. */
+  async revocationTargets(tx, { cid, device_id, all, audience, app, home }, now) {
+    if (cid) {
+      const cred = await tx.get(`cred:${cid}`);
+      // `home`: another account revoking a credential linked to it (api/device-links.js).
+      assert(cred && (!home || cred.home?.acct === home), 'not_found', 'Credential not found', 404);
+      return [cred];
+    }
+    assert(device_id || all || app, 'invalid_request', 'Name a credential, a device, an app, or all');
+    if (device_id) {
+      const device = await tx.get(`device:${device_id}`); assert(device, 'not_found', 'Device not found', 404);
+      if (!device.revoked_at) { device.revoked_at = now; await tx.put(`device:${device_id}`, device); }
+    }
+    return [...(await tx.list({ prefix: 'cred:' })).values()].filter(cred => (!device_id || cred.device_id === device_id) && (!audience || cred.aud.includes(audience))
+      && (!app || (cred.app?.origin === app.origin && cred.app?.name === app.name)));
+  }
+
   /** Revoke one credential, every credential of a device, or every credential (optionally for one audience). */
   async op_revoke({ cid, device_id, all, audience, app, home, reason = 'revoked by owner' }, now) {
     const revoked = await this.tx(async tx => {
-      const targets = [];
-      if (cid) {
-        const cred = await tx.get(`cred:${cid}`);
-        // `home`: another account revoking a credential linked to it (api/device-links.js).
-        assert(cred && (!home || cred.home?.acct === home), 'not_found', 'Credential not found', 404);
-        targets.push(cred);
-      }
-      else {
-        assert(device_id || all || app, 'invalid_request', 'Name a credential, a device, an app, or all');
-        if (device_id) {
-          const device = await tx.get(`device:${device_id}`); assert(device, 'not_found', 'Device not found', 404);
-          if (!device.revoked_at) { device.revoked_at = now; await tx.put(`device:${device_id}`, device); }
-        }
-        for (const cred of (await tx.list({ prefix: 'cred:' })).values()) {
-          if (device_id && cred.device_id !== device_id) continue;
-          if (audience && !cred.aud.includes(audience)) continue;
-          if (app && (cred.app?.origin !== app.origin || cred.app?.name !== app.name)) continue;
-          targets.push(cred);
-        }
-      }
+      const targets = await this.revocationTargets(tx, { cid, device_id, all, audience, app, home }, now);
       const done = [];
       for (const cred of targets) if (await this.revokeOne(tx, cred, now, reason)) done.push(cred.cid);
       // Credentials a revoked device delegated are revoked with it (transitively).
@@ -273,58 +325,64 @@ export class AccountCredentials {
     if (!pending.size) return { failed: false, last: null };
     const items = new Map([...pending].map(([key, item]) => [key, { ...item }]));
 
-    const byShard = new Map();
-    for (const [key, item] of items) if (!item.status_done) (byShard.get(item.shard) || byShard.set(item.shard, []).get(item.shard)).push([key, item]);
-    let failed = false;
-    for (const [shard, group] of byShard) {
-      try {
-        await rpc(this.env.STATUS, `shard-${shard}`, 'revoke', { indexes: group.map(([, i]) => i.idx) });
-        for (const [, item] of group) item.status_done = true;
-      } catch { failed = true; later(now + OUTBOX_RETRY_MS); }
-    }
-
-    // A credential linked to its device's home account leaves that account's held list (home-links.js).
-    for (const item of items.values()) {
-      if (!item.home || item.home_done) continue;
-      try { await rpc(this.env.ACCOUNTS, item.home, 'held-update', { acct: item.issuer, cid: item.cid, revoked: true }); item.home_done = true; }
-      catch { failed = true; later(now + OUTBOX_RETRY_MS); }
-    }
-
-    const withHooks = [...items.values()].filter(i => i.hooks?.length);
-    let urls = null;
-    if (withHooks.length) {
-      try { urls = await rpc(this.env.REGISTRY, 'global', 'webhooks', { names: [...new Set(withHooks.flatMap(i => i.hooks))] }); } catch { later(now + OUTBOX_RETRY_MS); }
-    }
-    if (urls) {
-      // Most audiences have no webhook: forget them before anything is written.
-      for (const item of withHooks) item.hooks = item.hooks.filter(aud => urls[aud]);
-      const due = send ? withHooks.filter(i => i.hooks.length && (i.hook_next ?? 0) <= now) : [];
-      const byAudience = new Map();
-      for (const item of due) for (const aud of item.hooks) (byAudience.get(aud) || byAudience.set(aud, []).get(aud)).push(item);
-      for (const [aud, group] of byAudience) {
-        let ok = false;
-        try {
-          const credentials = group.map(i => ({ cid: i.cid, jti: i.jti, exp: i.exp, revoked_at: Math.floor(i.at / 1000), status: { idx: i.idx, uri: i.uri } }));
-          const event = await signEvent(this.env, aud, 'credentials.revoked', { credentials }, now);
-          ok = (await postEvent(this.env, urls[aud], event.jws)).ok;
-        } catch { ok = false; }
-        if (ok) for (const item of group) item.hooks = item.hooks.filter(a => a !== aud);
-      }
-      for (const item of due) {
-        if (!item.hooks.length) continue;
-        item.hook_attempts = (item.hook_attempts || 0) + 1;
-        if (item.hook_attempts >= WEBHOOK_ATTEMPTS) item.hooks = [];
-        else item.hook_next = now + WEBHOOK_BACKOFF_MS[item.hook_attempts - 1];
-      }
-    }
+    const retry = () => later(now + OUTBOX_RETRY_MS);
+    const published = await this.publishRevocations([...items.values()].filter(item => !item.status_done));
+    const homesTold = await this.tellHomes([...items.values()].filter(item => item.home && !item.home_done));
+    const failed = !published || !homesTold;
+    if (failed) retry();
+    const hooked = [...items.values()].filter(item => item.hooks?.length);
+    if (hooked.length && !await this.sendRevocationHooks(hooked, send, now)) retry();
 
     for (const [key, item] of items) {
-      const before = pending.get(key);
-      if (item.status_done && !item.hooks?.length && (!item.home || item.home_done)) { await this.storage.delete(key); continue; }
+      if (outboxDone(item)) { await this.storage.delete(key); continue; }
       if (item.hooks?.length) later(Math.max(item.hook_next ?? 0, now));
-      if (item.status_done !== before.status_done || item.hooks?.length !== before.hooks?.length || item.hook_attempts !== before.hook_attempts || item.home_done !== before.home_done) await this.storage.put(key, item);
+      if (outboxChanged(item, pending.get(key))) await this.storage.put(key, item);
     }
     return { failed, last: pending.size === 100 ? [...pending.keys()].pop() : null };
+  }
+
+  /** Set the entries' bits in their status-list shards. Did every shard answer? */
+  async publishRevocations(items) {
+    let ok = true;
+    for (const [shard, group] of groupBy(items, item => [item.shard])) {
+      try {
+        await rpc(this.env.STATUS, `shard-${shard}`, 'revoke', { indexes: group.map(item => item.idx) });
+        for (const item of group) item.status_done = true;
+      } catch { ok = false; }
+    }
+    return ok;
+  }
+
+  /** A credential linked to its device's home account leaves that account's held list (home-links.js). */
+  async tellHomes(items) {
+    let ok = true;
+    for (const item of items) {
+      try { await rpc(this.env.ACCOUNTS, item.home, 'held-update', { acct: item.issuer, cid: item.cid, revoked: true }); item.home_done = true; }
+      catch { ok = false; }
+    }
+    return ok;
+  }
+
+  /** Post due revocations to their audiences' webhooks (none unless `send`). Could the registry be read? */
+  async sendRevocationHooks(items, send, now) {
+    let urls;
+    try { urls = await rpc(this.env.REGISTRY, 'global', 'webhooks', { names: [...new Set(items.flatMap(item => item.hooks))] }); } catch { return false; }
+    // Most audiences have no webhook: forget them before anything is written.
+    for (const item of items) item.hooks = item.hooks.filter(aud => urls[aud]);
+    const due = send ? items.filter(item => item.hooks.length && (item.hook_next ?? 0) <= now) : [];
+    for (const [aud, group] of groupBy(due, item => item.hooks)) {
+      if (await this.postRevoked(aud, urls[aud], group, now)) for (const item of group) item.hooks = item.hooks.filter(name => name !== aud);
+    }
+    for (const item of due) if (item.hooks.length) backOff(item, now);
+    return true;
+  }
+
+  async postRevoked(aud, url, items, now) {
+    try {
+      const credentials = items.map(i => ({ cid: i.cid, jti: i.jti, exp: i.exp, revoked_at: Math.floor(i.at / 1000), status: { idx: i.idx, uri: i.uri } }));
+      const event = await signEvent(this.env, aud, 'credentials.revoked', { credentials }, now);
+      return (await postEvent(this.env, url, event.jws)).ok;
+    } catch { return false; }
   }
 
   /**

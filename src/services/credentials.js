@@ -96,6 +96,47 @@ function cleanConfirmNet(net) {
   return JSON.parse(JSON.stringify(net));
 }
 
+/** Refuse what a grant cannot ask for by hand, and limits devicebasedauth.org cannot keep on its own actions. */
+function checkReservedGrants(grants, confirm) {
+  // require.confirmation is set by issuance from the credential's confirm block, never by hand.
+  for (const [i, grant] of grants.entries()) {
+    assert(grant.require?.confirmation === undefined, 'invalid_grants', `grants[${i}]: require.confirmation is set from the credential's confirm block; send confirm: { gates, every_s } instead`);
+  }
+  // devicebasedauth.org checks dba:* grants itself, per request, with no counters or approvals.
+  for (const [i, grant] of grants.entries()) {
+    if (!grant.actions.some(a => a === '*' || a.startsWith('dba:'))) continue;
+    assert(grant.limits?.uses === undefined && !grant.require?.step_up && !grant.require?.gates, 'invalid_grants', `grants[${i}]: dba:* actions cannot have limits.uses, require.step_up or require.gates; put them in a grant of their own without these`);
+    assert(!confirm, 'invalid_confirm', `grants[${i}]: a credential with dba:* actions cannot need confirmation (devicebasedauth.org checks those per request); issue it separately`);
+  }
+}
+
+/** Every action must be in the catalog of one of the credential's audiences (`namespaces`: namespace → audience). */
+function checkCatalogActions(grants, namespaces) {
+  for (const [i, grant] of grants.entries()) for (const action of grant.actions) {
+    const audience = namespaces.get(actionNamespace(action));
+    assert(audience, 'invalid_grants', `grants[${i}]: "${action}" is not in the namespace of any listed audience (${[...namespaces.keys()].join(', ')})`);
+    const known = action.endsWith(':*') || audience.catalog.some(c => c.action === action);
+    assert(known, 'invalid_grants', `grants[${i}]: "${action}" is not in ${audience.name}'s action catalog`);
+  }
+}
+
+/**
+ * Audience gate policies (spec/evaluation.md §3.8): a grant naming an action whose catalog entry
+ * requires gates must have them. The kinds of its gates are checked in the account, which holds
+ * them (AccountDO store-credential). Wildcard grants are not refused here; /authorize answers
+ * gate_required for the gated actions they cover.
+ */
+function gatePoliciesFor(grants, namespaces) {
+  const policies = [];
+  for (const [i, grant] of grants.entries()) for (const action of grant.actions) {
+    const policy = namespaces.get(actionNamespace(action))?.catalog.find(c => c.action === action)?.gates;
+    if (!policy?.require) continue;
+    assert(grant.require?.gates || grant.require?.step_up, 'gate_required', `grants[${i}]: ${action} requires gates${policy.kinds ? ` of kind ${policy.kinds.join(' or ')}` : ''} (${actionNamespace(action)}'s policy); add require.gates`, 400, { grant_index: i, action, policy });
+    policies.push({ grant_index: i, action, kinds: policy.kinds ?? null });
+  }
+  return policies;
+}
+
 export async function validateIssue(env, { aud, grants, lifetime_seconds, confirm: request_confirm }, account) {
   if (typeof account !== 'string' || !account) throw new Error('validateIssue needs the issuing account');
   assert(Array.isArray(aud) && aud.length >= 1 && aud.length <= 8 && aud.every(a => typeof a === 'string'), 'invalid_audience', 'aud must list 1–8 audience names');
@@ -105,34 +146,10 @@ export async function validateIssue(env, { aud, grants, lifetime_seconds, confir
   assert(!problems.length, 'invalid_grants', problems.join('; '));
   checkGrantAddressListUris(env, grants);
   checkGrantNamedListUris(env, grants);
-  // require.confirmation is set by issuance from the credential's confirm block, never by hand.
-  for (const [i, grant] of grants.entries()) {
-    assert(grant.require?.confirmation === undefined, 'invalid_grants', `grants[${i}]: require.confirmation is set from the credential's confirm block; send confirm: { gates, every_s } instead`);
-  }
-  // devicebasedauth.org checks dba:* grants itself, per request, with no counters or approvals.
-  for (const [i, grant] of grants.entries()) {
-    const dba = grant.actions.some(a => a === '*' || a.startsWith('dba:'));
-    assert(!dba || (grant.limits?.uses === undefined && !grant.require?.step_up && !grant.require?.gates), 'invalid_grants', `grants[${i}]: dba:* actions cannot have limits.uses, require.step_up or require.gates; put them in a grant of their own without these`);
-    assert(!dba || !request_confirm, 'invalid_confirm', `grants[${i}]: a credential with dba:* actions cannot need confirmation (devicebasedauth.org checks those per request); issue it separately`);
-  }
+  checkReservedGrants(grants, request_confirm);
   const namespaces = new Map(Object.values(audiences).map(a => [a.namespace, a]));
-  for (const [i, grant] of grants.entries()) for (const action of grant.actions) {
-    const audience = namespaces.get(actionNamespace(action));
-    assert(audience, 'invalid_grants', `grants[${i}]: "${action}" is not in the namespace of any listed audience (${[...namespaces.keys()].join(', ')})`);
-    const known = action.endsWith(':*') || audience.catalog.some(c => c.action === action);
-    assert(known, 'invalid_grants', `grants[${i}]: "${action}" is not in ${audience.name}'s action catalog`);
-  }
-  // Audience gate policies (spec/evaluation.md §3.8): a grant naming an action whose catalog entry
-  // requires gates must have them. The kinds of its gates are checked in the account, which holds
-  // them (AccountDO store-credential). Wildcard grants are not refused here; /authorize answers
-  // gate_required for the gated actions they cover.
-  const gatePolicies = [];
-  for (const [i, grant] of grants.entries()) for (const action of grant.actions) {
-    const policy = namespaces.get(actionNamespace(action))?.catalog.find(c => c.action === action)?.gates;
-    if (!policy?.require) continue;
-    assert(grant.require?.gates || grant.require?.step_up, 'gate_required', `grants[${i}]: ${action} requires gates${policy.kinds ? ` of kind ${policy.kinds.join(' or ')}` : ''} (${actionNamespace(action)}'s policy); add require.gates`, 400, { grant_index: i, action, policy });
-    gatePolicies.push({ grant_index: i, action, kinds: policy.kinds ?? null });
-  }
+  checkCatalogActions(grants, namespaces);
+  const gatePolicies = gatePoliciesFor(grants, namespaces);
   const lifetime = lifetime_seconds ?? LIFETIME.default;
   assert(Number.isSafeInteger(lifetime) && lifetime >= LIFETIME.min && lifetime <= LIFETIME.max, 'invalid_lifetime', `lifetime_seconds must be ${LIFETIME.min}–${LIFETIME.max}`);
   return { aud: [...new Set(aud)], grants, lifetime, audiences, gatePolicies, confirm: cleanConfirm(request_confirm) };
@@ -181,6 +198,37 @@ export async function requireFunds(env, account, amount) {
   await rpc(env.ACCOUNTS, account, 'require-funds', { amount });
 }
 
+/** The fields that have a value, for optional claims and record members. */
+const present = fields => Object.fromEntries(Object.entries(fields).filter(([, value]) => value));
+
+/** What a stored credential's record keeps of why and how it was issued. */
+const issuedFor = ({ watched, requestedBy, app, appBudget, confirm, maxExp, parentCid, now }) => ({
+  ...present({ revocation_observers: watched, requested_by: requestedBy, app, app_budget: app && { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } }),
+  ...(confirm ? { confirm, confirmed_until: null } : {}), ...present({ max_exp: maxExp, parent_cid: parentCid })
+});
+
+/**
+ * With a caller's charge id (Idempotency-Key, an enrollment's id) a retry gets the first
+ * credential back; the fingerprint tells a retry from a different request reusing the key.
+ */
+const requestFingerprint = request => sha256b64u(JSON.stringify(request));
+
+function checkObservers(observers, aud) {
+  assert(Array.isArray(observers) && observers.length <= 1 && observers.every(name => ['cronly.org', 'subetha.us'].includes(name)) && new Set([...aud, ...observers]).size <= 8, 'invalid_observer', 'Invalid first-party revocation observer');
+}
+
+/** A delegated credential stays within its delegator's audiences, grants and linked identities. */
+function checkDelegation({ aud, grants, asked }, { parentAud, parentGrants }) {
+  // Audiences bound a credential as much as grants do: a site may accept any credential naming it
+  // to identify the account, so a delegate cannot name a site its delegator could not.
+  if (parentAud) assert(aud.every(a => parentAud.includes(a)), 'not_narrower', `aud must be within the delegating credential's audiences (${parentAud.join(', ')})`, 403);
+  if (!parentGrants) return;
+  assert(grantsNarrow(grants, parentGrants), 'not_narrower', 'A device can only issue credentials whose grants are narrower than its own (same constraints, covered actions and resources)', 403);
+  // Subject claims show a site who the owner is, so only the owner's own approval adds one: a
+  // delegate may ask only for providers its delegator's credential already carries.
+  assert(asked.every(p => requestedSubjects(parentGrants).includes(p)), 'not_narrower', 'A delegated credential can carry only the linked identities its delegating credential carries', 403);
+}
+
 /**
  * Issue a credential: validate, check funds, allocate a status index, sign, then charge and store
  * atomically in the account. Returns { credential, cid, payload, charged }.
@@ -194,18 +242,12 @@ export async function issueCredential(env, account, request, { source, chargeId,
   // A relay's egress (B10 N5) is the owner's word, beside the device claim the device sent.
   const relay = cleanRelay(request.relay, validated.grants, { delegated: !!parentGrants, workload: !!workload });
   const device = withAttestation({ ...cleanDevice(request.device), ...(relay ? { relay } : {}) }, attestation, Math.floor(now / 1000));
-  assert(Array.isArray(observers) && observers.length <= 1 && observers.every(name => ['cronly.org', 'subetha.us'].includes(name)) && new Set([...aud, ...observers]).size <= 8, 'invalid_observer', 'Invalid first-party revocation observer');
+  checkObservers(observers, aud);
   // A confirm block makes every grant need a current confirmation, so verifiers that do not know
   // confirmations deny the credential instead of ignoring the block (spec/credential.md §3).
   const grants = confirm ? validated.grants.map(g => ({ ...g, require: { ...g.require, confirmation: true } })) : validated.grants;
-  // Audiences bound a credential as much as grants do: a site may accept any credential naming it
-  // to identify the account, so a delegate cannot name a site its delegator could not.
-  if (parentAud) assert(aud.every(a => parentAud.includes(a)), 'not_narrower', `aud must be within the delegating credential's audiences (${parentAud.join(', ')})`, 403);
-  if (parentGrants) assert(grantsNarrow(grants, parentGrants), 'not_narrower', 'A device can only issue credentials whose grants are narrower than its own (same constraints, covered actions and resources)', 403);
-  // Subject claims show a site who the owner is, so only the owner's own approval adds one: a
-  // delegate may ask only for providers its delegator's credential already carries.
   const asked = requestedSubjects(grants);
-  if (parentGrants) assert(asked.every(p => requestedSubjects(parentGrants).includes(p)), 'not_narrower', 'A delegated credential can carry only the linked identities its delegating credential carries', 403);
+  checkDelegation({ aud, grants, asked }, { parentAud, parentGrants });
   assert(!asked.length || !workload, 'invalid_grants', 'Workload credentials cannot carry linked identities');
   // `free`: a recovery onto a new device (api/recovery.js), so an empty balance never locks anyone out.
   // `op`: the price issuing charges (a workload exchange, VX5, has a price of its own).
@@ -216,8 +258,8 @@ export async function issueCredential(env, account, request, { source, chargeId,
   // An optional link to the device's home account (spec/home-links.md), whose rules may refuse.
   // Linking costs home_link on top, even when the issue itself is free.
   const home = homeLink(lineage, account);
-  const amount = (free || freeLedger ? 0 : price(op)) + (home ? price('home_link') : 0);
   if (home) await checkHomeRules(env, home, { dk, aud, grants });
+  const amount = (free || freeLedger ? 0 : price(op)) + (home ? price('home_link') : 0);
   if (amount) await requireFunds(env, account, amount + (appBudget ? price('app_budget_check') : 0));
   const subjects = asked.length ? await subjectClaimsFor(env, account, asked) : null;
   const status = await allocateStatus(env);
@@ -225,14 +267,18 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const iat = Math.floor(now / 1000);
   const exp = Math.min(iat + lifetime, maxExp ?? Infinity);
   assert(exp > iat + 60, 'parent_expiring', 'The delegating credential expires too soon to issue from', 409);
-  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, dk, ...(home ? { home } : {}), device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}), ...(workload ? { wl: workload } : {}), ...subjects?.claims };
+  const watched = observers.length ? observers : null;
+  const payload = {
+    iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, dk, ...present({ home }), device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1,
+    ...present({ revocation_observers: watched, requested_by: requestedBy, app: app && { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 }, confirm, wl: workload }), ...subjects?.claims
+  };
   const credential = await signCredential(payload, await activeSigner(env));
-  const usageFrom = parentGrants ? sharedUsage(grants, parentGrants) : undefined;
-  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, dk, ...(home ? { home, issuer_acct: account } : {}), aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}), ...(subjects ? { subject_identities: subjects.ids } : {}) };
-  // With a caller's charge id (Idempotency-Key, an enrollment's id) a retry gets the first
-  // credential back; the fingerprint tells a retry from a different request reusing the key.
-  const fingerprint = chargeId ? await sha256b64u(JSON.stringify({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), ...(relay ? { relay } : {}), parentCid: parentCid ?? null, ...(observers.length ? { observers } : {}), ...(app ? { app, appBudget } : {}) })) : undefined;
-  const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: confirm ? confirm.gates.flatMap(e => e.any) : [], gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, ...(freeLedger ? { free_ledger: true } : {}), charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, ...(enrollmentToken ? { enrollment_token: enrollmentToken } : {}), now });
+  const record = {
+    cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, dk, ...(home ? { home, issuer_acct: account } : {}), aud, grants, lifetime, device, iat, exp, status, jws: credential, source,
+    ...issuedFor({ watched, requestedBy, app, appBudget, confirm, maxExp, parentCid, now }), ...present({ usage_from: parentGrants && sharedUsage(grants, parentGrants), subject_identities: subjects?.ids })
+  };
+  const fingerprint = chargeId && await requestFingerprint({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), ...present({ relay }), parentCid: parentCid ?? null, ...present({ observers: watched }), ...(app ? { app, appBudget } : {}) });
+  const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: (confirm?.gates ?? []).flatMap(e => e.any), gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, ...(freeLedger ? { free_ledger: true } : {}), charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, ...(enrollmentToken ? { enrollment_token: enrollmentToken } : {}), now });
   if (home) await recordHeld(env, home, { account, cid: stored.duplicate ? stored.cid : cid, dk, aud, grants, exp });
   if (stored.duplicate) return { credential: stored.jws, cid: stored.cid, device_id: stored.device_id, payload: inspectCredential(stored.jws).payload, charged: 0, balance_microdollars: stored.balance_microdollars, replay: true };
   return { credential, cid, device_id: deviceId, payload, charged: stored.charged, balance_microdollars: stored.balance_microdollars };
@@ -248,6 +294,17 @@ async function lineageDeviceKeyId(env, jkt, lineage) {
   const held = await rpc(env.ACCOUNTS, lineage.acct, 'credential-status', { cid: lineage.cid });
   assert(held.exists && !held.revoked && held.jkt === jkt, 'invalid_prior_credential', 'prior_credential must be a current, unrevoked credential for this device\'s key; send the latest one, or leave it out', 409);
   return lineage.dk;
+}
+
+/** The new key of a rotation, proved by a fresh dba-rotate+jwt over this credential's id. */
+async function rotatedKey(proof, cid, now) {
+  let decoded;
+  try { decoded = decodeJws(proof); } catch { assert(false, 'invalid_key_proof', 'new_key_proof is not a JWS'); }
+  assert(decoded.header.typ === 'dba-rotate+jwt' && decoded.header.jwk, 'invalid_key_proof', 'new_key_proof must have typ dba-rotate+jwt and the new jwk');
+  const jwk = cleanJwk(decoded.header.jwk);
+  assert(await verifyJws(proof, jwk), 'invalid_key_proof', 'new_key_proof signature does not verify');
+  assert(decoded.payload.cid === cid && Math.abs(decoded.payload.iat - now / 1000) <= 120, 'invalid_key_proof', 'new_key_proof must name this credential and be fresh');
+  return jwk;
 }
 
 /**
@@ -272,12 +329,7 @@ export async function renewCredential(env, device, body, now = Date.now()) {
   checkGrantors(Object.values(await rpc(env.REGISTRY, 'global', 'get-many', { names: payload.aud })), account);
   let rotation = null; let jkt = record.jkt; let status = record.status; let deviceId = record.device_id;
   if (body.new_key_proof) {
-    let decoded;
-    try { decoded = decodeJws(body.new_key_proof); } catch { assert(false, 'invalid_key_proof', 'new_key_proof is not a JWS'); }
-    assert(decoded.header.typ === 'dba-rotate+jwt' && decoded.header.jwk, 'invalid_key_proof', 'new_key_proof must have typ dba-rotate+jwt and the new jwk');
-    const newJwk = cleanJwk(decoded.header.jwk);
-    assert(await verifyJws(body.new_key_proof, newJwk), 'invalid_key_proof', 'new_key_proof signature does not verify');
-    assert(decoded.payload.cid === payload.cid && Math.abs(decoded.payload.iat - now / 1000) <= 120, 'invalid_key_proof', 'new_key_proof must name this credential and be fresh');
+    const newJwk = await rotatedKey(body.new_key_proof, payload.cid, now);
     jkt = await jwkThumbprint(newJwk);
     assert(jkt !== record.jkt, 'invalid_key_proof', 'The new key must differ from the current key');
     deviceId = await derivedId('dev', account, jkt);
