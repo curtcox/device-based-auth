@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Discovery, keys and status (2 of 3) — API reference — devicebasedauth.org</title>
+<title>Discovery, keys and status (2 of 4) — API reference — devicebasedauth.org</title>
 <meta name="description" content="Public discovery documents, issuer keys, status lists, configuration and quotes.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css">
@@ -15,10 +15,10 @@
 <header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
 <main id="main" class="docs-kit docs-reference" data-path="/docs/api/discovery-2.html">
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
-<h1>Discovery, keys and status (2 of 3)</h1>
+<h1>Discovery, keys and status (2 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
-<p>Parts: <a href="discovery.html">1</a> <strong>2</strong> <a href="discovery-3.html">3</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_device_sign_in"><code>POST /api/v1/device-sign-in</code></a></li><li><a href="#get_api_v1_change_requests"><code>GET /api/v1/change-requests</code></a></li><li><a href="#post_api_v1_change_requests"><code>POST /api/v1/change-requests</code></a></li><li><a href="#get_api_v1_change_requests_id"><code>GET /api/v1/change-requests/{id}</code></a></li><li><a href="#post_api_v1_change_requests_id_collect"><code>POST /api/v1/change-requests/{id}/collect</code></a></li><li><a href="#post_api_v1_change_requests_id_approve"><code>POST /api/v1/change-requests/{id}/approve</code></a></li><li><a href="#post_api_v1_change_requests_id_deny"><code>POST /api/v1/change-requests/{id}/deny</code></a></li><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#get_api_v1_prices"><code>GET /api/v1/prices</code></a></li><li><a href="#get_api_v1_books"><code>GET /api/v1/books</code></a></li><li><a href="#get_api_v1_export"><code>GET /api/v1/export</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_api_v1_net_test"><code>GET /api/v1/net-test</code></a></li><li><a href="#post_api_v1_rtt"><code>POST /api/v1/rtt</code></a></li><li><a href="#get_api_v1_area_lists"><code>GET /api/v1/area-lists</code></a></li><li><a href="#post_api_v1_area_lists"><code>POST /api/v1/area-lists</code></a></li><li><a href="#get_api_v1_area_lists_id"><code>GET /api/v1/area-lists/{id}</code></a></li><li><a href="#put_api_v1_area_lists_id"><code>PUT /api/v1/area-lists/{id}</code></a></li><li><a href="#delete_api_v1_area_lists_id"><code>DELETE /api/v1/area-lists/{id}</code></a></li><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li></ul></nav>
+<p>Parts: <a href="discovery.html">1</a> <strong>2</strong> <a href="discovery-3.html">3</a> <a href="discovery-4.html">4</a></p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_device_sign_in"><code>POST /api/v1/device-sign-in</code></a></li><li><a href="#get_api_v1_change_requests"><code>GET /api/v1/change-requests</code></a></li><li><a href="#post_api_v1_change_requests"><code>POST /api/v1/change-requests</code></a></li><li><a href="#get_api_v1_change_requests_id"><code>GET /api/v1/change-requests/{id}</code></a></li><li><a href="#post_api_v1_change_requests_id_collect"><code>POST /api/v1/change-requests/{id}/collect</code></a></li><li><a href="#post_api_v1_change_requests_id_approve"><code>POST /api/v1/change-requests/{id}/approve</code></a></li><li><a href="#post_api_v1_change_requests_id_deny"><code>POST /api/v1/change-requests/{id}/deny</code></a></li><li><a href="#post_api_v1_location_handoffs"><code>POST /api/v1/location-handoffs</code></a></li><li><a href="#get_api_v1_location_handoffs_id"><code>GET /api/v1/location-handoffs/{id}</code></a></li><li><a href="#post_api_v1_location_handoffs_upload"><code>POST /api/v1/location-handoffs/upload</code></a></li><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#get_api_v1_prices"><code>GET /api/v1/prices</code></a></li><li><a href="#get_api_v1_books"><code>GET /api/v1/books</code></a></li><li><a href="#get_api_v1_export"><code>GET /api/v1/export</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_api_v1_net_test"><code>GET /api/v1/net-test</code></a></li><li><a href="#post_api_v1_rtt"><code>POST /api/v1/rtt</code></a></li><li><a href="#get_api_v1_area_lists"><code>GET /api/v1/area-lists</code></a></li><li><a href="#post_api_v1_area_lists"><code>POST /api/v1/area-lists</code></a></li><li><a href="#get_api_v1_area_lists_id"><code>GET /api/v1/area-lists/{id}</code></a></li><li><a href="#put_api_v1_area_lists_id"><code>PUT /api/v1/area-lists/{id}</code></a></li><li><a href="#delete_api_v1_area_lists_id"><code>DELETE /api/v1/area-lists/{id}</code></a></li></ul></nav>
 <section class="docs-op" id="post_api_v1_device_sign_in" data-op="dba:op/post_api_v1_device_sign_in">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/device-sign-in</code></h2>
 <p>Sign this device in to a site as itself (spec/device-sign-in.md). Body: the OpenID Connect authorization request the site made (client_id, redirect_uri, response_type: &quot;code&quot;, scope, state?, nonce?, code_challenge, code_challenge_method: &quot;S256&quot;, acr_values?), for an audience with sign_in_subject &quot;device&quot;. Authenticate with a credential for that site (any account may have issued it); its grants must allow &lt;namespace&gt;:sign-in, with their constraints and gates. Returns { redirect }: the site&#39;s redirect_uri with a code, or with error=access_denied (denied says why); or { pending, gate_request } while a gate waits: ask again after retry_after seconds. The site pays login_device when it exchanges the code.</p>
@@ -103,6 +103,42 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/change-requests/{id}/deny">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_location_handoffs" data-op="dba:op/post_api_v1_location_handoffs">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/location-handoffs</code></h2>
+<p>Open a slot for a phone&#39;s location samples, for a day: { id, link, expires_at, max_bytes }. Add &quot;~&quot; and the base64url x and y of a fresh P-256 public key to link&#39;s fragment and open it on the phone, whose page seals its samples to that key and sends them once. `dba location receive` does all of it. At most 3 wait at once for one device.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>A device credential with a DPoP proof.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#location_handoff">49 µ$</a> (<code>location_handoff</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_location_handoffs</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/location-handoffs">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_location_handoffs_id" data-op="dba:op/get_api_v1_location_handoffs_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/location-handoffs/{id}</code></h2>
+<p>What the phone sent to a slot this device opened: { status: &quot;waiting&quot;, expires_at }, or { status: &quot;received&quot;, sealed, sent_at } once, then the slot is deleted. sealed is a compact JWE (ECDH-ES, A256GCM) of the samples as JSON lines. Free; poll every few seconds.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>A device credential with a DPoP proof.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_location_handoffs_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/location-handoffs/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_location_handoffs_upload" data-op="dba:op/post_api_v1_location_handoffs_upload">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/location-handoffs/upload</code></h2>
+<p>Send sealed samples to a slot, once: { token, sealed }, with token from the link&#39;s fragment and sealed a compact JWE of at most 1 MiB. Needs no sign-in: the token is the permission. Answers { id, sent_at, bytes }.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_location_handoffs_upload</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/location-handoffs/upload">Try it</a></p>
 </section>
 <section class="docs-op" id="get_well_known_dba_site_json" data-op="dba:op/get_well_known_dba_site_json">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/dba-site.json</code></h2>
@@ -363,31 +399,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/area-lists/{id}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_hours_lists" data-op="dba:op/get_api_v1_hours_lists">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/hours-lists</code></h2>
-<p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
-<p>Requires scope <code>networks:read</code> (API key), a signed-in session, or a device credential with <code>dba:networks:read</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:read (API key), a session, or a device credential with dba:networks:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_hours_lists</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/named-lists.html" data-ref="dba:example/named-lists">Named area and hours lists: what you have and what one costs</a> — List the account&#39;s named area and hours lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 16 KiB of body plus a day of published life for each day a change extends it.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/hours-lists">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_hours_lists" data-op="dba:op/post_api_v1_hours_lists">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/hours-lists</code></h2>
-<p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
-<p>Requires scope <code>networks:write</code> (API key), a signed-in session, or a device credential with <code>dba:networks:write</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:write (API key), a session, or a device credential with dba:networks:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#address_list">245 µ$</a> (<code>address_list</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_hours_lists</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/hours-lists">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

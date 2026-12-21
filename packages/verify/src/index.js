@@ -28,6 +28,7 @@ export * from './roles.js';
 export * from './peer.js';
 export * from './local.js';
 export { qrEncode } from './qr.js';
+export * from './sealed.js';
 export * from './reliability.js';
 export * from './grantors.js';
 export * from './device-key.js';

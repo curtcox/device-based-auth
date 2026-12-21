@@ -38,6 +38,7 @@ import { statusList, republishStatusLists, alertStatusCapacity } from './api/sta
 import { addressLists, publishedAddressList } from './api/address-lists.js';
 import { NAMED_LIST_ROUTES, namedLists, publishedNamedList } from './api/named-lists.js';
 import { netTest } from './api/net-test.js';
+import { LOCATION_HANDOFF_ROUTES, locationHandoffs, locationHandoffUpload } from './api/location-handoffs.js';
 import { rttSample } from './api/rtt.js';
 import { inspect } from './api/inspect.js';
 import { sitesDiscovery, siteDiscovery } from './services/site-discovery.js';
@@ -83,6 +84,7 @@ export const API_ROUTES = [
   ...CA_ROUTES,
   ...DEVICE_LINK_ROUTES, ...DEVICE_SIGN_IN_ROUTES,
   ...CHANGE_REQUEST_ROUTES,
+  ...LOCATION_HANDOFF_ROUTES,
   { method: 'GET', path: '/.well-known/dba-site.json', access: PUBLIC, handler: 'site-discovery' },
   { method: 'GET', path: '/.well-known/dba-sites.json', access: PUBLIC, handler: 'sites-discovery' },
   { method: 'GET', path: '/health', access: PUBLIC, handler: 'health' },
@@ -254,6 +256,8 @@ const CORE_HANDLERS = {
   'address-lists': addressLists,
   'named-lists': namedLists,
   'net-test': (route, request, env, auth) => netTest(request, env, auth),
+  'location-handoffs': locationHandoffs,
+  'location-handoff-upload': (route, request, env) => locationHandoffUpload(request, env),
   rtt: (route, request, env) => rttSample(request, env),
   gates,
   ...CIRCLE_HANDLERS,

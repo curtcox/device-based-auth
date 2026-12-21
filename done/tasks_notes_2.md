@@ -216,3 +216,24 @@ Moved from TASKS.md.
 - [x] Scheduled joined-stack run against each sibling's current main ^pins-nightly who:claude needs:js after:push-lessons-tools done:2026-12-20
 - [x] Lint rule refusing async reads of fd 0 ^stdin-lint who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
 - [x] Test runners report child processes left running ^leftover-procs who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
+
+## Pay down what is left of the lint baseline: copied code in AccountDO, the CLI and scripts, then the most complex functions ^debt-paydown-2 needs:js,tests who:claude done:2026-12-21
+
+- Baseline since the start: duplicated lines 922 to 326, complexity over the limit now 354 (725 before the last batches). Rewrites compared old against new on random inputs. Left on purpose: frame and docs-kit sources (each needs a release), copies in the chrome extension, office add-in and spfx packages, qrEncode, sample-vendors, frontend authorize/builder pages, op_sign_in, proxyRequest
+
+## Third paydown of the lint baseline: the Worker (src/) to zero first, then packages/verify and the CLI ^debt-paydown-3 needs:js,tests who:claude done:2026-12-21
+
+- Baseline: complexity over the limit 353 to 194, statements 195 to 149, lines 170 to 142, duplicated lines 260 to 150; depth 4 to 0, parameters 9 to 2. src/, packages/verify and packages/cli have no function over a limit. Left on purpose: frame and docs-kit (each needs a release), extension/add-in/spfx copies, frontend pages, sample-vendors, and the reliability limits copied in dashboard-net.js
+
+## Pay down the lint baseline in the frontend pages: split the functions over the limits, share copied code ^debt-paydown-4 needs:js,tests who:claude done:2026-12-21
+
+- Frontend pages have no function over a limit and no copied code: builder, inspector, authorize, approve, recover, credential and gate pages split into steps; networkOf shared from packages/verify; mono() in html.js. Baseline: complexity 194 to 152, statements 149 to 126, lines 142 to 65, duplicated lines 150 to 122, parameters 2 to 0
+
+## Fifth paydown of the lint baseline: scripts, the Apps Script client, the Looker Studio connector and the conformance export (none needs a release) ^debt-paydown-5 needs:js,tests who:claude done:2026-12-21
+
+- scripts, Apps Script, Looker Studio and the conformance export have no function over a limit. Old and new deploymentProblems agree on 20,000 random environments; plugin builds are byte-identical; samples 27 passed. Baseline: complexity 152 to 87, statements 126 to 99, lines 65 to 34. Left: frame and docs-kit (each needs a release), the extension/add-in/spfx copies
+
+## Sixth paydown of the lint baseline: the embeddable frame and the docs kit, each with a new release ^frame-docs-kit-release needs:js,tests who:claude done:2026-12-21
+
+- Frame 1.8 released (behaves as 1.7); fuzzed old vs new policy on 100,000 inputs with no difference. Docs kit next
+- Frame 1.8 (6befb138) and docs kit 1.0.13: complexity, statements, lines, depth and params all at 0 in the lint baseline; fuzzed old vs new (markdown 50k docs, manifest/front matter/transcript 110k cases, 0 differences); generated docs identical apart from the kit version

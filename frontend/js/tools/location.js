@@ -12,13 +12,15 @@ import { h, $, replace, notice, table, dl, pretty } from '../html.js';
 import { getConfig, dashboardDevice, enrollDashboardDevice } from '../auth.js';
 import { explainReason } from './common.js';
 import { withHelp } from '../help.js';
-import { locationSample, parseSamples, samplesText, reliabilityReport, reliabilityCheckErrors, suggestChecks, SAMPLE_NAME, grantAddressLists, grantNamedLists, createAddressListResolver, createAreaListResolver, createHoursListResolver } from '/lib/verify/index.js';
+import { locationSample, parseSamples, samplesText, reliabilityReport, reliabilityCheckErrors, suggestChecks, SAMPLE_NAME, grantAddressLists, grantNamedLists, createAddressListResolver, createAreaListResolver, createHoursListResolver, sealTo } from '/lib/verify/index.js';
 import { errorNotice } from '../errors.js';
 
 const SAMPLES_KEY = 'dba-location-samples';
 const CHECKS_KEY = 'dba-location-checks';
 const LABELS_KEY = 'dba-location-labels';
 const MAX_SAMPLES = 10000;
+/** The most sealed bytes one handoff carries (LOCATION_HANDOFF_LIMITS.bytes). */
+const MAX_SEALED = 1024 * 1024;
 const form = $('#sample-form');
 const checksBox = $('#checks');
 let device = null;
@@ -182,7 +184,47 @@ async function importFile(file) {
   $('#samples-list').prepend(notice('success', `Added ${added.length} sample${added.length === 1 ? '' : 's'} from ${file.name}.`));
 }
 
+/**
+ * The CLI's request in this page's fragment (`#receive=TOKEN~X~Y`, from dba location receive): the
+ * slot's upload token and the public key to seal to. A fragment is never sent to any server.
+ */
+function handoffRequest() {
+  const match = /^#receive=(lhot_[A-Za-z0-9_.-]+)~([A-Za-z0-9_-]{43})~([A-Za-z0-9_-]{43})$/.exec(location.hash);
+  return match ? { token: match[1], jwk: { kty: 'EC', crv: 'P-256', x: match[2], y: match[3] } } : null;
+}
+
+/** Seal every sample to the CLI's key and send them once; the link is spent either way it ends. */
+async function sendSamples({ token, jwk }) {
+  const list = samples();
+  if (!list.length) throw new Error('This browser has no samples yet: take some below, then send them.');
+  const sealed = await sealTo(jwk, samplesText(list));
+  if (sealed.length > MAX_SEALED) throw new Error(`${list.length} samples are too many to send at once: download them below and move the file instead.`);
+  const response = await fetch('/api/v1/location-handoffs/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, sealed }) });
+  const answer = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(answer.error || `Sending failed (${response.status})`), { code: answer.code, status: response.status });
+  history.replaceState(null, '', location.pathname);
+  return list.length;
+}
+
+function initHandoff() {
+  const request = handoffRequest();
+  if (!request) return;
+  $('#handoff-panel').hidden = false;
+  const button = $('#send-samples');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      const sent = await sendSamples(request);
+      replace($('#handoff-result'), notice('success', `Sent ${sent} sample${sent === 1 ? '' : 's'}. The CLI adds them to its file now; they stay here too.`));
+    } catch (error) {
+      button.disabled = ['handoff_used', 'handoff_expired'].includes(error.code);
+      replace($('#handoff-result'), errorNotice(error));
+    }
+  });
+}
+
 async function init() {
+  initHandoff();
   const labels = load(LABELS_KEY, {});
   form.elements.areas.value = labels.areas || '';
   form.elements.tags.value = labels.tags || '';

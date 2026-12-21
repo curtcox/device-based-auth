@@ -11,6 +11,7 @@ export const ACCOUNT_OPERATIONS = Object.freeze({
   AccountJoined: ['joined-consent', 'joined-enable', 'joined-thresholds', 'joined-disable', 'joined-read'],
   AccountJoinedEvents: ['joined-events-get', 'joined-events-enable', 'joined-events-disable',
     'joined-events-token', 'joined-events-receipt'],
+  AccountLocationHandoffs: ['location-handoff-open', 'location-handoff-put', 'location-handoff-take'],
   AccountKeys: ['create-key', 'list-keys', 'authenticate-oauth-key', 'rotate-oauth-key', 'revoke-key',
     'authenticate-key', 'create-enrollment-token', 'list-enrollment-tokens', 'revoke-enrollment-token',
     'check-enrollment-token'],

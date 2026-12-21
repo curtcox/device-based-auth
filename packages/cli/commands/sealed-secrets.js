@@ -8,7 +8,7 @@ import { open, chmod, rm } from 'node:fs/promises';
 import { UsageError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { SECRET_SERVICE } from '../device-key.js';
-import { sealingKey, openSealed } from '../sealed.js';
+import { sealingKey, openSealed } from '@devicebasedauth/verify';
 import { requestChange, reportChange, waitForChange } from './changes.js';
 import { out, note, ensureDir, readJsonFile, readTextFile, writePrivate, usableDevice } from './profile.js';
 

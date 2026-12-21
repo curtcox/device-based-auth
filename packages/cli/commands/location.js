@@ -8,8 +8,9 @@ import { join } from 'node:path';
 import { inspectCredential, reliabilityReport, reliabilityCheckErrors, locationSample, parseSamples, SAMPLE_NAME, grantAddressLists, grantNamedLists, grantDnsNames, createAddressListResolver, createAreaListResolver, createHoursListResolver, createDohResolver } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
 import { out, ensureDir, readTextFile, usableDevice } from './profile.js';
+import { receiveSamples } from './location-receive.js';
 
-const USAGE = 'dba location sample (--inside AREA[,AREA] | --away) [--tag vpn,relay] [--device-at LAT,LON,ACC_M] [--samples 1-5] [--file F] | dba location report --checks FILE [--file F] [--json]';
+const USAGE = 'dba location sample (--inside AREA[,AREA] | --away) [--tag vpn,relay] [--device-at LAT,LON,ACC_M] [--samples 1-5] [--file F] | dba location receive [--wait SECONDS] [--file F] | dba location report --checks FILE [--file F] [--json]';
 
 /** The default samples file, beside the profile's credential. */
 export const samplesFile = profile => join(profile.paths.dir, 'location-samples.jsonl');
@@ -68,32 +69,34 @@ async function resolveFor(checks, origin) {
   return Object.fromEntries(Object.entries({ address_lists, area_lists, hours_lists, dns }).filter(([, v]) => v));
 }
 
-/** `dba location sample|report`. */
+async function sampleCommand(profile, options, file) {
+  const samples = options.samples === undefined ? 1 : Number(options.samples);
+  if (!Number.isSafeInteger(samples) || samples < 1 || samples > 5) throw new UsageError('--samples must be 1–5');
+  buildSample({ rtt_ms: 0 }, options, { at: 0 }); // refuse bad labels before the paid request
+  const device = await usableDevice(profile);
+  const result = await profile.client.request('GET', `/api/v1/net-test?samples=${samples}`, { device });
+  const sample = buildSample(result, options, { at: Math.floor(Date.now() / 1000), device: inspectCredential(device.credential).payload.sub });
+  if (options.file === undefined) await ensureDir(profile.paths.dir);
+  await appendFile(file, `${JSON.stringify(sample)}\n`, { mode: 0o600 });
+  out(`Recorded a sample (${sample.inside.length ? `inside ${sample.inside.join(', ')}` : 'away'}${sample.tags ? `, ${sample.tags.join(', ')}` : ''}): address ${result.address ?? 'unknown'}, network place ${result.network?.lat !== undefined ? `${result.network.lat},${result.network.lon}` : 'unknown'}, round trip ${result.rtt_ms} ms. Saved to ${file}.`);
+}
+
+async function reportCommand(profile, options, file) {
+  if (!options.checks) throw new UsageError(`Usage: ${USAGE}`);
+  let checks;
+  try { checks = JSON.parse(await readTextFile(options.checks) ?? 'null'); } catch { checks = null; }
+  if (!checks) throw new UsageError(`Cannot read checks from ${options.checks} (a JSON list of { name, area, grant })`);
+  const errors = reliabilityCheckErrors(checks);
+  if (errors.length) throw new UsageError(errors.slice(0, 5).join('; '));
+  const report = reliabilityReport(parseSamples(await readTextFile(file)), checks, { resolved: await resolveFor(checks, profile.origin) });
+  if (options.json) { out(JSON.stringify(report, null, 2)); return; }
+  for (const line of formatReport(report)) out(line);
+}
+
+const COMMANDS = { sample: sampleCommand, receive: receiveSamples, report: reportCommand };
+
+/** `dba location sample|receive|report`. */
 export async function locationCommand(profile, { options, positionals }) {
-  const file = options.file ?? samplesFile(profile);
-  if (positionals[0] === 'sample') {
-    const samples = options.samples === undefined ? 1 : Number(options.samples);
-    if (!Number.isSafeInteger(samples) || samples < 1 || samples > 5) throw new UsageError('--samples must be 1–5');
-    buildSample({ rtt_ms: 0 }, options, { at: 0 }); // refuse bad labels before the paid request
-    const device = await usableDevice(profile);
-    const result = await profile.client.request('GET', `/api/v1/net-test?samples=${samples}`, { device });
-    const sample = buildSample(result, options, { at: Math.floor(Date.now() / 1000), device: inspectCredential(device.credential).payload.sub });
-    if (options.file === undefined) await ensureDir(profile.paths.dir);
-    await appendFile(file, `${JSON.stringify(sample)}\n`, { mode: 0o600 });
-    out(`Recorded a sample (${sample.inside.length ? `inside ${sample.inside.join(', ')}` : 'away'}${sample.tags ? `, ${sample.tags.join(', ')}` : ''}): address ${result.address ?? 'unknown'}, network place ${result.network?.lat !== undefined ? `${result.network.lat},${result.network.lon}` : 'unknown'}, round trip ${result.rtt_ms} ms. Saved to ${file}.`);
-    return;
-  }
-  if (positionals[0] === 'report') {
-    if (!options.checks) throw new UsageError(`Usage: ${USAGE}`);
-    let checks;
-    try { checks = JSON.parse(await readTextFile(options.checks) ?? 'null'); } catch { checks = null; }
-    if (!checks) throw new UsageError(`Cannot read checks from ${options.checks} (a JSON list of { name, area, grant })`);
-    const errors = reliabilityCheckErrors(checks);
-    if (errors.length) throw new UsageError(errors.slice(0, 5).join('; '));
-    const report = reliabilityReport(parseSamples(await readTextFile(file)), checks, { resolved: await resolveFor(checks, profile.origin) });
-    if (options.json) { out(JSON.stringify(report, null, 2)); return; }
-    for (const line of formatReport(report)) out(line);
-    return;
-  }
-  throw new UsageError(`Usage: ${USAGE}`);
+  if (!Object.hasOwn(COMMANDS, positionals[0] ?? '')) throw new UsageError(`Usage: ${USAGE}`);
+  return COMMANDS[positionals[0]](profile, options, options.file ?? samplesFile(profile));
 }

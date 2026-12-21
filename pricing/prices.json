@@ -237,6 +237,14 @@
       "margin": 0.457,
       "status": "in effect"
     },
+    "location_handoff": {
+      "price_microdollars": 49,
+      "worst_case_cost_microdollars": 29,
+      "floor_microdollars": 49,
+      "ceiling_microdollars": 65,
+      "margin": 0.335,
+      "status": "in effect"
+    },
     "login": {
       "price_microdollars": 18,
       "worst_case_cost_microdollars": 10,

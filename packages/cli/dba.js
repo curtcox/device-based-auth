@@ -78,7 +78,7 @@ const COMMANDS = {
   'enrollment-tokens': { values: ['name', 'lifetime', 'max-uses', 'days', 'out', 'wait'], repeatable: ['aud', 'grant', 'action'], booleans: ['json'] },
   changes: { values: ['params', 'wait'], booleans: ['json'] },
   audiences: { values: ['wait', 'digest'], booleans: ['json', 'preview', 'allow', 'end'] },
-  location: { values: ['inside', 'tag', 'device-at', 'samples', 'file', 'checks'], booleans: ['away', 'json'] },
+  location: { values: ['inside', 'tag', 'device-at', 'samples', 'file', 'checks', 'wait'], booleans: ['away', 'json'] },
   help: {}
 };
 const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] };

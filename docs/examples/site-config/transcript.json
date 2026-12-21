@@ -126,7 +126,8 @@
       "login_timed": 20,
       "login_device": 25,
       "home_link": 10,
-      "change_request": 72
+      "change_request": 72,
+      "location_handoff": 49
      },
      "price_table": [
       {
@@ -176,6 +177,12 @@
        "price_microdollars": 72,
        "worst_case_cost_microdollars": 43,
        "floor_microdollars": 72
+      },
+      {
+       "op": "location_handoff",
+       "price_microdollars": 49,
+       "worst_case_cost_microdollars": 29,
+       "floor_microdollars": 49
       },
       {
        "op": "renew",

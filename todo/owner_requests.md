@@ -552,7 +552,7 @@ browser only to approve, or not at all where a gate on another device can approv
   `dba enroll --token` and nobody opens a browser. A token's grant that asks for hardware attestation still
   checks it at redemption.
 
-### `^location-sample-handoff`: phone samples to the CLI, sealed
+### `^location-sample-handoff`: phone samples to the CLI, sealed (built 2026-12-21: `dba location receive`; `POST /api/v1/location-handoffs`, `location_handoff`; the phone page's Send to the CLI)
 
 The location reliability tool needs samples from a phone, which has no CLI. Today they move as a downloaded file.
 

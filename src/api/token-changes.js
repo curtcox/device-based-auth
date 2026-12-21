@@ -2,7 +2,7 @@ import { assert } from '../utils/errors.js';
 import { price } from '../utils/pricing.js';
 import { describeGrant, grantsNarrow } from '../../packages/verify/src/grants.js';
 import { requireDbaActionsWithinScopes } from '../auth/reverify.js';
-import { checkSealingKey, sealTo } from '../../packages/cli/sealed.js';
+import { checkSealingKey, sealTo } from '../../packages/verify/src/sealed.js';
 import { makeEnrollmentToken, tokenInput } from './enrollment-tokens.js';
 import { exactly } from './change-text.js';
 

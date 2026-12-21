@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { generateKeyPair, exportPublicJwk } from '../../packages/verify/src/index.js';
+import { generateKeyPair, exportPublicJwk, sealingKey, openSealed } from '../../packages/verify/src/index.js';
 import { separateVisitors, fund, uniqueName, enrollViaApi, signIn, asLocal, sendSigned } from './helpers.js';
 
 separateVisitors();
@@ -309,4 +309,30 @@ test('the location page samples a phone inside and away, and reports how each ch
   await page.locator('#import-samples').setInputFiles(path);
   await expect(page.locator('#samples-list')).toContainText('Added 0 samples');
   await expect(page.locator('#samples-count')).toContainText('3 samples');
+});
+
+test('the location page seals its samples to the CLI that asked, and sends them once', async ({ page, context, request }) => {
+  const owner = uniqueName('handoff');
+  await fund(request, owner);
+  const cli = await enrollViaApi(request, owner, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }], name: 'Laptop' });
+  await page.goto('/tools/location.html');
+  const origin = new URL(page.url()).origin;
+  const signed = (method, path) => sendSigned(request, { ...cli.device, credential: cli.credential, method, url: `${origin}${path}` });
+  const opened = await (await signed('POST', '/api/v1/location-handoffs')).json();
+  const seal = await sealingKey();
+  const stored = [{ at: 1_764_600_000, inside: ['office'], location: { device: { lat: 38.627, lon: -90.199, acc_m: 20 } } }];
+  await page.evaluate(list => localStorage.setItem('dba-location-samples', JSON.stringify(list)), stored);
+
+  await page.goto('about:blank');
+  await page.goto(`/tools/location.html${new URL(opened.link).hash}~${seal.publicJwk.x}~${seal.publicJwk.y}`);
+  await expect(page.getByRole('heading', { name: 'Send samples to the CLI' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send to the CLI' }).click();
+  await expect(page.locator('#handoff-result')).toContainText('Sent 1 sample');
+  expect(new URL(page.url()).hash).toBe('');
+  await expect(page.getByRole('button', { name: 'Send to the CLI' })).toBeDisabled();
+
+  const received = await (await signed('GET', `/api/v1/location-handoffs/${opened.id}`)).json();
+  expect(received.status).toBe('received');
+  expect((await openSealed(seal.privateJwk, received.sealed)).trim().split('\n').map(line => JSON.parse(line))).toEqual(stored);
+  await expect(page.locator('#samples-count')).toContainText('1 sample');
 });

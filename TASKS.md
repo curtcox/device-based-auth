@@ -323,8 +323,9 @@ the detail.
   - [x] Make enrollment tokens by change request, from the CLI and MCP ^enrollment-token-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
     Change kind enrollment_token_create (src/api/token-changes.js), sealed secret collected once; dba enrollment-tokens; MCP list/create/revoke_enrollment_token; src/enrollment-token-changes.test.js, packages/cli/enrollment-tokens.test.js
-  - [/] Hand a phone's location samples to the CLI, sealed to its key ^location-sample-handoff needs:js,docs,tests who:claude
+  - [x] Hand a phone's location samples to the CLI, sealed to its key ^location-sample-handoff needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
+    dba location receive + POST/GET /api/v1/location-handoffs (location_handoff, 49 µ$) + public upload; phone page Send to the CLI; sealing moved to packages/verify/src/sealed.js; src/location-handoffs.test.js, src/cost-counts-handoffs.test.js, packages/cli/location-receive.test.js, tools.spec.js
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
@@ -419,20 +420,14 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Approved by the owner in session 2026-12-20: 25 µ$. Recorded in docs/business/pricing.md; nothing is left but to tick this
   Approved by the owner in session 2026-12-20
 - [x] Pay down what is left of the lint baseline: copied code in AccountDO, the CLI and scripts, then the most complex functions ^debt-paydown-2 needs:js,tests who:claude done:2026-12-21
-  Baseline since the start: duplicated lines 922 to 326, complexity over the limit now 354 (725 before the last batches). Rewrites compared old against new on random inputs. Left on purpose: frame and docs-kit sources (each needs a release), copies in the chrome extension, office add-in and spfx packages, qrEncode, sample-vendors, frontend authorize/builder pages, op_sign_in, proxyRequest
 - [x] Offer cronly:account in the cronly catalog, as cronly.org's setup file has since 2026-12-21 (the deploy check fails without it) ^cronly-account-scope needs:js who:claude done:2026-12-21
   Seed v27
 - [x] Third paydown of the lint baseline: the Worker (src/) to zero first, then packages/verify and the CLI ^debt-paydown-3 needs:js,tests who:claude done:2026-12-21
-  Baseline: complexity over the limit 353 to 194, statements 195 to 149, lines 170 to 142, duplicated lines 260 to 150; depth 4 to 0, parameters 9 to 2. src/, packages/verify and packages/cli have no function over a limit. Left on purpose: frame and docs-kit (each needs a release), extension/add-in/spfx copies, frontend pages, sample-vendors, and the reliability limits copied in dashboard-net.js
 - [x] Pay down the lint baseline in the frontend pages: split the functions over the limits, share copied code ^debt-paydown-4 needs:js,tests who:claude done:2026-12-21
-  Frontend pages have no function over a limit and no copied code: builder, inspector, authorize, approve, recover, credential and gate pages split into steps; networkOf shared from packages/verify; mono() in html.js. Baseline: complexity 194 to 152, statements 149 to 126, lines 142 to 65, duplicated lines 150 to 122, parameters 2 to 0
 - [x] Fifth paydown of the lint baseline: scripts, the Apps Script client, the Looker Studio connector and the conformance export (none needs a release) ^debt-paydown-5 needs:js,tests who:claude done:2026-12-21
-  scripts, Apps Script, Looker Studio and the conformance export have no function over a limit. Old and new deploymentProblems agree on 20,000 random environments; plugin builds are byte-identical; samples 27 passed. Baseline: complexity 152 to 87, statements 126 to 99, lines 65 to 34. Left: frame and docs-kit (each needs a release), the extension/add-in/spfx copies
 - [x] Offer subetha:tokens:write (gated, never fail-open) in the subetha catalog, as subetha.us's setup file has since 2026-12-21 (the deploy check fails without it) ^subetha-tokens-scope needs:js done:2026-12-21
   Seed v30. Found uncommitted in the working tree; matches subetha.us's live setup file exactly, gates included
 - [x] Sixth paydown of the lint baseline: the embeddable frame and the docs kit, each with a new release ^frame-docs-kit-release needs:js,tests who:claude done:2026-12-21
-  Frame 1.8 released (behaves as 1.7); fuzzed old vs new policy on 100,000 inputs with no difference. Docs kit next
-  Frame 1.8 (6befb138) and docs kit 1.0.13: complexity, statements, lines, depth and params all at 0 in the lint baseline; fuzzed old vs new (markdown 50k docs, manifest/front matter/transcript 110k cases, 0 differences); generated docs identical apart from the kit version
 - [x] Seventh paydown of the lint baseline: one device-key module for the Chrome extension, Office add-in and SPFx web parts, copied into each ^device-key-copies needs:js,tests who:claude done:2026-12-21
   packages/device-key/device-key.js, copied beside the extension, add-in and SPFx cores (scripts/sync-device-key.mjs, drift test); old vs new cores agree on 80,000 random calls against fake servers. Every lint baseline count is now 0
 - [ ] Keep the mcp-tools example's transcript under its 64 KiB limit as tools are added ^mcp-tools-transcript-size needs:js,docs

@@ -469,6 +469,12 @@ decision, carrying it out and the rows' later deletes (2 Worker requests, 12 DO 
 2 KB × 13 months, and up to 10 KiB for a named list's new entries until 30 days after its 4 days at the
 longest). Gates it contacts, and an audience or named-list change it makes, are charged as they always are.
 
+A device that asks a phone for its location samples (`dba location receive`, `POST
+/api/v1/location-handoffs`) pays `location_handoff` (49 µ$, its floor when built, D37) when it opens the
+slot: opening, the phone's one upload, the fetch and the rows' later deletes (3 Worker requests, 5 DO
+requests, 13 rows, up to 1 MiB of ciphertext for a day and 2 KB × 13 months). The upload needs no
+sign-in and costs nothing more; polling the slot is free, as polling a change request is.
+
 ## Open questions for the owner
 
 1. Renew is 3 µ$ above its floor (22) and could go down to it (D6). Recalibrate all prices from a

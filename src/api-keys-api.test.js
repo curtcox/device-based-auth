@@ -1,7 +1,7 @@
 // API keys without the dashboard (^api-keys-api): scopes, approval, and a secret only the asker can read.
 import { beforeEach, expect, it } from 'vitest';
 import { testEnv, call, enroll, newDevice, setFunds } from '../test-utils/env.js';
-import { sealingKey, openSealed } from '../packages/cli/sealed.js';
+import { sealingKey, openSealed } from '../packages/verify/src/sealed.js';
 
 const PATH = '/api/v1/change-requests';
 let env;

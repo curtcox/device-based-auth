@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { testEnv, call, newDevice, setFunds, funds } from '../test-utils/env.js';
 import { deviceOf, ownerOf } from '../test-utils/change-requests.js';
-import { sealingKey, openSealed } from '../packages/cli/sealed.js';
+import { sealingKey, openSealed } from '../packages/verify/src/sealed.js';
 import { inspectCredential } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
 

@@ -108,6 +108,9 @@ Use the credential:
                                             --allow hands your site over at once.
   dba location sample (--inside AREA | --away) Record what devicebasedauth.org sees here, labelled with where
                                             this device really is ([--tag vpn] [--device-at LAT,LON,ACC_M]);
+  dba location receive [--wait SECONDS]      Take a phone's samples (from /tools/location.html) without moving a
+                                            file: shows a link and QR code for the phone, which seals them to
+                                            this run's key; adds them to the samples file (location_handoff).
   dba location report --checks FILE         then how often each check passes inside and falsely passes outside.
   dba address-lists [list|show ID|delete ID] The account's named address lists; create --name NAME and
                                             set ID replace ranges from --cidrs A,B or --file F.

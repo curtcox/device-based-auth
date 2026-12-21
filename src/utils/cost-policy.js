@@ -41,6 +41,15 @@ const COUNTED = {
   issue: withNonceChallenge(ISSUE_COUNT),
   home_link: HOME_LINK_COUNT,
   change_request: withNonceChallenge(CHANGE_REQUEST_COUNT),
+  // location_handoff (api/location-handoffs.js), prepaid to its end. Opening: authentication with
+  // the rate limit and the account (2 DO requests); rows are the slot, the charge (balance, ledger,
+  // receipt), an audit and compaction's schedule. The phone's upload: a Worker request, one DO
+  // request and the slot rewritten with up to 1 MiB, its JSON and token checked (~8 ms). Fetching:
+  // authentication and the account, deleting the slot and an audit (an unfetched slot is pruned
+  // instead, one delete). Compaction later deletes the ledger, receipt and both audits. Up to 1 MiB
+  // kept a day (35 KB-months) and ~2 KB for 13 months. Polls while waiting are free, as a change
+  // request's are, and not counted.
+  location_handoff: withNonceChallenge({ workerRequests: 3, doRequests: 5, rowWrites: 13, cpuMs: 23, storageKBMonths: 35 + 2 * 13, r2ClassA: 0 }),
   // Credential status (auth, with the rate limit), credential status (renew), funds check, renew; later
   // compaction deletes its ledger, receipt and audit rows; month rollover archives its summary.
   renew: withNonceChallenge({ workerRequests: 1, doRequests: 5, rowWrites: 9, cpuMs: 10, storageKBMonths: 1 * 13, r2ClassA: 0 }),

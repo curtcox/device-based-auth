@@ -19,10 +19,16 @@
 <p>Measure, on a phone, how often location checks get it right: take samples where you really are and where you are not, then see how often each place, address and round-trip check passes when it should, and when it should not.</p>
 <p class="muted">Use it before you write a grant that relies on where a device is, to choose the checks that hold up for your places and networks, such as a VPN or a phone on cellular data.</p>
 <details class="more-help"><summary>More about this page</summary>
-<p>A sample records the phone's own location (the browser asks your permission) and, when this browser is a device of your account, what devicebasedauth.org sees of it: the address, where the network places it and the round-trip time. You say which areas you were really in. Samples stay in this browser's storage, not on the server; download them to keep them or to run <code>dba location report</code>, and add the CLI's file here.</p>
+<p>A sample records the phone's own location (the browser asks your permission) and, when this browser is a device of your account, what devicebasedauth.org sees of it: the address, where the network places it and the round-trip time. You say which areas you were really in. Samples stay in this browser's storage, not on the server; download them to keep them or to run <code>dba location report</code>, and add the CLI's file here. Or run <code>dba location receive</code> on the computer and open the link it shows here: this page seals the samples so only that run can read them, and sends them once.</p>
 <p>The report runs in your browser with <code>reliabilityReport</code> from <code>@devicebasedauth/verify</code>. <a href="/docs/networks.html#reliability">How it works</a>.</p>
 </details>
 </div>
+<section class="panel" id="handoff-panel" aria-labelledby="handoff-heading" hidden>
+<h2 id="handoff-heading">Send samples to the CLI</h2>
+<p><code>dba location receive</code> on a computer asked for the samples in this browser. They are sealed here to a key only that run of the CLI holds, so devicebasedauth.org carries them without being able to read them. The link works once, for a day.</p>
+<div class="actions"><span class="with-help"><button type="button" id="send-samples" aria-describedby="send-samples-help">Send to the CLI</button><span class="hint" id="send-samples-help">Seals every sample in this browser and sends them to the computer that showed the link. It cannot be taken back, and the link stops working once used; the samples also stay here.</span></span></div>
+<div id="handoff-result" aria-live="polite"></div>
+</section>
 <section class="panel" id="device-panel" aria-labelledby="device-heading">
 <h2 id="device-heading">1. This phone</h2>
 <div id="device-status" aria-live="polite"><p class="muted">Looking for this browser's device credential…</p></div>

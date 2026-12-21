@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.13",
  "operations_with_examples": {
-  "total": 353,
+  "total": 356,
   "covered": 46,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -110,6 +110,7 @@
    "dba:op/get_api_v1_joined_events",
    "dba:op/get_api_v1_keys",
    "dba:op/get_api_v1_links_id",
+   "dba:op/get_api_v1_location_handoffs_id",
    "dba:op/get_api_v1_microsoft_directory_link",
    "dba:op/get_api_v1_microsoft_install",
    "dba:op/get_api_v1_microsoft_installations",
@@ -251,6 +252,8 @@
    "dba:op/post_api_v1_links_id_call",
    "dba:op/post_api_v1_links_id_token",
    "dba:op/post_api_v1_links_id_verify",
+   "dba:op/post_api_v1_location_handoffs",
+   "dba:op/post_api_v1_location_handoffs_upload",
    "dba:op/post_api_v1_microsoft_import",
    "dba:op/post_api_v1_microsoft_installations",
    "dba:op/post_api_v1_microsoft_lifecycle_ref",
@@ -333,8 +336,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 447,
-  "covered": 197,
+  "total": 452,
+  "covered": 199,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -383,6 +386,7 @@
    "dba:error/google_resync_required",
    "dba:error/google_unreachable",
    "dba:error/google_watch_gone",
+   "dba:error/handoff_expired",
    "dba:error/host_not_allowed",
    "dba:error/identity_linked_elsewhere",
    "dba:error/identity_signin_failed",
@@ -473,6 +477,7 @@
    "dba:error/invalid_rpc",
    "dba:error/invalid_scope",
    "dba:error/invalid_scopes",
+   "dba:error/invalid_sealed",
    "dba:error/invalid_secret",
    "dba:error/invalid_server_keys",
    "dba:error/invalid_service_grants",
@@ -560,6 +565,7 @@
    "dba:error/too_many_clients",
    "dba:error/too_many_connectors",
    "dba:error/too_many_gates",
+   "dba:error/too_many_handoffs",
    "dba:error/too_many_identities",
    "dba:error/too_many_installations",
    "dba:error/too_many_issuers",

@@ -45,3 +45,10 @@ export const EMAIL_LINK_MS = HOUR;
  * PROOF_MAX_AGE + CLOCK_SKEW after that date. The rest covers rounding to seconds.
  */
 export const PROOF_MEMORY_S = PROOF_MAX_AGE + 2 * CLOCK_SKEW + 5;
+
+/**
+ * Location sample handoffs (^location-sample-handoff): the most sealed bytes one carries, how long
+ * it waits for the phone, and how many one device may have waiting at once. location_handoff
+ * prepays keeping that many bytes for that long.
+ */
+export const LOCATION_HANDOFF_LIMITS = Object.freeze({ bytes: 1024 * 1024, lifetimeMs: DAY, open: 3 });

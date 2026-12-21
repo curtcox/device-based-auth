@@ -1,9 +1,11 @@
+// Generated from packages/verify/src/sealed.js by scripts/sync-browser-lib.mjs. Do not edit.
 /**
  * Seal a secret to a one-time public key, as a compact JWE (RFC 7516; ECDH-ES with A256GCM, RFC
- * 7518 §4.6), so any JOSE library can open it. The service seals a new API key with it
- * (src/api/keys.js) and the CLI opens it; nothing in between can read the secret.
+ * 7518 §4.6), so any JOSE library can open it. The service seals a new API key or enrollment token
+ * with it (src/api/change-requests.js), and a phone seals its location samples to the CLI that asked
+ * (frontend/js/tools/location.js). Only the holder of the private key opens it.
  */
-import { b64u, unb64u } from '@devicebasedauth/verify';
+import { b64u, unb64u } from './jose.js';
 
 const HEADER = { alg: 'ECDH-ES', enc: 'A256GCM' };
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' };

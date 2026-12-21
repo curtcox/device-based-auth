@@ -15,7 +15,7 @@ import { JOINED_CHANGES } from './joined-changes.js';
 import { TAKEOVER_CHANGES } from './audience-takeover.js';
 import { exactly, namedBy } from './change-text.js';
 import { DEVICE_KEY_ID } from '../../packages/verify/src/device-key.js';
-import { checkSealingKey, sealTo } from '../../packages/cli/sealed.js';
+import { checkSealingKey, sealTo } from '../../packages/verify/src/sealed.js';
 
 const V1 = '/api/v1';
 const access = AUTHENTICATED; const handler = 'change-requests';
