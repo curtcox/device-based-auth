@@ -14,7 +14,7 @@ import { mintWorkloadJwt, operatorSubject } from '../../services/workload-issuer
 import microsoftDescriptor from '../microsoft.js';
 import { actionFor } from '../registry.js';
 import { HOUR_SECONDS } from '../../utils/time.js';
-import { cleanProxyPath } from './proxy-path.js';
+import { cleanProxyPath, matchRule, READ } from './proxy-path.js';
 
 export const MS_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const ENTRA_FIC_AUDIENCE = 'api://AzureADTokenExchange';
@@ -84,6 +84,29 @@ function parseScopes(raw) {
   }
   return perms;
 }
+
+const FILES = ['ms:files:read', 'ms:files:write'];
+
+// What each proxied Graph path needs, first match first (proxy-path.js, matchRule).
+const PROXY_RULES = [
+  { path: /^me\/sendMail$/, methods: ['POST'], action: 'ms:mail:send', resources: () => ['mailbox:me'] },
+  { path: /^me\/(?:messages|mailFolders)(?:\/|$)/, methods: READ, action: 'ms:mail:read', resources: () => ['mailbox:me'] },
+  { path: /^users\/([^/]+)\/sendMail$/, methods: ['POST'], action: 'ms:mail:send', resources: ([, user]) => [`mailbox:${user}`] },
+  { path: /^users\/([^/]+)\/messages(?:\/|$)/, methods: READ, action: 'ms:mail:read', resources: ([, user]) => [`mailbox:${user}`] },
+  { path: /^me\/(?:events|calendar|calendars)(?:\/|$)/, action: ['ms:calendar:read', 'ms:calendar:write'], resources: () => ['calendar:me'] },
+  { path: /^me\/todo(?:\/|$)/, action: 'ms:tasks:write', resources: () => ['todo:me'] },
+  { path: /^drives\/([^/]+)\/items\/([^/]+)\/workbook\/tables\/([^/]+)(?:\/|$)/, action: 'ms:excel:write', resources: ([, drive, item, table]) => [`drive:${drive}`, `drive:${drive}/item:${item}/table:${table}`] },
+  { path: /^drives\/([^/]+)\/root:\/([^:]+)(?::\/.*)?$/, action: FILES, resources: ([, drive, file]) => [`drive:${drive}`, `drive:${drive}/path:${file}`] },
+  { path: /^drives\/([^/]+)(?:\/|$)/, action: FILES, resources: ([, drive]) => [`drive:${drive}`] },
+  { path: /^sites\/([^/]+)\/lists\/([^/]+)(?:\/|$)/, action: ['ms:lists:read', 'ms:lists:write'], resources: ([, site, list]) => [`list:${site}/${list}`] },
+  { path: /^teams\/([^/]+)\/channels\/([^/]+)\/messages(?:\/|$)/, methods: ['POST'], action: 'ms:teams:send', resources: ([, team, channel]) => [`channel:${team}/${channel}`] },
+  { path: /^chats\/([^/]+)\/messages(?:\/|$)/, methods: ['POST'], action: 'ms:teams:send', resources: ([, chat]) => [`chat:${chat}`] },
+  { path: /^groups\/([^/]+)\/(?:members|transitiveMembers)(?:\/|$)/, methods: READ, action: 'ms:directory:read', resources: ([, group]) => [`group:${group}`] },
+  { path: /^users\/([^/]+)$/, methods: READ, action: 'ms:directory:read', resources: ([, user]) => [`user:${user}`] },
+  { path: /^external\/connections$/, methods: [...READ, 'POST'], action: 'ms:copilot:connections', resources: () => ['connection:collection'] },
+  { path: /^external\/connections\/([A-Za-z0-9]{3,32})\/items\/([^/]+)$/, methods: [...READ, 'PUT', 'PATCH', 'DELETE'], action: 'ms:copilot:items', resources: ([, connection]) => [`connection:${connection}`] },
+  { path: /^external\/connections\/([A-Za-z0-9]{3,32})(?:\/(?:schema|operations\/[^/]+))?$/, methods: [...READ, 'POST', 'PATCH', 'DELETE'], action: 'ms:copilot:connections', resources: ([, connection]) => [`connection:${connection}`] }
+];
 
 export default {
   id: 'microsoft',
@@ -219,74 +242,12 @@ export default {
   /** Map a proxied Graph API path to `{ action, resources, permissions, upstreamUrl }`. */
   matchRequest(method, rawPath, searchParams) {
     const m = method.toUpperCase();
-    const clean = cleanProxyPath(rawPath, /^v1\.0\//);
+    const path = cleanProxyPath(rawPath, /^v1\.0\//);
+    const matched = matchRule(PROXY_RULES, { method: m, path, searchParams });
+    assert(matched, 'microsoft_path_not_allowed', `Proxying ${m} /v1.0/${path} is not supported`, 403);
+    const { action, resources } = matched;
     const qs = searchParams.toString();
-    const upstreamUrl = `${GRAPH_ORIGIN}/v1.0/${clean}${qs ? `?${qs}` : ''}`;
-    const isRead = m === 'GET' || m === 'HEAD';
-
-    let action = null;
-    const resources = [];
-
-    if (clean === 'me/sendMail' && m === 'POST') {
-      action = 'ms:mail:send'; resources.push('mailbox:me');
-    } else if (/^me\/(?:messages|mailFolders)(?:\/|$)/.test(clean) && isRead) {
-      action = 'ms:mail:read'; resources.push('mailbox:me');
-    } else if (/^users\/([^/]+)\/sendMail$/.test(clean) && m === 'POST') {
-      action = 'ms:mail:send'; resources.push(`mailbox:${/^users\/([^/]+)\//.exec(clean)[1]}`);
-    } else if (/^users\/([^/]+)\/messages(?:\/|$)/.test(clean) && isRead) {
-      action = 'ms:mail:read'; resources.push(`mailbox:${/^users\/([^/]+)\//.exec(clean)[1]}`);
-    } else if (/^me\/(?:events|calendar|calendars)(?:\/|$)/.test(clean)) {
-      action = isRead ? 'ms:calendar:read' : 'ms:calendar:write'; resources.push('calendar:me');
-    } else if (/^me\/todo(?:\/|$)/.test(clean)) {
-      action = 'ms:tasks:write'; resources.push('todo:me');
-    } else if (/^drives\/([^/]+)\/items\/([^/]+)\/workbook\/tables\/([^/]+)(?:\/|$)/.test(clean)) {
-      const [, driveId, itemId, tableName] = /^drives\/([^/]+)\/items\/([^/]+)\/workbook\/tables\/([^/]+)/.exec(clean);
-      action = 'ms:excel:write';
-      resources.push(`drive:${driveId}`, `drive:${driveId}/item:${itemId}/table:${tableName}`);
-    } else if (/^drives\/([^/]+)\/root:\/([^:]+)(?::\/.*)?$/.test(clean)) {
-      const [, driveId, filePath] = /^drives\/([^/]+)\/root:\/([^:]+)/.exec(clean);
-      action = isRead ? 'ms:files:read' : 'ms:files:write';
-      resources.push(`drive:${driveId}`, `drive:${driveId}/path:${filePath}`);
-    } else if (/^drives\/([^/]+)(?:\/|$)/.test(clean)) {
-      const [, driveId] = /^drives\/([^/]+)/.exec(clean);
-      action = isRead ? 'ms:files:read' : 'ms:files:write';
-      resources.push(`drive:${driveId}`);
-    } else if (/^sites\/([^/]+)\/lists\/([^/]+)(?:\/|$)/.test(clean)) {
-      const [, siteId, listId] = /^sites\/([^/]+)\/lists\/([^/]+)/.exec(clean);
-      action = isRead ? 'ms:lists:read' : 'ms:lists:write';
-      resources.push(`list:${siteId}/${listId}`);
-    } else if (/^teams\/([^/]+)\/channels\/([^/]+)\/messages(?:\/|$)/.test(clean) && m === 'POST') {
-      const [, teamId, channelId] = /^teams\/([^/]+)\/channels\/([^/]+)/.exec(clean);
-      action = 'ms:teams:send';
-      resources.push(`channel:${teamId}/${channelId}`);
-    } else if (/^chats\/([^/]+)\/messages(?:\/|$)/.test(clean) && m === 'POST') {
-      const [, chatId] = /^chats\/([^/]+)/.exec(clean);
-      action = 'ms:teams:send';
-      resources.push(`chat:${chatId}`);
-    } else if (/^groups\/([^/]+)\/(?:members|transitiveMembers)(?:\/|$)/.test(clean) && isRead) {
-      const [, groupId] = /^groups\/([^/]+)/.exec(clean);
-      action = 'ms:directory:read';
-      resources.push(`group:${groupId}`);
-    } else if (/^users\/([^/]+)$/.test(clean) && isRead) {
-      const [, userId] = /^users\/([^/]+)$/.exec(clean);
-      action = 'ms:directory:read';
-      resources.push(`user:${userId}`);
-    } else if (clean === 'external/connections' && (isRead || m === 'POST')) {
-      action = 'ms:copilot:connections';
-      resources.push('connection:collection');
-    } else if (/^external\/connections\/([A-Za-z0-9]{3,32})\/items\/([^/]+)$/.test(clean) && (isRead || m === 'PUT' || m === 'PATCH' || m === 'DELETE')) {
-      const [, connId] = /^external\/connections\/([A-Za-z0-9]{3,32})\/items\//.exec(clean);
-      action = 'ms:copilot:items';
-      resources.push(`connection:${connId}`);
-    } else if (/^external\/connections\/([A-Za-z0-9]{3,32})(?:\/(?:schema|operations\/[^/]+))?$/.test(clean) && (isRead || m === 'POST' || m === 'PATCH' || m === 'DELETE')) {
-      const [, connId] = /^external\/connections\/([A-Za-z0-9]{3,32})/.exec(clean);
-      action = 'ms:copilot:connections';
-      resources.push(`connection:${connId}`);
-    } else {
-      assert(false, 'microsoft_path_not_allowed', `Proxying ${m} /v1.0/${clean} is not supported`, 403);
-    }
-
-    return { action, resources, permissions: actionsToPermissions([action]), upstreamUrl };
+    return { action, resources, permissions: actionsToPermissions([action]), upstreamUrl: `${GRAPH_ORIGIN}/v1.0/${path}${qs ? `?${qs}` : ''}` };
   },
 
   actionsToPermissions,

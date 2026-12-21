@@ -16,7 +16,7 @@ import { actionFor, flagEnabled } from '../registry.js';
 import { MultipartBody } from './multipart.js';
 import { generateKeyPair, importJwk, publicJwk, signJws } from '../../../packages/verify/src/jose.js';
 import { HOUR_SECONDS } from '../../utils/time.js';
-import { cleanProxyPath } from './proxy-path.js';
+import { cleanProxyPath, matchRule, READ } from './proxy-path.js';
 
 export const GOOGLE_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -98,6 +98,34 @@ async function postGoogleToken(env, form, dpopKey) {
   }
   return first;
 }
+
+const APIS = 'https://www.googleapis.com';
+const PHOTOS_PICKER = { action: 'google:photos:read', origin: 'https://photospicker.googleapis.com', strip: 'photospicker/' };
+const file = ([, id]) => [`file:${id}`];
+
+// What each proxied path needs, first match first (proxy-path.js, matchRule), and where it goes:
+// `origin`, then the path without its `strip` prefix.
+const PROXY_RULES = [
+  { path: /^gmail\/v1\/users\/([^/]+)\/messages\/send$/, methods: ['POST'], action: 'google:gmail:send', resources: ([, user]) => [`mailbox:${user}`], origin: 'https://gmail.googleapis.com' },
+  { path: /^calendar\/v3\/calendars\/([^/]+)\/events(?:\/|$)/, action: ['google:calendar:read', 'google:calendar:write'], resources: ([, calendar]) => [`calendar:${calendar}`], origin: APIS },
+  { path: /^drive\/v3\/files\/([^/]+)(?:\/|$)/, action: ['google:drive:read', 'google:drive:write'], resources: file, origin: APIS },
+  // New contents for an existing file (a new revision).
+  { path: /^upload\/drive\/v3\/files\/([A-Za-z0-9_-]+)$/, methods: ['PATCH'], query: { uploadType: 'media' }, action: 'google:drive:write', resources: file, origin: APIS },
+  // A new file in one folder: a multipart upload whose metadata part names that folder.
+  { path: /^upload\/drive\/v3\/files$/, methods: ['POST'], action: 'google:drive:write', resources: (match, { searchParams, body }) => [newFileFolder(searchParams, body)], origin: APIS },
+  { path: /^sheets\/v4\/spreadsheets\/([^/]+)\/values\/([^/]+?)(?::[A-Za-z]+)?$/, action: 'google:sheets:write', resources: ([, sheet, range]) => [`sheet:${sheet}/range:${range}`, `file:${sheet}`], origin: 'https://sheets.googleapis.com', strip: 'sheets/' },
+  { path: /^docs\/v1\/documents\/([^/:]+)(?::[A-Za-z]+)?$/, action: 'google:docs:write', resources: file, origin: 'https://docs.googleapis.com', strip: 'docs/' },
+  { path: /^slides\/v1\/presentations\/([^/:]+)(?::[A-Za-z]+)?$/, action: 'google:slides:write', resources: file, origin: 'https://slides.googleapis.com', strip: 'slides/' },
+  { path: /^tasks\/v1\/lists\/([^/]+)\/tasks(?:\/|$)/, action: 'google:tasks:write', resources: ([, list]) => [`tasklist:${list}`], origin: 'https://tasks.googleapis.com' },
+  { path: /^forms\/v1\/forms\/([^/]+)\/responses(?:\/|$)/, methods: READ, action: 'google:forms:read', resources: ([, form]) => [`form:${form}`], origin: 'https://forms.googleapis.com', strip: 'forms/' },
+  { path: /^chat\/v1\/spaces\/([^/]+)\/messages(?:\/|$)/, methods: ['POST'], action: 'google:chat:send', resources: ([, space]) => [`space:${space}`], origin: 'https://chat.googleapis.com', strip: 'chat/' },
+  // Photos Picker: create a session, poll it, list what the user picked, delete it.
+  { path: /^photospicker\/v1\/(?:sessions(?:\/[A-Za-z0-9_-]+)?|mediaItems)$/, methods: READ, ...PHOTOS_PICKER },
+  { path: /^photospicker\/v1\/sessions$/, methods: ['POST'], ...PHOTOS_PICKER },
+  { path: /^photospicker\/v1\/(?:sessions\/[A-Za-z0-9_-]+|mediaItems)$/, methods: ['DELETE'], ...PHOTOS_PICKER },
+  // A picked item's bytes: its `baseUrl` path on lh3.googleusercontent.com, which needs the user's token.
+  { path: /^photos\/media\/[A-Za-z0-9_\-/=]+$/, methods: READ, action: 'google:photos:read', origin: 'https://lh3.googleusercontent.com', strip: 'photos/media/' }
+];
 
 export default {
   id: 'google',
@@ -219,84 +247,12 @@ export default {
   /** Map `/api/v1/google/proxy/<service>/<path>` to `{ action, resources, permissions, upstreamUrl }`. */
   matchRequest(method, rawPath, searchParams, body) {
     const m = method.toUpperCase();
-    const clean = cleanProxyPath(rawPath);
+    const path = cleanProxyPath(rawPath);
+    const matched = matchRule(PROXY_RULES, { method: m, path, searchParams, body });
+    assert(matched, 'google_path_not_allowed', `Proxying ${m} /${path} is not supported`, 403);
+    const { rule, action, resources } = matched;
     const qs = searchParams.toString();
-    const qSuffix = qs ? `?${qs}` : '';
-    const isRead = m === 'GET' || m === 'HEAD';
-
-    let action = null;
-    let upstreamUrl = null;
-    const resources = [];
-
-    if (/^gmail\/v1\/users\/([^/]+)\/messages\/send$/.test(clean) && m === 'POST') {
-      const user = /^gmail\/v1\/users\/([^/]+)\//.exec(clean)[1];
-      action = 'google:gmail:send';
-      resources.push(`mailbox:${user}`);
-      upstreamUrl = `https://gmail.googleapis.com/${clean}${qSuffix}`;
-    } else if (/^calendar\/v3\/calendars\/([^/]+)\/events(?:\/|$)/.test(clean)) {
-      const calId = /^calendar\/v3\/calendars\/([^/]+)\//.exec(clean)[1];
-      action = isRead ? 'google:calendar:read' : 'google:calendar:write';
-      resources.push(`calendar:${calId}`);
-      upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
-    } else if (/^drive\/v3\/files\/([^/]+)(?:\/|$)/.test(clean)) {
-      const fileId = /^drive\/v3\/files\/([^/]+)/.exec(clean)[1];
-      action = isRead ? 'google:drive:read' : 'google:drive:write';
-      resources.push(`file:${fileId}`);
-      upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
-    } else if (/^upload\/drive\/v3\/files\/([A-Za-z0-9_-]+)$/.test(clean) && m === 'PATCH' && searchParams.get('uploadType') === 'media') {
-      // New contents for an existing file (a new revision).
-      const fileId = /^upload\/drive\/v3\/files\/([A-Za-z0-9_-]+)$/.exec(clean)[1];
-      action = 'google:drive:write';
-      resources.push(`file:${fileId}`);
-      upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
-    } else if (clean === 'upload/drive/v3/files' && m === 'POST') {
-      // A new file in one folder: a multipart upload whose metadata part names that folder.
-      resources.push(newFileFolder(searchParams, body));
-      action = 'google:drive:write';
-      upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
-    } else if (/^sheets\/v4\/spreadsheets\/([^/]+)\/values\/([^/]+?)(?::[A-Za-z]+)?$/.test(clean)) {
-      const [, sheetId, range] = /^sheets\/v4\/spreadsheets\/([^/]+)\/values\/([^/]+?)(?::[A-Za-z]+)?$/.exec(clean);
-      action = 'google:sheets:write';
-      resources.push(`sheet:${sheetId}/range:${range}`, `file:${sheetId}`);
-      upstreamUrl = `https://sheets.googleapis.com/v4/${clean.slice('sheets/v4/'.length)}${qSuffix}`;
-    } else if (/^docs\/v1\/documents\/([^/:]+)(?::[A-Za-z]+)?$/.test(clean)) {
-      const fileId = /^docs\/v1\/documents\/([^/:]+)/.exec(clean)[1];
-      action = 'google:docs:write';
-      resources.push(`file:${fileId}`);
-      upstreamUrl = `https://docs.googleapis.com/v1/${clean.slice('docs/v1/'.length)}${qSuffix}`;
-    } else if (/^slides\/v1\/presentations\/([^/:]+)(?::[A-Za-z]+)?$/.test(clean)) {
-      const fileId = /^slides\/v1\/presentations\/([^/:]+)/.exec(clean)[1];
-      action = 'google:slides:write';
-      resources.push(`file:${fileId}`);
-      upstreamUrl = `https://slides.googleapis.com/v1/${clean.slice('slides/v1/'.length)}${qSuffix}`;
-    } else if (/^tasks\/v1\/lists\/([^/]+)\/tasks(?:\/|$)/.test(clean)) {
-      const listId = /^tasks\/v1\/lists\/([^/]+)\//.exec(clean)[1];
-      action = 'google:tasks:write';
-      resources.push(`tasklist:${listId}`);
-      upstreamUrl = `https://tasks.googleapis.com/${clean}${qSuffix}`;
-    } else if (/^forms\/v1\/forms\/([^/]+)\/responses(?:\/|$)/.test(clean) && isRead) {
-      const formId = /^forms\/v1\/forms\/([^/]+)\//.exec(clean)[1];
-      action = 'google:forms:read';
-      resources.push(`form:${formId}`);
-      upstreamUrl = `https://forms.googleapis.com/v1/${clean.slice('forms/v1/'.length)}${qSuffix}`;
-    } else if (/^chat\/v1\/spaces\/([^/]+)\/messages(?:\/|$)/.test(clean) && m === 'POST') {
-      const spaceId = /^chat\/v1\/spaces\/([^/]+)\//.exec(clean)[1];
-      action = 'google:chat:send';
-      resources.push(`space:${spaceId}`);
-      upstreamUrl = `https://chat.googleapis.com/v1/${clean.slice('chat/v1/'.length)}${qSuffix}`;
-    } else if (/^photospicker\/v1\/(?:sessions(?:\/[A-Za-z0-9_-]+)?|mediaItems)$/.test(clean) && (isRead || (m === 'POST' && clean === 'photospicker/v1/sessions') || (m === 'DELETE' && clean !== 'photospicker/v1/sessions'))) {
-      // Photos Picker: create a session, poll it, list what the user picked, delete it.
-      action = 'google:photos:read';
-      upstreamUrl = `https://photospicker.googleapis.com/${clean.slice('photospicker/'.length)}${qSuffix}`;
-    } else if (/^photos\/media\/[A-Za-z0-9_\-/=]+$/.test(clean) && isRead) {
-      // A picked item's bytes: its `baseUrl` path on lh3.googleusercontent.com, which needs the user's token.
-      action = 'google:photos:read';
-      upstreamUrl = `https://lh3.googleusercontent.com/${clean.slice('photos/media/'.length)}${qSuffix}`;
-    } else {
-      assert(false, 'google_path_not_allowed', `Proxying ${m} /${clean} is not supported`, 403);
-    }
-
-    return { action, resources, permissions: actionsToPermissions([action]), upstreamUrl };
+    return { action, resources, permissions: actionsToPermissions([action]), upstreamUrl: `${rule.origin}/${path.slice(rule.strip?.length ?? 0)}${qs ? `?${qs}` : ''}` };
   },
 
   actionsToPermissions,

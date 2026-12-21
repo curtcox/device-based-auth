@@ -18,7 +18,7 @@ import { vendorFetch } from '../../utils/vendor-fetch.js';
 import githubDescriptor from '../github.js';
 import { actionFor } from '../registry.js';
 import { HOUR, HOUR_SECONDS } from '../../utils/time.js';
-import { cleanProxyPath } from './proxy-path.js';
+import { cleanProxyPath, matchRule, READ } from './proxy-path.js';
 
 const encoder = new TextEncoder();
 export const GITHUB_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
@@ -129,6 +129,58 @@ function normalizeRef(raw) {
   if (!trimmed) return null;
   return trimmed.startsWith('refs/') ? trimmed : `refs/heads/${trimmed}`;
 }
+
+/** GraphQL: allow-listed operations only (GH §6.2). */
+function matchGraphql(body) {
+  const op = parseGraphqlRootField(body?.query);
+  const action = op && Object.hasOwn(GRAPHQL_ALLOW, op) ? GRAPHQL_ALLOW[op] : null;
+  assert(action, 'github_graphql_operation_not_allowed', `GraphQL operation "${op || 'unknown'}" is not in the proxy allow-list`, 403);
+  const { repository_id: repo, org_id: org } = body?.variables ?? {};
+  return { action, resources: [...(repo ? [`repo:${repo}`] : []), ...(org ? [`org:${org}`] : [])], permissions: actionsToPermissions([action]) };
+}
+
+// What paths outside a repository need, first match first (proxy-path.js, matchRule). Gists are the
+// account's own, so they take the user's token (GH §6.3).
+const GIST = { action: ['github:gists:read', 'github:gists:write'], userTokenRequired: true };
+const ACCOUNT_RULES = [
+  { path: /^gists$/, methods: ['POST'], ...GIST },
+  { path: /^gists\/[A-Za-z0-9]+$/, methods: ['PATCH', 'DELETE'], ...GIST },
+  { path: /^gists\/[A-Za-z0-9]+(?:\/[0-9a-f]{40})?$/, methods: READ, ...GIST },
+  { path: /^orgs\/([^/]+)\/members(?:\/|$)/, methods: ['GET'], action: 'github:members:read' }
+];
+
+/** The repository a path names, by id or by name, and the path below it. */
+function repositoryOf({ method, path }, repositories) {
+  const byId = /^repositories\/(\d+)(?:\/(.*))?$/.exec(path);
+  const [, named, subpath = ''] = byId ?? /^repos\/([^/]+\/[^/]+)(?:\/(.*))?$/.exec(path) ?? [];
+  assert(named, 'github_path_not_allowed', `Proxying ${method} /${path} is not supported`, 403);
+  const repo = resolveRepo(repositories, byId ? { id: named } : { full_name: named });
+  assert(repo, 'github_repo_not_in_installation', 'Repository is not accessible by this GitHub installation', 404);
+  return { repo, subpath };
+}
+
+const ref = raw => {
+  const name = normalizeRef(raw);
+  return name ? [`ref:${name}`] : [];
+};
+const CONTENTS = ['github:contents:read', 'github:contents:write'];
+
+// What each path below a repository needs, besides the repository itself.
+const REPO_RULES = [
+  { path: /^$/, methods: READ, action: 'github:metadata:read' },
+  { path: /^contents\/(.*)$/s, action: CONTENTS, resources: ([, file], { searchParams, body }) => [...(file ? [`path:${file}`] : []), ...ref(searchParams.get('ref') || body?.branch || body?.ref)] },
+  { path: /^dispatches$/, methods: ['POST'], action: 'github:contents:write' },
+  { path: /^(?:git|commits|releases|tarball|zipball)(?:\/|$)/, action: CONTENTS, resources: (match, { searchParams, body }) => ref(searchParams.get('ref') || body?.ref || body?.target_commitish) },
+  { path: /^attestations\/sha256:[0-9a-f]{64}$/, methods: READ, action: 'github:contents:read' },
+  { path: /^issues(?:\/|$)/, action: ['github:issues:read', 'github:issues:write'] },
+  { path: /^pulls(?:\/|$)/, action: ['github:pulls:read', 'github:pulls:write'] },
+  { path: /^check-(?:runs|suites)(?:\/|$)/, action: 'github:checks:write' },
+  { path: /^statuses(?:\/|$)/, action: 'github:statuses:write' },
+  { path: /^deployments(?:\/|$)/, action: 'github:deployments:write', resources: (match, { body }) => typeof body?.environment === 'string' && body.environment ? [`environment:${body.environment}`] : [] },
+  { path: /^actions\/workflows\/([^/]+)\/dispatches$/, methods: ['POST'], action: 'github:actions:write', resources: ([, workflow], { body }) => [`workflow:${workflow}`, ...ref(body?.ref)] },
+  { path: /^actions(?:\/|$)/, action: ['github:actions:read', 'github:actions:write'] },
+  { path: /^pages(?:\/|$)/, action: 'github:pages:write' }
+];
 
 export default {
   id: 'github',
@@ -259,101 +311,27 @@ export default {
    */
   matchRequest(method, rawPath, searchParams, body, repositories) {
     const m = method.toUpperCase();
-    const clean = cleanProxyPath(rawPath);
+    const path = cleanProxyPath(rawPath);
     const qs = searchParams.toString();
-    const upstreamUrl = `${API_ORIGIN}/${clean}${qs ? `?${qs}` : ''}`;
+    const upstreamUrl = `${API_ORIGIN}/${path}${qs ? `?${qs}` : ''}`;
+    const request = { method: m, path, searchParams, body };
+    if (path === 'graphql' && m === 'POST') return { ...matchGraphql(body), upstreamUrl };
 
-    // GraphQL (allow-listed operations only, GH §6.2)
-    if (clean === 'graphql' && m === 'POST') {
-      const op = parseGraphqlRootField(body?.query);
-      const action = op && Object.hasOwn(GRAPHQL_ALLOW, op) ? GRAPHQL_ALLOW[op] : null;
-      assert(action, 'github_graphql_operation_not_allowed', `GraphQL operation "${op || 'unknown'}" is not in the proxy allow-list`, 403);
-      const resources = [];
-      if (body?.variables?.repository_id) resources.push(`repo:${body.variables.repository_id}`);
-      if (body?.variables?.org_id) resources.push(`org:${body.variables.org_id}`);
-      return { action, resources, permissions: actionsToPermissions([action]), upstreamUrl };
+    const account = matchRule(ACCOUNT_RULES, request);
+    if (account) {
+      const { rule: { userTokenRequired }, action, resources } = account;
+      return { action, resources, ...(userTokenRequired ? { permissions: {}, userTokenRequired } : { permissions: actionsToPermissions([action]) }), upstreamUrl };
     }
 
-    // Account-level Gists (user token required, GH §6.3)
-    if ((clean === 'gists' && m === 'POST') || (/^gists\/[A-Za-z0-9]+$/.test(clean) && (m === 'PATCH' || m === 'DELETE'))) {
-      return { action: 'github:gists:write', resources: [], permissions: {}, userTokenRequired: true, upstreamUrl };
-    }
-    if (/^gists\/[A-Za-z0-9]+(?:\/[0-9a-f]{40})?$/.test(clean) && (m === 'GET' || m === 'HEAD')) {
-      return { action: 'github:gists:read', resources: [], permissions: {}, userTokenRequired: true, upstreamUrl };
-    }
-
-    // Org members read
-    const orgMembers = /^orgs\/([^/]+)\/members(?:\/|$)/.exec(clean);
-    if (orgMembers && m === 'GET') {
-      return { action: 'github:members:read', resources: [], permissions: actionsToPermissions(['github:members:read']), upstreamUrl };
-    }
-
-    // Repository endpoints: /repositories/<id>/... or /repos/<owner>/<repo>/...
-    let repo; let subpath;
-    const byId = /^repositories\/(\d+)(?:\/(.*))?$/.exec(clean);
-    const byName = /^repos\/([^/]+\/[^/]+)(?:\/(.*))?$/.exec(clean);
-    if (byId) {
-      repo = resolveRepo(repositories, { id: byId[1] });
-      subpath = byId[2] || '';
-    } else if (byName) {
-      repo = resolveRepo(repositories, { full_name: byName[1] });
-      subpath = byName[2] || '';
-    } else {
-      assert(false, 'github_path_not_allowed', `Proxying ${m} /${clean} is not supported`, 403);
-    }
-    assert(repo, 'github_repo_not_in_installation', 'Repository is not accessible by this GitHub installation', 404);
-
-    const resources = [`repo:${repo.id}`];
-    const isRead = m === 'GET' || m === 'HEAD';
-    let action = null;
-
-    if (!subpath && isRead) {
-      action = 'github:metadata:read';
-    } else if (subpath.startsWith('contents/')) {
-      action = isRead ? 'github:contents:read' : 'github:contents:write';
-      const filePath = subpath.slice('contents/'.length);
-      if (filePath) resources.push(`path:${filePath}`);
-      const ref = normalizeRef(searchParams.get('ref') || body?.branch || body?.ref);
-      if (ref) resources.push(`ref:${ref}`);
-    } else if (subpath === 'dispatches' && m === 'POST') {
-      action = 'github:contents:write';
-    } else if (/^(?:git|commits|releases|tarball|zipball)(?:\/|$)/.test(subpath)) {
-      action = isRead ? 'github:contents:read' : 'github:contents:write';
-      const ref = normalizeRef(searchParams.get('ref') || body?.ref || body?.target_commitish);
-      if (ref) resources.push(`ref:${ref}`);
-    } else if (/^attestations\/sha256:[0-9a-f]{64}$/.test(subpath) && isRead) {
-      action = 'github:contents:read';
-    } else if (/^issues(?:\/|$)/.test(subpath)) {
-      action = isRead ? 'github:issues:read' : 'github:issues:write';
-    } else if (/^pulls(?:\/|$)/.test(subpath)) {
-      action = isRead ? 'github:pulls:read' : 'github:pulls:write';
-    } else if (/^check-(?:runs|suites)(?:\/|$)/.test(subpath)) {
-      action = 'github:checks:write';
-    } else if (/^statuses(?:\/|$)/.test(subpath)) {
-      action = 'github:statuses:write';
-    } else if (/^deployments(?:\/|$)/.test(subpath)) {
-      action = 'github:deployments:write';
-      if (typeof body?.environment === 'string' && body.environment) resources.push(`environment:${body.environment}`);
-    } else if (/^actions\/workflows\/([^/]+)\/dispatches$/.test(subpath) && m === 'POST') {
-      const wf = /^actions\/workflows\/([^/]+)\/dispatches$/.exec(subpath)[1];
-      action = 'github:actions:write';
-      resources.push(`workflow:${wf}`);
-      const ref = normalizeRef(body?.ref);
-      if (ref) resources.push(`ref:${ref}`);
-    } else if (/^actions(?:\/|$)/.test(subpath)) {
-      action = isRead ? 'github:actions:read' : 'github:actions:write';
-    } else if (/^pages(?:\/|$)/.test(subpath)) {
-      action = 'github:pages:write';
-    } else {
-      assert(false, 'github_path_not_allowed', `Proxying ${m} /${clean} is not allowed`, 403);
-    }
-
+    const { repo, subpath } = repositoryOf(request, repositories);
+    const matched = matchRule(REPO_RULES, { ...request, path: subpath });
+    assert(matched, 'github_path_not_allowed', `Proxying ${m} /${path} is not allowed`, 403);
     return {
-      action,
-      resources,
+      action: matched.action,
+      resources: [`repo:${repo.id}`, ...matched.resources],
       repoId: String(repo.id),
       ownerId: repo.owner_id ? String(repo.owner_id) : undefined,
-      permissions: actionsToPermissions([action]),
+      permissions: actionsToPermissions([matched.action]),
       upstreamUrl
     };
   },
