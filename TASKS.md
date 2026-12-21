@@ -323,7 +323,7 @@ the detail.
   - [x] Make enrollment tokens by change request, from the CLI and MCP ^enrollment-token-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
     Change kind enrollment_token_create (src/api/token-changes.js), sealed secret collected once; dba enrollment-tokens; MCP list/create/revoke_enrollment_token; src/enrollment-token-changes.test.js, packages/cli/enrollment-tokens.test.js
-  - [ ] Hand a phone's location samples to the CLI, sealed to its key ^location-sample-handoff needs:js,docs,tests
+  - [/] Hand a phone's location samples to the CLI, sealed to its key ^location-sample-handoff needs:js,docs,tests who:claude
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
