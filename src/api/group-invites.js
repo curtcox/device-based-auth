@@ -23,6 +23,14 @@ export async function groupInvites(route, request, env, auth) {
   return rpc(env.ACCOUNTS, auth.account, 'set-group-invites', { enabled: body.enabled });
 }
 
+/** The invited vendor identity must still be this account's, and still in the group. */
+async function requireStillMember(env, account, invite, identity) {
+  const owner = (await rpc(env.REGISTRY, 'global', 'identity-account', { key: identity.key })).account;
+  assert(owner === account, 'identity_not_linked', 'The identity this invite was for is no longer linked to your account', 403);
+  const member = await rpc(env.ROSTERS, rosterName(invite.provider, invite.org), 'roster-member', { group: invite.group ?? '', identity: identity.key });
+  assert(member.member, 'not_a_member', 'You are no longer a member of that group', 403);
+}
+
 /**
  * Relay a member's answer to the asking account (todo/group_gate.md §4.3), after checking, now,
  * that the identity the invite named is still linked to this account (registry) and still a live
@@ -33,18 +41,10 @@ async function answerInvite(route, request, env, auth) {
   assert(body?.decision === 'allow' || body?.decision === 'deny', 'invalid_answer', 'decision must be "allow" or "deny"');
   assert(body.number === undefined || /^\d{2}$/.test(String(body.number)), 'invalid_answer', 'number must be the two-digit number shown where the sign-in waits');
   const { invite, identity } = await rpc(env.ACCOUNTS, auth.account, 'group-invite-for-answer', { id: route.params.id });
-  if (identity.provider === 'dba') {
-    await rpc(env.ACCOUNTS, invite.from_account, 'circle-answerer', { id: invite.gate, member: auth.account, decision: body.decision });
-    const answerer = { kind: 'member', account: auth.account, identity: identity.key, provider: 'dba', subject: auth.account, display: {} };
-    const result = await rpc(env.ACCOUNTS, invite.from_account, 'group-answer', { request: invite.request, entry: invite.entry, gate: invite.gate, decision: body.decision, proof: body.number !== undefined ? { number: String(body.number) } : {}, answerer, account: invite.from_account });
-    await rpc(env.ACCOUNTS, auth.account, 'group-invite-answered', { id: route.params.id, decision: body.decision });
-    return { id: route.params.id, decision: body.decision, status: result.status };
-  }
-  const owner = (await rpc(env.REGISTRY, 'global', 'identity-account', { key: identity.key })).account;
-  assert(owner === auth.account, 'identity_not_linked', 'The identity this invite was for is no longer linked to your account', 403);
-  const member = await rpc(env.ROSTERS, rosterName(invite.provider, invite.org), 'roster-member', { group: invite.group ?? '', identity: identity.key });
-  assert(member.member, 'not_a_member', 'You are no longer a member of that group', 403);
-  const answerer = { kind: 'member', account: auth.account, identity: identity.key, provider: identity.provider, subject: identity.subject, display: identity.display };
+  if (identity.provider === 'dba') await rpc(env.ACCOUNTS, invite.from_account, 'circle-answerer', { id: invite.gate, member: auth.account, decision: body.decision });
+  else await requireStillMember(env, auth.account, invite, identity);
+  const who = identity.provider === 'dba' ? { provider: 'dba', subject: auth.account, display: {} } : { provider: identity.provider, subject: identity.subject, display: identity.display };
+  const answerer = { kind: 'member', account: auth.account, identity: identity.key, ...who };
   const result = await rpc(env.ACCOUNTS, invite.from_account, 'group-answer', { request: invite.request, entry: invite.entry, gate: invite.gate, decision: body.decision, proof: body.number !== undefined ? { number: String(body.number) } : {}, answerer, account: invite.from_account });
   await rpc(env.ACCOUNTS, auth.account, 'group-invite-answered', { id: route.params.id, decision: body.decision });
   return { id: route.params.id, decision: body.decision, status: result.status };

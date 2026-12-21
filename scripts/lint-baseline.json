@@ -19,16 +19,11 @@
       "scripts/examples-harness.mjs": 5,
       "scripts/run-samples.mjs": 16,
       "scripts/samples-address.mjs": 11,
-      "src/api/assertion-exchange.js": 18,
-      "src/api/group-invites.js": 10,
-      "src/providers/platform/github.js": 12,
       "src/providers/platform/google.js": 8,
       "src/providers/platform/microsoft.js": 8,
       "src/providers/platform/routes.js": 7,
       "src/providers/platform/watches.js": 7,
       "src/services/attestation.js": 6,
-      "src/services/identity-signin.js": 12,
-      "src/services/sealing.js": 14,
       "src/services/sigstore.js": 6
     },
     "complexity": {

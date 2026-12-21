@@ -17,13 +17,33 @@ import { assertionIssuer, verifyIdJag } from '../auth/id-jag.js';
 import { issuerName } from '../services/issuer.js';
 import { sha256b64u } from '../../packages/verify/src/jose.js';
 
+/** What to answer while the exchange's price is not settled, or null. */
+function priceRefusal(env) {
+  try { requireSettledPrices({ d37: true }, env); return null; } catch {
+    return { error: 'temporarily_unavailable', error_description: 'This exchange is built but its price (D37) is not settled yet', status: 503 };
+  }
+}
+
+/** A refusal from the account or the vendor's token, as an OAuth error. Anything else is thrown on. */
+function oauthRefusal(error) {
+  if (error instanceof ApiError && error.status === 402) return { error: 'temporarily_unavailable', error_description: 'The account\'s devicebasedauth.org balance is empty', status: 503 };
+  if (error instanceof ApiError && error.status < 500) return { error: 'invalid_grant', error_description: error.message };
+  throw error;
+}
+
+/** The token response for a connection the account just confirmed (and charged for). */
+async function tokenResponse(env, account, { record, charged }, site) {
+  const token = await connectorToken(env, account, record, site.name, Date.now(), ASSERTION_TOKEN_SECONDS);
+  return { access_token: token, issued_token_type: ACCESS_TOKEN_TYPE, token_type: 'Bearer', expires_in: ASSERTION_TOKEN_SECONDS, scope: connectorScope(record, site.name), cost_microdollars: charged };
+}
+
 /**
  * Returns the token response body, or { error, error_description, status } for the caller to
  * send as an OAuth error.
  */
 export async function exchangeAssertion(env, params) {
-  try { requireSettledPrices({ d37: true }, env); }
-  catch { return { error: 'temporarily_unavailable', error_description: 'This exchange is built but its price (D37) is not settled yet', status: 503 }; }
+  const unpriced = priceRefusal(env);
+  if (unpriced) return unpriced;
   if (!SUBJECT_TOKEN_TYPES.includes(params.subject_token_type)) return { error: 'invalid_request', error_description: 'subject_token_type must be an access_token, id_token or jwt token type' };
   if (params.requested_token_type !== undefined && params.requested_token_type !== ACCESS_TOKEN_TYPE) return { error: 'invalid_request', error_description: 'Only access tokens are issued' };
   const site = typeof params.resource === 'string' ? connectorSite(params.resource, env) : null;
@@ -36,18 +56,15 @@ export async function exchangeAssertion(env, params) {
     if (!account) return { error: 'invalid_grant', error_description: 'No devicebasedauth.org account has linked this identity' };
     result = await rpc(env.ACCOUNTS, account, 'connector-assert', { client: await digest(params.client_id), site: site.name, price: price('identity_exchange') });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 402) return { error: 'temporarily_unavailable', error_description: 'The account\'s devicebasedauth.org balance is empty', status: 503 };
-    if (error instanceof ApiError && error.status < 500) return { error: 'invalid_grant', error_description: error.message };
-    throw error;
+    return oauthRefusal(error);
   }
-  const token = await connectorToken(env, account, result.record, site.name, Date.now(), ASSERTION_TOKEN_SECONDS);
-  return { access_token: token, issued_token_type: ACCESS_TOKEN_TYPE, token_type: 'Bearer', expires_in: ASSERTION_TOKEN_SECONDS, scope: connectorScope(result.record, site.name), cost_microdollars: result.charged };
+  return tokenResponse(env, account, result, site);
 }
 
 /** grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer with an ID-JAG (AN10). Same answers. */
 export async function exchangeIdJag(env, params) {
-  try { requireSettledPrices({ d37: true }, env); }
-  catch { return { error: 'temporarily_unavailable', error_description: 'This exchange is built but its price (D37) is not settled yet', status: 503 }; }
+  const unpriced = priceRefusal(env);
+  if (unpriced) return unpriced;
   if (typeof params.client_id !== 'string' || !params.client_id) return { error: 'invalid_client', error_description: 'client_id is required', status: 401 };
   let account; let result; let site;
   try {
@@ -62,10 +79,7 @@ export async function exchangeIdJag(env, params) {
     if (!site) return { error: 'invalid_target', error_description: 'resource must be the MCP URL of a site devicebasedauth.org connects' };
     result = await rpc(env.ACCOUNTS, account, 'jag-exchange', { issuer, email: claims.email, jti_key: await sha256b64u(`${issuer}\n${claims.jti}`), expires_at: claims.exp * 1000, client: await digest(params.client_id), site: site.name, price: price('identity_exchange') });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 402) return { error: 'temporarily_unavailable', error_description: 'The account\'s devicebasedauth.org balance is empty', status: 503 };
-    if (error instanceof ApiError && error.status < 500) return { error: 'invalid_grant', error_description: error.message };
-    throw error;
+    return oauthRefusal(error);
   }
-  const token = await connectorToken(env, account, result.record, site.name, Date.now(), ASSERTION_TOKEN_SECONDS);
-  return { access_token: token, issued_token_type: ACCESS_TOKEN_TYPE, token_type: 'Bearer', expires_in: ASSERTION_TOKEN_SECONDS, scope: connectorScope(result.record, site.name), cost_microdollars: result.charged };
+  return tokenResponse(env, account, result, site);
 }

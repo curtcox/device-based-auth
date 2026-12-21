@@ -49,6 +49,20 @@ async function challengeOf(verifier) {
   return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
 }
 
+/**
+ * Who an ID token received directly from the vendor's token endpoint names, after checking its
+ * issuer, audience, nonce, expiry and the form of its subject.
+ */
+function idTokenIdentity(token, { provider, name, issuer, clientId, nonce, subject }) {
+  let claims;
+  try { ({ payload: claims } = decodeJws(token, 16384)); } catch { claims = {}; }
+  const now = Math.floor(Date.now() / 1000);
+  assert(claims.iss === issuer && audIncludes(claims.aud, clientId) && claims.nonce === nonce
+    && subject.test(String(claims.sub || '')) && Number(claims.exp) > now - 300,
+  'identity_signin_failed', `${name}'s ID token failed issuer, audience, nonce or subject checks`, 502);
+  return { provider, subject: String(claims.sub), display: claims.email_verified === true && typeof claims.email === 'string' ? { email: cut(claims.email, 254) } : {} };
+}
+
 const SIGNINS = {
   github: {
     adapter: githubAdapter,
@@ -141,13 +155,7 @@ const SIGNINS = {
       const data = await jsonOf(res);
       assert(res.ok && typeof data.id_token === 'string', 'identity_signin_failed', `ChatGPT refused the sign-in (${cut(data.error, 60) || `HTTP ${res.status}`})`, 502);
       try {
-        let claims;
-        try { ({ payload: claims } = decodeJws(data.id_token, 16384)); } catch { claims = {}; }
-        const now = Math.floor(Date.now() / 1000);
-        assert(claims.iss === 'https://auth.openai.com' && audIncludes(claims.aud, env.OPENAI_SIGNIN_CLIENT_ID)
-          && claims.nonce === nonce && /^[A-Za-z0-9_|-]{1,100}$/.test(String(claims.sub || ''))
-          && Number(claims.exp) > now - 300, 'identity_signin_failed', 'ChatGPT\'s ID token failed issuer, audience, nonce or subject checks', 502);
-        return { provider: 'openai', subject: String(claims.sub), display: claims.email_verified === true && typeof claims.email === 'string' ? { email: cut(claims.email, 254) } : {} };
+        return idTokenIdentity(data.id_token, { provider: 'openai', name: 'ChatGPT', issuer: 'https://auth.openai.com', clientId: env.OPENAI_SIGNIN_CLIENT_ID, nonce, subject: /^[A-Za-z0-9_|-]{1,100}$/ });
       } finally {
         if (data.access_token) await fetcher('https://auth.openai.com/oauth/revoke', form({ client_id: env.OPENAI_SIGNIN_CLIENT_ID, ...(env.OPENAI_SIGNIN_CLIENT_SECRET ? { client_secret: env.OPENAI_SIGNIN_CLIENT_SECRET } : {}), token: data.access_token }, DBA_UA)).catch(() => null);
       }
@@ -173,13 +181,7 @@ const SIGNINS = {
       const data = await jsonOf(res);
       assert(res.ok && typeof data.id_token === 'string', 'identity_signin_failed', `Claude refused the sign-in (${cut(data.error, 60) || `HTTP ${res.status}`})`, 502);
       try {
-        let claims;
-        try { ({ payload: claims } = decodeJws(data.id_token, 16384)); } catch { claims = {}; }
-        const now = Math.floor(Date.now() / 1000);
-        assert(claims.iss === LINKED_BILLING_ISSUER && audIncludes(claims.aud, env.ANTHROPIC_OAUTH_CLIENT_ID)
-          && claims.nonce === nonce && /^[A-Za-z0-9_-]{1,100}$/.test(String(claims.sub || ''))
-          && Number(claims.exp) > now - 300, 'identity_signin_failed', 'Claude\'s ID token failed issuer, audience, nonce or subject checks', 502);
-        return { provider: 'anthropic', subject: String(claims.sub), display: claims.email_verified === true && typeof claims.email === 'string' ? { email: cut(claims.email, 254) } : {} };
+        return idTokenIdentity(data.id_token, { provider: 'anthropic', name: 'Claude', issuer: LINKED_BILLING_ISSUER, clientId: env.ANTHROPIC_OAUTH_CLIENT_ID, nonce, subject: /^[A-Za-z0-9_-]{1,100}$/ });
       } finally {
         if (data.access_token) {
           const revokeAssertion = await mintWorkloadJwt(env, { sub: operatorSubject('anthropic'), aud: LINKED_BILLING_AUDIENCE, alg: 'ES256' }).catch(() => null);

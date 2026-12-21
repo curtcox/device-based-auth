@@ -159,6 +159,28 @@ function repositoryOf({ method, path }, repositories) {
   return { repo, subpath };
 }
 
+/** Ask GitHub's token endpoint with `params`: its answer, without a token when it refused. */
+async function askForToken(env, params) {
+  assert(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET, 'provider_not_configured', 'GitHub OAuth client credentials are not configured', 503);
+  const res = await vendorFetch(env)(`${WEB_ORIGIN}/login/oauth/access_token`, {
+    method: 'POST', redirect: 'manual',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': GITHUB_USER_AGENT },
+    body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, ...params })
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data, granted: res.ok && Boolean(data.access_token) };
+}
+
+function userToken(data) {
+  const now = Date.now();
+  return {
+    access_token: data.access_token,
+    expires_at: now + (Number(data.expires_in) || 8 * HOUR_SECONDS) * 1000,
+    refresh_token: data.refresh_token || null,
+    refresh_expires_at: data.refresh_token_expires_in ? now + Number(data.refresh_token_expires_in) * 1000 : null
+  };
+}
+
 const ref = raw => {
   const name = normalizeRef(raw);
   return name ? [`ref:${name}`] : [];
@@ -208,39 +230,15 @@ export default {
   },
 
   async exchangeCode(env, code) {
-    assert(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET, 'provider_not_configured', 'GitHub OAuth client credentials are not configured', 503);
-    const res = await vendorFetch(env)(`${WEB_ORIGIN}/login/oauth/access_token`, {
-      method: 'POST', redirect: 'manual',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': GITHUB_USER_AGENT },
-      body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code })
-    });
-    const data = await res.json().catch(() => ({}));
-    assert(res.ok && data.access_token, 'github_oauth_failed', data.error_description || data.error || `GitHub OAuth answered HTTP ${res.status}`, 502);
-    const now = Date.now();
-    return {
-      access_token: data.access_token,
-      expires_at: now + (Number(data.expires_in) || 8 * HOUR_SECONDS) * 1000,
-      refresh_token: data.refresh_token || null,
-      refresh_expires_at: data.refresh_token_expires_in ? now + Number(data.refresh_token_expires_in) * 1000 : null
-    };
+    const { granted, status, data } = await askForToken(env, { code });
+    assert(granted, 'github_oauth_failed', data.error_description || data.error || `GitHub OAuth answered HTTP ${status}`, 502);
+    return userToken(data);
   },
 
   async refreshUserToken(env, refreshToken) {
-    assert(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET, 'provider_not_configured', 'GitHub OAuth client credentials are not configured', 503);
-    const res = await vendorFetch(env)(`${WEB_ORIGIN}/login/oauth/access_token`, {
-      method: 'POST', redirect: 'manual',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': GITHUB_USER_AGENT },
-      body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, grant_type: 'refresh_token', refresh_token: refreshToken })
-    });
-    const data = await res.json().catch(() => ({}));
-    assert(res.ok && data.access_token, 'github_invalid_grant', data.error_description || 'GitHub refused to refresh the user token; reconnect GitHub', 401);
-    const now = Date.now();
-    return {
-      access_token: data.access_token,
-      expires_at: now + (Number(data.expires_in) || 8 * HOUR_SECONDS) * 1000,
-      refresh_token: data.refresh_token || refreshToken,
-      refresh_expires_at: data.refresh_token_expires_in ? now + Number(data.refresh_token_expires_in) * 1000 : null
-    };
+    const { granted, data } = await askForToken(env, { grant_type: 'refresh_token', refresh_token: refreshToken });
+    assert(granted, 'github_invalid_grant', data.error_description || 'GitHub refused to refresh the user token; reconnect GitHub', 401);
+    return userToken({ ...data, refresh_token: data.refresh_token || refreshToken });
   },
 
   /**
