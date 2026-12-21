@@ -980,7 +980,10 @@
 - dba:tool/request_enrollment: Request enrollment https://devicebasedauth.org/docs/api/tools.html#request_enrollment
 - dba:tool/revoke_api_key: Revoke an API key https://devicebasedauth.org/docs/api/tools.html#revoke_api_key
 - dba:tool/revoke_credential: Revoke credential https://devicebasedauth.org/docs/api/tools.html#revoke_credential
+- dba:tool/set_balance_alerts: Set low-balance alerts https://devicebasedauth.org/docs/api/tools.html#set_balance_alerts
 - dba:tool/setup_audience: Set up an audience from its site https://devicebasedauth.org/docs/api/tools.html#setup_audience
+- dba:tool/share_balances: Ask to share linked balances https://devicebasedauth.org/docs/api/tools.html#share_balances
+- dba:tool/stop_sharing_balances: Stop sharing linked balances https://devicebasedauth.org/docs/api/tools.html#stop_sharing_balances
 - dba:tool/test_gate: Test a webhook gate https://devicebasedauth.org/docs/api/tools.html#test_gate
 - dba:tool/verify_audience_domain_proof: Verify audience domain proof https://devicebasedauth.org/docs/api/tools.html#verify_audience_domain_proof
 - dba:tool/who_can: Who can do what https://devicebasedauth.org/docs/api/tools.html#who_can

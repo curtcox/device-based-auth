@@ -20,7 +20,7 @@
 <nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_joined"><code>GET /api/v1/joined</code></a></li><li><a href="#post_api_v1_joined"><code>POST /api/v1/joined</code></a></li><li><a href="#patch_api_v1_joined"><code>PATCH /api/v1/joined</code></a></li><li><a href="#delete_api_v1_joined"><code>DELETE /api/v1/joined</code></a></li><li><a href="#get_api_v1_joined_events"><code>GET /api/v1/joined/events</code></a></li><li><a href="#post_api_v1_joined_events"><code>POST /api/v1/joined/events</code></a></li><li><a href="#delete_api_v1_joined_events"><code>DELETE /api/v1/joined/events</code></a></li><li><a href="#post_api_v1_joined_event_token"><code>POST /api/v1/joined/event-token</code></a></li><li><a href="#post_api_v1_joined_event_receipt"><code>POST /api/v1/joined/event-receipt</code></a></li></ul></nav>
 <section class="docs-op" id="get_api_v1_joined" data-op="dba:op/get_api_v1_joined">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/joined</code></h2>
-<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
+<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; joined:write and a recent sign-in, or the owner&#39;s approval through a joined_enable change request) or stop sharing (DELETE, joined:write); PATCH thresholds (joined:write) opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
 <p>Requires scope <code>joined:read</code> (API key), a signed-in session, or a device credential with <code>dba:joined:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope joined:read (API key), a session, or a device credential with dba:joined:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#joined_read">17 µ$</a> (<code>joined_read</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_joined</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
@@ -35,8 +35,9 @@
 </section>
 <section class="docs-op" id="post_api_v1_joined" data-op="dba:op/post_api_v1_joined">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/joined</code></h2>
-<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">111 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_joined</code></dd></dl>
+<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; joined:write and a recent sign-in, or the owner&#39;s approval through a joined_enable change request) or stop sharing (DELETE, joined:write); PATCH thresholds (joined:write) opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
+<p>Requires scope <code>joined:write</code> (API key), a signed-in session, or a device credential with <code>dba:joined:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope joined:write (API key), a session, or a device credential with dba:joined:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">111 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_joined</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -75,8 +76,9 @@
 </section>
 <section class="docs-op" id="patch_api_v1_joined" data-op="dba:op/patch_api_v1_joined">
 <h2><span class="docs-method docs-method-patch">PATCH</span> <code>/api/v1/joined</code></h2>
-<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>patch_api_v1_joined</code></dd></dl>
+<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; joined:write and a recent sign-in, or the owner&#39;s approval through a joined_enable change request) or stop sharing (DELETE, joined:write); PATCH thresholds (joined:write) opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
+<p>Requires scope <code>joined:write</code> (API key), a signed-in session, or a device credential with <code>dba:joined:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope joined:write (API key), a session, or a device credential with dba:joined:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>patch_api_v1_joined</code></dd></dl>
 <h3>Request body</h3><pre data-language="json"><code>{
  &quot;type&quot;: &quot;object&quot;,
  &quot;properties&quot;: {
@@ -112,8 +114,9 @@
 </section>
 <section class="docs-op" id="delete_api_v1_joined" data-op="dba:op/delete_api_v1_joined">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/joined</code></h2>
-<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_joined</code></dd></dl>
+<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; joined:write and a recent sign-in, or the owner&#39;s approval through a joined_enable change request) or stop sharing (DELETE, joined:write); PATCH thresholds (joined:write) opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
+<p>Requires scope <code>joined:write</code> (API key), a signed-in session, or a device credential with <code>dba:joined:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope joined:write (API key), a session, or a device credential with dba:joined:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_joined</code></dd></dl>
 <h3>Errors</h3>
 <p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>

@@ -48,7 +48,10 @@ dba message verify [FILE|-] --audience SITE [--as NAME,…] [--json]</code></pre
 <section id="certificate" data-ref="dba:cli/certificate"><h2><code>certificate</code></h2><p>(client.crt, client.key, ca.crt in the profile</p><pre data-language="sh"><code>dba certificate [--lifetime S] [--ca ID] Write an X.509 client certificate for this device&#39;s key</code></pre></section>
 <section id="renew" data-ref="dba:cli/renew"><h2><code>renew</code></h2><p>Renew the credential (--rotate: move to a new key;</p><pre data-language="sh"><code>dba renew [--rotate] [--if-due]</code></pre></section>
 <section id="revoke" data-ref="dba:cli/revoke"><h2><code>revoke</code></h2><p>Revoke this device&#39;s credential and delete its files.</p><pre data-language="sh"><code>dba revoke</code></pre></section>
-<section id="balances" data-ref="dba:cli/balances"><h2><code>balances</code></h2><p>Joined balances (joined:read).</p><pre data-language="sh"><code>dba balances [--json] [--fresh]</code></pre></section>
+<section id="balances" data-ref="dba:cli/balances"><h2><code>balances</code></h2><p>Joined balances (joined:read).</p><pre data-language="sh"><code>dba balances [--json] [--fresh]
+dba balances share SITE… [--wait SECONDS]
+dba balances alert [SITE=MICRODOLLARS…]
+dba balances stop</code></pre></section>
 <section id="list" data-ref="dba:cli/list"><h2><code>list</code></h2><p>Every credential on the account, 50 at a time (--all: every page).</p><pre data-language="sh"><code>dba list [--status active|expired|revoked] [--audience SITE] [--device ID] [--all] [--json]</code></pre></section>
 <section id="confirm" data-ref="dba:cli/confirm"><h2><code>confirm</code></h2><p>Ask this credential&#39;s gates to confirm it is still trusted</p><pre data-language="sh"><code>dba confirm [--wait SECONDS]</code></pre></section>
 <section id="approvals" data-ref="dba:cli/approvals"><h2><code>approvals</code></h2><p>Gate requests this device can answer as a dba-device gate,</p><pre data-language="sh"><code>dba approvals [--watch] [--json]

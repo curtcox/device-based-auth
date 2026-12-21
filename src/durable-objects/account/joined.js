@@ -10,13 +10,25 @@ import { DAY, HOUR } from '../../utils/time.js';
 
 /** Joined balances and their explicit read-only consent. Mixed into AccountDO. */
 export class AccountJoined {
-  /** Store service consent atomically with its charge and the previous version's revocation. */
-  async op_joined_enable({ sites, grants, status }, now) {
+  /** The sites sharing their balances now, without the price of reading them. */
+  async op_joined_consent(_args, now) {
+    const state = await this.ctx.storage.get('joined');
+    const record = state?.cid ? await this.ctx.storage.get(`cred:${state.cid}`) : null;
+    return { sites: record && !record.revoked_at && record.exp * 1000 > now ? record.aud : [] };
+  }
+
+  /**
+   * Store service consent atomically with its charge and the previous version's revocation. An
+   * approved change (`change_id`) is carried out once: trying it again answers what it made.
+   */
+  async op_joined_enable({ sites, grants, status, change_id }, now) {
     // Internal RPC is trusted, but service records must never widen even through another caller.
     const catalog = Object.fromEntries(joinedSites(this.env).map(s => [s.name, { ...s, first_party: true, accept_access_tokens: true }]));
     assert(JSON.stringify(grants) === JSON.stringify(joinedGrants(sites, catalog, this.env)), 'invalid_service_grants', 'Only read-only service actions are allowed');
     const cid = randomId('crd');
     const result = await this.tx(async tx => {
+      const made = change_id && (await tx.get('joined'))?.change_id === change_id ? await tx.get('joined') : null;
+      if (made) return { cid: made.cid, sites, state: 'active', cost_microdollars: price('issue'), repeated: true };
       await requireIssueAllowance(this, tx, now);
       const { paid, previous } = await replaceConsent(this, tx, { cid, pointer: 'joined', reason: 'Joined balance sharing changed' }, now);
       const iat = Math.floor(now / 1000);
@@ -25,12 +37,13 @@ export class AccountJoined {
         device: { name: 'devicebasedauth.org joined view', kind: 'service' }, source: 'joined', created_at: now,
         events: [{ at: now, type: 'issued', source: 'joined' }] };
       await tx.put(`cred:${cid}`, record);
-      await tx.put('joined', { cid, cache: {}, last_read_at: now, thresholds: previous?.thresholds || {}, ...(previous?.next_alert_at ? { next_alert_at: previous.next_alert_at } : {}) });
+      await tx.put('joined', { cid, cache: {}, last_read_at: now, thresholds: previous?.thresholds || {}, ...(change_id ? { change_id } : {}), ...(previous?.next_alert_at ? { next_alert_at: previous.next_alert_at } : {}) });
       await this.audit(tx, now, 'joined.enabled', { cid, sites });
       await scheduleCompaction(tx, now);
       await this.scheduleWake(tx, now + JOINED_LIFETIME * 1000 * 2 / 3);
       return { cid, sites, state: 'active', cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
     });
+    if (result.repeated) return result;
     await this.deliverOutbox(now, { send: false });
     await this.alert({ title: 'Joined balance sharing enabled', body: `devicebasedauth.org may now read balances on ${sites.join(', ')}. Stop sharing on Sites.`, path: '#sites', tag: `joined-${cid}` }, now);
     return result;

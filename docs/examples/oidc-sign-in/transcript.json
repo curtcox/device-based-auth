@@ -94,6 +94,7 @@
       "github",
       "offline_access",
       "joined:read",
+      "joined:write",
       "events:issue",
       "account:read",
       "transactions:read",

@@ -214,6 +214,11 @@ Gates and confirmation:
 
 The account:
   dba balances [--json] [--fresh]   Joined balances (joined:read).
+  dba balances share SITE… [--wait SECONDS]   Share exactly these sites' balances; a device asks the
+                                              owner to approve it, and waits (joined:write).
+  dba balances alert [SITE=MICRODOLLARS…]     Alert the owner when a shared balance falls below this
+                                              (joined:write). Replaces every alert; none turns them off.
+  dba balances stop                           Stop sharing on every site (joined:write).
   dba list [--status active|expired|revoked] [--audience SITE] [--device ID] [--all] [--json]
       Every credential on the account, 50 at a time (--all: every page). Uses DBA_API_KEY (an
       API key with credentials:read) when set, else this device's credential, which then needs

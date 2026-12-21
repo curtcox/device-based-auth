@@ -927,6 +927,94 @@
         }
        },
        {
+        "name": "share_balances",
+        "title": "Ask to share linked balances",
+        "description": "Ask the account owner to let devicebasedauth.org read the balances of these sites (hashbin.org, cronly.org, subetha.us, tally.devicebasedauth.org), so that joined_balances shows them. sites is the whole new list: it replaces the sites shared now. Nothing is shared until the owner approves: show summary and approve_url, then poll get_change_request. A site where this account is not linked yet then answers account_not_linked in joined_balances, with the link_url to give the owner. Charged change_request, and issue when it is approved.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "sites": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "wait_seconds": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "sites"
+         ],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Ask to share linked balances",
+         "readOnlyHint": false,
+         "destructiveHint": false,
+         "idempotentHint": false,
+         "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Asking the owner…",
+         "openai/toolInvocation/invoked": "Sharing requested"
+        }
+       },
+       {
+        "name": "stop_sharing_balances",
+        "title": "Stop sharing linked balances",
+        "description": "Stop devicebasedauth.org reading balances on every linked site, at once and without asking the owner. Sharing them again needs the owner's approval. To stop only some sites, call share_balances with the ones to keep.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {},
+         "required": [],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Stop sharing linked balances",
+         "readOnlyHint": false,
+         "destructiveHint": true,
+         "idempotentHint": true,
+         "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Stopping…",
+         "openai/toolInvocation/invoked": "Sharing stopped"
+        }
+       },
+       {
+        "name": "set_balance_alerts",
+        "title": "Set low-balance alerts",
+        "description": "Alert the owner once when a shared balance falls below a threshold. thresholds: { \"hashbin.org\": 500000 } in micro-dollars; it replaces every threshold, and {} turns alerts off. While any is set, one joined_read is charged every hour.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "thresholds": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+           }
+          }
+         },
+         "required": [
+          "thresholds"
+         ],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Set low-balance alerts",
+         "readOnlyHint": false,
+         "destructiveHint": false,
+         "idempotentHint": true,
+         "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Saving…",
+         "openai/toolInvocation/invoked": "Alerts saved"
+        }
+       },
+       {
         "name": "list_api_keys",
         "title": "List API keys",
         "description": "The account's API keys and connected apps: names, scopes and dates, never secrets.",
@@ -1511,7 +1599,7 @@
  ],
  "output": [
   "Server devicebasedauth, offers tools and prompts and resources",
-  "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"audience_domain_proof\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"verify_audience_domain_proof\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"setup_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"plan_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"apply_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"who_can\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_role_member\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_role_member\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_named_lists\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_named_list\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_named_list\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"change_named_list\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"delete_named_list\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_trust_policies\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_trust_policy\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_trust_policy\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_api_keys\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_api_key\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_api_key\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"request_change\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_change_request\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_gate\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_gate\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"test_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
+  "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"audience_domain_proof\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"verify_audience_domain_proof\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"setup_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"plan_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"apply_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"who_can\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_role_member\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_role_member\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_named_lists\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_named_list\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_named_list\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"change_named_list\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"delete_named_list\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_trust_policies\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_trust_policy\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_trust_policy\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"share_balances\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"stop_sharing_balances\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"set_balance_alerts\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"list_api_keys\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_api_key\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_api_key\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"request_change\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_change_request\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_gate\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_gate\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"test_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
   "isError: false; credential for devicebasedauth.org",
   "- May \"dba:credentials:read\", on any resource.",
   "[table] [{\"id\":\"dba:error/insufficient_balance\",\"kind\":\"error\",\"title\":\"insufficient_balance\"}]",

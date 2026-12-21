@@ -129,7 +129,7 @@ DBA is the hub for separately linked hashbin.org, cronly.org and subetha.us acco
 Dashboard Sites enables sharing with `POST /api/v1/joined {sites:[...]}` (recent sign-in; issue
 price); DELETE stops it by revoking the service credential. No device key is stored. Automatic
 renewal uses the renew price only while read in the last 30 days. CLI: `dba balances --json
---fresh`; MCP: `joined_balances`; browser SDK: `dba.joined({fresh:true})`.
+--fresh`; MCP: `joined_balances` (`share_balances` asks the owner to share them, joined:write); browser SDK: `dba.joined({fresh:true})`.
 Discovery: `/.well-known/dba-site.json` and `/.well-known/dba-sites.json`; absent interfaces
 are null. Account/history links stay on each site. Transfers await legal/accounting D19.
 Guide: https://devicebasedauth.org/docs/joined.html

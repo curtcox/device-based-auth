@@ -8,9 +8,9 @@ const V1 = '/api/v1';
  */
 export const JOINED_ROUTES = [
   { method: 'GET', path: `${V1}/joined`, access: 'joined:read', handler: 'joined', billable: 'joined_read', query: [{ name: 'fresh', in: 'query', schema: { enum: ['1'] }, description: 'Skip the 60-second sibling cache.' }] },
-  { method: 'POST', path: `${V1}/joined`, access: SESSION, handler: 'joined', billable: 'issue' },
-  { method: 'PATCH', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
-  { method: 'DELETE', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
+  { method: 'POST', path: `${V1}/joined`, access: 'joined:write', handler: 'joined', billable: 'issue' },
+  { method: 'PATCH', path: `${V1}/joined`, access: 'joined:write', handler: 'joined' },
+  { method: 'DELETE', path: `${V1}/joined`, access: 'joined:write', handler: 'joined' },
   // Site events through subetha (J7): owner consent; sites trade their key for publish tokens and
   // show DBA the account events they published (receipts), which mark its cached summary stale.
   { method: 'GET', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events' },

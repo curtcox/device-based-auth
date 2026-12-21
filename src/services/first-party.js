@@ -10,6 +10,7 @@ import { PROVIDERS } from '../providers/registry.js';
  */
 export const DBA_SCOPES = Object.freeze({
   'joined:read': 'Read balances across the sites joined to this DBA account.',
+  'joined:write': 'Stop sharing linked balances and set low-balance alerts, and share them (needs a recent sign-in or the owner\'s approval).',
   'events:issue': 'Get short-lived subetha publish tokens for site events of accounts that consented to them, for first-party sites whose audience you own (paid from the balance).',
   'account:read': 'Read the account balance and monthly spend.',
   'transactions:read': 'Read the account ledger and audit trail.',

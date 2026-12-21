@@ -8,7 +8,7 @@ export const ACCOUNT_OPERATIONS = Object.freeze({
   AccountDO: ['require-funds', 'get-settings', 'update-settings', 'init', 'signup-status', 'account',
     'audience-usage', 'dev-fresh-object', 'tally-refresh', 'charge', 'rate-limit', 'list'],
   AccountAppBudgets: ['app-budget-consent', 'app-budget-check'],
-  AccountJoined: ['joined-enable', 'joined-thresholds', 'joined-disable', 'joined-read'],
+  AccountJoined: ['joined-consent', 'joined-enable', 'joined-thresholds', 'joined-disable', 'joined-read'],
   AccountJoinedEvents: ['joined-events-get', 'joined-events-enable', 'joined-events-disable',
     'joined-events-token', 'joined-events-receipt'],
   AccountKeys: ['create-key', 'list-keys', 'authenticate-oauth-key', 'rotate-oauth-key', 'revoke-key',

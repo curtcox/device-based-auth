@@ -450,6 +450,9 @@ policies hold numeric ids only, so it links the GitHub API address that shows th
   inform, so they need a scope and no approval.
 - An account that is not linked at a site answers with that site's link address, as the read does now.
 
+**Done 2026-12-21** (`src/api/joined-changes.js`): the new scope `joined:write` covers asking, stopping and alerts. The
+list of sites replaces the one shared now, and the summary names the sites it stops.
+
 ### `^enroll-confirm-proposal`: an enrollment request that proposes its confirmation
 
 A site that accepts only devices re-confirmed every day has to tell its user in prose which boxes to fill

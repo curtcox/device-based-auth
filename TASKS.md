@@ -322,8 +322,9 @@ the detail.
   - [x] Add and remove workload trust policies by change request, from the CLI and MCP ^trust-policy-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
     Kinds trust_policy_add and trust_policy_remove, dba workload policies list|show|add|remove, three MCP tools; src/trust-changes.test.js and packages/cli/trust-policies.test.js. gates, roles, lists and policies now share one changeOrAsk in the CLI
-  - [/] Share linked sites' balances by change request; thresholds and turning it off by scope ^joined-share-requests needs:js,docs,tests who:claude
+  - [x] Share linked sites' balances by change request; thresholds and turning it off by scope ^joined-share-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
+    Change kind joined_enable, scope joined:write, dba balances share|alert|stop and three MCP tools; src/joined-changes.test.js, packages/cli/balances.test.js
   - [ ] An enrollment request may propose periodic confirmation, filled in on the approval page ^enroll-confirm-proposal needs:js,docs,tests
     todo/owner_requests.md, "Owner steps that still need the dashboard"
   - [ ] Take over a site from another account by domain proof, a waiting period and notices ^audience-reclaim needs:js,docs,tests

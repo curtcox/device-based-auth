@@ -54,7 +54,7 @@ const COMMANDS = {
   certificate: { values: ['lifetime', 'ca'] },
   renew: { booleans: ['rotate', 'if-due'] },
   revoke: {},
-  balances: { booleans: ['json', 'fresh'] },
+  balances: { values: ['wait'], booleans: ['json', 'fresh'] },
   list: { values: ['status', 'audience', 'device'], booleans: ['all', 'json'] },
   confirm: { values: ['wait'] },
   approvals: { values: ['entry', 'number'], booleans: ['watch', 'json'] },

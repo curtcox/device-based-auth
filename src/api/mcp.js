@@ -3,6 +3,7 @@ import { resourceMetadataUrl } from './mcp-oauth.js';
 import { assert, readJson } from '../utils/errors.js';
 import { evaluateGrants, describeGrant, validateGrants } from '../../packages/verify/src/grants.js';
 import { TRUST_TOOLS } from '../services/trust-mcp.js';
+import { JOINED_TOOLS } from '../services/joined-mcp.js';
 import { LIST_TOOLS, changeList } from '../services/list-mcp.js';
 import { object, read, string, write } from '../services/tool-schema.js';
 import { listedTool, TOOL_CATALOG_FORMAT } from '../services/tool-catalog.js';
@@ -37,6 +38,7 @@ export const MCP_TOOLS = [
   { name: 'remove_role_member', title: 'Remove a device from a role', annotations: write(true, true), thirdParty: ['name'], invoking: 'Removing the device…', invoked: 'Device removed', description: 'Stop a device acting in a role, within a minute or so and without approval. Its own credentials stay. Charged address_list.', inputSchema: object({ id: string, device: string }, ['id', 'device']), path: '/api/v1/roles/:id/members/:device', method: 'DELETE' },
   ...LIST_TOOLS,
   ...TRUST_TOOLS,
+  ...JOINED_TOOLS,
   { name: 'list_api_keys', title: 'List API keys', annotations: read, thirdParty: ['name'], description: 'The account\'s API keys and connected apps: names, scopes and dates, never secrets.', inputSchema: object({}), path: '/api/v1/keys' },
   { name: 'create_api_key', title: 'Ask for an API key', annotations: write(false, false), thirdParty: ['summary'], scope: 'keys:write', noOAuth: true, invoking: 'Asking the owner…', invoked: 'Key requested', description: 'Ask the account owner to approve a new API key. First check that one is needed: an enrolled device credential does most jobs without. The secret never passes through this tool: it is sealed to seal_to, a one-time public P-256 JWK whose private half stays with whoever collects it, once, at POST /api/v1/change-requests/{id}/collect with this same device credential. `dba keys create` does all of this and stores the secret; prefer it where there is a shell. Show the user approve_url. Charged change_request. Device credentials only.', inputSchema: object({ name: string, scopes: { type: 'array', items: string }, seal_to: { type: 'object' }, wait_seconds: { type: 'integer' } }, ['name', 'scopes', 'seal_to']), path: '/api/v1/change-requests', method: 'POST', body: ({ wait_seconds, ...params }) => ({ kind: 'key_create', params, wait_seconds }) },
   { name: 'revoke_api_key', title: 'Revoke an API key', annotations: write(true, true), thirdParty: ['name'], noOAuth: true, invoking: 'Revoking the key…', invoked: 'Key revoked', description: 'Stop an API key or connected app at once. It cannot be undone, and needs no approval. Device credentials only.', inputSchema: object({ id: string }, ['id']), path: '/api/v1/keys/:id', method: 'DELETE' },
