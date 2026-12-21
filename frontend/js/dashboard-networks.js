@@ -44,8 +44,9 @@ async function listView(id) {
     busy(form, async () => {
       try {
         const saved = await api(`/api/v1/address-lists/${enc(id)}`, { method: 'PUT', body: { name: field(form, 'name'), cidrs: rangesFrom(field(form, 'cidrs')) } });
-        flash('success', `Saved ${saved.name}: ${num(saved.count)} ranges, version ${saved.ver}, for ${money(saved.cost_microdollars)}. Verifiers see it within a minute or so.`);
+        // Redraw first: once the page says it is saved, nothing replaces what is opened next.
         await render();
+        flash('success', `Saved ${saved.name}: ${num(saved.count)} ranges, version ${saved.ver}, for ${money(saved.cost_microdollars)}. Verifiers see it within a minute or so.`);
       } catch (error) { reveal(result, errorBox(error)); }
     });
   });
