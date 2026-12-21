@@ -317,6 +317,7 @@ the detail.
   - [ ] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops
     The exact settings and the page for each package are in docs/ops/deployment.md §6; the workflow file is publish-npm.yml, the environment npm
   - [ ] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup
+    Verified npm currently serves CLI 0.1.0 and verifier 0.2.0. npm-release check --strict passed and pack built and tested verifier 0.3.0 plus CLI 0.2.0 in an empty install. Waiting on both npm trusted publishers and owner approval to dispatch publish-npm.yml.
   - [x] Turn on linked sites' events by change request, from the CLI and MCP ^site-events-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
     Change kind joined_events_enable (topic, sources and budget approved together; carried out once); GET/DELETE /api/v1/joined/events with joined:write and no approval; dba site-events show|share|stop; MCP site_events, share_site_events, stop_site_events
