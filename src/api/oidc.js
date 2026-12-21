@@ -59,12 +59,19 @@ async function client(env, clientId, redirectUri) {
   return audience;
 }
 
-/**
- * The signed-in user approves a sign-in for a client (the consent page posts here).
- * Returns the URL to send the browser to.
- */
-export async function oidcAuthorize(request, env, auth) {
-  const body = await readJson(request);
+/** Send the browser back to the client with these parameters, and who answered (RFC 9207). */
+function sendBack(env, redirect, params, more = {}) {
+  for (const [name, value] of Object.entries(params)) redirect.searchParams.set(name, value);
+  redirect.searchParams.set('iss', issuerName(env));
+  return { redirect: redirect.toString(), ...more };
+}
+
+const sendCode = async (env, redirect, account, id, now) => sendBack(env, redirect, {
+  code: await signToken('dbac_', { account, id, exp: Math.floor(now / 1000) + CODE_SECONDS }, env.TOKEN_SIGNING_KEY)
+});
+
+/** Who asks, and where the answer goes: a registered `app` or a site's `audience`, and `redirect`. */
+async function askingClient(env, body) {
   const app = await mcpClient(env, body.client_id);
   if (app) assert(typeof body.redirect_uri === 'string' && clientRedirectAllowed(app, body.redirect_uri), 'invalid_redirect_uri', 'redirect_uri is not registered for this client', 400);
   const audience = app ? null : await client(env, body.client_id, body.redirect_uri);
@@ -72,62 +79,110 @@ export async function oidcAuthorize(request, env, auth) {
   // Registration refuses other schemes; this also covers records stored before it did.
   assert(['https:', 'http:'].includes(redirect.protocol), 'invalid_redirect_uri', 'redirect_uri must use https', 400);
   if (body.state !== undefined) redirect.searchParams.set('state', String(body.state));
-  if (!body.approve) { redirect.searchParams.set('error', 'access_denied'); redirect.searchParams.set('iss', issuerName(env)); return { redirect: redirect.toString() }; }
+  return { app, audience, redirect };
+}
+
+const scopeList = scope => String(scope).split(' ').filter(Boolean);
+
+/**
+ * Confidential OIDC sign-in (task B17 GO11): an owner-registered confidential client with no
+ * MCP resource asking only for OIDC scopes (e.g. Firebase Identity Platform) authenticates with
+ * its client_secret at /oauth/token, so PKCE is verified when sent and optional when omitted.
+ */
+function isConfidentialOidc(app, body) {
+  if (!app?.owner || !app.secret_hash || body.resource || app.resource) return false;
+  const asked = scopeList(body.scope || '');
+  return asked.includes('openid') && asked.every(s => SCOPES.includes(s));
+}
+
+function requirePkce({ code_challenge: challenge, code_challenge_method: method }) {
+  assert(method === 'S256' && /^[A-Za-z0-9_-]{43}$/.test(challenge || ''), 'invalid_request', 'PKCE with S256 is required');
+}
+
+/**
+ * The signed-in user approves a sign-in for a client (the consent page posts here).
+ * Returns the URL to send the browser to.
+ */
+export async function oidcAuthorize(request, env, auth) {
+  const body = await readJson(request);
+  const { app, audience, redirect } = await askingClient(env, body);
+  if (!body.approve) return sendBack(env, redirect, { error: 'access_denied' });
   // Each device is its own user there, so an account cannot sign in (spec/device-sign-in.md).
   assert(audience?.sign_in_subject !== 'device', 'device_sign_in', `${audience?.name} signs devices in, not accounts: a device with a credential for it signs in at POST /api/v1/device-sign-in`, 409);
   // A site whose owner chose which accounts may hold its credentials (grantable_by) takes sign-ins
   // only from those accounts.
   if (audience && !acceptsGrantor(audience, auth.account)) {
-    redirect.searchParams.set('error', 'access_denied');
-    redirect.searchParams.set('error_description', `${audience.name} accepts sign-ins only from accounts its owner chose`);
-    redirect.searchParams.set('iss', issuerName(env));
-    return { redirect: redirect.toString(), denied: 'grantor_not_accepted' };
+    return sendBack(env, redirect, { error: 'access_denied', error_description: `${audience.name} accepts sign-ins only from accounts its owner chose` }, { denied: 'grantor_not_accepted' });
   }
   assert(body.response_type === 'code', 'unsupported_response_type', 'response_type must be code');
-  // Confidential OIDC sign-in (task B17 GO11): an owner-registered confidential client with no
-  // MCP resource asking only for OIDC scopes (e.g. Firebase Identity Platform) authenticates with
-  // its client_secret at /oauth/token, so PKCE is verified when sent and optional when omitted.
-  const askedScopes = String(body.scope || '').split(' ').filter(Boolean);
-  const confidentialOidc = Boolean(app?.owner && app?.secret_hash && !body.resource && !app.resource && askedScopes.includes('openid') && askedScopes.every(s => SCOPES.includes(s)));
-  if (!confidentialOidc || body.code_challenge !== undefined || body.code_challenge_method !== undefined) {
-    assert(body.code_challenge_method === 'S256' && /^[A-Za-z0-9_-]{43}$/.test(body.code_challenge || ''), 'invalid_request', 'PKCE with S256 is required');
-  }
-  if (app && !confidentialOidc) return mcpAuthorize(env, auth, app, body, redirect);
-  const scopes = confidentialOidc ? askedScopes : String(body.scope || 'openid').split(' ').filter(Boolean);
+  const confidential = isConfidentialOidc(app, body);
+  if (!confidential || body.code_challenge !== undefined || body.code_challenge_method !== undefined) requirePkce(body);
+  if (app && !confidential) return mcpAuthorize(env, auth, app, body, redirect);
+  const scopes = scopeList(body.scope || 'openid');
   assert(scopes.includes('openid') && scopes.every(s => SCOPES.includes(s)), 'invalid_scope', `scope must include openid and only ${SCOPES.join(', ')}`);
-  // Sign-in gates (task B7): the account's own, and whatever the site demands, decided in the
-  // same account request that stores the code. While they wait the consent page shows the request
-  // and asks again; a refusal returns access_denied.
+  return signInTo({ env, auth, request, body, redirect, scopes, site: app ? { clientId: app.client_id, owner: app.owner } : { clientId: audience.name, gates: audience.sign_in_gates } });
+}
+
+/** The device signing in, as the account's sign-in record and the code name it. */
+function signInDevice({ device }) {
+  if (!device) return { requester: 'session', device_id: null, device_name: null, amr: ['session'], claims: {} };
+  const { sub, cid, device: about } = device.payload;
+  return { requester: sub, device_id: sub, device_name: about?.name ?? null, amr: ['dba_device'], claims: { dev: sub, cid, device_name: about?.name } };
+}
+
+/**
+ * Sign-in latency (done/signin_latency.md): a device's proof carries its own RTT nonce; a browser
+ * session sends back the nonce this server gave its page (rtt_key binds it).
+ */
+async function signInRtt(env, auth, body, bind) {
+  if (auth.device) return auth.device.rtt ?? null;
+  return body.rtt_nonce ? checkSignInRtt(env, { nonce: String(body.rtt_nonce), ...bind }) : null;
+}
+
+/**
+ * Sign-in gates (task B7): the account's own, and whatever the site demands, decided in the same
+ * account request that stores the code. While they wait the consent page shows the request and
+ * asks again; a refusal returns access_denied.
+ */
+async function signInTo({ env, auth, request, body, redirect, scopes, site }) {
   const id = randomId('code', 12);
   const now = Date.now();
-  const clientId = confidentialOidc ? app.client_id : audience.name;
-  const device = auth.device ? { dev: auth.device.payload.sub, cid: auth.device.payload.cid, device_name: auth.device.payload.device?.name } : {};
-  // Sign-in latency (done/signin_latency.md): a device's proof carries its own RTT nonce; a
-  // browser session sends back the nonce this server gave its page (rtt_key binds it).
-  const peer = networkLocation(request)?.ip ?? null;
-  const rttKey = RTT_KEY.test(body.rtt_key ?? '') ? body.rtt_key : '';
-  const rtt = auth.device ? auth.device.rtt ?? null : body.rtt_nonce ? await checkSignInRtt(env, { nonce: String(body.rtt_nonce), key: rttKey, peer }) : null;
+  const { amr, claims, ...device } = signInDevice(auth);
+  const bind = { key: RTT_KEY.test(body.rtt_key ?? '') ? body.rtt_key : '', peer: networkLocation(request)?.ip ?? null };
+  const rtt = await signInRtt(env, auth, body, bind);
   const signIn = await rpc(env.ACCOUNTS, auth.account, 'sign-in', {
-    account: auth.account, client_id: clientId, addr: peer, rtt: rtt ? { rtt_ms: rtt.rtt_ms, samples: rtt.samples } : null, policy: audience?.sign_in_gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
-    requester: auth.device ? auth.device.payload.sub : 'session', device_id: auth.device?.payload.sub ?? null, device_name: auth.device?.payload.device?.name ?? null,
-    code: { id, client_id: clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(confidentialOidc ? { owner: app.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: scopes.join(' '), auth_time: Math.floor(now / 1000), amr: [auth.device ? 'dba_device' : 'session'], ...device, expires_at: now + CODE_SECONDS * 1000 }
+    account: auth.account, client_id: site.clientId, addr: bind.peer, rtt: rtt ? { rtt_ms: rtt.rtt_ms, samples: rtt.samples } : null, policy: site.gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
+    ...device,
+    code: { id, client_id: site.clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(site.owner ? { owner: site.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: scopes.join(' '), auth_time: Math.floor(now / 1000), amr, ...claims, expires_at: now + CODE_SECONDS * 1000 }
   });
   if (signIn.status === 'pending') return { pending: true, gate_request: signIn.gate_request };
-  if (signIn.status === 'rtt_needed') {
-    if (auth.device) await rttChallenge(env, auth.device, { samples_left: signIn.rtt.samples_left });
-    const nonce = await issueSignInRtt(env, { key: rttKey, peer, samples: rtt?.samples ?? 0, best_ms: rtt?.rtt_ms });
-    assert(false, 'use_rtt_nonce', 'This sign-in is allowed only within a round-trip time of devicebasedauth.org: send rtt_nonce back at once (POST /api/v1/rtt for another sample, or this request again with rtt_nonce and rtt_key)', 401, { rtt_nonce: nonce, rtt: signIn.rtt });
-  }
-  if (signIn.status !== 'stored') {
-    redirect.searchParams.set('error', 'access_denied');
-    redirect.searchParams.set('error_description', signIn.message);
-    redirect.searchParams.set('iss', issuerName(env));
-    return { redirect: redirect.toString(), denied: signIn.code };
-  }
-  const code = await signToken('dbac_', { account: auth.account, id, exp: Math.floor(now / 1000) + CODE_SECONDS }, env.TOKEN_SIGNING_KEY);
-  redirect.searchParams.set('code', code);
-  redirect.searchParams.set('iss', issuerName(env));
-  return { redirect: redirect.toString() };
+  if (signIn.status === 'rtt_needed') return askForRtt(env, auth, signIn.rtt, rtt, bind);
+  if (signIn.status !== 'stored') return sendBack(env, redirect, { error: 'access_denied', error_description: signIn.message }, { denied: signIn.code });
+  return sendCode(env, redirect, auth.account, id, now);
+}
+
+/** Refuse for now, with the nonce that times the next sample. */
+async function askForRtt(env, auth, needed, rtt, bind) {
+  if (auth.device) await rttChallenge(env, auth.device, { samples_left: needed.samples_left });
+  const nonce = await issueSignInRtt(env, { ...bind, samples: rtt?.samples ?? 0, best_ms: rtt?.rtt_ms });
+  return assert(false, 'use_rtt_nonce', 'This sign-in is allowed only within a round-trip time of devicebasedauth.org: send rtt_nonce back at once (POST /api/v1/rtt for another sample, or this request again with rtt_nonce and rtt_key)', 401, { rtt_nonce: nonce, rtt: needed });
+}
+
+/**
+ * What an app may do where: `scopes` at `site` (null for DBA's own MCP server), and `also`, the
+ * other sites one consent covers. `gateway` when it is the gateway to all of them (VX8), whose
+ * consent names every site's actions exactly.
+ */
+async function connectorTarget(env, app, body, resource) {
+  if (resource === mcpResource(env)) return { site: null, scopes: mcpScopes(body.scope, { ema: emaClient(app, body.redirect_uri) }), also: [] };
+  const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope, env) : null;
+  // A first-party site's MCP server (a connector record, task B17 VX6), or a registered audience's.
+  const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : await findConnectorSite(resource, env);
+  assert(site, 'invalid_target', `resource must be ${mcpResource(env)}, ${gatewayResource(env)}, or the MCP URL of a first-party site or a registered audience`);
+  if (gateway) return { gateway: true, site, scopes: gateway[0].actions, also: gateway.slice(1) };
+  // The other sites the owner ticked on the same screen get their read-only defaults (one consent
+  // for many audiences); each client still fetches that site's tokens with its own authorization.
+  return { site, scopes: connectorActions(site, body.scope), also: connectorAlso(site, body.also, env) };
 }
 
 /**
@@ -137,15 +192,7 @@ export async function oidcAuthorize(request, env, auth) {
 async function mcpAuthorize(env, auth, app, body, redirect) {
   // A client registered for one resource (Power Platform connectors never send `resource`).
   const resource = body.resource ?? app.resource ?? mcpResource(env);
-  // DBA's own MCP server, a first-party site's (a connector record, task B17 VX6), or the
-  // gateway to all of them (VX8): one record whose consent names every site's actions exactly.
-  const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope, env) : null;
-  const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : resource === mcpResource(env) ? null : await findConnectorSite(resource, env);
-  assert(resource === mcpResource(env) || site, 'invalid_target', `resource must be ${mcpResource(env)}, ${gatewayResource(env)}, or the MCP URL of a first-party site or a registered audience`);
-  const scopes = gateway ? gateway[0].actions : site ? connectorActions(site, body.scope) : mcpScopes(body.scope, { ema: emaClient(app, body.redirect_uri) });
-  // The other sites the owner ticked on the same screen get their read-only defaults (one consent
-  // for many audiences); each client still fetches that site's tokens with its own authorization.
-  const also = gateway ? gateway.slice(1) : site ? connectorAlso(site, body.also, env) : [];
+  const { site, scopes, also, gateway = false } = await connectorTarget(env, app, body, resource);
   const silent = site && body.only_if_granted === true;
   if (silent) {
     // The consent page asks first whether an earlier consent already covers this request. It
@@ -157,46 +204,47 @@ async function mcpAuthorize(env, auth, app, body, redirect) {
   const id = randomId('code', 12);
   const now = Date.now();
   await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
-  const code = await signToken('dbac_', { account: auth.account, id, exp: Math.floor(now / 1000) + CODE_SECONDS }, env.TOKEN_SIGNING_KEY);
-  redirect.searchParams.set('code', code);
-  redirect.searchParams.set('iss', issuerName(env));
-  return { redirect: redirect.toString() };
+  return sendCode(env, redirect, auth.account, id, now);
 }
 
-function oauthError(error, description, status = 400) {
-  return new Response(JSON.stringify({ error, error_description: description }), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+const TOKEN_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
+const tokenJson = body => new Response(JSON.stringify(body), { headers: TOKEN_HEADERS });
+const oauthError = (error, description, status = 400) => new Response(JSON.stringify({ error, error_description: description }), { status, headers: TOKEN_HEADERS });
+
+async function refreshGrant(env, params, client) {
+  const tokens = await refreshMcpTokens(env, params, client);
+  if (tokens?.unavailable) return oauthError('temporarily_unavailable', 'The account\'s devicebasedauth.org balance is empty; the refresh token still works after a deposit', 503);
+  return tokens ? tokenJson(tokens) : oauthError('invalid_grant', 'Refresh token is invalid, used or revoked');
 }
 
-/** Exchange a code (with PKCE) for an ID token and an access token. Billed to the client's owner. */
-export async function oidcToken(request, env) {
-  const type = request.headers.get('Content-Type') || '';
-  const params = type.includes('application/json') ? await readJson(request) : Object.fromEntries(new URLSearchParams(await readText(request, 16384)));
-  const client = await authenticateTokenClient(request, env, params);
-  if (client instanceof Response) return client;
-  if (params.grant_type === 'refresh_token') {
-    const tokens = await refreshMcpTokens(env, params, client);
-    if (tokens?.unavailable) return oauthError('temporarily_unavailable', 'The account\'s devicebasedauth.org balance is empty; the refresh token still works after a deposit', 503);
-    return tokens ? tokenJson(tokens) : oauthError('invalid_grant', 'Refresh token is invalid, used or revoked');
-  }
-  if (params.grant_type === TOKEN_EXCHANGE || params.grant_type === JWT_BEARER) {
-    const answer = await (params.grant_type === JWT_BEARER ? exchangeIdJag : exchangeAssertion)(env, params);
-    return answer.error ? oauthError(answer.error, answer.error_description, answer.status) : tokenJson(answer);
-  }
-  if (params.grant_type !== 'authorization_code') return oauthError('unsupported_grant_type', 'Only authorization_code, refresh_token, token exchange and jwt-bearer (ID-JAG) are supported');
+const assertionGrant = exchange => async (env, params) => {
+  const answer = await exchange(env, params);
+  return answer.error ? oauthError(answer.error, answer.error_description, answer.status) : tokenJson(answer);
+};
+
+/** Does the exchange prove it is the client the code was made for? PKCE, or a confidential client's secret. */
+async function provesClient(code, params, client) {
+  if (!code.code_challenge) return Boolean(code.owner && client.confidential);
+  return typeof params.code_verifier === 'string' && await sha256b64u(params.code_verifier) === code.code_challenge;
+}
+
+/** Exchange a code (with PKCE) for tokens. */
+async function codeGrant(env, params, client) {
   const codeData = await verifyToken(params.code || '', 'dbac_', env.TOKEN_SIGNING_KEY);
   if (!codeData) return oauthError('invalid_grant', 'Code is invalid or expired');
   let code;
   try { code = await rpc(env.ACCOUNTS, codeData.account, 'take-code', { id: codeData.id }); } catch { return oauthError('invalid_grant', 'Code is invalid, used or expired'); }
   if (code.client_id !== params.client_id || code.redirect_uri !== params.redirect_uri) return oauthError('invalid_grant', 'client_id or redirect_uri does not match');
-  if (code.code_challenge) {
-    if (typeof params.code_verifier !== 'string' || await sha256b64u(params.code_verifier) !== code.code_challenge) return oauthError('invalid_grant', 'PKCE verification failed');
-  } else if (!code.owner || !client.confidential) {
-    return oauthError('invalid_grant', 'PKCE verification failed');
-  }
+  if (!await provesClient(code, params, client)) return oauthError('invalid_grant', 'PKCE verification failed');
   if (code.kind === 'mcp') {
     if (params.resource !== undefined && params.resource !== code.resource) return oauthError('invalid_target', 'resource does not match the authorization');
     return tokenJson(await issueMcpTokens(env, codeData.account, code, client));
   }
+  return await chargeSignIn(env, code) ?? tokenJson(await signInTokens(env, codeData.account, code));
+}
+
+/** Bill the sign-in to the client's owner; the error to answer with, or null. */
+async function chargeSignIn(env, code) {
   const payer = code.owner ?? (await rpc(env.REGISTRY, 'global', 'get', { name: code.client_id }))?.owner;
   if (!payer) return oauthError('invalid_client', 'Unknown client_id', 401);
   // A sign-in the user's latency rule timed costs the site login_timed (done/signin_latency.md).
@@ -204,28 +252,61 @@ export async function oidcToken(request, env) {
   const kind = code.subject ? 'login_device' : code.dba_net?.rtt_ms !== undefined ? 'login_timed' : 'login';
   try { await rpc(env.ACCOUNTS, payer, 'charge', { kind, amount: price(kind), aggregate: true, detail: { audience: code.owner ? 'oidc_client' : code.client_id } }); }
   catch (error) { if (error instanceof ApiError && error.status === 402) return oauthError('temporarily_unavailable', 'The site\'s devicebasedauth.org balance is empty', 503); throw error; }
+  return null;
+}
+
+/** The ID token and access token of a sign-in. */
+async function signInTokens(env, account, code) {
   const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
   // `sub` is the account, or the device's own id at a site that signs devices in; `acct` is always
   // the account (there, the one that issued the credential).
-  const sub = code.subject ?? codeData.account;
-  const identity = { acct: codeData.account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}), ...(code.home ? { home: code.home } : {}) };
-  const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { iss: issuerName(env), sub, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS, auth_time: code.auth_time, amr: code.amr, ...(code.acr ? { acr: code.acr } : {}), ...(code.dba_gates ? { dba_gates: code.dba_gates } : {}), ...(code.dba_net ? { dba_net: code.dba_net } : {}), ...(code.nonce ? { nonce: code.nonce } : {}), ...identity }, signer.key);
-  const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub, aud: code.client_id, client_id: code.client_id, scope: code.scope, iat: now, exp: now + TOKEN_SECONDS, jti: randomId('at'), ...identity }, signer.key);
-  return new Response(JSON.stringify({ access_token: accessToken, token_type: 'Bearer', expires_in: TOKEN_SECONDS, id_token: idToken, scope: code.scope }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+  const shared = { iss: issuerName(env), sub: code.subject ?? account, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS };
+  const identity = { acct: account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}), ...(code.home ? { home: code.home } : {}) };
+  const { auth_time, amr } = code;
+  const optional = Object.fromEntries(['acr', 'dba_gates', 'dba_net', 'nonce'].filter(name => code[name]).map(name => [name, code[name]]));
+  const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { ...shared, auth_time, amr, ...optional, ...identity }, signer.key);
+  const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { ...shared, client_id: code.client_id, scope: code.scope, jti: randomId('at'), ...identity }, signer.key);
+  return { access_token: accessToken, token_type: 'Bearer', expires_in: TOKEN_SECONDS, id_token: idToken, scope: code.scope };
 }
 
-function tokenJson(body) {
-  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+const TOKEN_GRANTS = new Map([
+  ['authorization_code', codeGrant],
+  ['refresh_token', refreshGrant],
+  [TOKEN_EXCHANGE, assertionGrant(exchangeAssertion)],
+  [JWT_BEARER, assertionGrant(exchangeIdJag)]
+]);
+
+/** The token endpoint. A sign-in is billed to the client's owner. */
+export async function oidcToken(request, env) {
+  const type = request.headers.get('Content-Type') || '';
+  const params = type.includes('application/json') ? await readJson(request) : Object.fromEntries(new URLSearchParams(await readText(request, 16384)));
+  const client = await authenticateTokenClient(request, env, params);
+  if (client instanceof Response) return client;
+  const grant = TOKEN_GRANTS.get(params.grant_type);
+  if (!grant) return oauthError('unsupported_grant_type', 'Only authorization_code, refresh_token, token exchange and jwt-bearer (ID-JAG) are supported');
+  return grant(env, params, client);
+}
+
+/** A sign-in access token's payload, or null. */
+async function signInAccess(env, token) {
+  let decoded;
+  try {
+    const { header } = decodeJws(token);
+    const key = jwks(env).keys.find(k => k.kid === header.kid);
+    if (header.typ !== 'at+jwt' || !key) return null;
+    decoded = await verifyJws(token, key);
+  } catch { return null; }
+  const payload = decoded?.payload;
+  if (!payload || payload.iss !== issuerName(env) || payload.exp < Math.floor(Date.now() / 1000)) return null;
+  // Sign-in access tokens only: an MCP app's token (aud /mcp, key_id) is for the MCP server, and a
+  // connector token (svc) for one site's.
+  return payload.key_id !== undefined || payload.svc !== undefined || payload.aud === mcpResource(env) ? null : payload;
 }
 
 export async function oidcUserinfo(request, env) {
   const header = request.headers.get('Authorization') || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  let decoded = null;
-  try { const { header: h } = decodeJws(token); const key = jwks(env).keys.find(k => k.kid === h.kid); if (h.typ === 'at+jwt' && key) decoded = await verifyJws(token, key); } catch { decoded = null; }
-  // Sign-in access tokens only: an MCP app's token (aud /mcp, key_id) is for the MCP server, and a
-  // connector token (svc) for one site's.
-  if (!decoded || decoded.payload.iss !== issuerName(env) || decoded.payload.exp < Math.floor(Date.now() / 1000) || decoded.payload.key_id !== undefined || decoded.payload.svc !== undefined || decoded.payload.aud === mcpResource(env)) return oauthError('invalid_token', 'Access token is invalid or expired', 401);
-  const { sub, acct, dev, cid, device_name, home } = decoded.payload;
+  const payload = await signInAccess(env, header.startsWith('Bearer ') ? header.slice(7) : '');
+  if (!payload) return oauthError('invalid_token', 'Access token is invalid or expired', 401);
+  const { sub, acct, dev, cid, device_name, home } = payload;
   return new Response(JSON.stringify({ sub, acct, ...(dev ? { dev, cid, device_name } : {}), ...(home ? { home } : {}) }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
 }
