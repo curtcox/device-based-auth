@@ -1,7 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
-import { charge } from '../ledger.js';
+import { callerRecord, chargeConnector, requireSiteActions } from './connector-records.js';
 import { GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, joinedBalances } from '../../services/gateway.js';
 import { planOutline, quotePlan } from '../../services/gateway-quote.js';
 import {
@@ -11,25 +11,11 @@ import {
 
 const TASK_PREFIX = 'mcptask:';
 
-function usable(record, { client, key_hash }, now) {
-  if (!record || record.purpose !== 'connector' || record.revoked_at || record.exp * 1000 <= now) return false;
-  return key_hash ? record.agent_key?.hash === key_hash : !record.agent_key && record.client === client;
-}
-
-async function chargeConnector(tx, record, cid, kind, amount, now) {
-  const cap = record.agent_key?.cap ?? null;
-  let spend = null;
-  if (cap !== null && amount) {
-    const month = new Date(now).toISOString().slice(0, 7);
-    spend = record.agent_key.spend?.month === month ? record.agent_key.spend : { month, microdollars: 0 };
-    assert(spend.microdollars + amount <= cap, 'agent_key_cap_reached', `This agent key has spent ${spend.microdollars} of its ${cap} µ$ cap for ${month}; raise the cap or wait for next month`, 402);
-  }
-  const paid = amount ? await charge(tx, { kind, amount, aggregate: true }, now) : { charged: 0 };
-  if (spend && paid.charged) {
-    record.agent_key = { ...record.agent_key, spend: { month: spend.month, microdollars: spend.microdollars + paid.charged } };
-    await tx.put(`cred:${cid}`, record);
-  }
-  return paid.charged;
+/** One live task of this connector, or 404. */
+async function liveTask(tx, cid, taskId, now) {
+  const row = await tx.get(`${TASK_PREFIX}${taskId}`);
+  assert(row && row.cid === cid && row.expires_at > now, 'not_found', 'Task not found or expired', 404);
+  return row;
 }
 
 const structuredResult = data => ({ content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data, isError: false });
@@ -61,15 +47,8 @@ export class AccountMcpTasks {
     await this.op_rate_limit({ id: cid, limit: 120 }, now);
     const siteTool = GATEWAY_SITE_TOOLS.find(t => t.name === tool) || null;
     const prepared = await this.tx(async tx => {
-      const record = await tx.get(`cred:${cid}`);
-      assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
-      if (siteTool) {
-        const granted = record.grants.flatMap(g => g.actions);
-        const reaches = record.aud.includes(siteTool.site);
-        const missing = reaches ? siteTool.scopes.filter(a => !granted.includes(a)) : siteTool.scopes;
-        assert(reaches || missing.length, 'site_not_connected', `This connection does not reach ${siteTool.site}; connect it through the consent screen first`, 403);
-        assert(!missing.length, 'insufficient_scope', `This connection does not allow ${missing.join(', ')}`, 403, { missing, granted });
-      }
+      const record = await callerRecord(tx, { cid, client, key_hash }, now);
+      if (siteTool) requireSiteActions(record, siteTool.site, siteTool.scopes);
       let liveCount = 0;
       for (const existing of (await tx.list({ prefix: TASK_PREFIX })).values()) {
         if (existing.cid === cid && existing.expires_at > now) liveCount++;
@@ -86,7 +65,7 @@ export class AccountMcpTasks {
         chargeKind = plan.toAsk.length ? 'gateway_call' : 'read';
         chargeAmount = price('read') + price('gateway_call') * plan.toAsk.length;
       }
-      await chargeConnector(tx, record, cid, chargeKind, chargeAmount, now);
+      await chargeConnector(tx, cid, record, { kind: chargeKind, amount: chargeAmount }, now);
       const id = randomId('mtask', 16);
       const row = {
         id, cid, tool, status: 'working', status_message: `Running ${tool}`,
@@ -142,11 +121,9 @@ export class AccountMcpTasks {
   async op_mcp_task_get({ cid, client, key_hash, taskId, price: readPrice }, now) {
     await this.op_rate_limit({ id: cid, limit: 120 }, now);
     return this.tx(async tx => {
-      const record = await tx.get(`cred:${cid}`);
-      assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
-      const row = await tx.get(`${TASK_PREFIX}${taskId}`);
-      assert(row && row.cid === cid && row.expires_at > now, 'not_found', 'Task not found or expired', 404);
-      if (readPrice) await chargeConnector(tx, record, cid, 'read', readPrice, now);
+      const record = await callerRecord(tx, { cid, client, key_hash }, now);
+      const row = await liveTask(tx, cid, taskId, now);
+      await chargeConnector(tx, cid, record, { kind: 'read', amount: readPrice }, now);
       return visibleTask(row);
     });
   }
@@ -155,9 +132,8 @@ export class AccountMcpTasks {
   async op_mcp_task_list({ cid, client, key_hash, cursor, price: readPrice }, now) {
     await this.op_rate_limit({ id: cid, limit: 120 }, now);
     return this.tx(async tx => {
-      const record = await tx.get(`cred:${cid}`);
-      assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
-      if (readPrice) await chargeConnector(tx, record, cid, 'read', readPrice, now);
+      const record = await callerRecord(tx, { cid, client, key_hash }, now);
+      await chargeConnector(tx, cid, record, { kind: 'read', amount: readPrice }, now);
       const mine = [];
       for (const row of (await tx.list({ prefix: TASK_PREFIX })).values()) {
         if (row.cid === cid && row.expires_at > now) mine.push(row);
@@ -174,10 +150,8 @@ export class AccountMcpTasks {
   async op_mcp_task_cancel({ cid, client, key_hash, taskId }, now) {
     await this.op_rate_limit({ id: cid, limit: 120 }, now);
     const updated = await this.tx(async tx => {
-      const record = await tx.get(`cred:${cid}`);
-      assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
-      const row = await tx.get(`${TASK_PREFIX}${taskId}`);
-      assert(row && row.cid === cid && row.expires_at > now, 'not_found', 'Task not found or expired', 404);
+      await callerRecord(tx, { cid, client, key_hash }, now);
+      const row = await liveTask(tx, cid, taskId, now);
       assert(!TERMINAL_TASK_STATUSES.has(row.status), 'task_terminal', `Cannot cancel task in terminal status ${row.status}`, 409);
       const next = { ...row, status: 'cancelled', status_message: 'Cancelled by caller', updated_at: now };
       await tx.put(`${TASK_PREFIX}${taskId}`, next);
@@ -194,11 +168,9 @@ export class AccountMcpTasks {
   async op_mcp_task_result({ cid, client, key_hash, taskId, price: readPrice, wait_ms = TASK_RESULT_WAIT_MS }, now) {
     await this.op_rate_limit({ id: cid, limit: 120 }, now);
     let row = await this.tx(async tx => {
-      const record = await tx.get(`cred:${cid}`);
-      assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
-      const found = await tx.get(`${TASK_PREFIX}${taskId}`);
-      assert(found && found.cid === cid && found.expires_at > now, 'not_found', 'Task not found or expired', 404);
-      if (readPrice) await chargeConnector(tx, record, cid, 'read', readPrice, now);
+      const record = await callerRecord(tx, { cid, client, key_hash }, now);
+      const found = await liveTask(tx, cid, taskId, now);
+      await chargeConnector(tx, cid, record, { kind: 'read', amount: readPrice }, now);
       return found;
     });
     if (row.status === 'working' && this.mcpTaskMap().has(taskId)) {

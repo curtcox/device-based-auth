@@ -1,7 +1,7 @@
 import { assert } from '../../utils/errors.js';
-import { charge, readBalance } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { randomId } from '../../utils/ids.js';
+import { renewConsent, replaceConsent, requireIssueAllowance } from './service-consent.js';
 import { scheduleCompaction } from './shared.js';
 import { rpc } from '../../utils/rpc.js';
 import { signEvent, postEvent, WEBHOOK_ATTEMPTS, WEBHOOK_BACKOFF_MS } from '../../services/webhooks.js';
@@ -9,7 +9,6 @@ import { EVENTS_AUDIENCE, EVENTS_LIFETIME, EVENT_SOURCES, DBA_EVENT_SOURCE, even
 import { DAY } from '../../utils/time.js';
 
 const HANDLE = /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/;
-const monthOf = now => new Date(now).toISOString().slice(0, 7);
 const RECEIPT_WINDOW_S = 660;
 const MAX_RECEIPTS = 32;
 const live = (record, now) => record && !record.revoked_at && record.exp * 1000 > now;
@@ -34,9 +33,7 @@ export class AccountJoinedEvents {
     const { topic, sources, budget } = eventConsent({ topic: consent?.topic, sources: consent?.sources, budget_microdollars_per_month: consent?.budget });
     const cid = randomId('crd');
     const result = await this.tx(async tx => {
-      const settings = await this.settings(tx);
-      const balance = await readBalance(tx, now, { flush: false });
-      assert((balance.day.counts?.issue || 0) < settings.max_issues_per_day, 'issuance_limit', 'Daily issuance limit reached', 429);
+      await requireIssueAllowance(this, tx, now);
       // Every source must be a site whose link the owner already sees in the joined view.
       const joined = await tx.get('joined');
       const view = joined?.cid ? await tx.get(`cred:${joined.cid}`) : null;
@@ -50,12 +47,7 @@ export class AccountJoinedEvents {
       const handle = joined.cache[EVENTS_AUDIENCE].handle;
       if (topic.startsWith('@me/')) assert(typeof handle === 'string' && HANDLE.test(handle) && handle !== 'me', 'handle_required', 'Choose a subetha @handle first, or name a t_… topic', 409);
       const target = topic.startsWith('@me/') ? `@${handle}/${topic.slice(4)}` : topic;
-      const paid = await charge(tx, { id: `issue-${cid}`, kind: 'issue', amount: price('issue') }, now);
-      const previous = await tx.get('events');
-      if (previous?.cid) {
-        const old = await tx.get(`cred:${previous.cid}`);
-        if (old) await this.revokeOne(tx, old, now, 'Site events changed');
-      }
+      const { paid, previous } = await replaceConsent(this, tx, { cid, pointer: 'events', reason: 'Site events changed' }, now);
       const iat = Math.floor(now / 1000);
       const record = { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'events', device_id: randomId('dev'),
         aud: [EVENTS_AUDIENCE], grants: eventGrants({ topic: target, budget }), topic: target, sources, budget, status, iat, exp: iat + EVENTS_LIFETIME, lifetime: EVENTS_LIFETIME,
@@ -181,17 +173,7 @@ export class AccountJoinedEvents {
       if (due > now) return due;
       // Unused for a month: let it lapse (shown as paused) rather than charge for idle consent.
       if (now - (state.last_token_at || state.created_at) >= 30 * DAY) return cred.exp * 1000;
-      const cap = (await this.settings(tx)).max_renewals_per_credential_per_month;
-      const used = cred.renewals?.period === monthOf(now) ? cred.renewals.count : 0;
-      const balance = await readBalance(tx, now, { flush: false });
-      if (balance.balance_microdollars < price('renew') || (cap !== null && used >= cap)) return Math.min(cred.exp * 1000, now + DAY);
-      await charge(tx, { id: `renew-${cred.cid}-${cred.version + 1}`, kind: 'renew', amount: price('renew') }, now);
-      const iat = Math.floor(now / 1000); const version = cred.version + 1;
-      await tx.put(`cred:${cred.cid}`, { ...cred, version, jti: `${cred.cid}.${version}`, iat, exp: iat + cred.lifetime,
-        renewed_at: now, renewals: { period: monthOf(now), count: used + 1 }, events: [...cred.events, { at: now, type: 'renewed' }].slice(-20) });
-      await this.audit(tx, now, 'credential.renewed', { cid: cred.cid });
-      await scheduleCompaction(tx, now);
-      return (iat + cred.lifetime * 2 / 3) * 1000;
+      return renewConsent(this, tx, cred, now);
     });
   }
 }

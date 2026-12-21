@@ -4,7 +4,7 @@ import { price } from '../../utils/pricing.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { noticeText } from '../../services/push.js';
 import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateKey, loadGates, signInGateLists, visibleGate } from '../gates.js';
-import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
+import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, liveRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
 
 /**
@@ -250,8 +250,7 @@ export class AccountGates {
     const byTimeout = [];
     const found = await this.tx(async tx => {
       byTimeout.length = 0;
-      const req = await tx.get(requestKey(id));
-      assert(req && requestUntil(req) > now, 'not_found', 'Gate request not found or expired', 404);
+      const req = await liveRequest(tx, id, now);
       let mine = null;
       if (device_id) {
         const ids = req.entries.flatMap(e => e.gates.map(g => g.id)).filter(g => g !== 'owner');
@@ -298,8 +297,7 @@ export class AccountGates {
     const byTimeout = [];
     const req = await this.tx(async tx => {
       byTimeout.length = 0;
-      const found = await tx.get(requestKey(id));
-      assert(found && requestUntil(found) > now, 'not_found', 'Gate request not found or expired', 404);
+      const found = await liveRequest(tx, id, now);
       await answerRequest(tx, found, { entry, gate, decision, answerer, proof }, now, { env: this.env, account, failures: this.factorFailures });
       await this.audit(tx, now, decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate, cid: found.cid, action: found.action, audience: found.audience, by: answerer.device_id ?? 'session' });
       if (found.change && found.outcome) await this.changeAnswered(tx, found, now);

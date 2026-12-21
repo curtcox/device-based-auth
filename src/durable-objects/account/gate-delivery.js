@@ -1,9 +1,8 @@
-import { assert } from '../../utils/errors.js';
 import { startPush, pollPush, POLL_INTERVAL_MS, MAX_POLLS } from '../../services/vendors.js';
 import { unseal } from '../../services/sealing.js';
 import { gateKey, postGateEvent, signGateEvent, verifyGateAnswer } from '../gates.js';
 import { groupTargets } from './group-invites.js';
-import { answerRequest, callbackUrl, requestKey, requestUntil, vendorTargets, visibleRequest, webhookTargets } from '../gate-requests.js';
+import { answerRequest, callbackUrl, liveRequest, requestKey, vendorTargets, visibleRequest, webhookTargets } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
 
 /**
@@ -142,8 +141,7 @@ export class AccountGateDelivery {
     const byTimeout = [];
     const req = await this.tx(async tx => {
       byTimeout.length = 0;
-      const found = await tx.get(requestKey(id));
-      assert(found && requestUntil(found) > now, 'not_found', 'Gate request not found or expired', 404);
+      const found = await liveRequest(tx, id, now);
       const answer = await verifyGateAnswer(tx, jws, id, now);
       await answerRequest(tx, found, { ...answer, answerer: { kind: 'webhook', gate: answer.gate } }, now);
       await this.audit(tx, now, answer.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate: answer.gate, cid: found.cid, action: found.action, audience: found.audience, by: 'webhook' });

@@ -6,7 +6,7 @@ import { price } from '../../utils/pricing.js';
 import { charge, readBalance } from '../ledger.js';
 import { gateKey } from '../gates.js';
 import { circleConsentKey } from '../circle-gates.js';
-import { answerRequest, requestKey, requestUntil, visibleRequest } from '../gate-requests.js';
+import { answerRequest, liveRequest, requestKey, visibleRequest } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
 
 /**
@@ -132,8 +132,7 @@ export class AccountGroupInvites {
     const byTimeout = [];
     const req = await this.tx(async tx => {
       byTimeout.length = 0;
-      const found = await tx.get(requestKey(id));
-      assert(found && requestUntil(found) > now, 'not_found', 'Gate request not found or expired', 404);
+      const found = await liveRequest(tx, id, now);
       await answerRequest(tx, found, { entry, gate, decision, proof, answerer: { ...answerer, owner: answerer.account === account } }, now);
       await this.audit(tx, now, decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate, cid: found.cid, action: found.action, audience: found.audience, by: 'member', member: { provider: answerer.provider, subject: answerer.subject } });
       if (found.outcome === 'allow' && found.by_timeout) await this.auditSettled(tx, found, now, byTimeout);

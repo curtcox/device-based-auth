@@ -2,6 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { charge, readBalance, saveBalance } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
 import { noticeText } from '../../services/push.js';
+import { callerRecord, chargeConnector, connectedRecord, requireSiteActions } from './connector-records.js';
 import { scheduleCompaction } from './shared.js';
 import { FIRST_PARTY } from '../../services/first-party.js';
 import { CONNECTOR_LIFETIME, MAX_CONNECTORS, siteNamespace } from '../../services/connectors.js';
@@ -105,9 +106,7 @@ export class AccountConnectors {
    */
   async op_connector_assert({ client, site, price }, now) {
     return this.tx(async tx => {
-      const cid = await tx.get(`connector:${client}`);
-      const record = cid ? await tx.get(`cred:${cid}`) : null;
-      assert(record && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(site), 'not_connected', 'This client is not connected to that site for this account; connect it once through the consent screen', 400);
+      const record = await connectedRecord(tx, client, site, now);
       const paid = await charge(tx, { kind: 'identity_exchange', amount: price, aggregate: true }, now);
       return { record, charged: paid.charged };
     });
@@ -157,12 +156,6 @@ export class AccountConnectors {
 
 // ---- Gateway calls and agent keys (task B17 VX8, VX9) ---------------------------------------
 
-/** Is this a live connector record the caller may use (its OAuth client, or its agent key)? */
-function usable(record, { client, key_hash }, now) {
-  if (!record || record.purpose !== 'connector' || record.revoked_at || record.exp * 1000 <= now) return false;
-  return key_hash ? record.agent_key?.hash === key_hash : !record.agent_key && record.client === client;
-}
-
 export class AccountGateway {
   /**
    * A gateway request (/mcp/all): the record must be live and the caller's; rate-limited per
@@ -171,31 +164,10 @@ export class AccountGateway {
   async op_connector_gateway({ cid, client, key_hash, kind, price, need }, now) {
     await this.op_rate_limit({ id: cid, limit: 120 }, now);
     return this.tx(async tx => {
-      const record = await tx.get(`cred:${cid}`);
-      assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
+      const record = await callerRecord(tx, { cid, client, key_hash }, now);
       // A site tool's actions (VX6 step-up): checked before anything is charged.
-      if (need) {
-        const granted = record.grants.flatMap(g => g.actions);
-        const reaches = record.aud.includes(need.site);
-        const missing = reaches ? need.actions.filter(a => !granted.includes(a)) : need.actions;
-        assert(reaches || missing.length, 'site_not_connected', `This connection does not reach ${need.site}; connect it through the consent screen first`, 403);
-        assert(!missing.length, 'insufficient_scope', `This connection does not allow ${missing.join(', ')}`, 403, { missing, granted });
-      }
-      // An agent key's monthly cap (UTC month, µ$): checked and counted with the charge, so two
-      // concurrent calls cannot both slip under it.
-      const cap = record.agent_key?.cap ?? null;
-      let spend = null;
-      if (cap !== null && price) {
-        const month = new Date(now).toISOString().slice(0, 7);
-        spend = record.agent_key.spend?.month === month ? record.agent_key.spend : { month, microdollars: 0 };
-        assert(spend.microdollars + price <= cap, 'agent_key_cap_reached', `This agent key has spent ${spend.microdollars} of its ${cap} µ$ cap for ${month}; raise the cap or wait for next month`, 402);
-      }
-      const paid = price ? await charge(tx, { kind, amount: price, aggregate: true }, now) : { charged: 0 };
-      if (spend && paid.charged) {
-        record.agent_key = { ...record.agent_key, spend: { month: spend.month, microdollars: spend.microdollars + paid.charged } };
-        await tx.put(`cred:${cid}`, record);
-      }
-      return { record, charged: paid.charged };
+      if (need) requireSiteActions(record, need.site, need.actions);
+      return { record, charged: await chargeConnector(tx, cid, record, { kind, amount: price }, now) };
     });
   }
 

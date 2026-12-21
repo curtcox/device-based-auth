@@ -197,15 +197,21 @@ export class AccountLinks {
     });
   }
 
+  /** A link and its provider's adapter, refused while that provider is turned off. */
+  async enabledLink(id) {
+    const link = await this.storage.get(linkKey(id));
+    assert(link, 'not_found', 'Link not found', 404);
+    const adapter = linkAdapter(link.provider);
+    assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
+    return { link, adapter };
+  }
+
   /**
    * Verify a link: exchange for its own subject, make the adapter's harmless call, then run the
    * negative probe. Free (bounded operator cost); rate-limited by the caller's request limit.
    */
   async op_verify_link({ id }, now) {
-    const link = await this.storage.get(linkKey(id));
-    assert(link, 'not_found', 'Link not found', 404);
-    const adapter = linkAdapter(link.provider);
-    assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
+    const { link, adapter } = await this.enabledLink(id);
     assert(link.status !== 'refused', 'link_refused', 'This link was refused because its rule also accepted another subject; delete it and create a new one with an exact-subject rule', 409);
     const scope = adapter.operations[link.operations[0]]?.scope;
     let token;
@@ -290,10 +296,7 @@ export class AccountLinks {
   async op_link_token({ id, operation, price, kind = 'link_token', credential_cap }, now) {
     // kind link_call: the Worker makes the call itself (api/links.js), so internal operations are
     // allowed and the secret stays inside devicebasedauth.org.
-    const link = await this.storage.get(linkKey(id));
-    assert(link, 'not_found', 'Link not found', 404);
-    const adapter = linkAdapter(link.provider);
-    assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
+    const { link, adapter } = await this.enabledLink(id);
     assert(link.status === 'live', 'link_not_live', `This link is ${link.status}; verify it first (POST /api/v1/links/${id}/verify)`, 409, { status: link.status });
     assert(link.operations.includes(operation), 'operation_not_allowed', `This link allows only: ${link.operations.join(', ')}`, 403);
     assert(kind === 'link_call' ? Boolean(adapter.call) : !adapter.operations[operation].internal, 'operation_not_handed_out', `devicebasedauth.org uses ${operation} tokens itself and never hands them out`, 403);

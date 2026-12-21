@@ -1,6 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { FACTOR_KINDS, gateActive, gateKey } from '../gates.js';
-import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, gateSignature, hasFactorGates, howPassed, requestKey, visibleRequest } from '../gate-requests.js';
+import { answerRequest, gateSignature, howPassed, requestKey } from '../gate-requests.js';
+import { askGates, newAsking, sendAsked, waitingFor } from './gate-asking.js';
 import { REVERIFY_MINUTES } from '../../auth/reverify.js';
 import { visibleFirstPasskey } from './first-passkey.js';
 import { MINUTE } from '../../utils/time.js';
@@ -69,23 +70,17 @@ export class AccountReverify {
    * request (credential-status), so this costs no row of its own.
    */
   async op_session_reverify({ account, cid, device_id, device_name, answer = null }, now) {
-    let asked = null;
+    let asking = newAsking();
     const result = await this.tx(async tx => {
-      asked = null;
+      asking = newAsking();
       const cred = await tx.get(`cred:${cid}`);
       assert(cred && !cred.revoked_at, 'revoked', 'Credential has been revoked', 401);
       const gates = reverifyGates(await tx.list({ prefix: 'gate:' }), device_id);
       assert(gates.length, 'no_reverify_gate', 'No existing gate can confirm this session', 409);
       const candidate = { gates: [{ any: gates.map(g => g.id).sort(), timeout_s: REVERIFY_TIMEOUT_S, on_timeout: 'deny' }], fail_open: false };
       const subject = { purpose: 'reverify', action: 'reverify', audience: 'devicebasedauth.org', requester: `cid:${cid}`, signature: gateSignature(candidate) };
-      let req = await findRequest(tx, subject, now);
-      if (req) await this.refreshed(tx, req, now, []);
-      else {
-        req = await this.openGateRequest(tx, { device_id, device: { name: device_name } }, subject, candidate, now, `cid:${cid}`);
-        if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-        await this.refreshed(tx, req, now, []);
-        if (!req.outcome) asked = req;
-      }
+      const req = await askGates(this, tx, { cred: { device_id, device: { name: device_name } }, subject, candidate, rateKey: `cid:${cid}` }, asking, now);
+      if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
       if (answer && !req.outcome) {
         const gate = await tx.get(gateKey(answer.gate));
         assert(gate && FACTOR_KINDS.includes(gate.kind), 'not_a_gate', 'This device answers only with an authenticator code or a security key; another device answers from its own gate requests', 403);
@@ -101,12 +96,9 @@ export class AccountReverify {
         await this.audit(tx, now, 'session.reverified', { cid, by: howPassed(req) });
         return { status: 'reverified', until: now + REVERIFY_MINUTES * MINUTE };
       }
-      return { status: 'pending', gate_request: { ...visibleRequest(req, now), number: req.number, retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req), factors: await factorView(tx, req, this.env) } : {}) } };
+      return waitingFor(this.env, account, tx, req, now, { here: true });
     });
-    if (asked) {
-      await this.announceGateRequest(asked, now, account);
-      this.deliverAsync(asked, account);
-    }
+    await sendAsked(this, account, asking, now);
     return result;
   }
 }

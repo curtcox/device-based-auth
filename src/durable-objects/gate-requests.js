@@ -138,6 +138,13 @@ function requestKeyFor({ purpose = 'authorize', cid, action, resource, audience,
  * may answer is stricter) and that does not allow on timeout where the current one denies.
  * Anything else loosens the list, which needs the current gates' approval (plan §3.3).
 
+/** The request `id`, or 404 once it has ended. */
+export async function liveRequest(tx, id, now) {
+  const req = await tx.get(requestKey(id));
+  assert(req && requestUntil(req) > now, 'not_found', 'Gate request not found or expired', 404);
+  return req;
+}
+
 /** The live request for this subject and gate list, if any. */
 export async function findRequest(tx, subject, now) {
   const key = requestKeyFor(subject);

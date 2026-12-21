@@ -1,3 +1,4 @@
+import { connectedRecord } from './connector-records.js';
 import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
@@ -65,9 +66,7 @@ export class AccountAssertionIssuers {
       const profile = await tx.get('profile');
       assert(typeof profile?.email === 'string' && typeof email === 'string' && profile.email.toLowerCase() === email.toLowerCase(), 'email_mismatch', 'The assertion\'s email is not this account\'s verified address', 400);
       assert(!(await tx.get(`jagjti:${key}`)), 'assertion_replayed', 'This assertion was already used', 400);
-      const cid = await tx.get(`connector:${client}`);
-      const record = cid ? await tx.get(`cred:${cid}`) : null;
-      assert(record && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(site), 'not_connected', 'This client is not connected to that site for this account; connect it once through the consent screen', 400);
+      const record = await connectedRecord(tx, client, site, now);
       const paid = await charge(tx, { kind: 'identity_exchange', amount: price, aggregate: true }, now);
       const until = Math.max(expires_at, now + MINUTE);
       await tx.put(`jagjti:${key}`, { expires_at: until });

@@ -9,7 +9,8 @@ import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { ACR, FACTOR_KINDS, gateActive, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims, signInGateLists } from '../gates.js';
-import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, gateSignature, hasFactorGates, howPassed, requestKey, visibleRequest } from '../gate-requests.js';
+import { answerRequest, findRequest, gateSignature, howPassed, requestKey } from '../gate-requests.js';
+import { askGates, newAsking, openAsk, sendAsked, waitingFor } from './gate-asking.js';
 import { dashboardState } from './shared.js';
 import { DASHBOARD_NET_PASS_MS } from './dashboard-net.js';
 import { approvalTimeout } from '../../services/approval-timeout.js';
@@ -37,9 +38,9 @@ export class AccountSignIn {
     // current gates of that list, so a stolen session cannot switch them off (plan §3.3). The
     // request is keyed by the exact change: approving one change approves only that one.
     const change = b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(settings)))));
-    let asked = null; const byTimeout = [];
+    let asking = newAsking();
     const next = await this.tx(async tx => {
-      asked = null; byTimeout.length = 0;
+      asking = newAsking();
       const current = (await tx.get('signin_gates')) || { default: null, audiences: {}, dashboard: null };
       const merged = { ...current, ...settings, audiences: settings.audiences ?? current.audiences ?? {} };
       // Each net key replaces its own rule; one left out keeps it.
@@ -53,16 +54,10 @@ export class AccountSignIn {
       if (loosening.length) {
         const candidate = { gates: loosening, fail_open: false };
         const subject = { purpose: 'settings', action: 'sign_in_gates', audience: 'devicebasedauth.org', requester: `settings:${change}`, signature: gateSignature(candidate) };
-        let req = await findRequest(tx, subject, now);
-        if (req) await this.refreshed(tx, req, now, byTimeout);
-        else {
-          req = await this.openGateRequest(tx, { device_id: null, device: { name: 'Change to sign-in gates' } }, subject, candidate, now, 'settings');
-          if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-          await this.refreshed(tx, req, now, byTimeout);
-          if (!req.outcome) asked = req;
-        }
+        const req = await askGates(this, tx, { cred: { device_id: null, device: { name: 'Change to sign-in gates' } }, subject, candidate, rateKey: 'settings' }, asking, now);
+        if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
         if (req.outcome === 'deny') return { status: 'denied', code: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : 'gate_denied' };
-        if (req.outcome !== 'allow') return { status: 'pending', gate_request: { ...visibleRequest(req, now), retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) } };
+        if (req.outcome !== 'allow') return waitingFor(this.env, account, tx, req, now);
         await tx.delete(requestKey(req.id));
       }
       // A rule may name only the account's own live address lists.
@@ -92,11 +87,7 @@ export class AccountSignIn {
       await this.audit(tx, now, 'sign_in_gates.changed', { before: current, after: merged, ...(loosening.length ? { approved_by_gates: true } : {}) });
       return merged;
     });
-    if (asked) {
-      await this.announceGateRequest(asked, now, account);
-      this.deliverAsync(asked, account);
-    }
-    this.announceTimeouts(byTimeout, now);
+    await sendAsked(this, account, asking, now);
     if (next.status) return next;
     await this.alert({ title: 'Sign-in gates changed', body: 'The gates that confirm sign-ins to your account were changed. If that was not you, sign in and check your account.', path: '#gates', tag: 'sign-in-gates' }, now);
     return next;
@@ -122,13 +113,13 @@ export class AccountSignIn {
   }
 
   async op_sign_in({ account, client_id, policy = null, acr_values = '', requester, device_id = null, device_name = null, code, addr = null, rtt = null }, now) {
-    let asked = null; const byTimeout = [];
+    let asking = newAsking();
     const wanted = acr_values.split(' ').filter(Boolean);
     // DNS names in the network rule are resolved before the transaction (a fetch cannot wait inside it).
     const names = signInNet((await this.storage.get('signin_gates')) || {}, client_id)?.client.addresses?.dns?.names ?? [];
     const dns = names.length && typeof addr === 'string' ? await onlineResolver(this.env).resolveAll(names) : {};
     const result = await this.tx(async tx => {
-      asked = null; byTimeout.length = 0;
+      asking = newAsking();
       const settings = (await tx.get('signin_gates')) || {};
       const entries = settings.audiences?.[client_id] ?? settings.default ?? null;
       // The account's sign-in network rule (B10 N8): checked before any gate is asked.
@@ -162,15 +153,13 @@ export class AccountSignIn {
       if (policy?.require && !meetsPolicy(entries, policy.kinds ?? null, await loadGates(tx, entries.flatMap(e => e.any)))) return { status: 'denied', code: 'gate_required', message: `${client_id} requires sign-in gates of other kinds (${policy.kinds?.join(', ')})` };
       const subject = { purpose: 'sign_in', action: 'sign_in', audience: client_id, requester, signature: gateSignature(candidate) };
       let req = await findRequest(tx, subject, now);
-      if (req) await this.refreshed(tx, req, now, byTimeout);
+      if (req) await this.refreshed(tx, req, now, asking.byTimeout);
       else {
         const timed = timing();
         if (timed) return timed;
-        req = await this.openGateRequest(tx, { device_id, device: { name: device_name } }, subject, candidate, now, requester);
+        const stamp = latency ? { rtt_ms: rtt.rtt_ms } : null;
+        req = await openAsk(this, tx, { cred: { device_id, device: { name: device_name } }, subject, candidate, rateKey: requester, stamp }, asking, now);
         if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited', message: 'Too many sign-in approvals were asked for; wait and try again' };
-        if (latency) { req.rtt_ms = rtt.rtt_ms; await tx.put(requestKey(req.id), req); }
-        await this.refreshed(tx, req, now, byTimeout);
-        if (!req.outcome) asked = req;
       }
       if (req.outcome === 'deny') {
         const refused = req.entries.some(e => e.by === 'by_timeout_refused');
@@ -182,13 +171,9 @@ export class AccountSignIn {
         await tx.delete(requestKey(req.id));
         return store(claims, req.rtt_ms);
       }
-      return { status: 'pending', gate_request: { ...visibleRequest(req, now), number: req.number, retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req), factors: await factorView(tx, req, this.env) } : {}) } };
+      return waitingFor(this.env, account, tx, req, now, { here: true });
     });
-    if (asked) {
-      await this.announceGateRequest(asked, now, account);
-      this.deliverAsync(asked, account);
-    }
-    this.announceTimeouts(byTimeout, now);
+    await sendAsked(this, account, asking, now);
     return result;
   }
 
@@ -201,9 +186,9 @@ export class AccountSignIn {
    */
   async op_confirm_credential({ account, cid, approval_timeout_seconds }, now) {
     const approvalSeconds = approvalTimeout(approval_timeout_seconds);
-    let asked = null; const byTimeout = [];
+    let asking = newAsking();
     const result = await this.tx(async tx => {
-      asked = null; byTimeout.length = 0;
+      asking = newAsking();
       const cred = await tx.get(`cred:${cid}`);
       assert(cred && !cred.revoked_at, 'revoked', 'Credential has been revoked', 403);
       assert(cred.app_budget?.exceeded_month !== new Date(now).toISOString().slice(0, 7), 'app_budget_exceeded', 'This app reached its combined monthly budget; confirmation is paused until next month', 403);
@@ -215,14 +200,8 @@ export class AccountSignIn {
         if (entry.on_timeout === 'deny') entry.timeout_s = Math.max(entry.timeout_s, approvalSeconds);
       }
       const subject = { purpose: 'confirm', action: 'confirm', audience: 'devicebasedauth.org', cid, requester: cid, signature: gateSignature(candidate) };
-      let req = await findRequest(tx, subject, now);
-      if (req) await this.refreshed(tx, req, now, byTimeout);
-      else {
-        req = await this.openGateRequest(tx, cred, subject, candidate, now);
-        if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-        await this.refreshed(tx, req, now, byTimeout);
-        if (!req.outcome) asked = req;
-      }
+      const req = await askGates(this, tx, { cred, subject, candidate }, asking, now);
+      if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
       if (req.outcome === 'deny') return { status: 'denied', code: 'gate_denied' };
       if (req.outcome === 'allow') {
         await charge(tx, { kind: 'confirm', amount: isLedgerOnly(cred.aud) ? 0 : price('confirm'), aggregate: true }, now);
@@ -237,13 +216,9 @@ export class AccountSignIn {
         await this.audit(tx, now, req.by_timeout ? 'credential.confirmed_by_timeout' : 'credential.confirmed', { cid, until: cred.confirmed_until });
         return { status: 'confirmed', charged: isLedgerOnly(cred.aud) ? 0 : price('confirm'), claims: { sub: cred.device_id, aud: cred.aud, cid, cnf: { jkt: cred.jkt }, iat: Math.floor(now / 1000), exp: Math.floor(cred.confirmed_until / 1000), gates, by_timeout: !!req.by_timeout, ...(orgs ? { orgs: true } : {}) } };
       }
-      return { status: 'pending', gate_request: { ...visibleRequest(req, now), retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) } };
+      return waitingFor(this.env, account, tx, req, now);
     });
-    if (asked) {
-      await this.announceGateRequest(asked, now, account);
-      this.deliverAsync(asked, account);
-    }
-    this.announceTimeouts(byTimeout, now);
+    await sendAsked(this, account, asking, now);
     return result;
   }
 
@@ -275,21 +250,15 @@ export class AccountSignIn {
    * session may answer only its own request, and only with a factor.
    */
   async op_dashboard_confirm({ account, session, device_id = null, device_name = null, answer = null }, now) {
-    let asked = null; const byTimeout = [];
+    let asking = newAsking();
     const result = await this.tx(async tx => {
-      asked = null; byTimeout.length = 0;
+      asking = newAsking();
       const settings = (await tx.get('signin_gates')) || {};
       if (!settings.dashboard) return { status: 'confirmed' };
       const candidate = { gates: settings.dashboard, fail_open: true };
       const subject = { purpose: 'dashboard', action: 'dashboard', audience: 'devicebasedauth.org', requester: session, signature: gateSignature(candidate) };
-      let req = await findRequest(tx, subject, now);
-      if (req) await this.refreshed(tx, req, now, byTimeout);
-      else {
-        req = await this.openGateRequest(tx, { device_id, device: { name: device_name } }, subject, candidate, now, session);
-        if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-        await this.refreshed(tx, req, now, byTimeout);
-        if (!req.outcome) asked = req;
-      }
+      const req = await askGates(this, tx, { cred: { device_id, device: { name: device_name } }, subject, candidate, rateKey: session }, asking, now);
+      if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
       if (answer && !req.outcome) {
         const gate = await tx.get(gateKey(answer.gate));
         assert(gate && FACTOR_KINDS.includes(gate.kind), 'not_a_gate', 'A locked session answers only with an authenticator code or a security key', 403);
@@ -304,13 +273,9 @@ export class AccountSignIn {
         await this.scheduleWake(tx, now + CONFIRMED_SESSION_MS);
         return { status: 'confirmed' };
       }
-      return { status: 'pending', gate_request: { ...visibleRequest(req, now), number: req.number, retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req), factors: await factorView(tx, req, this.env) } : {}) } };
+      return waitingFor(this.env, account, tx, req, now, { here: true });
     });
-    if (asked) {
-      await this.announceGateRequest(asked, now, account);
-      this.deliverAsync(asked, account);
-    }
-    this.announceTimeouts(byTimeout, now);
+    await sendAsked(this, account, asking, now);
     return result;
   }
 
