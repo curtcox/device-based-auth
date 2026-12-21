@@ -1,15 +1,15 @@
 // Frozen signatures use only the already-published TEST-ONLY conformance issuer key.
 import { writeFileSync } from 'node:fs';
 import { signJws, b64u, verifySiteEvent, SITE_EVENT_TYP, SITE_EVENT_TYPES } from '../packages/verify/src/index.js';
-import { fixture, issuerKey, keepFrozen } from './vector-fixtures.mjs';
+import { fixture, frozenCases, issuerKey } from './vector-fixtures.mjs';
 const file = 'spec/vectors/site-events.json';
-keepFrozen(file);
+const frozen = frozenCases(file);
 const signer = await issuerKey();
 const issuer = 'https://hashbin.org'; const account = 'acct_vectors'; const now = 1798500000;
 const base = { iss: issuer, acct: account, jti: 'evt_vectors_1', iat: now, type: 'balance.low', data: { balance_microdollars: 10000 } };
 const raw = (payload = base, header = {}) => signJws({ typ: SITE_EVENT_TYP, kid: signer.kid, ...header }, payload, signer.key);
 const cases = [];
-const add = (name, event, options = {}) => cases.push({ name, event, options });
+const add = (name, event, options = {}) => cases.push({ name, event: frozen.get(name)?.event ?? event, options });
 const good = await raw();
 for (const type of SITE_EVENT_TYPES) add(type, await raw({ ...base, type }));
 add('unicode event data', await raw({ ...base, data: { title: '雪 ☃', nested: { list: [1, true, null] } } }));

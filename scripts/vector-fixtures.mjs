@@ -8,6 +8,15 @@ export function keepFrozen(file) {
   if (existsSync(file) && !process.argv.includes('--resign')) { console.log(`${file} exists; pass --resign to regenerate`); process.exit(0); }
 }
 
+/**
+ * The cases `file` already holds, by name, so that a generator signs only new ones. Empty when the
+ * file does not exist or everything is asked to be signed again (--resign).
+ */
+export function frozenCases(file) {
+  if (!existsSync(file) || process.argv.includes('--resign')) return new Map();
+  return new Map(JSON.parse(readFileSync(file, 'utf8')).cases.map(item => [item.name, item]));
+}
+
 export const fixture = JSON.parse(readFileSync('spec/vectors/credentials.json', 'utf8'));
 export const issuerKey = () => issuerSigner({ kid: fixture.jwks.keys[0].kid, jwk: fixture.test_only_issuer_private_jwk });
 

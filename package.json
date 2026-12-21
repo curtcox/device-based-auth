@@ -27,7 +27,7 @@
     "publish:skills": "node scripts/publish-skills.mjs",
     "test:samples": "node scripts/awake.mjs node scripts/run-samples.mjs",
     "test:examples": "node scripts/awake.mjs node scripts/run-examples.mjs",
-    "vectors:generate": "node scripts/generate-vectors.mjs && node scripts/generate-device-message-vectors.mjs && node scripts/generate-peer-vectors.mjs",
+    "vectors:generate": "node scripts/generate-vectors.mjs && node scripts/generate-device-message-vectors.mjs && node scripts/generate-peer-vectors.mjs && node scripts/generate-site-event-vectors.mjs",
     "docs:generate": "node scripts/generate-openapi.mjs && node scripts/generate-tool-catalog.mjs && node scripts/generate-gateway-tools.mjs && node scripts/build-plugins.mjs && node scripts/generate-llms-full.mjs && node scripts/sync-browser-lib.mjs && node scripts/build-sdk.mjs && node scripts/build-docs.mjs",
     "status": "tasklines next --limit 0",
     "prepare": "node scripts/install-git-hooks.mjs",

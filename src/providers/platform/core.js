@@ -502,6 +502,7 @@ export async function receiveGithubWebhook(adapter, request, env) {
   const deliveryId = request.headers.get('X-GitHub-Delivery') || null;
   let payload;
   try { payload = JSON.parse(rawBody); } catch { assert(false, 'invalid_json', 'Webhook body is not valid JSON'); }
+  assert(payload && typeof payload === 'object', 'invalid_json', 'Webhook body is not a JSON object');
 
   const about = membershipFact(event, payload);
   if (about) {

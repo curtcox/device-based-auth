@@ -319,6 +319,13 @@ describe('VX3 GitHub App platform (B12 GH1, B17 VX3)', () => {
     expect(forged.status).toBe(401);
     expect(forged.body.code).toBe('invalid_signature');
 
+    // Signed, but not an object: refused, not a fault
+    const empty = await call(env, 'POST', '/api/v1/github/webhook', {
+      headers: { 'X-GitHub-Event': 'installation', 'X-Hub-Signature-256': await gh.signWebhook('null') }, body: 'null'
+    });
+    expect(empty.status).toBe(400);
+    expect(empty.body.code).toBe('invalid_json');
+
     // installation_repositories adds repo 103 and removes repo 102
     const repoBody = JSON.stringify({
       action: 'added',
