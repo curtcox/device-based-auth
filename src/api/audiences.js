@@ -2,7 +2,7 @@ import { assert, readJson, ApiError } from '../utils/errors.js';
 import { cleanRedirectUri } from './mcp-oauth.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
-import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { authenticate } from '../auth/middleware.js';
 import { canAccess, paysForReads, deviceSpendCap } from '../auth/scopes.js';

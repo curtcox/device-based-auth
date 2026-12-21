@@ -4,7 +4,7 @@ import { ADDRESS_LIST_ID } from '../../packages/verify/src/net.js';
 import { signJws, decodeJws } from '../../packages/verify/src/jose.js';
 import { ADDRESS_LIST_TYP, grantAddressLists } from '../../packages/verify/src/address-lists.js';
 import { activeSigner, issuerName } from './issuer.js';
-import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { DAY, HOUR, MINUTE, DAY_SECONDS } from '../utils/time.js';
 
 /**

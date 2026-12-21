@@ -1,5 +1,5 @@
 import { signToken, verifyToken } from '../auth/tokens.js';
-import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { assert, readJson } from '../utils/errors.js';
 
 const FORMAT = 'dba-domain-proof/1';

@@ -2,7 +2,7 @@ import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { seal } from '../services/sealing.js';
 import { pem } from '../services/x509.js';
 import { makeCaKey, caCsr, checkCaChain, CA_CHAIN } from '../services/customer-ca.js';

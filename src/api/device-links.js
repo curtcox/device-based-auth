@@ -2,7 +2,7 @@ import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { price } from '../utils/pricing.js';
-import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { HOME_RULE_LIMITS } from '../utils/limits.js';
 import { DEVICE_KEY_ID } from '../../packages/verify/src/device-key.js';
 import { ACCOUNT_ID } from '../../packages/verify/src/grantors.js';

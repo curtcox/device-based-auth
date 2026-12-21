@@ -413,8 +413,9 @@ the detail.
 - [ ] Pay down the lint baseline, largest first (functions over the limits, copied code) ^debt-paydown needs:js,tests who:claude
   - [x] Model-broker routes share one paid vendor call, answer and input checks (about 400 copied lines) ^debt-broker needs:js,tests who:claude done:2026-12-20
     src/api/broker-link.js and services/broker-input.js; duplication 1360 to 978 lines
-  - [/] RegistryDO operations in a table by area, not one 140-line switch ^debt-registry needs:js,tests who:claude
-  - [ ] AccountDO op_authorize split into its checks (complexity 79) ^debt-authorize needs:js,tests who:claude
+  - [x] RegistryDO operations in a table by area, not one 140-line switch ^debt-registry needs:js,tests who:claude done:2026-12-20
+    registry/audiences.js and registry/holders.js
+  - [/] AccountDO op_authorize split into its checks (complexity 79) ^debt-authorize needs:js,tests who:claude
   - [ ] verify: validateGrant and evaluateGrant split per constraint (complexity 64 and 69) ^debt-grants needs:js,tests who:claude
 
 

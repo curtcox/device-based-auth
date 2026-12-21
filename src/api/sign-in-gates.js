@@ -3,7 +3,7 @@ import { rpc } from '../utils/rpc.js';
 import { requireRecentSignIn, factorAgeMinutes, REVERIFY_MINUTES } from '../auth/reverify.js';
 import { verifyClerkSession, clerkAccount } from '../providers/sign-in/clerk.js';
 import { validateGrant, grantGates, GATE_LIMITS } from '../../packages/verify/src/grants.js';
-import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { validateNet } from '../../packages/verify/src/net.js';
 import { addressListUri } from '../services/address-lists.js';
 import { clientAddress } from '../auth/middleware.js';

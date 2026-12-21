@@ -7,7 +7,7 @@
 import { ApiError, assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
-import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { newAudience, registerAudience, audienceChanges, updateAudience } from './audiences.js';
 import { SETUP_FIELDS, fetchAudienceSetup, linkUrl, keepOwnerGates, setupDifferences, differencesDigest, setupUrl } from '../services/audience-setup.js';
 
