@@ -65,7 +65,7 @@ function cleanListQuery(params, allowedKeys) {
 }
 
 /** Validate POST /api/v1/openai/vector_stores body. */
-export function cleanVectorStoreCreate(input) {
+function cleanVectorStoreCreate(input) {
   assert(isObject(input), 'invalid_request', 'The body must be a JSON object');
   const { link, name, file_ids: fileIds, expires_after: expiresAfter, metadata, acknowledge_non_zdr: ack, ...rest } = input;
   const extra = Object.keys(rest);
@@ -89,7 +89,7 @@ export function cleanVectorStoreCreate(input) {
 }
 
 /** Validate POST /api/v1/openai/vector_stores/:id/files body (either existing `file_id` or inline content sync). */
-export function cleanVectorStoreFileAttach(input) {
+function cleanVectorStoreFileAttach(input) {
   assert(isObject(input), 'invalid_request', 'The body must be a JSON object');
   const {
     link, file_id: fileId, filename, content, content_type: contentType = 'text/markdown',

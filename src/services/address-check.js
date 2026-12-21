@@ -8,11 +8,11 @@ import { parseIp } from '../../packages/verify/src/ip.js';
 export const ADDRESS_CHECK_TYP = 'dba-addrcheck+jwt';
 export const ADDRESS_ANSWER_TYP = 'dba-addrcheck-answer+jwt';
 /** No late answers: a webhook that has not answered within this denies (done/network_constraints.md §5). */
-export const ADDRESS_CHECK_TIMEOUT_MS = 3000;
+const ADDRESS_CHECK_TIMEOUT_MS = 3000;
 /** An answer may be reused for at most this long. */
-export const ADDRESS_CACHE_MAX_S = 300;
+const ADDRESS_CACHE_MAX_S = 300;
 /** Webhooks asked per decision; any further one a grant names allows nothing. */
-export const ADDRESS_CHECKS_PER_DECISION = 2;
+const ADDRESS_CHECKS_PER_DECISION = 2;
 
 // A grant the webhook could still pass fails on the address alone; the list and DNS reasons that
 // follow address_not_allowed only say why the other sources did not match.
@@ -30,7 +30,7 @@ export function failsOnAddressAlone(result) {
  * /authorize does not take) in a grant that, evaluated without them, fails on the address alone.
  * `results` are evaluateGrants' per-grant results.
  */
-export function addressWebhooks(grants, results) {
+function addressWebhooks(grants, results) {
   const ids = new Set();
   (Array.isArray(grants) ? grants : []).forEach((g, i) => {
     const a = g?.net?.client?.addresses;
@@ -60,7 +60,7 @@ export async function resolveAddressWebhooks(env, payload, { results, action, au
 }
 
 /** Post one signed check and read its signed answer; { id, answered, allow, cache_s }. */
-export async function askWebhook(env, gate, { payload, action, audience, addr }) {
+async function askWebhook(env, gate, { payload, action, audience, addr }) {
   const signer = await activeSigner(env);
   const iat = Math.floor(Date.now() / 1000); const jti = randomId('adc', 16);
   const check = await signJws({ typ: ADDRESS_CHECK_TYP, kid: signer.kid }, {

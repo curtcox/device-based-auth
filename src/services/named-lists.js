@@ -93,7 +93,7 @@ export async function publishNamedList(env, { id, ver, body, deleted }, now) {
  * The published copy as devicebasedauth.org reads it for online decisions: straight from R2,
  * which only this Worker writes. The body, or null when missing, deleted or expired.
  */
-export async function readNamedList(env, id, now = Date.now()) {
+async function readNamedList(env, id, now = Date.now()) {
   const k = namedListKind(id);
   if (!k) return null;
   const object = await env.STATUS_BUCKET.get(namedListKey(id));

@@ -45,7 +45,7 @@ const sha = async (alg, bytes) => new Uint8Array(await crypto.subtle.digest(alg,
 const spkiSha256 = async spki => btoa(String.fromCharCode(...await sha('SHA-256', spki)));
 
 /** Digital-credential gates are behind the google_digital_credentials flag (default off in production until D35). */
-export const digitalCredentialGatesAvailable = env => flagEnabled(env, 'google_digital_credentials');
+const digitalCredentialGatesAvailable = env => flagEnabled(env, 'google_digital_credentials');
 
 /**
  * Clean a request to create a `digital_credential` gate.
@@ -118,7 +118,7 @@ function decodeCertBytes(value) {
 }
 
 /** Load pinned trust roots from `env.DIGITAL_CREDENTIAL_TRUST_ROOTS` (JSON array of `{ id, name, spki_sha256?, cert? }`). */
-export async function loadTrustRoots(env) {
+async function loadTrustRoots(env) {
   const raw = env?.DIGITAL_CREDENTIAL_TRUST_ROOTS;
   if (!raw) return [];
   const list = typeof raw === 'string' ? JSON.parse(raw) : raw;

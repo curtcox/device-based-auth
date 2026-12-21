@@ -21,7 +21,7 @@ const SCOPES = { vertex: 'https://www.googleapis.com/auth/cloud-platform', pubsu
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const DELEGATION_LIFETIME_S = HOUR_SECONDS;
 /** The delegated scopes a workspace link may hold: Gmail watching and reading, groups and members, the customer id. */
-export const WORKSPACE_SCOPES = Object.freeze([
+const WORKSPACE_SCOPES = Object.freeze([
   'https://www.googleapis.com/auth/gmail.metadata', 'https://www.googleapis.com/auth/gmail.readonly',
   'https://www.googleapis.com/auth/admin.directory.group.readonly', 'https://www.googleapis.com/auth/admin.directory.group.member.readonly',
   'https://www.googleapis.com/auth/admin.directory.customer.readonly'

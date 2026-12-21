@@ -55,7 +55,7 @@ export async function links(route, request, env, auth) {
  * more than its owner approved). None when the caller is the signed-in owner or an API key, or
  * when a matching grant has no spend limit.
  */
-export function linkGrantCap(auth, id) { return deviceSpendCap(auth, 'dba:links:token', id); }
+function linkGrantCap(auth, id) { return deviceSpendCap(auth, 'dba:links:token', id); }
 
 function cleanLink(env, body) {
   const adapter = linkAdapter(body.provider);

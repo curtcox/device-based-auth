@@ -59,7 +59,7 @@ async function findGate(env, account, id) {
  * { params, summary }: everything the owner approves, in full. `apply` carries it out, and is safe
  * to run again after an attempt that stopped part way.
  */
-export const CHANGE_KINDS = Object.freeze({
+const CHANGE_KINDS = Object.freeze({
   account_events_on: {
     scope: 'audiences:write', resource: params => params?.audience, spend: 'dba:audiences:write',
     async prepare(env, account, params) {
@@ -163,7 +163,7 @@ function requesterOf(auth) {
  * Carry out a change its owner approved, if nobody has. Called by whatever learns of the approval
  * first: the answer itself, the dashboard, or the caller polling. Answers the change as it now is.
  */
-export async function settleApprovedChange(env, account, id) {
+async function settleApprovedChange(env, account, id) {
   const claim = await rpc(env.ACCOUNTS, account, 'claim-change-request', { id });
   if (!claim.claimed) return rpc(env.ACCOUNTS, account, 'get-change-request', { id });
   const { change, requester, spend_cap } = claim;

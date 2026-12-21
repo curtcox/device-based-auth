@@ -4,7 +4,7 @@ import { assert } from '../utils/errors.js';
 import { DAY, MINUTE } from '../utils/time.js';
 
 // Ported from cronly/hashbin: total CPU (never percentiles); reject missing or truncated data.
-export const USAGE_QUERY = `query Costs($account: string!, $start: Time!, $end: Time!, $scripts: [string!], $namespaces: [string!]) {
+const USAGE_QUERY = `query Costs($account: string!, $start: Time!, $end: Time!, $scripts: [string!], $namespaces: [string!]) {
  viewer { accounts(filter: {accountTag: $account}) {
   workers: workersInvocationsAdaptive(limit: 10, filter: {datetime_geq: $start, datetime_lt: $end, scriptName_in: $scripts}) { sum { requests cpuTimeUs } }
   invocations: durableObjectsInvocationsAdaptiveGroups(limit: 10, filter: {datetime_geq: $start, datetime_lt: $end, namespaceId_in: $namespaces}) { sum { requests } }
@@ -13,7 +13,7 @@ export const USAGE_QUERY = `query Costs($account: string!, $start: Time!, $end: 
 }`;
 
 /** Cost in micro-dollars from one day of analytics; throws when data is missing. */
-export function measuredCost(account) {
+function measuredCost(account) {
   const sum = (rows, field) => {
     assert(Array.isArray(rows) && rows.length < 10, 'analytics_incomplete', 'Analytics dataset missing or truncated', 503);
     return rows.reduce((total, row) => { const v = row.sum?.[field]; assert(Number.isFinite(v) && v >= 0, 'analytics_incomplete', 'Billing metric unavailable', 503); return total + v; }, 0);

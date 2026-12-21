@@ -9,8 +9,8 @@ import { sha256b64u } from '../../packages/verify/src/jose.js';
 import { FIRST_PARTY } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 
-export const SETUP_FORMAT = 'dba-audience/1';
-export const SETUP_PATH = '/.well-known/dba-audience.json';
+const SETUP_FORMAT = 'dba-audience/1';
+const SETUP_PATH = '/.well-known/dba-audience.json';
 /** The audience members a setup file may set (as POST /api/v1/audiences takes them). */
 export const SETUP_FIELDS = ['description', 'catalog', 'redirect_uris', 'revocation_webhook', 'accept_access_tokens', 'sign_in_gates', 'server_keys', 'connector', 'grantable_by', 'sign_in_subject'];
 const MEMBERS = new Set(['format', 'hostname', 'accounts', 'link_url', 'audience']);

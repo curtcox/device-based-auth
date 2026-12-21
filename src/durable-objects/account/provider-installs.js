@@ -9,7 +9,7 @@ import { randomId } from '../../utils/ids.js';
 import { HOLD_STALE_MS } from './operator-payer.js';
 import { scheduleCompaction } from './shared.js';
 
-export const MAX_PROVIDER_INSTALLS = 25;
+const MAX_PROVIDER_INSTALLS = 25;
 /** Operations that may hold money while a vendor is called (src/providers/platform/hold.js). */
 const HOLD_KINDS = new Set(['provider_token', 'provider_proxy', 'provider_import', 'trust_change']);
 const HOLD_PREFIX = 'pvh';

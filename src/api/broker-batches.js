@@ -29,7 +29,7 @@ const CLAUDE_FORBIDDEN = new Set(['mcp_servers', 'container', 'metadata']);
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Validate POST /api/v1/openai/batches body. */
-export function cleanOpenaiBatchCreate(input) {
+function cleanOpenaiBatchCreate(input) {
   assert(isObject(input), 'invalid_request', 'The body must be a JSON object');
   const { link, input_file_id: inputFileId, endpoint, completion_window: windowVal = '24h', metadata, ...rest } = input;
   const extra = Object.keys(rest);
@@ -57,7 +57,7 @@ export function cleanOpenaiBatchCreate(input) {
 }
 
 /** Validate POST /api/v1/claude/batches body. */
-export function cleanClaudeBatchCreate(input) {
+function cleanClaudeBatchCreate(input) {
   assert(isObject(input), 'invalid_request', 'The body must be a JSON object');
   const { link, requests, ...rest } = input;
   const extra = Object.keys(rest);

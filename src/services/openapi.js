@@ -78,7 +78,7 @@ export const SUMMARY_SOURCES = (() => {
 })();
 
 /** The summary of one route, or undefined when none is declared (src/services/openapi.test.js). */
-export function declaredSummary(route) {
+function declaredSummary(route) {
   if (route.summary) return route.summary;
   const source = Object.hasOwn(SUMMARY_SOURCES, route.handler) ? SUMMARY_SOURCES[route.handler] : undefined;
   return typeof source === 'function' ? source(route) : source;

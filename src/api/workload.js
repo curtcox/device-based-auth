@@ -14,9 +14,9 @@ import { decodeJws, sha256b64u } from '../../packages/verify/src/jose.js';
 import { verifyJwt } from '../../packages/verify/src/jwt.js';
 import { HOUR_SECONDS } from '../utils/time.js';
 
-export const WORKLOAD_LIFETIME = Object.freeze({ min: 300, max: HOUR_SECONDS, default: 900 });
+const WORKLOAD_LIFETIME = Object.freeze({ min: 300, max: HOUR_SECONDS, default: 900 });
 /** The bearer form (curl-only steps, Apps Script): one audience, at most five minutes, no key. */
-export const BEARER_SECONDS = 300;
+const BEARER_SECONDS = 300;
 const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token';
 const POLICY_ID = /^wtp_[0-9A-Z]{16}$/;
 const TOKEN_EXCHANGE = 'urn:ietf:params:oauth:grant-type:token-exchange';

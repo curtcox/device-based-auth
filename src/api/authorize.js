@@ -36,7 +36,7 @@ async function audience(env, name) {
  * @param {{ network?: object, device?: object }} location
  * @returns {string|null}
  */
-export function coarseCountry(location) {
+function coarseCountry(location) {
   for (const source of [location.network, location.device]) {
     const country = source?.country;
     if (typeof country === 'string' && /^[A-Za-z]{2}$/.test(country)) return country.toUpperCase();
@@ -59,7 +59,7 @@ function messageAddressee(jws) {
  * URL. Given, a gate request is opened (and an approval used) only for that exact request, and
  * webhook gates are told it, so a service can bind its own procedure to exactly that action.
  */
-export function requestDigest(request) {
+function requestDigest(request) {
   if (request?.body_sha256 === undefined) return null;
   assert(typeof request.body_sha256 === 'string' && /^[A-Za-z0-9_-]{43}$/.test(request.body_sha256), 'invalid_request', 'request.body_sha256 must be the SHA-256 of the body as base64url (43 characters; an empty body hashes as 47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU)');
   assert(typeof request.method === 'string' && request.method.length <= 16 && typeof request.url === 'string' && request.url.length <= 2048, 'invalid_request', 'request.body_sha256 needs request.method and request.url');

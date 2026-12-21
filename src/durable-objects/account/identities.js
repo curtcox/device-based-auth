@@ -2,7 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { scheduleCompaction } from './shared.js';
 
-export const MAX_IDENTITIES = 20;
+const MAX_IDENTITIES = 20;
 const identityKey = id => `idn:${id}`;
 const linkStateKey = state => `idls:${state}`;
 const MAX_LINK_STATES = 5;

@@ -13,8 +13,8 @@ import { withLinkEventPayment, linkEpoch } from './link-events.js';
 import { mintWorkloadJwt, workloadIssuer, linkSubject, probeSubject, MAX_SUBJECT_BYTES } from '../../services/workload-issuer.js';
 import { DAY, HOUR, HOUR_SECONDS } from '../../utils/time.js';
 
-export const MAX_LINKS = 50;
-export const PROBE_INTERVAL_MS = 7 * DAY;
+const MAX_LINKS = 50;
+const PROBE_INTERVAL_MS = 7 * DAY;
 // A vendor token is handed out only while it has at least this long left.
 const TOKEN_MARGIN_S = 60;
 const linkKey = id => `lnk:${id}`;

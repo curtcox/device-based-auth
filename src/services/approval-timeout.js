@@ -1,8 +1,8 @@
 import { assert } from '../utils/errors.js';
 import { HOUR_SECONDS } from '../utils/time.js';
 
-export const DEFAULT_APPROVAL_SECONDS = 15 * 60;
-export const MAX_APPROVAL_SECONDS = 96 * HOUR_SECONDS;
+const DEFAULT_APPROVAL_SECONDS = 15 * 60;
+const MAX_APPROVAL_SECONDS = 96 * HOUR_SECONDS;
 
 /** Pending approval preference, separate from credential and confirmation validity. */
 export function approvalTimeout(value, fallback = DEFAULT_APPROVAL_SECONDS) {

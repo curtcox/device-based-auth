@@ -18,12 +18,12 @@ import { DAY, MINUTE } from '../utils/time.js';
 export const LINKED_BILLING_BETA = 'user-profiles-billing-2026-10-01';
 export const LINKED_BILLING_ISSUER = 'https://identity.anthropic.com/users';
 export const LINKED_BILLING_AUDIENCE = 'https://identity.anthropic.com';
-export const LINKED_BILLING_SCOPE = 'billing:attribution offline_access';
+const LINKED_BILLING_SCOPE = 'billing:attribution offline_access';
 export const LINKED_BILLING_STATE_MS = 10 * MINUTE;
 export const LINKED_BILLING_CHECK_INTERVAL_MS = DAY;
 export const LINKED_BILLING_DISCLOSURE = 'Requests billed through Claude Linked billing run in devicebasedauth.org\'s Anthropic organization under its data-retention settings while billing your linked Claude organization. If you need your own ZDR/HIPAA/CMEK terms, turn on Require ZDR/HIPAA in Settings and use an Anthropic workload link instead.';
-export const USER_PROFILE_ID = /^uprof_[A-Za-z0-9_-]{4,128}$/;
-export const CONNECTION_ID = /^ocon_[A-Za-z0-9_-]{4,128}$/;
+const USER_PROFILE_ID = /^uprof_[A-Za-z0-9_-]{4,128}$/;
+const CONNECTION_ID = /^ocon_[A-Za-z0-9_-]{4,128}$/;
 
 const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 const ORG_ID = /^[A-Za-z0-9_-]{4,128}$/;

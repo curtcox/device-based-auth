@@ -16,6 +16,7 @@ import { actionFor, flagEnabled } from '../registry.js';
 import { MultipartBody } from './multipart.js';
 import { generateKeyPair, importJwk, publicJwk, signJws } from '../../../packages/verify/src/jose.js';
 import { HOUR_SECONDS } from '../../utils/time.js';
+import { cleanProxyPath } from './proxy-path.js';
 
 export const GOOGLE_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -24,23 +25,10 @@ const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 const ALLOWED_HOSTS = new Set(googleDescriptor.audience.hosts);
 
-function hasControlChar(s) {
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c < 0x20 || c === 0x7f) return true;
-  }
-  return false;
-}
 
-function cleanSubpath(raw) {
-  const path = String(raw ?? '').replace(/^\/+/, '');
-  assert(path.length > 0 && path.length <= 1024, 'invalid_path', 'Proxy path is empty or too long');
-  assert(!path.includes('..') && !path.includes('\\') && !path.includes('//') && !hasControlChar(path), 'invalid_path', 'Proxy path contains forbidden segments or characters');
-  return path;
-}
 
 /** Convert DBA `google:*` actions into `{ [googleScopeUrl]: true }`. */
-export function actionsToPermissions(actions) {
+function actionsToPermissions(actions) {
   const perms = {};
   for (const action of actions) {
     const info = actionFor('google', action);
@@ -50,7 +38,7 @@ export function actionsToPermissions(actions) {
 }
 
 /** Check whether consented Google OAuth scopes cover all required scopes. */
-export function missingPermissions(granted = {}, needed = {}) {
+function missingPermissions(granted = {}, needed = {}) {
   const missing = [];
   for (const scope of Object.keys(needed)) {
     if (!granted[scope]) missing.push(scope);
@@ -231,7 +219,7 @@ export default {
   /** Map `/api/v1/google/proxy/<service>/<path>` to `{ action, resources, permissions, upstreamUrl }`. */
   matchRequest(method, rawPath, searchParams, body) {
     const m = method.toUpperCase();
-    const clean = cleanSubpath(rawPath);
+    const clean = cleanProxyPath(rawPath);
     const qs = searchParams.toString();
     const qSuffix = qs ? `?${qs}` : '';
     const isRead = m === 'GET' || m === 'HEAD';

@@ -34,7 +34,7 @@ const audiences = (env, name) => String(env[name] ?? '').split(',').map(a => a.t
  * the audiences DBA registered with that vendor (unset: the kind is off), and the linked identity
  * a verified token names.
  */
-export const ASSERTION_ADAPTERS = Object.freeze([
+const ASSERTION_ADAPTERS = Object.freeze([
   {
     kind: 'entra',
     // DBA's operator app API (api://devicebasedauth.org) and its app id, once MS1 registers it.

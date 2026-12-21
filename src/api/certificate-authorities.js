@@ -18,7 +18,7 @@ export const CA_ROUTES = [
 ];
 
 export const CA_ID = /^ca_[A-Z0-9]{26}$/;
-export const CA_INPUT = Object.freeze({ labelMax: 100, nameMax: 64, audiencesMax: 10 });
+const CA_INPUT = Object.freeze({ labelMax: 100, nameMax: 64, audiencesMax: 10 });
 const encoder = new TextEncoder();
 
 const text = (value, max, field, required) => {
@@ -28,7 +28,7 @@ const text = (value, max, field, required) => {
 };
 
 /** A create request's { label, subject: { cn, o? }, audiences } checked; cn defaults to "<label> (DBA)". */
-export function cleanCaInput(body) {
+function cleanCaInput(body) {
   const label = text(body?.label, CA_INPUT.labelMax, 'label', true);
   const subject = body?.subject ?? {};
   assert(typeof subject === 'object' && !Array.isArray(subject), 'invalid_request', 'subject must be an object { cn, o }');

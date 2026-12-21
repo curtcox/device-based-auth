@@ -12,7 +12,7 @@
 
 export const MCP_APP_MIME = 'text/html;profile=mcp-app';
 export const MCP_APP_DOMAIN = 'ui.devicebasedauth.org';
-export const MCP_APP_CSP = Object.freeze({ connectDomains: [], resourceDomains: [], frameDomains: [] });
+const MCP_APP_CSP = Object.freeze({ connectDomains: [], resourceDomains: [], frameDomains: [] });
 
 export const BALANCE_CARD_URI = 'ui://devicebasedauth.org/balance-card';
 export const QUOTE_CARD_URI = 'ui://devicebasedauth.org/quote-card';

@@ -9,8 +9,8 @@
 import { assert } from '../../utils/errors.js';
 import { flagEnabled } from '../registry.js';
 
-export const DEFAULT_ENTRA_AUDIENCE = 'api://devicebasedauth.org';
-export const DEFAULT_ENTRA_ROLE = 'Workload.Exchange';
+const DEFAULT_ENTRA_AUDIENCE = 'api://devicebasedauth.org';
+const DEFAULT_ENTRA_ROLE = 'Workload.Exchange';
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ROLE = /^[A-Za-z0-9._-]{1,100}$/;
 const KINDS = ['managed_identity', 'service_principal', 'agent_identity'];

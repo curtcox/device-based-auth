@@ -20,10 +20,10 @@ import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { MINUTE } from '../utils/time.js';
 
 /** Wrong codes or assertions per gate per 15 minutes before it refuses for a while (guessing). */
-export const FACTOR_FAILURES = 5;
+const FACTOR_FAILURES = 5;
 const LINK_PREFIX = 'dbag_';
 /** An approval for a grant with gates_reuse_s 0 must be used within this long. */
-export const APPROVED_TTL_MS = 5 * MINUTE;
+const APPROVED_TTL_MS = 5 * MINUTE;
 /** New gate requests per (requesting device, gate) per hour (push-fatigue guard, plan §8). */
 export const GATE_REQUESTS_PER_HOUR = 10;
 /** Seconds a caller should wait before asking again about a pending request. */
@@ -39,7 +39,7 @@ export const requestKey = id => `gatereq:${id}`;
 const SIGN_IN_LIKE = new Set(['sign_in', 'dashboard', 'reverify', 'recover']);
 
 /** The signed link token for one request (HMAC; it routes itself to the account). */
-export async function linkToken(env, account, req) {
+async function linkToken(env, account, req) {
   const exp = Math.ceil(Math.max(...req.entries.map(e => e.deadline)) / 1000) + 60;
   return signToken(LINK_PREFIX, { a: account, r: req.id, exp }, env.TOKEN_SIGNING_KEY);
 }
@@ -69,7 +69,7 @@ export function gateSignature(candidate) {
 }
 
 /** How one entry stands now: { outcome: 'allow' | 'deny', by } or null while it waits. */
-export function entryOutcome(entry, now, failOpen = true) {
+function entryOutcome(entry, now, failOpen = true) {
   if (entry.not_before && entry.answer?.decision === 'allow' && !entry.gates.some(g => g.id === entry.answer.gate && ANSWERABLE.has(g.state))) return { outcome: 'deny', by: 'no_gate' };
   if (entry.answer?.decision === 'allow' && now < (entry.not_before || 0)) return null;
   if (entry.answer) return { outcome: entry.answer.decision, by: 'answer' };
@@ -125,7 +125,7 @@ export async function refreshRequest(tx, req, now) {
  * What makes two requests the same thing to approve: an online decision's credential, action,
  * resource and audience, or a sign-in's site and requester, plus the exact gate list.
  */
-export function requestKeyFor({ purpose = 'authorize', cid, action, resource, audience, requester, signature, http }) {
+function requestKeyFor({ purpose = 'authorize', cid, action, resource, audience, requester, signature, http }) {
   return purpose === 'sign_in' || purpose === 'dashboard' || purpose === 'settings' || purpose === 'reverify' || purpose === 'recover' || purpose === 'change'
     ? [purpose, audience, requester, signature].join('\n')
     // A request bound to its HTTP digest (FK3) matches only the same method, URL and body.

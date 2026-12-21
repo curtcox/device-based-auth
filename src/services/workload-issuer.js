@@ -14,7 +14,7 @@ import { signJwt, importAlgJwk, publicKeyJwk } from '../../packages/verify/src/j
 import { issuerName } from './issuer.js';
 import { assert } from '../utils/errors.js';
 
-export const WORKLOAD_LIFETIME_S = 300;
+const WORKLOAD_LIFETIME_S = 300;
 // Google limits a federated subject to 127 bytes; every subject DBA makes must fit.
 export const MAX_SUBJECT_BYTES = 127;
 
@@ -30,7 +30,7 @@ async function localKeys() {
 }
 
 /** The configured workload keys (throws 503 workload_issuer_unconfigured when there are none). */
-export async function workloadKeys(env) {
+async function workloadKeys(env) {
   const source = env.WORKLOAD_KEYS ?? (env.ENVIRONMENT === 'local' ? 'local' : '');
   if (cache.source !== source) {
     let keys = [];

@@ -56,7 +56,7 @@ function coseToJwk(key) {
 }
 
 /** ASN.1 DER ECDSA signature → raw r‖s (64 bytes) for WebCrypto. */
-export function derToRaw(der) {
+function derToRaw(der) {
   const bad = () => fail('signature is not a DER ECDSA signature');
   if (der[0] !== 0x30 || der[1] !== der.length - 2) bad();
   let at = 2; const parts = [];

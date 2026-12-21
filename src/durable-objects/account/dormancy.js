@@ -16,7 +16,7 @@ export const DORMANT_NOTICE_MS = 30 * DAY;
 const RECHECK_MS = 90 * DAY;
 
 /** Off unless the operator turned it on (DORMANT_CLOSURE=on), which waits on legal review (D8). */
-export const dormantClosureOn = env => env.DORMANT_CLOSURE === 'on';
+const dormantClosureOn = env => env.DORMANT_CLOSURE === 'on';
 
 // Rows that keep nothing open: history, caches and sessions. Anything not named here or judged
 // in keepsOpen() keeps the account open, so a new kind of record is safe until someone decides.

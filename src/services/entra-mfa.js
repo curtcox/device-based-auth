@@ -72,7 +72,7 @@ async function localEntraMfaKeys() {
 }
 
 /** Dedicated RS256 signing keys for `/entra-mfa` (never DBA's main or workload keys). */
-export async function entraMfaKeys(env) {
+async function entraMfaKeys(env) {
   const source = env.ENTRA_MFA_KEYS ?? (env.ENVIRONMENT === 'local' ? 'local' : '');
   if (keyCache.source !== source) {
     let list = [];
@@ -87,7 +87,7 @@ export async function entraMfaKeys(env) {
   return keyCache.keys;
 }
 
-export const entraMfaIssuer = env => `${issuerName(env)}/entra-mfa`;
+const entraMfaIssuer = env => `${issuerName(env)}/entra-mfa`;
 
 function requireEnabled(env) {
   assert(flagEnabled(env, 'entra_external_mfa'), 'provider_not_available', 'Entra External MFA is not enabled yet (flag entra_external_mfa)', 503);
@@ -199,7 +199,7 @@ export async function entraMfaAuthorize(request, env) {
 const escapeHtml = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Auto-submitting OIDC `form_post` HTML page posting `id_token` and `state` back to Entra. */
-export function buildFormPostHtml(redirectUri, idToken, state) {
+function buildFormPostHtml(redirectUri, idToken, state) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Returning to Microsoft Entra</title></head><body><form id="mfa" method="post" action="${escapeHtml(redirectUri)}"><input type="hidden" name="id_token" value="${escapeHtml(idToken)}"><input type="hidden" name="state" value="${escapeHtml(state)}"><noscript><button type="submit">Continue</button></noscript></form><script>document.getElementById("mfa").submit();</script></body></html>`;
 }
 

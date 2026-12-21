@@ -27,7 +27,6 @@ import { withProviderHold } from './hold.js';
 import { evaluateProviderAccess, grantHasProxyOnlyResources, allowedRepoIdsFromGrants } from './access.js';
 import { HOUR, MINUTE, HOUR_SECONDS } from '../../utils/time.js';
 
-export { evaluateProviderAccess };
 
 export const PROXY_BASE_BYTES = 1024 * 1024; // 1 MiB included in provider_proxy
 export const PROXY_MAX_BYTES = 10 * 1024 * 1024; // 10 MiB hard cap

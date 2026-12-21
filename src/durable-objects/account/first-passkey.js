@@ -5,7 +5,7 @@ import { REVERIFY_KINDS } from './reverify.js';
 import { DAY, HOUR } from '../../utils/time.js';
 
 /** How long a first passkey added without a confirmation waits before it counts. */
-export const FIRST_PASSKEY_WAIT_MS = 72 * HOUR;
+const FIRST_PASSKEY_WAIT_MS = 72 * HOUR;
 // A second notice goes out this long before it starts, for an owner who missed the first.
 const REMINDER_MS = DAY;
 

@@ -13,7 +13,7 @@ test('allows reading stdin as a stream, and files by path', async () => {
   expect(await lint("import { text } from 'node:stream/consumers';\nimport { readFile } from 'node:fs/promises';\nexport const read = path => path === '-' ? text(process.stdin) : readFile(path, 'utf8');\n")).toEqual([]);
 });
 
-// Architecture hygiene (todo/architecture_hygiene.md B2, B4).
+// Architecture hygiene (done/architecture_hygiene.md B2, B4).
 test('refuses branching on a route handler name in src/', async () => {
   for (const code of ["export const f = route => route.handler === 'renew';\n", 'export const f = route => { switch (route.handler) { default: return 1; } };\n',
     "export const f = route => ['a'].includes(route.handler);\n", 'export const f = (handler, S) => S.has(handler);\n']) {

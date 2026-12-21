@@ -8,7 +8,7 @@ import { signProvenance } from '../../packages/verify/src/issuer.js';
 import { validateProvenancePayload } from '../../packages/verify/src/provenance.js';
 
 /** Scope that lets a credential ask for publisher-asserted provenance statements. */
-export const PROVENANCE_SCOPE = 'provenance:sign';
+const PROVENANCE_SCOPE = 'provenance:sign';
 export const SITE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 /**

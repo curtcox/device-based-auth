@@ -3,9 +3,8 @@ import { parseCidr } from '../../packages/verify/src/ip.js';
 import { RELAY_ACTION } from '../../packages/verify/src/route.js';
 
 /** The action a relay's credential needs (spec/relays.md §2); its resources name the audiences it may carry requests to. */
-export { RELAY_ACTION };
 /** At most this many egress ranges per relay (done/network_constraints.md §6). */
-export const RELAY_EGRESS_MAX = 16;
+const RELAY_EGRESS_MAX = 16;
 
 /**
  * The owner's `relay: { egress }` for a relay credential (B10 N5): the CIDR ranges the relay's

@@ -97,7 +97,7 @@ export async function cimdClient(env, clientId, { now = Date.now() } = {}) {
  * A private_key_jwt client's key set URL, under the same safeguards as the document and on the
  * document's own host (or a subdomain of it), so a document cannot send DBA to fetch elsewhere.
  */
-export function assertionKeysUrl(clientId, jwksUri) {
+function assertionKeysUrl(clientId, jwksUri) {
   if (!isCimdClientId(jwksUri)) return null;
   const host = new URL(clientId).hostname; const keys = new URL(jwksUri).hostname;
   return keys === host || keys.endsWith(`.${host}`) ? jwksUri : null;

@@ -9,7 +9,7 @@ import { vendorJson, VendorError, USER_AGENT } from './http.js';
 const API = 'https://api.elevenlabs.io/v1';
 const VOICE = /^[A-Za-z0-9]{10,40}$/;
 /** The largest audio answer passed through. */
-export const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 
 export default {
   provider: 'elevenlabs', alg: null, kinds: ['speech'], flag: 'elevenlabs_links', secret: true,

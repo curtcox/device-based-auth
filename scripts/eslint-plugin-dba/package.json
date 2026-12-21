@@ -2,6 +2,6 @@
   "name": "eslint-plugin-dba",
   "version": "1.0.0",
   "private": true,
-  "description": "This repository's own ESLint rules (todo/architecture_hygiene.md B3).",
+  "description": "This repository's own ESLint rules (done/architecture_hygiene.md B3).",
   "main": "index.cjs"
 }

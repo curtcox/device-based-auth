@@ -256,7 +256,7 @@ const visibleAgentKey = (r, now = Date.now()) => {
 };
 
 /** Drop a revoked record's refresh digests from the balance row. */
-export async function forgetConnectorRefresh(tx, cid, now) {
+async function forgetConnectorRefresh(tx, cid, now) {
   const state = await readBalance(tx, now, { flush: true });
   const keys = Object.keys(state.refresh || {}).filter(k => k.startsWith(`${cid}|`));
   if (!keys.length) return;

@@ -12,7 +12,7 @@ import { makeInvitation } from '../services/invitations.js';
 
 const V1 = '/api/v1';
 // Revocations one rule change makes at once; a credential past this is still refused renewal.
-export const RULE_REVOKE_BATCH = 200;
+const RULE_REVOKE_BATCH = 200;
 
 /**
  * Optional owner links (spec/home-links.md, todo/device_principals.md DP1): what a home account's
@@ -28,7 +28,7 @@ export const DEVICE_LINK_ROUTES = [
 ];
 
 /** A home rule's { devices, actions? } checked. */
-export function cleanHomeRule(body) {
+function cleanHomeRule(body) {
   assert(body && typeof body === 'object' && !Array.isArray(body) && Object.keys(body).every(k => ['devices', 'actions'].includes(k)), 'invalid_home_rule', 'A home rule is { devices: [dk…], actions?: [action…] }');
   const { devices, actions = null } = body;
   assert(Array.isArray(devices) && devices.length <= HOME_RULE_LIMITS.devices && devices.every(d => typeof d === 'string' && DEVICE_KEY_ID.test(d)) && new Set(devices).size === devices.length,

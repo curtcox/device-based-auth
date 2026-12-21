@@ -4,7 +4,7 @@ import { price } from '../../utils/pricing.js';
 import { RECORD_RETENTION_MS } from './shared.js';
 import { DAY } from '../../utils/time.js';
 
-export const CA_PER_ACCOUNT = 10;
+const CA_PER_ACCOUNT = 10;
 const YEAR_MS = 365 * DAY;
 const key = id => `ca:${id}`;
 
@@ -16,7 +16,7 @@ const key = id => `ca:${id}`;
 const purgeAt = ca => Math.max(ca.paid_at + RECORD_RETENTION_MS, ca.not_after ? ca.not_after + YEAR_MS : 0);
 
 /** pending (no certificate yet), active, or expired (its certificate's notAfter passed). */
-export const caState = (ca, now) => !ca.chain ? 'pending' : ca.not_after <= now ? 'expired' : 'active';
+const caState = (ca, now) => !ca.chain ? 'pending' : ca.not_after <= now ? 'expired' : 'active';
 
 /**
  * Customer certificate authorities (task B6 CA2): the account's CA records, each with its key

@@ -7,7 +7,7 @@ import { MINUTE, DAY_SECONDS } from '../../utils/time.js';
 /** A bearer-form service record lasts a year and is extended while the policy is used. */
 const BEARER_RECORD_SECONDS = 365 * DAY_SECONDS;
 
-export const MAX_TRUST_POLICIES = 50;
+const MAX_TRUST_POLICIES = 50;
 const policyKey = id => `wtp:${id}`;
 
 /**

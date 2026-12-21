@@ -6,7 +6,7 @@
 import { randomId } from '../../utils/ids.js';
 import { DAY } from '../../utils/time.js';
 
-export const MAX_DEDUP_ENTRIES = 500;
+const MAX_DEDUP_ENTRIES = 500;
 export const MAX_EVENT_QUEUE = 50;
 const DEDUP_TTL_MS = DAY;
 

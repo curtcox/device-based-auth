@@ -9,7 +9,7 @@ import { MINUTE } from '../utils/time.js';
 const FAMILY = 'claude-agents';
 const AGENT_ID = /^agent_[A-Za-z0-9]{1,100}$/;
 const ENVIRONMENT_ID = /^env_[A-Za-z0-9]{1,100}$/;
-export const SESSION_ID = /^sesn_[A-Za-z0-9]{1,100}$/;
+const SESSION_ID = /^sesn_[A-Za-z0-9]{1,100}$/;
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const PAGE = /^[A-Za-z0-9_=-]{1,512}$/;
 // Events a session may start with (Managed Agents accepts no other kinds in initial_events).

@@ -1,7 +1,7 @@
 import { assert } from '../../utils/errors.js';
 
 /** At most this many registered-client memo rows per account. */
-export const MAX_OAUTH_CLIENTS = 20;
+const MAX_OAUTH_CLIENTS = 20;
 
 const visible = row => ({ id: row.id, client_id: row.client_id, name: row.name, preset: row.preset, redirect_uris: row.redirect_uris, token_endpoint_auth_method: row.method, resource: row.resource ?? null, created_at: row.created_at });
 

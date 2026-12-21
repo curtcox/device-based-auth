@@ -21,7 +21,7 @@ import { jwks, issuerName } from '../services/issuer.js';
 import { applyInvitation } from '../services/invitations.js';
 import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
-export const ENROLL_TYP = 'dba-enroll+jwt';
+const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
 const POLL_INTERVAL = 3;
 
@@ -231,4 +231,3 @@ export async function pollEnrollment(route, request, env) {
   return { ...visible, interval: POLL_INTERVAL };
 }
 
-export { randomId };

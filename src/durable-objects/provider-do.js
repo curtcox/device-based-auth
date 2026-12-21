@@ -23,14 +23,13 @@ import { directoryOps, syncDirectory } from '../providers/platform/directory-syn
 import { googleDirectoryAdapter } from '../providers/platform/directory-google.js';
 import { entraDirectoryAdapter } from '../providers/platform/directory-entra.js';
 import { githubDirectoryAdapter } from '../providers/platform/directory-github.js';
-import { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from '../providers/platform/route-queue.js';
+import { MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from '../providers/platform/route-queue.js';
 import { DAY, HOUR, MINUTE } from '../utils/time.js';
 
 export const MAX_ETAG_ENTRIES = 50;
-export const MAX_ETAG_BYTES = 32 * 1024;
-export const MAX_HANDED_TOKENS = 200;
-export const MAX_ROUTES = 20;
-export { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE };
+const MAX_ETAG_BYTES = 32 * 1024;
+const MAX_HANDED_TOKENS = 200;
+const MAX_ROUTES = 20;
 const ETAG_TTL_MS = HOUR;
 const DEDUP_TTL_MS = DAY;
 const DIRECTORY_ADAPTERS = Object.freeze({ google: googleDirectoryAdapter, microsoft: entraDirectoryAdapter, github: githubDirectoryAdapter });

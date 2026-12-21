@@ -33,13 +33,13 @@ import { HOUR, MINUTE } from '../utils/time.js';
 
 export const GITHUB_SCANNING_KEYS_URL = 'https://api.github.com/meta/public_keys/secret_scanning';
 /** Secrets in one GitHub request (GitHub batches; anything beyond is refused whole). */
-export const SCAN_MAX_SECRETS = 1000;
+const SCAN_MAX_SECRETS = 1000;
 const SCAN_MAX_BYTES = 1_048_576;
 const KEYS_TTL_MS = HOUR;
 const KEYS_REFRESH_MS = MINUTE;
 
 /** Each sibling's key prefixes and the route that takes its leaked-key notices. */
-export const LEAKED_KEY_SITES = Object.freeze([
+const LEAKED_KEY_SITES = Object.freeze([
   { site: 'hashbin.org', prefixes: ['hbk_', 'hba_'], path: '/api/dba/leaked-keys' },
   { site: 'cronly.org', prefixes: ['crk_', 'tk_'], path: '/api/dba/leaked-keys' },
   { site: 'subetha.us', prefixes: ['se_'], path: '/v1/dba/leaked-keys' }
@@ -99,7 +99,7 @@ export function derToRaw(der) {
 }
 
 /** Whether `raw` (the exact body) carries a valid GitHub secret scanning signature. */
-export async function verifyScanSignature(env, raw, id, signature, now = Date.now()) {
+async function verifyScanSignature(env, raw, id, signature, now = Date.now()) {
   if (typeof id !== 'string' || !id || id.length > 200 || typeof signature !== 'string' || signature.length > 400) return false;
   const key = await githubKey(env, id, now);
   if (!key) return false;

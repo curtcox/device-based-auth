@@ -29,7 +29,7 @@ export async function makeCaKey() {
 }
 
 /** A Name of O (optional) and CN, the order the device CA already uses. */
-export function caSubject({ cn, o }) {
+function caSubject({ cn, o }) {
   return seq(...(o ? [set(seq(oid(OID.o), utf8(o)))] : []), set(seq(oid(OID.cn), utf8(cn))));
 }
 

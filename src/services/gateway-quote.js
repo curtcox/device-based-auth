@@ -14,8 +14,8 @@ import { assert } from '../utils/errors.js';
 import { GATEWAY_SITE_TOOLS } from './gateway-tools.js';
 import { balanceTools, callSiteTool } from './gateway.js';
 
-export const DRY_RUN_META = 'org.devicebasedauth/dry_run';
-export const QUOTE_MAX_STEPS = 10;
+const DRY_RUN_META = 'org.devicebasedauth/dry_run';
+const QUOTE_MAX_STEPS = 10;
 const safe = n => Number.isSafeInteger(n) && n >= 0;
 
 /** The steps from quote_plan's arguments, checked: [{ tool, arguments }]. */
@@ -31,7 +31,7 @@ export function planSteps(args) {
 }
 
 /** The site's quote in a dry-run answer, or null when it is not one. */
-export function dryRunQuote(result) {
+function dryRunQuote(result) {
   const data = result?.structuredContent;
   if (result?.isError || !data || data.dry_run !== true || !safe(data.price_microdollars)) return null;
   return { operation: typeof data.operation === 'string' ? data.operation.slice(0, 80) : null, price_microdollars: data.price_microdollars, ...(safe(data.balance_microdollars) ? { balance_microdollars: data.balance_microdollars } : {}) };

@@ -3,7 +3,7 @@
  * authenticator app (Google Authenticator, Authy, 1Password, Microsoft Authenticator…) supports.
  */
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-export const TOTP = Object.freeze({ digits: 6, period: 30, window: 1 });
+const TOTP = Object.freeze({ digits: 6, period: 30, window: 1 });
 
 /** RFC 4648 base32 without padding (what otpauth:// URIs carry). */
 export function base32(bytes) {

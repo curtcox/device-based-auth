@@ -15,7 +15,7 @@ const EMAIL = /^[^\s@<>"\p{Cc}]{1,64}@[A-Za-z0-9.-]{1,189}$/u;
  * Per provider (the VX1 registry ids): what names the vendor instance, the immutable subject id,
  * and the display members kept to show. `requirement` is the grant `require` member it satisfies.
  */
-export const IDENTITY_PROVIDERS = Object.freeze({
+const IDENTITY_PROVIDERS = Object.freeze({
   github: { instance: /^[a-z0-9.-]{1,253}$/, defaultInstance: 'github.com', subject: /^[1-9][0-9]{0,19}$/, display: { login: /^[A-Za-z0-9-]{1,39}$/ }, requirement: 'github' },
   microsoft: { instance: UUID, subject: UUID, display: { upn: EMAIL, email: EMAIL }, requirement: 'entra' },
   google: { instance: /^accounts\.google\.com$/, defaultInstance: 'accounts.google.com', subject: /^[0-9]{1,255}$/, display: { email: EMAIL }, requirement: 'google' },

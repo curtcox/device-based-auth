@@ -9,7 +9,7 @@ import { price } from '../utils/pricing.js';
 import { validateGrants, actionNamespace, grantsNarrow, isNarrowing, grantsNeedVersion2, GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { jwkThumbprint, publicJwk, verifyJws, decodeJws, sha256b64u } from '../../packages/verify/src/jose.js';
 import { signCredential, signAccessToken } from '../../packages/verify/src/issuer.js';
-import { CREDENTIAL_TYP, inspectCredential } from '../../packages/verify/src/credential.js';
+import { inspectCredential } from '../../packages/verify/src/credential.js';
 import { requestedSubjects } from '../../packages/verify/src/subjects.js';
 import { activeSigner, issuerName, statusUri } from './issuer.js';
 import { subjectClaimsFor } from './identities.js';
@@ -17,10 +17,10 @@ import { cleanRelay } from './relays.js';
 import { homeLink, checkHomeRules, recordHeld, renewHeld } from './home-links.js';
 import { MINUTE, DAY_SECONDS } from '../utils/time.js';
 
-export const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'workload', 'other'];
-export const KEY_PROTECTION = ['webcrypto-nonextractable', 'secure-enclave', 'android-keystore', 'tpm', 'os-keychain', 'software'];
+const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'workload', 'other'];
+const KEY_PROTECTION = ['webcrypto-nonextractable', 'secure-enclave', 'android-keystore', 'tpm', 'os-keychain', 'software'];
 export const LIFETIME = Object.freeze({ min: 300, max: 400 * DAY_SECONDS, default: 30 * DAY_SECONDS });
-export const ACCESS_TOKEN_SECONDS = 600;
+const ACCESS_TOKEN_SECONDS = 600;
 const SHARDS = env => Math.max(1, Number(env.STATUS_SHARDS) || 16);
 
 /** Clean device metadata for display. Names are plain text; control characters are removed. */
@@ -40,7 +40,7 @@ export function withAttestation(device, attestation, at) {
 }
 
 /** The device claim without attestation, for a credential moved to a key nobody attested. */
-export function withoutAttestation(device) {
+function withoutAttestation(device) {
   if (!device?.attestation) return device;
   const { attestation: _attestation, ...rest } = device;
   return rest;
@@ -56,7 +56,7 @@ export function cleanJwk(jwk) {
  * (grantable_by, todo/device_principals.md DP1). Naming the audience at all is refused, not only
  * its actions: a site may accept any credential naming it to identify the account.
  */
-export function checkGrantors(records, account) {
+function checkGrantors(records, account) {
   for (const record of records) {
     assert(acceptsGrantor(record, account), 'grantor_not_accepted', `${record.name} accepts credentials only from accounts its owner chose; ask its owner to issue this device a credential (spec/grantors.md)`, 403, { audience: record.name });
   }
@@ -349,4 +349,3 @@ export function confirmationUntil(device, now = Date.now()) {
   return device.confirmation.until;
 }
 
-export { CREDENTIAL_TYP };

@@ -19,7 +19,7 @@ const PURGE_AFTER_MS = ADDRESS_LIST_LIFETIME_S * 1000 + DAY;
  * ranges, and one `address_list_day` for each day it extends the list's prepaid published life
  * (re-signed about daily until 13 months after its last change; plan §11).
  */
-export function addressListPrice(count, paidUntil, now) {
+function addressListPrice(count, paidUntil, now) {
   const days = extensionDays(Math.max(paidUntil || 0, now), now + RECORD_RETENTION_MS);
   return { units: addressListUnits(count), days, amount: addressListUnits(count) * price('address_list') + days * price('address_list_day') };
 }

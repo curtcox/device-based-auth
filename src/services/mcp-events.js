@@ -11,9 +11,9 @@ import { newWebhookSecret, signStandardWebhook } from '../../packages/verify/src
 import { DAY_SECONDS } from '../utils/time.js';
 
 export const MCP_EVENT_MAX_BYTES = 256 * 1024;
-export const MCP_SUB_MIN_TTL_S = 300;
-export const MCP_SUB_DEFAULT_TTL_S = DAY_SECONDS;
-export const MCP_SUB_MAX_TTL_S = 7 * DAY_SECONDS;
+const MCP_SUB_MIN_TTL_S = 300;
+const MCP_SUB_DEFAULT_TTL_S = DAY_SECONDS;
+const MCP_SUB_MAX_TTL_S = 7 * DAY_SECONDS;
 export const MAX_MCP_SUBSCRIPTIONS_PER_CONNECTOR = 8;
 const CHALLENGE_TIMEOUT_MS = 5000;
 const CHALLENGE_MAX_BYTES = 4096;
@@ -24,7 +24,7 @@ const OPENAI_HOSTS = ['openai.com', 'chatgpt.com'];
  * read scopes that authorize subscribing. Each type is namespaced by site so identical J7 names
  * (balance.low, account.frozen, …) stay distinct across hashbin, cronly and subetha.
  */
-export const MCP_EVENT_TYPES = Object.freeze([
+const MCP_EVENT_TYPES = Object.freeze([
   { type: 'hashbin.balance.low', site: 'hashbin.org', event: 'balance.low', scopes: ['hashbin:balance:read', 'hashbin:account:read'], description: 'Hashbin balance dropped below the alert threshold.' },
   { type: 'hashbin.balance.deposited', site: 'hashbin.org', event: 'balance.deposited', scopes: ['hashbin:balance:read', 'hashbin:account:read'], description: 'A deposit credited the Hashbin balance.' },
   { type: 'hashbin.account.frozen', site: 'hashbin.org', event: 'account.frozen', scopes: ['hashbin:balance:read', 'hashbin:account:read'], description: 'The Hashbin account was frozen.' },

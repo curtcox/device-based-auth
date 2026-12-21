@@ -117,7 +117,7 @@ export async function mcp(request, env, auth, invoke, routes = []) {
 }
 
 /** The OAuth scope a tool's route needs (undefined: any signed-in caller). */
-export function toolScope(tool, routes) {
+function toolScope(tool, routes) {
   if (tool.scope) return tool.scope;
   const route = tool.local ? null : routes.find(r => r.method === (tool.method || 'GET') && r.path === tool.path);
   return route && typeof route.access === 'string' && route.access.includes(':') ? route.access : undefined;

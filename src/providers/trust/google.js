@@ -9,7 +9,7 @@
 import { assert } from '../../utils/errors.js';
 import { flagEnabled } from '../registry.js';
 
-export const GOOGLE_ISSUER = 'https://accounts.google.com';
+const GOOGLE_ISSUER = 'https://accounts.google.com';
 const SPIFFE_ID = /^spiffe:\/\/[a-z0-9][a-z0-9.-]{1,250}\/[A-Za-z0-9._~:/@-]{1,400}$/;
 
 function cleanGoogleIssuer(raw) {

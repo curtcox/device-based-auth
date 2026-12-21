@@ -38,7 +38,7 @@ function deviceAllows(auth, action, resource) {
 }
 
 /** Is this a dashboard sign-in (a browser session, or a device holding dba:session)? */
-export function isDashboardSession(auth) {
+function isDashboardSession(auth) {
   return !!auth && (auth.session === true || deviceAllows(auth, 'dba:session'));
 }
 

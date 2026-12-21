@@ -7,7 +7,7 @@ import { unb64u } from '../../packages/verify/src/jose.js';
 
 import { concat, tlv, seq, set, octets, bits, utf8, bool, explicit, integer, oid, time } from './der.js';
 
-export { seq, integer, oid };
+export { integer, oid };
 const enc = new TextEncoder();
 
 const OID = {
@@ -46,7 +46,7 @@ export function pem(der, label = 'CERTIFICATE') {
 }
 
 const CA_ORG = 'devicebasedauth.org';
-export const caName = kid => `devicebasedauth.org device CA ${kid}`;
+const caName = kid => `devicebasedauth.org device CA ${kid}`;
 
 /**
  * The CA certificate for one issuer key: self-signed, valid 2026–2046, path length 0. The serial

@@ -1,7 +1,7 @@
 import { credentialRequirements } from './memberships.js';
 
 /** How many recent signal ids an identity keeps, to answer a redelivered event once. */
-export const SIGNALS_KEPT = 32;
+const SIGNALS_KEPT = 32;
 const identityKey = id => `idn:${id}`;
 
 /**

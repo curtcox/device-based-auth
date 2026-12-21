@@ -10,7 +10,7 @@ import { signSiteEvent } from '../../../packages/verify/src/site-events.js';
 import { MINUTE, HOUR_SECONDS } from '../../utils/time.js';
 
 export const LINK_EVENT_OUTBOX = 'lnev:';
-export const LINK_EVENT_ATTEMPTS = 2;
+const LINK_EVENT_ATTEMPTS = 2;
 export const LINK_EVENT_MAX_PENDING = 50;
 export const LINK_EVENT_MAX_AGE_MS = 10 * MINUTE;
 const BATCH = 10;

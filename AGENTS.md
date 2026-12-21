@@ -126,6 +126,9 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   `24 * 60 * 60 * 1000`), request and change limits in `src/utils/limits.js`, rates and prices as
   below. In `src/`, ESLint refuses duration literals, copies of the time units and numbers given
   to money-named fields (`dba/duration-literal`, `dba/money-literal`, in `scripts/eslint-plugin-dba`).
+- **Export only what another file imports:** `scripts/unused-exports.test.js` fails for an export
+  in `src/` that nothing imports (tests count; `src/index.js` and `src/utils/time.js` are exempt).
+  Drop the `export`, or the code if nothing uses it.
 - **Don't copy code:** `npm run lint` runs jscpd (70 tokens) and holds duplicated lines per file
   to the baseline; extract what two places share instead of pasting it.
 - **Split a file at a concept, not at a size.** When the file-size check fires, move out a whole

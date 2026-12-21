@@ -396,7 +396,7 @@ the detail.
   - [x] Scheduled joined-stack run against each sibling's current main, warning when the pins lag or sibling main breaks the joined checks and examples ^pins-nightly who:claude needs:js after:push-lessons-tools done:2026-12-20
   - [x] Lint rule refusing async reads of fd 0 (readFile(0)), with a real-process stdin test for every CLI option that takes - (the shipped dba message --body - bug) ^stdin-lint who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
   - [x] Test runners report child processes left running after a test or sample, and fail in CI ^leftover-procs who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
-- [ ] Architecture hygiene ([plan](todo/architecture_hygiene.md)) ^arch-hygiene needs:js,tests
+- [x] Architecture hygiene ([plan](done/architecture_hygiene.md)) ^arch-hygiene needs:js,tests done:2026-12-20
   - [x] A1 Routes carry their handler ^route-handlers needs:js,tests who:claude done:2026-12-20
   - [x] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers who:claude done:2026-12-20
   - [x] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes who:claude done:2026-12-20
@@ -409,7 +409,7 @@ the detail.
   - [x] B4 Module boundaries ^module-boundaries needs:js,tests who:claude done:2026-12-20
   - [x] B5 Complexity ratchet ^complexity-ratchet needs:js,tests who:claude done:2026-12-20
   - [x] B6 Checks in the release gate ^arch-release-gate needs:js,ops after:arch-tools-survey who:claude done:2026-12-20
-  - [/] Remove exports nothing imports (knip: 218 in src/) ^unused-exports needs:js,tests after:arch-tools-survey who:claude
+  - [x] Remove exports nothing imports (knip: 218 in src/) ^unused-exports needs:js,tests after:arch-tools-survey who:claude done:2026-12-20
 
 
 ## Ecosystem principles

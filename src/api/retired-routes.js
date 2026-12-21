@@ -10,7 +10,7 @@ const V1 = '/api/v1';
  * so an old client learns where to go instead of getting a bare 404. Declared here and spread
  * into API_ROUTES (src/index.js), which stays the only dispatch table.
  */
-export const RETIRED = Object.freeze({
+const RETIRED = Object.freeze({
   checkout: {
     removed_on: '2026-12-09',
     gone_until: '2027-12-09',

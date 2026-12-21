@@ -32,7 +32,7 @@ const SOURCES = {
 // `sync` message when a channel opens, which is never delivered.
 // Forms sends `response` (one per submitted or edited response, listed by the alarm); Chat and
 // Meet spaces send `chat.message.created`, `meet.transcript.fileGenerated`, ….
-export const GOOGLE_ROUTE_EVENTS = new Set(['*', 'exists', 'not_exists', 'update', 'add', 'remove', 'trash', 'untrash', 'change', 'response', ...EVENTS_API_EVENTS, ...GMAIL_EVENTS]);
+const GOOGLE_ROUTE_EVENTS = new Set(['*', 'exists', 'not_exists', 'update', 'add', 'remove', 'trash', 'untrash', 'change', 'response', ...EVENTS_API_EVENTS, ...GMAIL_EVENTS]);
 
 /** One Google API call with the owner's token; `path` is under www.googleapis.com unless it is a full URL. */
 export async function googleCall(env, token, path, body, method) {

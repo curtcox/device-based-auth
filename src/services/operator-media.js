@@ -13,7 +13,7 @@
 import { assert } from '../utils/errors.js';
 
 /** At most this many media items in one operator-paid call. */
-export const MEDIA_LIMIT = 20;
+const MEDIA_LIMIT = 20;
 /** OpenAI images are each screened by a moderation request of their own, so fewer. */
 export const OPENAI_IMAGE_LIMIT = 4;
 

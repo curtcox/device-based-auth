@@ -8,7 +8,7 @@ import { assert } from '../utils/errors.js';
 import { DAY } from '../utils/time.js';
 
 export const FEEDBACK_PER_CALLER_DAY = 5;
-export const FEEDBACK_PER_DAY = 200;
+const FEEDBACK_PER_DAY = 200;
 export const FEEDBACK_KEEP_MS = 90 * DAY;
 const PAGE = 100;
 const reportKey = (at, id) => `fb:${String(at).padStart(14, '0')}:${id}`;

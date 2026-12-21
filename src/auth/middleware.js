@@ -1,7 +1,7 @@
 import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { digest, verifyToken } from './tokens.js';
-import { verifyCredential, verifyProof, VerificationError, ACCESS_TYP, PROOF_MAX_AGE, CLOCK_SKEW } from '../../packages/verify/src/credential.js';
+import { verifyCredential, verifyProof, VerificationError, PROOF_MAX_AGE, CLOCK_SKEW } from '../../packages/verify/src/credential.js';
 import { networkLocation } from '../../packages/verify/src/verifier.js';
 import { jwks, withdrawnJwks, issuerName, appAudience } from '../services/issuer.js';
 import { sessionProvider } from '../providers/sign-in/index.js';
@@ -124,7 +124,3 @@ export const clientAddress = request => networkLocation(request)?.ip ?? null;
 /** The dashboard network rule's verdict for this session (done/dashboard_net_rule.md), with the address it saw. */
 const dashboardNet = (reply, request) => reply.dashboard_net ? { dashboard_net: reply.dashboard_net, client_address: clientAddress(request) } : {};
 
-/** Does this bearer token look like a DBA access token (rather than a Clerk session)? */
-export function isAccessToken(token) {
-  try { return JSON.parse(atob(token.split('.')[0].replaceAll('-', '+').replaceAll('_', '/'))).typ === ACCESS_TYP; } catch { return false; }
-}

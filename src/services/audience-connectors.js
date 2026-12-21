@@ -8,12 +8,11 @@
  */
 import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
-import { FIRST_PARTY } from './first-party.js';
 import { connectorSite } from './connectors.js';
 import { MINUTE } from '../utils/time.js';
 
 /** At most this many default actions; an MCP client that asks for none gets these. */
-export const CONNECTOR_DEFAULTS_MAX = 20;
+const CONNECTOR_DEFAULTS_MAX = 20;
 
 /**
  * Check an audience's `connector` member: an https MCP URL on the audience's own host (or a
@@ -37,7 +36,7 @@ export function cleanAudienceConnector(input, name, namespace, catalog) {
 }
 
 /** The site an audience's connector presents: shaped like a first-party site, marked third_party. */
-export function audienceSite(audience) {
+function audienceSite(audience) {
   return { name: audience.name, namespace: audience.namespace, description: audience.description || audience.name, catalog: audience.catalog || [], default_actions: audience.connector.default_actions, third_party: true };
 }
 
@@ -66,5 +65,3 @@ export async function findConnectorSite(resource, env, now = Date.now()) {
 /** Forget cached lookups (an audience changed its connector on this isolate; tests). */
 export function clearConnectorSiteCache(env) { caches.delete(env); }
 
-/** Is this site name a first-party site (as opposed to a registered audience)? */
-export const isFirstPartySite = name => FIRST_PARTY.some(s => s.name === name);

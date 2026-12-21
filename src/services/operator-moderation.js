@@ -15,7 +15,7 @@ import { assert } from '../utils/errors.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { openaiImages } from './operator-media.js';
 
-export const MODERATION_URL = 'https://api.openai.com/v1/moderations';
+const MODERATION_URL = 'https://api.openai.com/v1/moderations';
 export const MODERATION_MODEL = 'omni-moderation-latest';
 /** A flagged category at or above this score refuses the call. */
 export const MODERATION_THRESHOLD = 0.8;

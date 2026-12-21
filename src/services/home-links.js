@@ -15,7 +15,7 @@ export function homeLink(lineage, account) {
 }
 
 /** Every action a credential's grants name. */
-export const grantActions = grants => [...new Set(grants.flatMap(g => g.actions))];
+const grantActions = grants => [...new Set(grants.flatMap(g => g.actions))];
 
 /** Refuse, before anything is charged, a credential the device's home rules forbid. */
 export async function checkHomeRules(env, home, { dk, aud, grants }) {

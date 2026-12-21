@@ -31,7 +31,7 @@ function cleanCatalog(namespace, catalog) {
  * An action's gate policy (spec/evaluation.md §3.8): `require` gates (of `kinds`, if listed) on
  * every grant used for it, and `fail_open: false` to refuse allows by timeout.
  */
-export function cleanGatePolicy(policy, path) {
+function cleanGatePolicy(policy, path) {
   assert(policy && typeof policy === 'object' && !Array.isArray(policy), 'invalid_catalog', `${path} must be an object`);
   for (const key of Object.keys(policy)) assert(['require', 'kinds', 'fail_open'].includes(key), 'invalid_catalog', `${path}.${key} is not a gate policy member (require, kinds, fail_open)`);
   assert(policy.require === undefined || typeof policy.require === 'boolean', 'invalid_catalog', `${path}.require must be true or false`);
@@ -97,7 +97,7 @@ export async function audienceWebhookTest(route, request, env, auth) {
  * `DBA-RTT` echoes so devices can time the site (net.server.latency). Public, like the catalog;
  * null removes them.
  */
-export function cleanServerKeys(keys) {
+function cleanServerKeys(keys) {
   if (keys === null) return null;
   assert(Array.isArray(keys) && keys.length >= 1 && keys.length <= 4, 'invalid_server_keys', 'server_keys must list 1–4 public P-256 JWKs, each with a kid');
   const out = keys.map((key, i) => {
@@ -115,7 +115,7 @@ export function cleanServerKeys(keys) {
  * for its own devices (the default, stored as no setting), "owner" only, or a list of accounts
  * besides the owner. Returns the value to store; null means "any".
  */
-export function cleanGrantableBy(value) {
+function cleanGrantableBy(value) {
   if (value === null || value === 'any') return null;
   if (value === 'owner') return 'owner';
   assert(Array.isArray(value) && value.length >= 1 && value.length <= GRANTOR_LIMIT && value.every(a => typeof a === 'string' && ACCOUNT_ID.test(a)) && new Set(value).size === value.length,
@@ -128,7 +128,7 @@ export function cleanGrantableBy(value) {
  * no setting) or "device", which needs `<namespace>:sign-in` in the catalog. The gates a device
  * needs are that entry's, so the account sign-in's own demand for gates cannot be set with it.
  */
-export function cleanSignInSubject(value, { namespace, catalog, sign_in_gates }) {
+function cleanSignInSubject(value, { namespace, catalog, sign_in_gates }) {
   if (value === null || value === undefined || value === 'account') return null;
   assert(value === 'device', 'invalid_sign_in_subject', 'sign_in_subject must be "account" or "device"');
   assert(catalog?.some(e => e.action === `${namespace}:sign-in`), 'invalid_sign_in_subject', `Signing devices in needs ${namespace}:sign-in in the catalog: it is what a device's grants must allow`);

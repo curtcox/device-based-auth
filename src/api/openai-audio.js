@@ -20,7 +20,7 @@ const AUDIO_TYPES = new Set([
   'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/m4a', 'audio/x-m4a',
   'audio/wav', 'audio/x-wav', 'audio/webm', 'audio/ogg', 'audio/flac', 'application/octet-stream'
 ]);
-export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const ALLOWED_FIELDS = new Set(['file', 'model', 'language', 'prompt', 'response_format', 'link']);
 
 /**

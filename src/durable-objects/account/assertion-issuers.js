@@ -3,7 +3,7 @@ import { charge } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
 import { MINUTE } from '../../utils/time.js';
 
-export const MAX_ASSERTION_ISSUERS = 5;
+const MAX_ASSERTION_ISSUERS = 5;
 const issuerKey = id => `asi:${id}`;
 
 /**

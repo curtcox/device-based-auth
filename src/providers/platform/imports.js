@@ -37,7 +37,7 @@ import { evaluateProviderAccess } from './access.js';
 import { withProviderHold } from './hold.js';
 import { PROXY_BASE_BYTES, PROXY_MAX_BYTES, checkThrottle, chooseInstallation, parseThrottleUntil, requireAdapterEnabled, vendorTokenFor } from './core.js';
 
-export const MAX_IMPORT_CALLS = 3;
+const MAX_IMPORT_CALLS = 3;
 const JSON_LIMIT = 256 * 1024;
 const extraMib = bytes => (bytes > PROXY_BASE_BYTES ? Math.ceil((bytes - PROXY_BASE_BYTES) / PROXY_BASE_BYTES) : 0);
 

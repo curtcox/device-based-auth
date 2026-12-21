@@ -30,13 +30,13 @@ import { CONNECTOR_TOKEN_SECONDS, UNPAID_TOKEN_SECONDS, unpaidRefreshOk, connect
 import { GATEWAY_SLOT, gatewayResource, signGatewayToken } from '../services/gateway.js';
 import { HOUR_SECONDS } from '../utils/time.js';
 
-export const MCP_CLIENT_PREFIX = 'dbamcp_';
-export const REFRESH_PREFIX = 'dbar_';
-export const MCP_ACCESS_SECONDS = HOUR_SECONDS;
+const MCP_CLIENT_PREFIX = 'dbamcp_';
+const REFRESH_PREFIX = 'dbar_';
+const MCP_ACCESS_SECONDS = HOUR_SECONDS;
 /** Does a client accept this redirect (exact, or loopback with any port)? */
 export const clientRedirectAllowed = (client, redirectUri) => client.redirect_uris.some(r => redirectMatches(r, redirectUri));
 /** Read-only scopes, granted when a client asks for none. */
-export const MCP_DEFAULT_SCOPES = Object.freeze(['account:read', 'credentials:read', 'transactions:read']);
+const MCP_DEFAULT_SCOPES = Object.freeze(['account:read', 'credentials:read', 'transactions:read']);
 export const MAX_REDIRECTS = 5;
 
 /** The protected resource: the MCP endpoint's own URL. */

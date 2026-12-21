@@ -66,7 +66,7 @@ const MAX_DEPTH = 32;
  * content, raw }: `tag` is the tag number (multi-byte numbers decoded), `content` the value
  * bytes, `raw` the whole element. Throws on anything malformed, indefinite or truncated.
  */
-export function readElement(bytes, offset = 0) {
+function readElement(bytes, offset = 0) {
   const fail = () => { throw new Error('malformed DER'); };
   if (offset + 2 > bytes.length) fail();
   const first = bytes[offset];

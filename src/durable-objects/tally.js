@@ -14,7 +14,7 @@ import { STATE } from '../vendor/tally/local.js';
 import { ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 
-export const SERVICE = 'dba';
+const SERVICE = 'dba';
 const DEFAULT_ORIGIN = 'https://tally.devicebasedauth.org';
 
 /**

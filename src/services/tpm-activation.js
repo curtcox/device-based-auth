@@ -43,7 +43,7 @@ const MAX_PART_BYTES = 8192;
 const SECRET_BYTES = 32;
 const CREDENTIAL_BLOB_MAGIC = Uint8Array.of(0xba, 0xdc, 0xc0, 0xde, 0, 0, 0, 1);
 export const ACTIVATION_PREFIX = 'dbatpm_';
-export const ACTIVATION_SECONDS = 600;
+const ACTIVATION_SECONDS = 600;
 
 const invalid = message => new ApiError(400, 'invalid_attestation', `TPM attestation rejected: ${message}`);
 const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
@@ -126,7 +126,7 @@ export async function makeCredential(ekKey, objectName, secret, seed = crypto.ge
 export const credentialBlobFile = ({ idObject, encryptedSecret }) => concat(CREDENTIAL_BLOB_MAGIC, u16(idObject.length), idObject, u16(encryptedSecret.length), encryptedSecret);
 
 /** Verify a TPMT_SIGNATURE (RSASSA or ECDSA) by the key in a parsed TPMT_PUBLIC over `data`. */
-export async function verifyTpmSignature(pub, signatureBytes, data) {
+async function verifyTpmSignature(pub, signatureBytes, data) {
   const r = reader(signatureBytes);
   const sigAlg = r.u16();
   const hashInfo = HASHES[r.u16()];
@@ -260,7 +260,7 @@ export function resetEkCrlCache() { crlCache.clear(); }
  * whose issuing CA has itself expired (it no longer publishes fresh lists, and many genuine TPMs
  * chain through such CAs; see the top of this file), and the pinned anchors.
  */
-export async function checkEkRevocation(path, { fetcher = fetch, now = Date.now() } = {}) {
+async function checkEkRevocation(path, { fetcher = fetch, now = Date.now() } = {}) {
   for (const [i, { cert, issuerSpki, issuerNotAfter }] of path.entries()) {
     const urls = crlDistributionPoints(cert).slice(0, MAX_CRL_URLS);
     if (!urls.length || (issuerNotAfter && issuerNotAfter < now)) continue;

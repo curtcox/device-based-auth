@@ -3,10 +3,10 @@ import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 
 /** Records per paged section in one export call. */
-export const EXPORT_PAGE = 200;
+const EXPORT_PAGE = 200;
 
 /** The sections that are paged; every other section comes whole in the first call. */
-export const PAGED_SECTIONS = Object.freeze(['credentials', 'devices', 'audit', 'ledger']);
+const PAGED_SECTIONS = Object.freeze(['credentials', 'devices', 'audit', 'ledger']);
 
 /**
  * Account-wide export (PRINCIPLES.md §3.1.1, spec/account-export.md): the owner-visible form of

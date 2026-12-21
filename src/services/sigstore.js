@@ -110,7 +110,7 @@ function sanUris(cert) {
 }
 
 /** Extract Fulcio GitHub Actions claims from the leaf certificate. */
-export function extractFulcioClaims(leaf) {
+function extractFulcioClaims(leaf) {
   const get = (oid, v2 = true) => decodeFulcioString(leaf.extensions.get(oid), v2);
   return {
     issuer: get(FULCIO_OID.issuerV2, true) || get(FULCIO_OID.issuerV1, false),
@@ -281,7 +281,7 @@ export async function verifySigstoreBundle(bundle, { sha256, trustedRoots, repos
 }
 
 /** Configured Sigstore roots from env.SIGSTORE_TRUSTED_ROOTS (JSON [{ name, der }]). */
-export function configuredSigstoreRoots(env) {
+function configuredSigstoreRoots(env) {
   if (!env?.SIGSTORE_TRUSTED_ROOTS) return [];
   try {
     const parsed = JSON.parse(env.SIGSTORE_TRUSTED_ROOTS);

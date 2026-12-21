@@ -11,7 +11,7 @@ let cache = { source: null, keys: null, signer: null };
  * trusted nowhere, except that a device may renew a credential they signed when the account's
  * registry holds that exact credential (recovery renewal, master plan §10 "mass force-renew").
  */
-export function issuerKeys(env) {
+function issuerKeys(env) {
   if (cache.source !== env.ISSUER_KEYS) {
     let keys;
     try { keys = JSON.parse(env.ISSUER_KEYS || '[]'); } catch { keys = []; }

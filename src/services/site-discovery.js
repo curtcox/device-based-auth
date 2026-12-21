@@ -2,7 +2,7 @@ import { LEDGER_AUDIENCE, firstParty } from './first-party.js';
 import { issuerName } from './issuer.js';
 
 /** Where `setup-dba` and the other Actions live (todo/github_integration.md §7.4). */
-export const ACTIONS_REPO = 'curtcox/dba-actions';
+const ACTIONS_REPO = 'curtcox/dba-actions';
 
 /**
  * How DBA meets GitHub (task B12 GH9, todo/github_integration.md §13): the App to install (null

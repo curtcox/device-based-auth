@@ -5,7 +5,7 @@ import { CLERK } from './clerk.js';
  * devices. Each is optional (PRINCIPLES.md §9.2): an instance with none configured signs in with
  * devices only. Today there is one, Clerk.
  */
-export const SIGN_IN_PROVIDERS = Object.freeze({ clerk: CLERK });
+const SIGN_IN_PROVIDERS = Object.freeze({ clerk: CLERK });
 
 /** The provider that answers session bearer tokens on this instance, or null. */
 export function sessionProvider(env) {

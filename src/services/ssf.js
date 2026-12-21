@@ -20,7 +20,7 @@ const CAEP = 'https://schemas.openid.net/secevent/caep/event-type/';
 const SSF = 'https://schemas.openid.net/secevent/ssf/event-type/';
 
 /** Event type → what it means for a linked identity (identity-signals.js). Others are ignored. */
-export const SIGNALS = Object.freeze({
+const SIGNALS = Object.freeze({
   [`${RISC}sessions-revoked`]: 'refresh',
   [`${RISC}tokens-revoked`]: 'refresh',
   [`${RISC}account-credential-change-required`]: 'refresh',
@@ -44,7 +44,7 @@ function refuse(err, description, status = 400) {
  * `sub_id` at the top (format "iss_sub") or a `subject` in the event. Only issuer + subject pairs
  * are used; email and phone subjects never match an identity.
  */
-export function eventSubject(payload, event) {
+function eventSubject(payload, event) {
   for (const s of [event?.subject, payload.sub_id]) {
     if (!s || typeof s !== 'object') continue;
     const format = s.subject_type ?? s.format;

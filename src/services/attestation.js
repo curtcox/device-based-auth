@@ -27,7 +27,7 @@ export const ANDROID_ROOT_SPKI_SHA256 = Object.freeze([
   '/rLqdVHuMW7Uu0Q8gpO4hNv96kC2A+4+T0qJfkWA+64=',
   'PuRFEqGvK+s5yIlJDGDqP4LkP11aVTL1q5QZ9nbNB+w='
 ]);
-export const ANDROID_STATUS_URL = 'https://android.googleapis.com/attestation/status';
+const ANDROID_STATUS_URL = 'https://android.googleapis.com/attestation/status';
 const KEY_DESCRIPTION_OID = '1.3.6.1.4.1.11129.2.1.17';
 const MAX_CHAIN = 8;
 const MAX_CERT_BYTES = 8192;
@@ -59,7 +59,7 @@ const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('
  * @param {{ content: Uint8Array } | undefined} element the tag's OCTET STRING
  * @returns {string|null}
  */
-export function androidAppId(element) {
+function androidAppId(element) {
   try {
     if (!element) return null;
     const [packages, digests] = children(expectTag(parseOne(expectTag(element, 4, 'attestationApplicationId').content), 16, 'AttestationApplicationId'));
@@ -191,7 +191,7 @@ function authorizationList(element) {
 }
 
 /** Parse the Android KeyDescription extension. */
-export function parseKeyDescription(bytes) {
+function parseKeyDescription(bytes) {
   const fields = children(expectTag(parseOne(bytes), 16, 'KeyDescription'));
   if (fields.length < 8) throw new Error('KeyDescription too short');
   return {

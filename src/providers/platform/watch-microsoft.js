@@ -32,7 +32,7 @@ const SOURCES = [
   { re: new RegExp(`^users/(${GUID})$`), kind: 'user', action: 'ms:directory:read', resources: m => [`user:${m[1].toLowerCase()}`], minutes: 4_220 }
 ];
 
-export const MICROSOFT_ROUTE_EVENTS = new Set(['*', 'created', 'updated', 'deleted']);
+const MICROSOFT_ROUTE_EVENTS = new Set(['*', 'created', 'updated', 'deleted']);
 
 // The few fields an event carries about the changed item (the J7 data stays ≤ 2 KiB).
 const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;

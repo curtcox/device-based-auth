@@ -3,8 +3,8 @@ import { signToken, verifyToken } from '../auth/tokens.js';
 import { validateIssue } from './credentials.js';
 import { DAY_SECONDS } from '../utils/time.js';
 
-export const INVITATION_PREFIX = 'inv_';
-export const INVITATION_SECONDS = Object.freeze({ default: 7 * DAY_SECONDS, max: 30 * DAY_SECONDS });
+const INVITATION_PREFIX = 'inv_';
+const INVITATION_SECONDS = Object.freeze({ default: 7 * DAY_SECONDS, max: 30 * DAY_SECONDS });
 
 /**
  * An invitation (spec/home-links.md, todo/device_principals.md DP1): an account's signed offer of

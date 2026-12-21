@@ -5,8 +5,6 @@ import { assert } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { HOUR, MINUTE } from '../utils/time.js';
 
-/** Credentials per event; a bulk revocation is split into several events. */
-export const EVENT_BATCH = 100;
 /** Delivery rounds before a revocation event is dropped (status lists remain authoritative). */
 export const WEBHOOK_ATTEMPTS = 4;
 /** Delay before round n+1 (after round n failed). */

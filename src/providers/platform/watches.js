@@ -45,7 +45,7 @@ import { DAY, MINUTE } from '../../utils/time.js';
 
 export const WATCHES = Object.freeze({ microsoft: microsoftWatch, google: googleWatch });
 const ADAPTERS = Object.freeze({ microsoft, google });
-export const WATCH_PERIOD_MS = 30 * DAY;
+const WATCH_PERIOD_MS = 30 * DAY;
 const RETRY_MS = 15 * MINUTE;
 const MAX_ITEMS = 100;
 
@@ -72,7 +72,7 @@ function installFromRef(ref) {
  * The public URLs a vendor calls for one installation. A route to an Event Grid partner topic has
  * Graph send notifications and lifecycle notifications there instead.
  */
-export function watchUrls(env, providerId, installId, destination) {
+function watchUrls(env, providerId, installId, destination) {
   if (destination?.kind === 'event_grid') return { notify: eventGridUrl(destination), lifecycle: eventGridUrl(destination) };
   const base = `${issuerName(env)}/api/v1/${providerId}`;
   const ref = installRef(installId);
@@ -93,7 +93,7 @@ const newSecret = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
  * A fresh access token for the route owner, rotating a refresh token Graph replaced.
  * `store` reads and writes the sealed user token (an RPC from the Worker, storage in the DO).
  */
-export async function ownerToken(env, adapter, install, permissions, store) {
+async function ownerToken(env, adapter, install, permissions, store) {
   const pair = store.getPair ? await store.getPair() : { token: await store.get(), dpop_key: null };
   const token = pair.token;
   assert(token?.refresh_token, `${adapter.id}_invalid_grant`, `No ${adapter.name} user token is stored; reconnect ${adapter.name}`, 401);

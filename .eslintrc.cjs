@@ -6,7 +6,7 @@ const STDIN_READS = [
   { selector: "CallExpression[callee.property.name='readFile'][arguments.0.value=0]", message: STDIN_MESSAGE },
 ];
 
-// Per-route behaviour is a route attribute (todo/architecture_hygiene.md A2, B2): code outside the
+// Per-route behaviour is a route attribute (done/architecture_hygiene.md A2, B2): code outside the
 // route table must not branch on a handler name. Ratcheted in scripts/lint-baseline.json until
 // A2 and A3 remove the existing cases; the message prefix is what scripts/lint-ratchet.mjs counts.
 const BRANCH_MESSAGE = 'Name-keyed branching: give the route an attribute and read that, instead of comparing its handler name.';
@@ -17,7 +17,7 @@ const NAME_BRANCHES = [
   { selector: "CallExpression[callee.property.name=/^(includes|has)$/] > Identifier.arguments[name='handler']", message: BRANCH_MESSAGE },
 ];
 
-// Module boundaries (todo/architecture_hygiene.md B4). Patterns match the import text, so they are
+// Module boundaries (done/architecture_hygiene.md B4). Patterns match the import text, so they are
 // written for the relative paths each directory uses.
 const ACCOUNT_INTERNALS = {
   group: ['**/durable-objects/account/*', './account/*', '!**/durable-objects/account/shared.js', '!./account/shared.js'],

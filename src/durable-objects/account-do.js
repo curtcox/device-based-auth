@@ -1,4 +1,4 @@
-import { assert, errorResponse, ApiError } from '../utils/errors.js';
+import { assert, errorResponse } from '../utils/errors.js';
 import { charge, readBalance, money } from './ledger.js';
 import { tallyMeter, tallyAccount, refusalError, topupUrl } from './tally.js';
 import { randomId } from '../utils/ids.js';
@@ -59,8 +59,7 @@ import { AccountProviderInstalls } from './account/provider-installs.js';
 import { cleanEmailAddress } from '../services/email.js';
 import { DAY, MINUTE } from '../utils/time.js';
 
-export { RECORD_RETENTION_MS, EXPIRED_VISIBLE_MS, COMPACTION_INTERVAL_MS, enrollmentTokenState } from './account/shared.js';
-export { credentialState } from './account/credentials.js';
+export { RECORD_RETENTION_MS, EXPIRED_VISIBLE_MS, COMPACTION_INTERVAL_MS } from './account/shared.js';
 export { usageCounter, sameStatusEntry } from './account/authorize.js';
 
 const DECISION_RETENTION_MS = 90 * DAY;
@@ -71,7 +70,7 @@ const DECISION_RETENTION_MS = 90 * DAY;
  * loop stops after max_renewals_per_credential_per_month (null: no cap). security_email chooses
  * which security emails the owner gets (account/email.js): all, sensitive events only, or none.
  */
-export const SETTINGS_DEFAULTS = Object.freeze({ max_issues_per_day: 500, max_renewals_per_credential_per_month: null, security_email: 'all', require_zdr: false });
+const SETTINGS_DEFAULTS = Object.freeze({ max_issues_per_day: 500, max_renewals_per_credential_per_month: null, security_email: 'all', require_zdr: false });
 export const SETTINGS_CHOICES = Object.freeze({ security_email: SECURITY_EMAIL_LEVELS });
 export const SETTINGS_BOOLEANS = Object.freeze(['require_zdr']);
 export const SETTINGS_LIMITS = Object.freeze({ max_issues_per_day: [1, 100000], max_renewals_per_credential_per_month: [1, 100000] });
@@ -435,4 +434,3 @@ for (const group of OPERATION_GROUPS) {
   }
 }
 
-export { money, ApiError };

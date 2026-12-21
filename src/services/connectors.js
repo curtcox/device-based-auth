@@ -66,7 +66,7 @@ export function connectorSite(resource, env) {
 const DEFAULT_READS = { cronly: ['cronly:read'], subetha: ['subetha:subscribe'] };
 
 /** Read-only actions a client gets when it asks for none: the site's service reads and its plain read. */
-export function defaultConnectorActions(site) {
+function defaultConnectorActions(site) {
   // A registered audience's connector names its own (audience-connectors.js).
   if (site.third_party) return [...site.default_actions];
   return [...site.catalog.filter(e => e.service === true).map(e => e.action), ...(DEFAULT_READS[site.namespace] || [])];

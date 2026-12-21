@@ -14,7 +14,7 @@ import { digest } from './tokens.js';
 import { randomId } from '../utils/ids.js';
 
 export const SECRET_METHODS = Object.freeze(['client_secret_post', 'client_secret_basic']);
-export const CLIENT_SECRET_PREFIX = 'dbacs';
+const CLIENT_SECRET_PREFIX = 'dbacs';
 
 /** A new secret and the digest the client_id carries. */
 export async function newClientSecret() {

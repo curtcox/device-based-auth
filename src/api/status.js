@@ -39,7 +39,7 @@ export async function republishStatusLists(env, now = Date.now()) {
 }
 
 /** Alert when this share of all status indexes is allocated (indexes are never reused). */
-export const STATUS_CAPACITY_ALERT = 0.8;
+const STATUS_CAPACITY_ALERT = 0.8;
 
 /**
  * Daily: warn the operator before issuance stops with 503 `capacity`, which happens when every

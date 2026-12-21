@@ -1,5 +1,5 @@
 /**
- * This repository's own ESLint rules (todo/architecture_hygiene.md B3), installed as a local
+ * This repository's own ESLint rules (done/architecture_hygiene.md B3), installed as a local
  * package (package.json: "eslint-plugin-dba": "file:scripts/eslint-plugin-dba") so editors and
  * `npx eslint` find them as well as `npm run lint`.
  */

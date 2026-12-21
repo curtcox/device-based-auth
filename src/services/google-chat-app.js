@@ -24,7 +24,7 @@ import { canAccess, SESSION } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { MINUTE } from '../utils/time.js';
 
-export const CHAT_PROVIDER = 'google_chat';
+const CHAT_PROVIDER = 'google_chat';
 const INSTANCE = 'app';
 const SPACE_ID = /^[A-Za-z0-9_-]{4,64}$/;
 export const CHAT_BOT_SCOPE = 'https://www.googleapis.com/auth/chat.bot';
@@ -35,7 +35,7 @@ const enabled = env => flagEnabled(env, 'google_chat_app');
 const requireEnabled = env => assert(enabled(env), 'provider_not_available', 'The Google Chat app is not enabled yet (flag google_chat_app)', 503);
 
 /** The space id (`spaces/<id>` → `<id>`) a Chat add-on event happened in, or null. */
-export function spaceOfEvent(event) {
+function spaceOfEvent(event) {
   const chat = event?.chat ?? {};
   const name = chat.appCommandPayload?.space?.name ?? chat.messagePayload?.space?.name ?? chat.addedToSpacePayload?.space?.name ?? null;
   const id = typeof name === 'string' && name.startsWith('spaces/') ? name.slice('spaces/'.length) : null;

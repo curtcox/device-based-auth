@@ -8,7 +8,7 @@ const heldKey = (acct, cid) => `held:${acct}:${cid}`;
 const ruleKey = audience => `hrule:${audience}`;
 
 /** Do two action patterns ("ns:act", "ns:*" or "*") have an action in common? */
-export function actionsOverlap(a, b) {
+function actionsOverlap(a, b) {
   if (a === '*' || b === '*') return true;
   return actionMatches(a, b) || actionMatches(b, a);
 }
@@ -17,14 +17,14 @@ export function actionsOverlap(a, b) {
  * Does this home rule cover a credential naming `aud` with grants for `actions`? A rule without
  * actions covers any credential naming its audience; with actions, only one granting any of them.
  */
-export function ruleCovers(rule, aud, actions) {
+function ruleCovers(rule, aud, actions) {
   if (!aud.includes(rule.audience)) return false;
   if (!rule.actions) return true;
   return rule.actions.some(r => actions.some(a => actionsOverlap(r, a)));
 }
 
 /** The first rule that keeps device `dk` from accepting this credential, or null. */
-export function refusingRule(rules, { dk, aud, actions }) {
+function refusingRule(rules, { dk, aud, actions }) {
   return rules.find(rule => ruleCovers(rule, aud, actions) && !rule.devices.includes(dk)) ?? null;
 }
 

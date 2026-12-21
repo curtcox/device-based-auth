@@ -4,7 +4,7 @@ import { price } from '../../utils/pricing.js';
 import { gateKey } from '../gates.js';
 
 /** Cached answers kept per address webhook; the oldest go first. */
-export const ADDRESS_CACHE_ENTRIES = 256;
+const ADDRESS_CACHE_ENTRIES = 256;
 const cacheKey = id => `addrcache:${id}`;
 
 /**

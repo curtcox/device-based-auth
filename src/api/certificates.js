@@ -10,7 +10,7 @@ import { unseal } from '../services/sealing.js';
 import { CA_ID } from './certificate-authorities.js';
 import { MINUTE, DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
-export const CERT_SECONDS = Object.freeze({ min: 300, max: DAY_SECONDS, default: HOUR_SECONDS });
+const CERT_SECONDS = Object.freeze({ min: 300, max: DAY_SECONDS, default: HOUR_SECONDS });
 const caCache = new Map();
 
 /** The CA certificate for each trusted issuer key (active key first), cached per isolate. */

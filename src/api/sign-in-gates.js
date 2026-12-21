@@ -13,7 +13,7 @@ import { MINUTE } from '../utils/time.js';
  * Gate entries for sign-in (done/additional_gates.md §3.3): the same shape as require.gates.
  * The owner gate cannot gate a sign-in: the owner is the one signing in.
  */
-export function cleanSignInEntries(entries, path) {
+function cleanSignInEntries(entries, path) {
   if (entries === null) return null;
   const problems = validateGrant({ actions: ['x:y'], require: { gates: entries } }, path).map(p => p.replace(`${path}.require.gates`, path));
   assert(!problems.length, 'invalid_gates', problems.join('; '));
@@ -32,7 +32,7 @@ export function cleanSignInEntries(entries, path) {
  * the dashboard's rule takes addresses only.
  */
 export const SIGN_IN_RTT_SAMPLES = 2;
-export function cleanSignInNet(net, path, env, { dns: dnsAllowed = true, latency: latencyAllowed = true } = {}) {
+function cleanSignInNet(net, path, env, { dns: dnsAllowed = true, latency: latencyAllowed = true } = {}) {
   if (net === null) return null;
   const problems = validateNet(net, path);
   assert(!problems.length, 'invalid_net', problems.join('; '));

@@ -11,7 +11,7 @@ import { decodeJws } from '../../packages/verify/src/jose.js';
 import { MINUTE, DAY_SECONDS } from '../utils/time.js';
 
 export const EVENTS_LIFETIME = 30 * DAY_SECONDS;
-export const EVENT_TOKEN_SECONDS = 300;
+const EVENT_TOKEN_SECONDS = 300;
 export const EVENTS_AUDIENCE = 'subetha.us';
 export const DBA_EVENT_SOURCE = 'devicebasedauth.org';
 const MAX_BUDGET = 100_000_000;
@@ -87,7 +87,7 @@ export function eventSource(name) {
  * Account events that make DBA's cached summary of the emitting site out of date. Only these may be
  * sent as receipts.
  */
-export const INVALIDATING_TYPES = Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed']);
+const INVALIDATING_TYPES = Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed']);
 const JWKS_TTL_MS = 5 * MINUTE;
 const JWKS_REFETCH_MS = MINUTE;
 const jwksCache = new Map();

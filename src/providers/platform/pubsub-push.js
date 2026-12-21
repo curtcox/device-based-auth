@@ -39,7 +39,7 @@ const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
 
 /** The push URL, which is also the token's audience. */
-export const pushUrl = env => `${issuerName(env)}/api/v1/google/push`;
+const pushUrl = env => `${issuerName(env)}/api/v1/google/push`;
 
 /** Verify the Google-signed push token: issued for `audience`, to the service account `email`. */
 async function verifyPushToken(request, env, audience = pushUrl(env), email = env.GOOGLE_PUBSUB_PUSH_ACCOUNT) {

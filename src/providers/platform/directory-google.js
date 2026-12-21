@@ -13,11 +13,11 @@ import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { LINK_INSTANCE } from './watch-google-gmail.js';
 import { DIRECTORY_LIMITS, directoryRoute, cleanGroups, addMember } from './directory-sync.js';
 
-export { DIRECTORY_LIMITS, diff } from './directory-sync.js';
+export { diff } from './directory-sync.js';
 
 const API = 'https://admin.googleapis.com/admin/directory/v1';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
-export const DIRECTORY_SCOPES = Object.freeze(['https://www.googleapis.com/auth/admin.directory.customer.readonly', 'https://www.googleapis.com/auth/admin.directory.group.readonly']);
+const DIRECTORY_SCOPES = Object.freeze(['https://www.googleapis.com/auth/admin.directory.customer.readonly', 'https://www.googleapis.com/auth/admin.directory.group.readonly']);
 const EMAIL_RE = /^[^@\s:/?#]{1,64}@([a-z0-9.-]{4,253})$/;
 const GROUP_ID_RE = /^[0-9a-z]{6,40}$/;
 const CUSTOMER_RE = /^C[0-9a-z]{5,20}$/;

@@ -10,7 +10,7 @@
 import { toolUiMeta } from './mcp-apps.js';
 
 export const TOOL_CATALOG_FORMAT = 'dba-tools/1';
-export const HINTS = Object.freeze(['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint']);
+const HINTS = Object.freeze(['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint']);
 const NAME = /^[a-z][a-z0-9_]{1,63}$/;
 const UI_URI = /^ui:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[a-z0-9-]+$/;
 

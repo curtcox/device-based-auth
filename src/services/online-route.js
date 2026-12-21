@@ -5,10 +5,10 @@ import { NET_LIMITS } from '../../packages/verify/src/net.js';
 import { jwks, issuerName } from './issuer.js';
 
 /** The audience relay credentials name: devicebasedauth.org itself (its dba:* actions). */
-export const RELAY_AUDIENCE = 'devicebasedauth.org';
+const RELAY_AUDIENCE = 'devicebasedauth.org';
 
 /** Does any grant need relay hops (a route rule, or addresses checked at the route's origin)? */
-export const needsRoute = grants => Array.isArray(grants) && grants.some(g => g?.net?.client?.route || g?.net?.client?.addresses?.of === 'origin');
+const needsRoute = grants => Array.isArray(grants) && grants.some(g => g?.net?.client?.route || g?.net?.client?.addresses?.of === 'origin');
 
 /**
  * Check the hops a relying party passes to /authorize (`route: { hops, credentials }`, the

@@ -35,7 +35,7 @@ export async function checkNamedListsForIssue(tx, grants, now) {
  * What a create or replace costs: the address-list prices (task D17), one `address_list` per
  * started 16 KiB of body, and one `address_list_day` for each day it extends the prepaid life.
  */
-export function namedListPrice(body, paidUntil, now) {
+function namedListPrice(body, paidUntil, now) {
   const units = namedListUnits(body);
   const days = extensionDays(Math.max(paidUntil || 0, now), now + RECORD_RETENTION_MS);
   return { units, days, amount: units * price('address_list') + days * price('address_list_day') };

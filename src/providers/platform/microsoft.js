@@ -14,9 +14,10 @@ import { mintWorkloadJwt, operatorSubject } from '../../services/workload-issuer
 import microsoftDescriptor from '../microsoft.js';
 import { actionFor } from '../registry.js';
 import { HOUR_SECONDS } from '../../utils/time.js';
+import { cleanProxyPath } from './proxy-path.js';
 
 export const MS_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
-export const ENTRA_FIC_AUDIENCE = 'api://AzureADTokenExchange';
+const ENTRA_FIC_AUDIENCE = 'api://AzureADTokenExchange';
 const JWT_BEARER_ASSERTION = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 const LOGIN_ORIGIN = 'https://login.microsoftonline.com';
 const GRAPH_ORIGIN = 'https://graph.microsoft.com';
@@ -51,23 +52,10 @@ export async function msOperatorClientAuth(env) {
   };
 }
 
-function hasControlChar(s) {
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c < 0x20 || c === 0x7f) return true;
-  }
-  return false;
-}
 
-function cleanSubpath(raw) {
-  const path = String(raw ?? '').replace(/^\/+/, '').replace(/^v1\.0\//, '');
-  assert(path.length > 0 && path.length <= 1024, 'invalid_path', 'Proxy path is empty or too long');
-  assert(!path.includes('..') && !path.includes('\\') && !path.includes('//') && !hasControlChar(path), 'invalid_path', 'Proxy path contains forbidden segments or characters');
-  return path;
-}
 
 /** Convert DBA `ms:*` actions into `{ [graphScope]: true }`. */
-export function actionsToPermissions(actions) {
+function actionsToPermissions(actions) {
   const perms = {};
   for (const action of actions) {
     const info = actionFor('microsoft', action);
@@ -77,7 +65,7 @@ export function actionsToPermissions(actions) {
 }
 
 /** Check whether consented Graph scopes cover all needed scopes (case-insensitive; *.ReadWrite implies *.Read). */
-export function missingPermissions(granted = {}, needed = {}) {
+function missingPermissions(granted = {}, needed = {}) {
   const have = new Set(Object.keys(granted).filter(k => granted[k]).map(k => k.toLowerCase()));
   const missing = [];
   for (const scope of Object.keys(needed)) {
@@ -231,7 +219,7 @@ export default {
   /** Map a proxied Graph API path to `{ action, resources, permissions, upstreamUrl }`. */
   matchRequest(method, rawPath, searchParams) {
     const m = method.toUpperCase();
-    const clean = cleanSubpath(rawPath);
+    const clean = cleanProxyPath(rawPath, /^v1\.0\//);
     const qs = searchParams.toString();
     const upstreamUrl = `${GRAPH_ORIGIN}/v1.0/${clean}${qs ? `?${qs}` : ''}`;
     const isRead = m === 'GET' || m === 'HEAD';

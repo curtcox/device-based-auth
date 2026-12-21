@@ -17,7 +17,7 @@ import { decideGrants } from './authorize.js';
 import { CODE_SECONDS, SCOPES, redirectAllowed } from './oidc.js';
 
 /** The action a device's grants must allow to sign in to a site with this namespace. */
-export const signInAction = namespace => `${namespace}:sign-in`;
+const signInAction = namespace => `${namespace}:sign-in`;
 
 export const DEVICE_SIGN_IN_ROUTES = [
   { method: 'POST', path: '/api/v1/device-sign-in', access: 'device', handler: 'device-sign-in', summary: 'Sign this device in to a site as itself (spec/device-sign-in.md). Body: the OpenID Connect authorization request the site made (client_id, redirect_uri, response_type: "code", scope, state?, nonce?, code_challenge, code_challenge_method: "S256", acr_values?), for an audience with sign_in_subject "device". Authenticate with a credential for that site (any account may have issued it); its grants must allow <namespace>:sign-in, with their constraints and gates. Returns { redirect }: the site\'s redirect_uri with a code, or with error=access_denied (denied says why); or { pending, gate_request } while a gate waits: ask again after retry_after seconds. The site pays login_device when it exchanges the code.' }

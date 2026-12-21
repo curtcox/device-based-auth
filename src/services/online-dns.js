@@ -20,7 +20,7 @@ export function onlineResolver(env) {
  * address alone: only their answers could change the decision (B10 gap: /authorize did not resolve
  * DNS, so such grants always denied online with dns_unresolved).
  */
-export function dnsNamesToResolve(grants, results) {
+function dnsNamesToResolve(grants, results) {
   const names = new Set();
   (Array.isArray(grants) ? grants : []).forEach((g, i) => {
     const listed = g?.net?.client?.addresses?.dns?.names;

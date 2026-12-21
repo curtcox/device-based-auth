@@ -18,6 +18,7 @@ import { vendorFetch } from '../../utils/vendor-fetch.js';
 import githubDescriptor from '../github.js';
 import { actionFor } from '../registry.js';
 import { HOUR, HOUR_SECONDS } from '../../utils/time.js';
+import { cleanProxyPath } from './proxy-path.js';
 
 const encoder = new TextEncoder();
 export const GITHUB_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
@@ -62,7 +63,7 @@ export async function signAppJwt(env, now = Date.now()) {
 }
 
 /** Constant-time HMAC-SHA256 verification of `X-Hub-Signature-256`. */
-export async function verifyWebhookSignature(env, rawBody, signatureHeader) {
+async function verifyWebhookSignature(env, rawBody, signatureHeader) {
   assert(env.GITHUB_WEBHOOK_SECRET, 'provider_not_configured', 'GITHUB_WEBHOOK_SECRET is not configured', 503);
   if (typeof signatureHeader !== 'string' || !signatureHeader.startsWith('sha256=')) return false;
   const hex = signatureHeader.slice(7).toLowerCase();
@@ -77,7 +78,7 @@ export async function verifyWebhookSignature(env, rawBody, signatureHeader) {
 }
 
 /** Convert DBA `github:*` action names into GitHub App `permissions` map (`{ contents: 'write', ... }`). */
-export function actionsToPermissions(actions) {
+function actionsToPermissions(actions) {
   const perms = {};
   for (const action of actions) {
     const info = actionFor('github', action);
@@ -91,7 +92,7 @@ export function actionsToPermissions(actions) {
 }
 
 /** Check whether an installation's granted permissions cover the requested permission map. */
-export function missingPermissions(granted = {}, needed = {}) {
+function missingPermissions(granted = {}, needed = {}) {
   const missing = [];
   for (const [perm, level] of Object.entries(needed)) {
     const have = granted[perm];
@@ -101,7 +102,7 @@ export function missingPermissions(granted = {}, needed = {}) {
 }
 
 /** Extract the first root field name from a GraphQL query/mutation (strict allow-list check). */
-export function parseGraphqlRootField(query) {
+function parseGraphqlRootField(query) {
   if (typeof query !== 'string' || query.length > 32 * 1024) return null;
   // Strip single-line comments and find the first selection inside the outer `{ ... }`.
   const cleaned = query.replace(/#[^\n]*/g, ' ').trim();
@@ -113,20 +114,7 @@ export function parseGraphqlRootField(query) {
   return match ? match[1] : null;
 }
 
-function hasControlChar(s) {
-  for (let i = 0; i < s.length; i++) {
-    const code = s.charCodeAt(i);
-    if (code < 0x20 || code === 0x7f) return true;
-  }
-  return false;
-}
 
-function cleanProxySubpath(rawPath) {
-  const path = String(rawPath ?? '').replace(/^\/+/, '');
-  assert(path.length > 0 && path.length <= 1024, 'invalid_path', 'Proxy path is empty or too long');
-  assert(!path.includes('..') && !path.includes('\\') && !path.includes('//') && !hasControlChar(path), 'invalid_path', 'Proxy path contains forbidden segments or characters');
-  return path;
-}
 
 function resolveRepo(repositories, byIdOrName) {
   const values = Object.values(repositories || {});
@@ -271,7 +259,7 @@ export default {
    */
   matchRequest(method, rawPath, searchParams, body, repositories) {
     const m = method.toUpperCase();
-    const clean = cleanProxySubpath(rawPath);
+    const clean = cleanProxyPath(rawPath);
     const qs = searchParams.toString();
     const upstreamUrl = `${API_ORIGIN}/${clean}${qs ? `?${qs}` : ''}`;
 

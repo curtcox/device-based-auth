@@ -21,11 +21,11 @@ import { clientCertFromRequest, clientCertMatchesCa } from '../../packages/verif
 import { GATEWAY_SITE_TOOLS } from './gateway-tools.js';
 import { BALANCE_CARD_URI, CRONLY_TIMELINE_URI, HASHBIN_PREVIEW_URI, QUOTE_CARD_URI, toolUiMeta } from './mcp-apps.js';
 
-export const GATEWAY_TOKEN_SECONDS = 3600;
+const GATEWAY_TOKEN_SECONDS = 3600;
 /** Site tokens the gateway mints for one call (the J3 pattern). */
-export const GATEWAY_SITE_TOKEN_SECONDS = 300;
+const GATEWAY_SITE_TOKEN_SECONDS = 300;
 /** Results larger than this are refused, below Claude's 150,000-character tool-result limit. */
-export const GATEWAY_RESULT_CHARS = 120_000;
+const GATEWAY_RESULT_CHARS = 120_000;
 const SITE_TIMEOUT_MS = 30_000;
 export const AGENT_KEY_PREFIX = 'dbag_';
 /** The refresh-token slot a gateway connection uses on its connector record. */

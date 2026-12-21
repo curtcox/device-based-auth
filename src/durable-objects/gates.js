@@ -23,31 +23,31 @@ import { cleanCircleInput, visibleCircle } from './circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
-export const MAX_GATES = 20;
+const MAX_GATES = 20;
 /** Kinds an account can register (`group`: behind group_gates; `digital_credential`: behind google_digital_credentials). */
-export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle']);
+const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle']);
 /**
  * Group gates (task B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
  * through their own accounts. Providers with groups and rosters; at most this many approvers.
  */
-export const GROUP_PROVIDERS = Object.freeze(['github', 'entra', 'google']);
-export const GROUP_MAX_N = 5;
+const GROUP_PROVIDERS = Object.freeze(['github', 'entra', 'google']);
+const GROUP_MAX_N = 5;
 /** Group gates exist where the group_gates flag is on (everywhere since the owner approved the group_invite price; the flag can turn them off). */
-export const groupGatesAvailable = env => flagEnabled(env, 'group_gates');
+const groupGatesAvailable = env => flagEnabled(env, 'group_gates');
 /** Push MFA vendors: DBA starts a push and polls for the answer. */
 export const VENDOR_KINDS = Object.freeze(['duo', 'okta-verify']);
 /** typ of the signed gate request DBA posts to a webhook gate (spec/events.md §6). */
-export const GATE_EVENT_TYP = 'dba-gate+jwt';
+const GATE_EVENT_TYP = 'dba-gate+jwt';
 /** typ of a webhook gate's signed late answer. */
-export const GATE_ANSWER_TYP = 'dba-gate-answer+jwt';
+const GATE_ANSWER_TYP = 'dba-gate-answer+jwt';
 /** What a webhook gate answers: gate requests (approval) or address checks (address). */
-export const WEBHOOK_PURPOSES = Object.freeze(['approval', 'address']);
+const WEBHOOK_PURPOSES = Object.freeze(['approval', 'address']);
 /** How long DBA waits for a webhook gate's response (an unanswered POST is "failed"). */
-export const WEBHOOK_TIMEOUT_MS = 10000;
+const WEBHOOK_TIMEOUT_MS = 10000;
 /** Kinds answered with a factor (a code, a security key, a digital credential) on the approval page, without a session. */
 export const FACTOR_KINDS = Object.freeze(['totp', 'webauthn', 'digital_credential']);
 /** A TOTP or security-key registration must be finished within this long. */
-export const SETUP_TTL_MS = 15 * MINUTE;
+const SETUP_TTL_MS = 15 * MINUTE;
 
 /** Authentication context classes for sign-ins (done/additional_gates.md §5.1). */
 export const ACR = Object.freeze({ gated: 'urn:devicebasedauth.org:acr:gated', gatedTimeout: 'urn:devicebasedauth.org:acr:gated-timeout', session: 'urn:devicebasedauth.org:acr:session' });
@@ -96,7 +96,7 @@ export function visibleGate(gate) {
  * A webhook gate's URL: https, a public host name (no IP literals, no localhost), the default
  * port, no credentials or fragment. Local development also allows http on localhost.
  */
-export function cleanGateWebhookUrl(value, env = {}) {
+function cleanGateWebhookUrl(value, env = {}) {
   let u; try { u = new URL(String(value ?? '')); } catch { assert(false, 'invalid_gate', 'url must be the https URL of your approval service'); }
   const local = env.ENVIRONMENT === 'local' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname.endsWith('.localhost'));
   assert(u.protocol === 'https:' || (local && u.protocol === 'http:'), 'invalid_gate', 'url must use https');
@@ -143,7 +143,7 @@ export function cleanGateInput(body, env = {}) {
  * A group gate's target: { provider, org, group?, n, exclude_owner }. org and group use the id
  * forms of `require.<provider>` (spec/evaluation.md §3.6a); no group means any member of the org.
  */
-export function cleanGroupGate(body, env = {}) {
+function cleanGroupGate(body, env = {}) {
   assert(groupGatesAvailable(env), 'gate_kind_not_available', 'Group gates are not available yet on this server', 400);
   assert(GROUP_PROVIDERS.includes(body.provider), 'invalid_gate', `provider must be one of ${GROUP_PROVIDERS.join(', ')}`);
   const spec = ORG_REQUIREMENTS[body.provider];

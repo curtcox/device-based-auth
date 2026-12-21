@@ -17,7 +17,7 @@ import { WATCHES, createWatchRoute, removeWatch, receiveWatch } from '../provide
 import { importSource } from '../providers/platform/imports.js';
 import { receivePubsub } from '../providers/platform/pubsub-push.js';
 
-export const PLATFORM_ADAPTERS = Object.freeze({ github, microsoft, google });
+const PLATFORM_ADAPTERS = Object.freeze({ github, microsoft, google });
 
 const notFound = () => assert(false, 'not_found', 'Not found', 404);
 

@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-// The release gate (todo/architecture_hygiene.md B6): production deploys only after the checks
+// The release gate (done/architecture_hygiene.md B6): production deploys only after the checks
 // CI's verify job runs before anything else, so a check added to one workflow reaches the other.
 const runs = file => [...readFileSync(file, 'utf8').matchAll(/^\s*- run: (.+)$/gm)].map(m => m[1].trim());
 const GATE = /^npm (?:test|run (?:lint|check:[\w-]+))$/;

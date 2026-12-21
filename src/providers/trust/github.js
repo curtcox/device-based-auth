@@ -5,7 +5,7 @@
  */
 import { assert } from '../../utils/errors.js';
 
-export const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
+const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 const ENTERPRISE_ISSUER = /^https:\/\/token\.actions\.githubusercontent\.com\/[A-Za-z0-9-]{1,100}$/;
 const PULL_REQUEST = /^pull_request/;
 const REF = /^refs\/(heads|tags)\/[\x21-\x7e]{1,250}$/;

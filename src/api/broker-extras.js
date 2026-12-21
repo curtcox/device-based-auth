@@ -193,7 +193,7 @@ export function cleanAzureUsageQuery(params) {
 }
 
 /** Build the Azure Cost Management Query API request body from validated query options and link target. */
-export function azureUsageBody(query, target, now = Date.now()) {
+function azureUsageBody(query, target, now = Date.now()) {
   const dataset = {
     granularity: query.granularity,
     aggregation: { totalCost: { name: 'PreTaxCost', function: 'Sum' } }

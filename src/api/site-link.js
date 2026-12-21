@@ -8,11 +8,11 @@ import { signJws } from '../../packages/verify/src/jose.js';
 import { randomId } from '../utils/ids.js';
 
 /** The JWT type a site's link_status_url accepts (subetha workers/api/src/dba.ts dbaLinkStatus). */
-export const LINK_CHECK_TYP = 'dba-link-check+jwt';
+const LINK_CHECK_TYP = 'dba-link-check+jwt';
 const LINK_CHECK_SECONDS = 60;
 
 /** A one-minute question for one site: is this DBA account linked to an account there? */
-export async function linkCheckToken(env, account, audience, now = Date.now()) {
+async function linkCheckToken(env, account, audience, now = Date.now()) {
   const signer = await activeSigner(env);
   const iat = Math.floor(now / 1000);
   return signJws({ typ: LINK_CHECK_TYP, kid: signer.kid }, { iss: issuerName(env), aud: [audience], acct: account, svc: 'link-check', jti: randomId('lnk'), iat, exp: iat + LINK_CHECK_SECONDS }, signer.key);

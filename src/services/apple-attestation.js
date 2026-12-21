@@ -28,7 +28,7 @@ export const APPLE_ROOT_SPKI_SHA256 = 'GudR/SmJbQ8fE/4ibAY/RF1A2JOKzGJFwlHswGeTM
 const NONCE_OID = '1.2.840.113635.100.8.2';
 const ENVIRONMENTS = { appattestdevelop: 'development', 'appattest\0\0\0\0\0\0\0': 'production' };
 /** An Apple app id: 10-character team id, a dot, the bundle id (as in require.app_ids). */
-export const APP_ID = /^[A-Z0-9]{10}\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*$/;
+const APP_ID = /^[A-Z0-9]{10}\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*$/;
 const MAX_OBJECT_BYTES = 16384;
 const SKEW_MS = 5 * MINUTE;
 
