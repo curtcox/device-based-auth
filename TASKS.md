@@ -430,5 +430,6 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Sixth paydown of the lint baseline: the embeddable frame and the docs kit, each with a new release ^frame-docs-kit-release needs:js,tests who:claude done:2026-12-21
 - [x] Seventh paydown of the lint baseline: one device-key module for the Chrome extension, Office add-in and SPFx web parts, copied into each ^device-key-copies needs:js,tests who:claude done:2026-12-21
   packages/device-key/device-key.js, copied beside the extension, add-in and SPFx cores (scripts/sync-device-key.mjs, drift test); old vs new cores agree on 80,000 random calls against fake servers. Every lint baseline count is now 0
-- [/] Keep the mcp-tools example's transcript under its 64 KiB limit as tools are added ^mcp-tools-transcript-size needs:js,docs who:claude
+- [x] Keep the mcp-tools example's transcript under its 64 KiB limit as tools are added ^mcp-tools-transcript-size needs:js,docs who:claude done:2026-12-21
   At 65440 of 65536 bytes after ^enrollment-token-requests: the whole tools/list answer is recorded. Choose between MCP tools/list pagination, a narrower listing in the example, or splitting it; don't raise the limit.
+  example.json omits (inputSchema, description, _meta) leaves them out of the recording like varies; transcript 65440 → 30480 bytes, about 300 B per added tool

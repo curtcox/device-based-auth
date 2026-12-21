@@ -89,13 +89,8 @@
        {
         "name": "whoami",
         "title": "Who am I",
-        "description": "Describe the credential this agent is using.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Who am I",
          "readOnlyHint": true,
@@ -107,17 +102,8 @@
        {
         "name": "joined_balances",
         "title": "Joined balances",
-        "description": "Read balances across joined sites (joined:read). Charged joined_read; fresh=true bypasses the 60-second cache.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "fresh": {
-           "type": "boolean"
-          }
-         },
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Joined balances",
          "readOnlyHint": true,
@@ -125,25 +111,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "ui": {
-          "resourceUri": "ui://devicebasedauth.org/balance-card"
-         },
-         "openai/outputTemplate": "ui://devicebasedauth.org/balance-card",
-         "openai/toolInvocation/invoking": "Checking balances across joined sites…",
-         "openai/toolInvocation/invoked": "Joined balances loaded"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "balance",
         "title": "Balance",
-        "description": "Read the prepaid balance and this month's spend.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Balance",
          "readOnlyHint": true,
@@ -151,33 +125,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "ui": {
-          "resourceUri": "ui://devicebasedauth.org/balance-card"
-         },
-         "openai/outputTemplate": "ui://devicebasedauth.org/balance-card"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "list_credentials",
         "title": "List credentials",
-        "description": "List issued credentials (filters: status active|expired|revoked, audience, device).",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "status": {
-           "type": "string"
-          },
-          "audience": {
-           "type": "string"
-          },
-          "device": {
-           "type": "string"
-          }
-         },
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List credentials",
          "readOnlyHint": true,
@@ -189,19 +143,8 @@
        {
         "name": "get_credential",
         "title": "Get credential",
-        "description": "Read one credential with its grants in plain English and its history.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "cid": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "cid"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Get credential",
          "readOnlyHint": true,
@@ -213,19 +156,8 @@
        {
         "name": "request_enrollment",
         "title": "Request enrollment",
-        "description": "Submit a device enrollment request (a JWS of typ dba-enroll+jwt signed by the new device key; the `dba enroll --print-request` CLI makes one). Returns an approval_url a human must open to approve it. Nothing is charged until a human approves.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "request": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "request"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Request enrollment",
          "readOnlyHint": false,
@@ -233,31 +165,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "ui": {
-          "resourceUri": "ui://devicebasedauth.org/approval-status"
-         },
-         "openai/outputTemplate": "ui://devicebasedauth.org/approval-status",
-         "openai/toolInvocation/invoking": "Submitting enrollment request…",
-         "openai/toolInvocation/invoked": "Enrollment request created"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "revoke_credential",
         "title": "Revoke credential",
-        "description": "Revoke a credential immediately (free).",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "cid": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "cid"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Revoke credential",
          "readOnlyHint": false,
@@ -265,27 +179,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Revoking credential…",
-         "openai/toolInvocation/invoked": "Credential revoked"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "quote",
         "title": "Quote a price",
-        "description": "Price of an operation in micro-dollars (issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day).",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "op": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "op"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Quote a price",
          "readOnlyHint": true,
@@ -293,29 +193,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "ui": {
-          "resourceUri": "ui://devicebasedauth.org/quote-card"
-         },
-         "openai/outputTemplate": "ui://devicebasedauth.org/quote-card"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "audience_domain_proof",
         "title": "Get audience domain proof instructions",
-        "description": "Generate a 15-minute proof to publish at the exact hostname before audience registration. Requires audiences:write. Free.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "name"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Get audience domain proof instructions",
          "readOnlyHint": true,
@@ -327,19 +211,8 @@
        {
         "name": "verify_audience_domain_proof",
         "title": "Verify audience domain proof",
-        "description": "Check that the exact hostname serves a current proof for this account. Requires audiences:write and charges the read price per check.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "name"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Verify audience domain proof",
          "readOnlyHint": false,
@@ -351,19 +224,8 @@
        {
         "name": "get_audience",
         "title": "Get audience",
-        "description": "Read a registered audience (public): its owner account, namespace, catalog and settings. unknown_audience when none is registered.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "name"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Get audience",
          "readOnlyHint": true,
@@ -375,25 +237,8 @@
        {
         "name": "setup_audience",
         "title": "Set up an audience from its site",
-        "description": "Register a site that publishes /.well-known/dba-audience.json naming this account, or update its registration: name alone is enough. preview: true changes nothing. A registered audience that differs answers outcome review with changes and a digest; show the user the changes, then send the digest to apply exactly those. Charges the read price, plus the audience price when it registers or updates. An app connected over OAuth may do this only for the sites its owner named when connecting it.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          },
-          "digest": {
-           "type": "string"
-          },
-          "preview": {
-           "type": "boolean"
-          }
-         },
-         "required": [
-          "name"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Set up an audience from its site",
          "readOnlyHint": false,
@@ -401,27 +246,13 @@
          "idempotentHint": true,
          "openWorldHint": true
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Reading the site's setup file…",
-         "openai/toolInvocation/invoked": "Setup file read"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "plan_audience",
         "title": "Plan an audience",
-        "description": "Compare a desired audience ({ name, namespace, description?, catalog?, redirect_uris?, revocation_webhook?, account_events?, needs_gates?: [{ kind }] }, as a `dba audiences` file) with what is registered: the steps apply_audience would take (domain proof, create, update), those the owner must do (gates, approving account_events, spending beyond this credential's limit), the price of each change and the proof document to publish. Writes nothing; free. Needs audiences:write for that name.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "desired": {
-           "type": "object"
-          }
-         },
-         "required": [
-          "desired"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Plan an audience",
          "readOnlyHint": true,
@@ -433,19 +264,8 @@
        {
         "name": "apply_audience",
         "title": "Apply an audience",
-        "description": "Bring a desired audience (as plan_audience) to that state as far as this credential may: register it once its domain proof is published, change catalog, webhook and redirect URIs (each change billed at the audience price, within the credential's monthly spend limit), test the webhook, and ask the owner to approve account_events (charged change_request; show the user the link in log). Stops at the first step the owner must do and says what; calling it again resumes. An app connected over OAuth may do this only for the sites its owner named when connecting it.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "desired": {
-           "type": "object"
-          }
-         },
-         "required": [
-          "desired"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Apply an audience",
          "readOnlyHint": false,
@@ -453,33 +273,13 @@
          "idempotentHint": true,
          "openWorldHint": true
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Applying the audience…",
-         "openai/toolInvocation/invoked": "Audience applied"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "inspect_credential",
         "title": "Inspect credential",
-        "description": "Decode and verify a credential; optionally check an action.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "credential": {
-           "type": "string"
-          },
-          "action": {
-           "type": "string"
-          },
-          "resource": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "credential"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Inspect credential",
          "readOnlyHint": true,
@@ -491,13 +291,8 @@
        {
         "name": "list_gates",
         "title": "List gates",
-        "description": "List the account's gates (the owner, devices, authenticator apps, security keys, approval services, Duo, Okta Verify) with their ids for require.gates.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List gates",
          "readOnlyHint": true,
@@ -509,20 +304,8 @@
        {
         "name": "who_can",
         "title": "Who can do what",
-        "description": "Which devices can do what: for each action, the devices whose live credentials from this account grant it, with their resources and the kinds of condition on the grant; and each role (a named set of devices) with its members. Narrow it with action or device (dk_…).",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "action": {
-           "type": "string"
-          },
-          "device": {
-           "type": "string"
-          }
-         },
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Who can do what",
          "readOnlyHint": true,
@@ -534,26 +317,8 @@
        {
         "name": "add_role_member",
         "title": "Ask to add a device to a role",
-        "description": "Ask the account owner to let a device (its key id, dk_…) act in a role. Refused with role_full when the role holds max_members: remove one first. Nothing changes until the owner approves: show approve_url, then poll get_change_request. Charged change_request.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "role": {
-           "type": "string"
-          },
-          "device": {
-           "type": "string"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "role",
-          "device"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Ask to add a device to a role",
          "readOnlyHint": false,
@@ -561,31 +326,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Change requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "remove_role_member",
         "title": "Remove a device from a role",
-        "description": "Stop a device acting in a role, within a minute or so and without approval. Its own credentials stay. Charged address_list.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          },
-          "device": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "id",
-          "device"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Remove a device from a role",
          "readOnlyHint": false,
@@ -593,32 +340,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Removing the device…",
-         "openai/toolInvocation/invoked": "Device removed"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "list_named_lists",
         "title": "List named lists",
-        "description": "The account's named lists of one kind (area, hours or address): ids, names, versions and URIs. Grants name them, so changing a list changes every credential that does.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "kind": {
-           "type": "string",
-           "enum": [
-            "area",
-            "hours",
-            "address"
-           ]
-          }
-         },
-         "required": [
-          "kind"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List named lists",
          "readOnlyHint": true,
@@ -630,28 +358,8 @@
        {
         "name": "get_named_list",
         "title": "Get named list",
-        "description": "One named list with its entries and used_by, the live credentials naming it. Read it before change_named_list, which replaces every entry.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "kind": {
-           "type": "string",
-           "enum": [
-            "area",
-            "hours",
-            "address"
-           ]
-          },
-          "id": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "kind",
-          "id"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Get named list",
          "readOnlyHint": true,
@@ -663,49 +371,8 @@
        {
         "name": "create_named_list",
         "title": "Create a named list",
-        "description": "Create a named list. area: areas, [{ lat, lon, radius_m }] or [{ polygon: [{ lat, lon }, …] }]; hours: tz (an IANA zone) and windows [{ days?, from, to }]; address: cidrs. No grant names it yet, so it allows nothing by itself. Charges address_list by size and 13 months of address_list_day.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "kind": {
-           "type": "string",
-           "enum": [
-            "area",
-            "hours",
-            "address"
-           ]
-          },
-          "name": {
-           "type": "string"
-          },
-          "areas": {
-           "type": "array",
-           "items": {
-            "type": "object"
-           }
-          },
-          "tz": {
-           "type": "string"
-          },
-          "windows": {
-           "type": "array",
-           "items": {
-            "type": "object"
-           }
-          },
-          "cidrs": {
-           "type": "array",
-           "items": {
-            "type": "string"
-           }
-          }
-         },
-         "required": [
-          "kind",
-          "name"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Create a named list",
          "readOnlyHint": false,
@@ -713,63 +380,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Creating the list…",
-         "openai/toolInvocation/invoked": "List created"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "change_named_list",
         "title": "Change a named list",
-        "description": "Replace a named list's entries (send all of them) and its name, if given. area: areas, [{ lat, lon, radius_m }] or [{ polygon: [{ lat, lon }, …] }]; hours: tz (an IANA zone) and windows [{ days?, from, to }]; address: cidrs. An area or hours change that only removes entries is made at once: outcome changed. Any other asks the account owner: outcome asked, with the summary of what is added and removed; show it with approve_url, then poll get_change_request. Nothing changes until they approve, and change_outdated means the list changed meanwhile. Up to about 10 KiB. Charged change_request when it asks, and address_list when it changes.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "kind": {
-           "type": "string",
-           "enum": [
-            "area",
-            "hours",
-            "address"
-           ]
-          },
-          "id": {
-           "type": "string"
-          },
-          "name": {
-           "type": "string"
-          },
-          "areas": {
-           "type": "array",
-           "items": {
-            "type": "object"
-           }
-          },
-          "tz": {
-           "type": "string"
-          },
-          "windows": {
-           "type": "array",
-           "items": {
-            "type": "object"
-           }
-          },
-          "cidrs": {
-           "type": "array",
-           "items": {
-            "type": "string"
-           }
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "kind",
-          "id"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Change a named list",
          "readOnlyHint": false,
@@ -777,30 +394,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Changing the list…",
-         "openai/toolInvocation/invoked": "List change sent"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "delete_named_list",
         "title": "Delete a named list",
-        "description": "Ask the account owner to approve deleting a named list, by its id. The summary says which credentials name it: they are refused wherever only this list let them in. Nothing changes until the owner approves: show approve_url, then poll get_change_request. Charged change_request.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "id"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Delete a named list",
          "readOnlyHint": false,
@@ -808,21 +408,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Deletion requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "list_trust_policies",
         "title": "List workload trust policies",
-        "description": "Which workloads (GitHub Actions, Google and Entra identities) may exchange their own OIDC tokens for short-lived credentials on this account: what each must match, its sites, grants and lifetime, and when it was last used.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List workload trust policies",
          "readOnlyHint": true,
@@ -834,55 +426,8 @@
        {
         "name": "add_trust_policy",
         "title": "Ask to add a trust policy",
-        "description": "Ask the account owner to let a CI job or cloud workload get credentials without a stored secret. kind github: match { repository_id, repository_owner_id (numeric ids, never names), ref: [\"refs/heads/main\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment? }; google: match { service_account_id }; aud: the sites; grants: as narrow as the job needs, never dba: actions; token_lifetime_s: 300 to 3600, default 900; bearer_allowed only for steps that cannot run dba. Nothing is added until the owner approves: show summary and approve_url, then poll get_change_request; result.policy is the id for dba workload token --policy. Charged change_request, and trust_change when it is added.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "kind": {
-           "type": "string",
-           "enum": [
-            "github",
-            "google",
-            "entra"
-           ]
-          },
-          "name": {
-           "type": "string"
-          },
-          "match": {
-           "type": "object"
-          },
-          "aud": {
-           "type": "array",
-           "items": {
-            "type": "string"
-           }
-          },
-          "grants": {
-           "type": "array",
-           "items": {
-            "type": "object"
-           }
-          },
-          "token_lifetime_s": {
-           "type": "integer"
-          },
-          "bearer_allowed": {
-           "type": "boolean"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "kind",
-          "name",
-          "match",
-          "aud",
-          "grants"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Ask to add a trust policy",
          "readOnlyHint": false,
@@ -890,30 +435,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Policy requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "remove_trust_policy",
         "title": "Ask to remove a trust policy",
-        "description": "Ask the account owner to approve removing a trust policy (wtp_…). Its workloads then get no more credentials; its bearer tokens stop at once, and credentials already issued run out within the hour. Nothing changes until the owner approves: show approve_url, then poll get_change_request. Charged change_request.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "policy": {
-           "type": "string"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "policy"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Ask to remove a trust policy",
          "readOnlyHint": false,
@@ -921,33 +449,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Removal requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "share_balances",
         "title": "Ask to share linked balances",
-        "description": "Ask the account owner to let devicebasedauth.org read the balances of these sites (hashbin.org, cronly.org, subetha.us, tally.devicebasedauth.org), so that joined_balances shows them. sites is the whole new list: it replaces the sites shared now. Nothing is shared until the owner approves: show summary and approve_url, then poll get_change_request. A site where this account is not linked yet then answers account_not_linked in joined_balances, with the link_url to give the owner. Charged change_request, and issue when it is approved.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "sites": {
-           "type": "array",
-           "items": {
-            "type": "string"
-           }
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "sites"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Ask to share linked balances",
          "readOnlyHint": false,
@@ -955,21 +463,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Sharing requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "stop_sharing_balances",
         "title": "Stop sharing linked balances",
-        "description": "Stop devicebasedauth.org reading balances on every linked site, at once and without asking the owner. Sharing them again needs the owner's approval. To stop only some sites, call share_balances with the ones to keep.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Stop sharing linked balances",
          "readOnlyHint": false,
@@ -977,31 +477,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Stopping…",
-         "openai/toolInvocation/invoked": "Sharing stopped"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "set_balance_alerts",
         "title": "Set low-balance alerts",
-        "description": "Alert the owner once when a shared balance falls below a threshold. thresholds: { \"hashbin.org\": 500000 } in micro-dollars; it replaces every threshold, and {} turns alerts off. While any is set, one joined_read is charged every hour.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "thresholds": {
-           "type": "object",
-           "additionalProperties": {
-            "type": "integer",
-            "minimum": 0
-           }
-          }
-         },
-         "required": [
-          "thresholds"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Set low-balance alerts",
          "readOnlyHint": false,
@@ -1009,21 +491,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Saving…",
-         "openai/toolInvocation/invoked": "Alerts saved"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "site_events",
         "title": "Show site events",
-        "description": "Which linked sites may publish which events to the owner's subetha topic, the topic and monthly budget (state off, active or paused), and available: every event type each site can send.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Show site events",
          "readOnlyHint": true,
@@ -1035,36 +509,8 @@
        {
         "name": "share_site_events",
         "title": "Ask to turn on site events",
-        "description": "Ask the account owner to let linked sites publish their events to one subetha topic. topic: @me/<name>, @<handle>/<name> or a t_… topic. sources maps each site to the event types it may send, from site_events available, such as { \"cronly.org\": [\"run.failed\"] }. budget_microdollars_per_month: whole cents, $0.01 to $100, the most those messages may cost on the owner's subetha balance. It replaces what is on now. Each source site, and subetha.us, must be linked and shared (joined_balances), or applying fails. Nothing changes until the owner approves: show summary and approve_url, then poll get_change_request. Charged change_request, and issue when it is approved.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "topic": {
-           "type": "string"
-          },
-          "sources": {
-           "type": "object",
-           "additionalProperties": {
-            "type": "array",
-            "items": {
-             "type": "string"
-            }
-           }
-          },
-          "budget_microdollars_per_month": {
-           "type": "integer"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "topic",
-          "sources",
-          "budget_microdollars_per_month"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Ask to turn on site events",
          "readOnlyHint": false,
@@ -1072,21 +518,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Events requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "stop_site_events",
         "title": "Stop site events",
-        "description": "Take back every site's permission to publish to the owner's subetha topic, at once and without asking the owner; publish tokens already given stop working too. Turning events on again needs the owner's approval and costs issue again.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Stop site events",
          "readOnlyHint": false,
@@ -1094,21 +532,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Stopping…",
-         "openai/toolInvocation/invoked": "Events stopped"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "list_enrollment_tokens",
         "title": "List enrollment tokens",
-        "description": "The account's enrollment tokens: name, template, uses, max_uses, expires_at and state, never secrets.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List enrollment tokens",
          "readOnlyHint": true,
@@ -1120,48 +550,8 @@
        {
         "name": "create_enrollment_token",
         "title": "Ask for an enrollment token",
-        "description": "Ask the account owner to approve an enrollment token: up to max_uses machines (1–10000, default 1) may then enroll for aud with grants, unapproved, for expires_in_days (default 7, at most 90). Each enrollment is charged issue; attestation a grant asks for is still checked. As with create_api_key, the secret is sealed to seal_to and collected once at POST /api/v1/change-requests/{id}/collect by this credential; `dba enrollment-tokens create` does it all. Show the user summary and approve_url. Charged change_request. Device credentials only.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          },
-          "aud": {
-           "type": "array",
-           "items": {
-            "type": "string"
-           }
-          },
-          "grants": {
-           "type": "array",
-           "items": {
-            "type": "object"
-           }
-          },
-          "lifetime_seconds": {
-           "type": "integer"
-          },
-          "max_uses": {
-           "type": "integer"
-          },
-          "expires_in_days": {
-           "type": "number"
-          },
-          "seal_to": {
-           "type": "object"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "aud",
-          "grants",
-          "seal_to"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Ask for an enrollment token",
          "readOnlyHint": false,
@@ -1169,27 +559,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Token requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "revoke_enrollment_token",
         "title": "Revoke an enrollment token",
-        "description": "Stop an enrollment token at once; devices it enrolled keep their credentials. It cannot be undone, and needs no approval.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "id"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Revoke an enrollment token",
          "readOnlyHint": false,
@@ -1197,21 +573,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Revoking the token…",
-         "openai/toolInvocation/invoked": "Token revoked"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "list_audience_takeovers",
         "title": "List site takeovers",
-        "description": "Requests to take over a site: those this account made, and those other accounts made for its sites. state is waiting, ready (the wait is over), refused, withdrawn or expired.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List site takeovers",
          "readOnlyHint": true,
@@ -1223,19 +591,8 @@
        {
         "name": "take_over_audience",
         "title": "Take over a site",
-        "description": "Take over a site the user runs that another devicebasedauth.org account registered. First publish the document from audience_domain_proof, then call this: outcome waiting means its owner was told and may refuse for 7 days. After takeover.due_at publish a new proof and call again before takeover.expires_at: outcome moved, and every credential the old owner issued for the site is revoked. outcome unproven gives the reason. Charges the read price per check, the audience price to ask (with three notices) and again to move.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "name"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Take over a site",
          "readOnlyHint": false,
@@ -1243,27 +600,13 @@
          "idempotentHint": false,
          "openWorldHint": true
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Checking the domain…",
-         "openai/toolInvocation/invoked": "Domain checked"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "end_audience_takeover",
         "title": "Refuse or withdraw a site takeover",
-        "description": "End a request to take over a site: refuse it as the account that owns the site, or withdraw it as the account that asked. Ask the user first. To hand the site over instead, use request_change with kind audience_handover and params { audience }.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "name"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Refuse or withdraw a site takeover",
          "readOnlyHint": false,
@@ -1275,13 +618,8 @@
        {
         "name": "list_api_keys",
         "title": "List API keys",
-        "description": "The account's API keys and connected apps: names, scopes and dates, never secrets.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List API keys",
          "readOnlyHint": true,
@@ -1293,33 +631,8 @@
        {
         "name": "create_api_key",
         "title": "Ask for an API key",
-        "description": "Ask the account owner to approve a new API key. First check that one is needed: an enrolled device credential does most jobs without. The secret never passes through this tool: it is sealed to seal_to, a one-time public P-256 JWK whose private half stays with whoever collects it, once, at POST /api/v1/change-requests/{id}/collect with this same device credential. `dba keys create` does all of this and stores the secret; prefer it where there is a shell. Show the user approve_url. Charged change_request. Device credentials only.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          },
-          "scopes": {
-           "type": "array",
-           "items": {
-            "type": "string"
-           }
-          },
-          "seal_to": {
-           "type": "object"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "name",
-          "scopes",
-          "seal_to"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Ask for an API key",
          "readOnlyHint": false,
@@ -1327,27 +640,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Key requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "revoke_api_key",
         "title": "Revoke an API key",
-        "description": "Stop an API key or connected app at once. It cannot be undone, and needs no approval. Device credentials only.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "id"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Revoke an API key",
          "readOnlyHint": false,
@@ -1355,34 +654,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Revoking the key…",
-         "openai/toolInvocation/invoked": "Key revoked"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "request_change",
         "title": "Request an account change",
-        "description": "Ask the account owner to approve one exact change this credential may not make alone. kind account_events_on with params { audience } needs audiences:write; gate_add (params as POST /api/v1/gates; see add_gate) and gate_remove { gate } need gates:write. Returns an id, the summary the owner sees and approve_url to show them; nothing changes until they approve. wait_seconds: 60 to 345600, default 900. Charged change_request.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "kind": {
-           "type": "string"
-          },
-          "params": {
-           "type": "object"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "kind",
-          "params"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Request an account change",
          "readOnlyHint": false,
@@ -1390,27 +668,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Change requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "get_change_request",
         "title": "Get change request",
-        "description": "Where a requested change stands: pending, approved, applying, applied (with result), denied, failed (with error) or expired. Poll it no more than every few seconds, or come back later with the id.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "id"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Get change request",
          "readOnlyHint": true,
@@ -1422,19 +686,8 @@
        {
         "name": "get_gate",
         "title": "Get gate",
-        "description": "One gate and used_by: the live credentials, with the sites they are for, and the sign-in gates that name it. Read it before remove_gate.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "id"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Get gate",
          "readOnlyHint": true,
@@ -1446,47 +699,8 @@
        {
         "name": "add_gate",
         "title": "Add a gate",
-        "description": "Ask the account owner to approve adding a gate. kind webhook: url, public_jwk (the public key only, never a private one) and purpose approval (default) or address (it answers address checks); dba-device: device_id; webauthn: a passkey or security key, which the owner registers in the browser at approve_url. Nothing is added until they approve: show them approve_url, then poll get_change_request until status is applied and result.state is active. Charged change_request.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "kind": {
-           "type": "string",
-           "enum": [
-            "webhook",
-            "dba-device",
-            "webauthn"
-           ]
-          },
-          "label": {
-           "type": "string"
-          },
-          "url": {
-           "type": "string"
-          },
-          "public_jwk": {
-           "type": "object"
-          },
-          "purpose": {
-           "type": "string",
-           "enum": [
-            "approval",
-            "address"
-           ]
-          },
-          "device_id": {
-           "type": "string"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "kind",
-          "label"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Add a gate",
          "readOnlyHint": false,
@@ -1494,30 +708,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Gate requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "remove_gate",
         "title": "Remove a gate",
-        "description": "Ask the account owner to approve removing a gate. The summary says which credentials and sites name it and will be refused: show it to the user with approve_url. Nothing changes until the owner approves; poll get_change_request. Charged change_request.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "gate": {
-           "type": "string"
-          },
-          "wait_seconds": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "gate"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Remove a gate",
          "readOnlyHint": false,
@@ -1525,27 +722,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Asking the owner…",
-         "openai/toolInvocation/invoked": "Removal requested"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "test_gate",
         "title": "Test a webhook gate",
-        "description": "Send a webhook gate a signed test message now and say what its service answered. It approves nothing. Charges the read price.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "id"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Test a webhook gate",
          "readOnlyHint": false,
@@ -1557,13 +740,8 @@
        {
         "name": "list_gate_requests",
         "title": "List gate requests",
-        "description": "Gate requests waiting for this device to answer, with answer_as: [{ entry, gate }]. Only for a device credential holding dba:approvals:answer; API keys cannot see or answer gate requests.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List gate requests",
          "readOnlyHint": true,
@@ -1571,23 +749,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "ui": {
-          "resourceUri": "ui://devicebasedauth.org/approval-status"
-         },
-         "openai/outputTemplate": "ui://devicebasedauth.org/approval-status"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "list_group_invites",
         "title": "List group invites",
-        "description": "Requests from other devicebasedauth.org accounts whose group gates name a vendor group this account's linked identity is in (todo/group_gate.md): who asks (their vendor identity), the gate label, how many members must approve (n), and what for. Owner or a device credential holding dba:approvals:answer.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {},
-         "required": [],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "List group invites",
          "readOnlyHint": true,
@@ -1595,36 +763,13 @@
          "idempotentHint": true,
          "openWorldHint": false
         },
-        "_meta": {
-         "ui": {
-          "resourceUri": "ui://devicebasedauth.org/approval-status"
-         },
-         "openai/outputTemplate": "ui://devicebasedauth.org/approval-status"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "answer_group_invite",
         "title": "Answer group invite",
-        "description": "Approve or deny a group invite as a member of the group: decision \"allow\" or \"deny\" (any deny refuses the request; n approvals allow it). Sign-ins hide their number: pass the two-digit number shown where the sign-in waits.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          },
-          "decision": {
-           "type": "string"
-          },
-          "number": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "id",
-          "decision"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Answer group invite",
          "readOnlyHint": false,
@@ -1632,41 +777,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Submitting group decision…",
-         "openai/toolInvocation/invoked": "Group decision recorded"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "answer_gate_request",
         "title": "Answer gate request",
-        "description": "Answer a gate request as this device's own gate: decision \"allow\" or \"deny\", with an entry and gate from answer_as. Sign-ins hide their number: pass the two-digit number shown where the sign-in waits. Only a device credential holding dba:approvals:answer may answer.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          },
-          "decision": {
-           "type": "string"
-          },
-          "gate": {
-           "type": "string"
-          },
-          "entry": {
-           "type": "integer"
-          },
-          "number": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "id",
-          "decision",
-          "gate"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Answer gate request",
          "readOnlyHint": false,
@@ -1674,33 +791,13 @@
          "idempotentHint": false,
          "openWorldHint": false
         },
-        "_meta": {
-         "openai/toolInvocation/invoking": "Submitting gate decision…",
-         "openai/toolInvocation/invoked": "Gate decision recorded"
-        }
+        "_meta": "<omitted>"
        },
        {
         "name": "docs_search",
         "title": "Search the docs",
-        "description": "Search devicebasedauth.org's documentation (concepts, API operations, error codes, prices, MCP tools, CLI commands, vendors, guides and runnable examples) with the docs' own ranking; exact error codes, operation ids and paths match first. Optional kind narrows to one entry kind. Free; answers ids, titles, summaries and URLs.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "query": {
-           "type": "string"
-          },
-          "kind": {
-           "type": "string"
-          },
-          "limit": {
-           "type": "integer"
-          }
-         },
-         "required": [
-          "query"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Search the docs",
          "readOnlyHint": true,
@@ -1712,35 +809,8 @@
        {
         "name": "evaluate_grants",
         "title": "Evaluate grants",
-        "description": "Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential's device.attestation), offline and free. Same evaluator verifiers use.",
-        "inputSchema": {
-         "type": "object",
-         "properties": {
-          "grants": {
-           "type": "string"
-          },
-          "action": {
-           "type": "string"
-          },
-          "resource": {
-           "type": "string"
-          },
-          "now": {
-           "type": "integer"
-          },
-          "location": {
-           "type": "object"
-          },
-          "attestation": {
-           "type": "object"
-          }
-         },
-         "required": [
-          "grants",
-          "action"
-         ],
-         "additionalProperties": false
-        },
+        "description": "<omitted>",
+        "inputSchema": "<omitted>",
         "annotations": {
          "title": "Evaluate grants",
          "readOnlyHint": true,

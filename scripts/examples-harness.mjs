@@ -45,13 +45,18 @@ export const needsJoinedStack = example => example.site !== 'dba' || example.met
 
 /**
  * Replace the values of the keys an example lists in `varies` (balances that depend on what ran
- * before on a shared stack) with "<varies>" before its steps see them, so its recording, its
- * Preview and its output stay the same from run to run. Live runs see the real values.
+ * before on a shared stack) with "<varies>", and of those it lists in `omits` (parts of a large
+ * answer its steps do not read, such as each tool's inputSchema in MCP tools/list) with
+ * "<omitted>", before its steps see them, so its recording, its Preview and its output stay the
+ * same from run to run and its transcript stays small. Live runs see the real values.
+ * @param {Response} response
+ * @param {{ varies?: string[], omits?: string[] }} meta the example's example.json
  */
-async function fixVarying(response, keys) {
-  if (!keys?.length || !/json/.test(response.headers.get('Content-Type') || '')) return response;
+async function fixRecorded(response, { varies = [], omits = [] }) {
+  const placeholders = { ...Object.fromEntries(varies.map(key => [key, '<varies>'])), ...Object.fromEntries(omits.map(key => [key, '<omitted>'])) };
+  if (!Object.keys(placeholders).length || !/json/.test(response.headers.get('Content-Type') || '')) return response;
   const walk = value => Array.isArray(value) ? value.map(walk)
-    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, keys.includes(key) && inner !== null ? '<varies>' : walk(inner)])) : value;
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, Object.hasOwn(placeholders, key) && inner !== null ? placeholders[key] : walk(inner)])) : value;
   const body = walk(await response.json());
   const headers = new Headers(response.headers); headers.delete('Content-Length'); headers.delete('Content-Encoding');
   return new Response(JSON.stringify(body), { status: response.status, headers });
@@ -94,7 +99,7 @@ export async function runExamples({ sites, select, ownerFor, prepare, write = fa
       // As the runner's trusted frame does: a step that renews the runner's credential leaves
       // the runner holding the new version.
       send: async request => {
-        const response = await fixVarying(await fetch(request), example.meta.varies);
+        const response = await fixRecorded(await fetch(request), example.meta);
         if (response.status === 200 && request.method === 'POST' && new URL(request.url).pathname === `/api/v1/credentials/${device.payload.cid}/renew`) {
           const body = await response.clone().json();
           if (body.credential && !body.rotated) device.credential = body.credential;

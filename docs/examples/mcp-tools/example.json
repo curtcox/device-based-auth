@@ -10,5 +10,6 @@
   "cost": 50,
   "creates": [],
   "languages": ["javascript"],
-  "status": "stable"
+  "status": "stable",
+  "omits": ["inputSchema", "description", "_meta"]
 }

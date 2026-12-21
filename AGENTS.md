@@ -151,7 +151,9 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   `docs/examples/*/transcript.json` record real responses, so a change to a response or a catalog
   needs `npm run test:examples -- --write` (and the joined ones, see `docs/ops/joined-local.md`)
   before pushing; `npm test` does not run them. A value that depends on what ran before on the
-  shared stack goes in the example's `varies`, not in a re-recording.
+  shared stack goes in the example's `varies`, not in a re-recording. Keys of a large answer that
+  the steps never read (each tool's `inputSchema` in MCP `tools/list`) go in its `omits`, which keeps
+  the transcript under its 64 KiB limit.
 - **Frontend:** no framework, no bundler. Escape anything dynamic before `innerHTML`; the
   credential inspector renders untrusted input.
 - **Help on pages** (`frontend/js/help.js`): every interactive page opens with a `.page-intro`
