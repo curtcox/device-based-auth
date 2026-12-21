@@ -325,7 +325,7 @@ the detail.
   - [x] Share linked sites' balances by change request; thresholds and turning it off by scope ^joined-share-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
     Change kind joined_enable, scope joined:write, dba balances share|alert|stop and three MCP tools; src/joined-changes.test.js, packages/cli/balances.test.js
-  - [ ] An enrollment request may propose periodic confirmation, filled in on the approval page ^enroll-confirm-proposal needs:js,docs,tests
+  - [/] An enrollment request may propose periodic confirmation, filled in on the approval page ^enroll-confirm-proposal needs:js,docs,tests who:claude
     todo/owner_requests.md, "Owner steps that still need the dashboard"
   - [ ] Take over a site from another account by domain proof, a waiting period and notices ^audience-reclaim needs:js,docs,tests
     todo/owner_requests.md, "Owner steps that still need the dashboard"
