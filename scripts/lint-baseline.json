@@ -10,8 +10,6 @@
       "packages/spfx/core.js": 27
     },
     "complexity": {
-      "packages/browser-sdk/frame/policy.js": 21,
-      "packages/browser-sdk/frame/session.js": 14,
       "packages/docs-kit/node/build.mjs": 5,
       "packages/docs-kit/node/examples.mjs": 4,
       "packages/docs-kit/node/harness.mjs": 8,
@@ -23,7 +21,6 @@
       "packages/docs-kit/src/transcript.js": 8
     },
     "max-statements": {
-      "packages/browser-sdk/frame/session.js": 19,
       "packages/docs-kit/node/build.mjs": 17,
       "packages/docs-kit/node/harness.mjs": 7,
       "packages/docs-kit/runner/trusted.js": 18,

@@ -298,6 +298,8 @@ Release 1.7 adds an optional `confirm` to `connect`, the periodic confirmation t
 (`credential.md` §9, "Proposing it"), and the error `invalid_confirm`. It is used only when a new
 approval is asked for: a stored credential that covers the grants is reused as it is, because the
 owner may have approved it without.
+Release 1.8 behaves as 1.7, with the same messages and policy; only its source was
+reorganized (task `^frame-docs-kit-release`).
 
 A change that an existing embedder could notice is a new major (`/frame/v2/`), served alongside
 v1. v1 releases are immutable. `ready.release` names the exact release.

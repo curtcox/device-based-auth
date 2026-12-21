@@ -303,60 +303,94 @@ export class FrameSession {
     let told = false;
     const entry = { streaming, abort: tell => { if (controller.signal.aborted) return; told = tell; controller.abort(); } };
     this.open.set(id, entry);
-    let gated = false;
-    const onPending = () => {
-      if (gated) return;
-      gated = true; this.state = 'gate_pending';
-      this.post(this.statusMessage());
-      this.show('gate', { origin: this.embedder.origin });
-    };
-    const endGate = () => { if (!gated) return; gated = false; if (this.state === 'gate_pending') this.state = 'active'; this.hide(); this.post(this.statusMessage()); };
+    const gate = this.gateWatch();
     try {
-      if (this.dba.payload?.confirm && !this.dba.confirmation) {
-        try { await this.dba.confirm({ onPending }); }
-        catch (error) { endGate(); return this.error(error?.code === 'gate_denied' ? 'gate_denied' : error?.code === 'confirmation_timeout' ? 'gate_timeout' : 'network_error', id); }
-      }
+      if (!await this.confirmedFirst(id, gate)) return;
       const init = { method: checked.method, headers: checked.headers, body: checked.body, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store', signal: controller.signal };
-      const response = await this.dba.fetchWithGates(checked.url, init, durable ? { timeoutMs: 0 } : { onPending });
+      const response = await this.dba.fetchWithGates(checked.url, init, durable ? { timeoutMs: 0 } : { onPending: gate.onPending });
       if (durable && response.status === 403) {
-        const body = await response.clone().json().catch(() => null);
-        if (body?.code === 'gate_pending' && typeof body.gate_request?.id === 'string' && GATE_REQUEST.test(body.gate_request.id)) {
-          await response.body?.cancel().catch(() => {});
-          return this.pending(id, body.gate_request, checked, digest, record);
-        }
-        if (record) await this.dropGate(record.gate_request);
-        if (body?.code === 'gate_denied' || body?.code === 'step_up_denied') { await response.body?.cancel().catch(() => {}); return this.error('gate_denied', id); }
+        const answered = await this.durableGateAnswer(id, response, { checked, digest, record });
+        // Not awaited here, as before the split: the request leaves `open` while the record is saved.
+        if (answered) return answered.result;
       }
-      if (gated && response.status === 403) {
-        const code = (await response.clone().json().catch(() => null))?.code;
-        if (code === 'gate_pending') { endGate(); await response.body?.cancel().catch(() => {}); return this.error('gate_timeout', id); }
-        if (code === 'gate_denied' || code === 'step_up_denied') { endGate(); await response.body?.cancel().catch(() => {}); return this.error('gate_denied', id); }
-      }
-      endGate();
+      if (gate.gated && response.status === 403 && await this.gateRefusal(id, response, gate)) return;
+      gate.end();
       // The gate request is spent (or the audience answered otherwise): it cannot be resumed again.
       if (record) await this.dropGate(record.gate_request);
-      const head = { type: 'head', id, status: response.status, headers: filterResponseHeaders(response.headers) };
-      const reader = response.body?.getReader();
-      if (streaming) {
-        this.post(head);
-        if (reader) await pump(reader, async bytes => { if (controller.signal.aborted) throw new DOMException('aborted', 'AbortError'); this.post({ type: 'chunk', id, bytes }, [bytes.buffer]); await yieldTask(); });
-      } else {
-        const declared = Number(response.headers.get('content-length'));
-        if (declared > LIMITS.responseBody) { await reader?.cancel().catch(() => {}); return this.error('response_too_large', id); }
-        const bytes = reader ? await readLimited(reader) : new Uint8Array(0);
-        if (!bytes) return this.error('response_too_large', id);
-        this.post(head);
-        this.post({ type: 'chunk', id, bytes }, [bytes.buffer]);
-      }
-      if (controller.signal.aborted) throw new DOMException('aborted', 'AbortError');
-      this.post({ type: 'end', id });
+      await this.deliver(id, response, { streaming, signal: controller.signal });
     } catch (error) {
-      endGate();
+      gate.end();
       if (controller.signal.aborted || error?.name === 'AbortError') { if (told) this.error('aborted', id); }
       else this.error(error?.code === 'no_credential' ? 'not_connected' : 'network_error', id);
     } finally {
       this.open.delete(id);
     }
+  }
+
+  /** While a gate decides, the frame shows it and reports gate_pending; end() undoes that once. */
+  gateWatch() {
+    const gate = {
+      gated: false,
+      onPending: () => {
+        if (gate.gated) return;
+        gate.gated = true; this.state = 'gate_pending';
+        this.post(this.statusMessage());
+        this.show('gate', { origin: this.embedder.origin });
+      },
+      end: () => { if (!gate.gated) return; gate.gated = false; if (this.state === 'gate_pending') this.state = 'active'; this.hide(); this.post(this.statusMessage()); }
+    };
+    return gate;
+  }
+
+  /** A credential that needs periodic confirmation gets one first; false after posting why it could not. */
+  async confirmedFirst(id, gate) {
+    if (!this.dba.payload?.confirm || this.dba.confirmation) return true;
+    try { await this.dba.confirm({ onPending: gate.onPending }); return true; }
+    catch (error) { gate.end(); this.error(error?.code === 'gate_denied' ? 'gate_denied' : error?.code === 'confirmation_timeout' ? 'gate_timeout' : 'network_error', id); return false; }
+  }
+
+  /**
+   * A durable request's 403: a gate still deciding answers `pending` and keeps a record; a refused
+   * one is gate_denied. { result } when the request is answered here, else null.
+   */
+  async durableGateAnswer(id, response, { checked, digest, record }) {
+    const body = await response.clone().json().catch(() => null);
+    if (body?.code === 'gate_pending' && typeof body.gate_request?.id === 'string' && GATE_REQUEST.test(body.gate_request.id)) {
+      await response.body?.cancel().catch(() => {});
+      return { result: this.pending(id, body.gate_request, checked, digest, record) };
+    }
+    if (record) await this.dropGate(record.gate_request);
+    if (body?.code === 'gate_denied' || body?.code === 'step_up_denied') { await response.body?.cancel().catch(() => {}); return { result: this.error('gate_denied', id) }; }
+    return null;
+  }
+
+  /** A waited-on gate's 403: still pending is gate_timeout, refused is gate_denied. True when the request is answered here. */
+  async gateRefusal(id, response, gate) {
+    const code = (await response.clone().json().catch(() => null))?.code;
+    const answer = code === 'gate_pending' ? 'gate_timeout' : code === 'gate_denied' || code === 'step_up_denied' ? 'gate_denied' : null;
+    if (!answer) return false;
+    gate.end(); await response.body?.cancel().catch(() => {});
+    this.error(answer, id);
+    return true;
+  }
+
+  /** Pass the response on: head then chunks as they come when streaming, else head and one chunk within the size limit. */
+  async deliver(id, response, { streaming, signal }) {
+    const head = { type: 'head', id, status: response.status, headers: filterResponseHeaders(response.headers) };
+    const reader = response.body?.getReader();
+    if (streaming) {
+      this.post(head);
+      if (reader) await pump(reader, async bytes => { if (signal.aborted) throw new DOMException('aborted', 'AbortError'); this.post({ type: 'chunk', id, bytes }, [bytes.buffer]); await yieldTask(); });
+    } else {
+      const declared = Number(response.headers.get('content-length'));
+      if (declared > LIMITS.responseBody) { await reader?.cancel().catch(() => {}); return this.error('response_too_large', id); }
+      const bytes = reader ? await readLimited(reader) : new Uint8Array(0);
+      if (!bytes) return this.error('response_too_large', id);
+      this.post(head);
+      this.post({ type: 'chunk', id, bytes }, [bytes.buffer]);
+    }
+    if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+    this.post({ type: 'end', id });
   }
 
   // --- durable gate requests (1.4, §5.5) ----------------------------------------------------

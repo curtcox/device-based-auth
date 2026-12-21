@@ -108,23 +108,30 @@ export function checkConnect(requested, { selfAudience = 'devicebasedauth.org' }
   if (!Array.isArray(requested) || requested.length < 1 || requested.length > LIMITS.grants) return { code: 'limit_exceeded' };
   const aud = []; const grants = [];
   for (const grant of requested) {
-    if (!isPlainObject(grant) || typeof grant.audience !== 'string' || !Array.isArray(grant.actions)) return { code: 'forbidden_action' };
-    // when, where, net and require are the person's to add on the approval page, not the app's.
-    if (Object.keys(grant).some(key => !GRANT_FIELDS.has(key))) return { code: 'forbidden_action' };
-    if (grant.actions.length < 1 || grant.actions.length > LIMITS.actions) return { code: 'limit_exceeded' };
-    if (grant.resources !== undefined && (!Array.isArray(grant.resources) || grant.resources.length > LIMITS.resources)) return { code: 'limit_exceeded' };
-    if (!grant.actions.every(a => typeof a === 'string')) return { code: 'forbidden_action' };
-    if (!circleGrant(grant, selfAudience) && (grant.audience === selfAudience || grant.actions.some(forbiddenAction))) return { code: 'forbidden_action' };
-    // Every audience may have billable actions as far as the frame can tell, so every grant
-    // carries a monthly spend cap (§6.1).
-    if (!isPlainObject(grant.limits) || grant.limits.spend_usd_per_month === undefined) return { code: 'forbidden_action' };
-    const issued = { actions: [...grant.actions], ...(grant.resources ? { resources: [...grant.resources] } : {}), limits: { ...grant.limits } };
-    if (validateGrants([issued]).length) return { code: 'forbidden_action' };
+    const checked = checkGrant(grant, selfAudience);
+    if (checked.code) return checked;
     if (!aud.includes(grant.audience)) aud.push(grant.audience);
-    grants.push(issued);
+    grants.push(checked.issued);
   }
   if (aud.length > 8) return { code: 'limit_exceeded' };
   return { aud, grants };
+}
+
+/** Check one connect grant: { code } when refused, else { issued }, the grant in credential form. */
+function checkGrant(grant, selfAudience) {
+  if (!isPlainObject(grant) || typeof grant.audience !== 'string' || !Array.isArray(grant.actions)) return { code: 'forbidden_action' };
+  // when, where, net and require are the person's to add on the approval page, not the app's.
+  if (Object.keys(grant).some(key => !GRANT_FIELDS.has(key))) return { code: 'forbidden_action' };
+  if (grant.actions.length < 1 || grant.actions.length > LIMITS.actions) return { code: 'limit_exceeded' };
+  if (grant.resources !== undefined && (!Array.isArray(grant.resources) || grant.resources.length > LIMITS.resources)) return { code: 'limit_exceeded' };
+  if (!grant.actions.every(a => typeof a === 'string')) return { code: 'forbidden_action' };
+  if (!circleGrant(grant, selfAudience) && (grant.audience === selfAudience || grant.actions.some(forbiddenAction))) return { code: 'forbidden_action' };
+  // Every audience may have billable actions as far as the frame can tell, so every grant
+  // carries a monthly spend cap (§6.1).
+  if (!isPlainObject(grant.limits) || grant.limits.spend_usd_per_month === undefined) return { code: 'forbidden_action' };
+  const issued = { actions: [...grant.actions], ...(grant.resources ? { resources: [...grant.resources] } : {}), limits: { ...grant.limits } };
+  if (validateGrants([issued]).length) return { code: 'forbidden_action' };
+  return { issued };
 }
 
 /**
@@ -162,31 +169,46 @@ export function checkRequest(message, { payload, development = false, selfOrigin
   let url;
   try { url = new URL(message.url); } catch { return { code: 'forbidden_destination' }; }
   if (typeof message.url !== 'string' || url.username || url.password) return { code: 'forbidden_destination' };
-  if (url.origin === selfOrigin) {
-    const gate = /^\/api\/v1\/circles\/(gate_[A-Za-z0-9]{8,64})\/policy$/.exec(url.pathname)?.[1];
-    if (!gate || url.href !== `${selfOrigin}/api/v1/circles/${gate}/policy` || message.url !== url.href ||
-        method !== 'GET' || message.body !== undefined || message.stream === true ||
-        !payload?.aud?.includes(selfAudience) || !payload.grants?.some(g => circleGrant({ ...g, audience: selfAudience }, selfAudience) && g.resources[0] === gate) ||
-        message.headers !== undefined && (!isPlainObject(message.headers) || Object.entries(message.headers).some(([k, v]) => k.toLowerCase() !== 'accept' || v !== 'application/json'))) return { code: 'forbidden_destination' };
-    return { url: url.href, method, headers: { Accept: 'application/json' }, body: undefined };
-  }
+  if (url.origin === selfOrigin) return checkSelfRequest(message, { url, method, payload, selfOrigin, selfAudience });
   const allowed = (payload?.aud || []).filter(name => name !== selfAudience && (development || !isLoopbackAudience(name))).map(audienceOrigin);
   if (!allowed.includes(url.origin) || !(url.protocol === 'https:' || (development && url.protocol === 'http:'))) return { code: 'forbidden_destination' };
-  const headers = {};
-  if (message.headers !== undefined) {
-    if (!isPlainObject(message.headers)) return { code: 'forbidden_header' };
-    const entries = Object.entries(message.headers);
-    if (entries.length > LIMITS.headers) return { code: 'limit_exceeded' };
-    for (const [name, value] of entries) {
-      if (!REQUEST_HEADERS.includes(name.toLowerCase()) || typeof value !== 'string' || /[\r\n\0]/.test(value) || value.length > 1024) return { code: 'forbidden_header' };
-      headers[name] = value;
-    }
-  }
+  const headers = checkHeaders(message.headers);
+  if (headers.code) return headers;
   const size = bodyBytes(message.body);
   if (size < 0) return { code: 'forbidden_destination' };
   if (size > LIMITS.requestBody) return { code: 'limit_exceeded' };
   if (size > 0 && method === 'GET') return { code: 'forbidden_destination' };
-  return { url: url.href, method, headers, body: size > 0 ? message.body : undefined };
+  return { url: url.href, method, headers: headers.headers, body: size > 0 ? message.body : undefined };
+}
+
+/** Accept: application/json, or no headers at all, is all a request to the frame's own origin may send. */
+const onlyAcceptJson = headers => headers === undefined || (isPlainObject(headers) && Object.entries(headers).every(([k, v]) => k.toLowerCase() === 'accept' && v === 'application/json'));
+
+/**
+ * The frame's own origin answers one request only: GET one circle's policy, for a credential
+ * holding the one circle grant on exactly that gate (§10).
+ */
+function checkSelfRequest(message, { url, method, payload, selfOrigin, selfAudience }) {
+  const gate = /^\/api\/v1\/circles\/(gate_[A-Za-z0-9]{8,64})\/policy$/.exec(url.pathname)?.[1];
+  const exact = gate && url.href === `${selfOrigin}/api/v1/circles/${gate}/policy` && message.url === url.href;
+  const plainGet = method === 'GET' && message.body === undefined && message.stream !== true;
+  const granted = () => payload?.aud?.includes(selfAudience) && payload.grants?.some(g => circleGrant({ ...g, audience: selfAudience }, selfAudience) && g.resources[0] === gate);
+  if (!exact || !plainGet || !granted() || !onlyAcceptJson(message.headers)) return { code: 'forbidden_destination' };
+  return { url: url.href, method, headers: { Accept: 'application/json' }, body: undefined };
+}
+
+/** The request headers an embedder may set (§5.1): { code } when refused, else { headers }. */
+function checkHeaders(requested) {
+  const headers = {};
+  if (requested === undefined) return { headers };
+  if (!isPlainObject(requested)) return { code: 'forbidden_header' };
+  const entries = Object.entries(requested);
+  if (entries.length > LIMITS.headers) return { code: 'limit_exceeded' };
+  for (const [name, value] of entries) {
+    if (!REQUEST_HEADERS.includes(name.toLowerCase()) || typeof value !== 'string' || /[\r\n\0]/.test(value) || value.length > 1024) return { code: 'forbidden_header' };
+    headers[name] = value;
+  }
+  return { headers };
 }
 
 /**
