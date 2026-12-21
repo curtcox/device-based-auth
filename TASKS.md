@@ -439,3 +439,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Baseline since the start: duplicated lines 922 to 326, complexity over the limit now 354 (725 before the last batches). Rewrites compared old against new on random inputs. Left on purpose: frame and docs-kit sources (each needs a release), copies in the chrome extension, office add-in and spfx packages, qrEncode, sample-vendors, frontend authorize/builder pages, op_sign_in, proxyRequest
 - [x] Offer cronly:account in the cronly catalog, as cronly.org's setup file has since 2026-12-21 (the deploy check fails without it) ^cronly-account-scope needs:js who:claude done:2026-12-21
   Seed v27
+- [/] Third paydown of the lint baseline: the Worker (src/) to zero first, then packages/verify and the CLI ^debt-paydown-3 needs:js,tests who:claude
