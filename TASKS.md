@@ -415,8 +415,9 @@ the detail.
     src/api/broker-link.js and services/broker-input.js; duplication 1360 to 978 lines
   - [x] RegistryDO operations in a table by area, not one 140-line switch ^debt-registry needs:js,tests who:claude done:2026-12-20
     registry/audiences.js and registry/holders.js
-  - [/] AccountDO op_authorize split into its checks (complexity 79) ^debt-authorize needs:js,tests who:claude
-  - [ ] verify: validateGrant and evaluateGrant split per constraint (complexity 64 and 69) ^debt-grants needs:js,tests who:claude
+  - [x] AccountDO op_authorize split into its checks (complexity 79) ^debt-authorize needs:js,tests who:claude done:2026-12-20
+    Credential, usage, confirmation, gate and sign-in checks are their own functions; behaviour unchanged
+  - [/] verify: validateGrant and evaluateGrant split per constraint (complexity 64 and 69) ^debt-grants needs:js,tests who:claude
 
 
 ## Ecosystem principles

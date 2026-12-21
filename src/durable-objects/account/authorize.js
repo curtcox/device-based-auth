@@ -9,8 +9,74 @@ import { prepareServiceCircle, serviceCircleKey, visibleServiceCircle } from '..
 import { DAY, MINUTE } from '../../utils/time.js';
 import { PROOF_MEMORY_S } from '../../utils/limits.js';
 
-
 const pad = n => String(n).padStart(15, '0');
+const deny = (code, reasons = [code]) => ({ allow: false, code, reasons });
+const lastDeadline = req => Math.max(...req.entries.map(e => e.deadline));
+
+// A grant's `step_up` is the owner gate under its older name, with its own codes.
+const gateCode = (candidate, state) => candidate.step_up ? (state === 'denied' ? 'step_up_denied' : 'step_up_required') : `gate_${state}`;
+const PENDING_TO_DENIED = { gate_pending: 'gate_denied', step_up_required: 'step_up_denied' };
+
+function allow({ candidate, approval }) {
+  return { allow: true, code: 'ok', grant_index: candidate.index, reasons: [], ...(approval ? { gates: howPassed(approval), by_timeout: approval.by_timeout } : {}) };
+}
+
+/** Why the credential itself may not be used, or null. */
+function credentialRefusal(cred, statusList) {
+  if (!cred) return deny('unknown_credential');
+  // Rotation moves the credential to a new status entry and sets the old one: a version (or an
+  // access token) carrying the old entry belongs to the replaced key and is revoked.
+  if (cred.revoked_at || (statusList && !sameStatusEntry(cred.status, statusList))) return deny('revoked');
+  return null;
+}
+
+/** A service circle in force adds its gate to every grant, and forbids reusing an approval. */
+function withCircleGate(candidate, { gate, binding }) {
+  const gates = [...(candidate.gates || [])];
+  if (!gates.some(e => e.any.length === 1 && e.any[0] === gate && e.on_timeout !== 'allow')) {
+    gates.push({ any: [gate], min_wait_s: 15, timeout_s: 300, on_timeout: 'deny' });
+  }
+  return { ...candidate, gates, gates_reuse_s: 0, fail_open: false, circle_binding: binding };
+}
+
+/** The candidate's usage counter ({ key, used }), or the `reason` it has none left. */
+async function usageLeft(tx, cred, candidate, tokenNamespace, now) {
+  const counter = usageCounter(cred, candidate.index, tokenNamespace);
+  if (!counter) return { reason: 'invalid_grant' };
+  const per = periodSeconds(candidate.uses.per);
+  const start = Number.isFinite(per) ? Math.floor(Math.floor(now / 1000) / per) * per : 0;
+  const key = `usage:${counter}:${start}`;
+  const used = (await tx.get(key)) || 0;
+  return used >= candidate.uses.count ? { reason: 'usage_limit_reached' } : { key, used };
+}
+
+/**
+ * Confirmation online: the account's own record (spec/credential.md §9), so "stop trusting this
+ * device now" takes effect at once. Null when confirmed.
+ */
+function confirmationRefusal(cred, candidate, now) {
+  if (!cred.confirmed_until) return 'confirmation_required';
+  if (cred.confirmed_until <= now) return 'confirmation_expired';
+  return cred.confirmed_by_timeout && candidate.fail_open === false ? 'confirmation_by_timeout_refused' : null;
+}
+
+/**
+ * A device's sign-in (api/device-sign-in.js): its code is stored with the decision, so a use or an
+ * approval is never spent without one.
+ */
+async function signInWith(tx, { code, acr_values }, decision, now) {
+  const claims = decision.gates ? signInClaims(decision.gates, !!decision.by_timeout) : { acr: ACR.session };
+  if (!meetsAcr(claims.acr, acr_values.split(' ').filter(Boolean))) return deny('acr_not_met');
+  await tx.put(`code:${code.id}`, { ...code, ...claims, amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
+  return decision;
+}
+
+function decisionRow({ audience, action, resource, country, caller, jti }, decision, proof, now) {
+  return {
+    at: now, audience, action, resource: resource ?? null, country: country ?? null, allow: decision.allow, code: decision.code,
+    grant_index: decision.grant_index ?? null, caller, jti, ...(proof ? { proof } : {}), ...(decision.by_timeout ? { by_timeout: true } : {})
+  };
+}
 
 /**
  * Online authorization: the account's final checks for one decision, and the decision log.
@@ -41,130 +107,129 @@ export class AccountAuthorize {
    * gate) and usage counters. candidates: grant indexes that passed every static check, in order,
    * with their online needs ({ index, uses, step_up, gates, gates_reuse_s, fail_open }).
    */
-  async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, proof_memory, candidates, action, resource, audience, http = null, caller, country, token_namespace = null, gate_policy = null, service_circle, sign_in = null }, now) {
+  async op_authorize(request, now) {
+    const { account = null, cid, proof_jti, proof_exp, proof_memory } = request;
     const nowSeconds = Math.floor(now / 1000);
     for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }
     // Hashed, because the jti is whatever the device chose and the decision's row keeps it.
     const proof = proof_jti ? (await sha256b64u(proof_jti)).slice(0, 22) : null;
     if (proof) await this.recallProofs(cid, now, proof_memory);
     const message = proof_memory === MESSAGE_REPLAY_TTL;
-    let asked = null; let byTimeout = []; let seen = false;
+    // What the pass that commits leaves to do after it: the gate request to announce, and the
+    // requests that were allowed by timeout.
+    let after = null; let seen = false;
+    const forget = () => { if (seen) this.proofs.delete(proof); seen = false; };
     const decision = await this.tx(async tx => {
-      asked = null; byTimeout = [];
+      after = { asked: null, byTimeout: [] };
       // A pass that AccountDO.tx runs again (after renewing the tally lease) is the same request:
       // forget the proof the earlier pass recorded, or it would look replayed.
-      if (seen) { this.proofs.delete(proof); seen = false; }
+      forget();
       const cred = await tx.get(`cred:${cid}`);
-      let decision;
-      if (!cred) decision = { allow: false, code: 'unknown_credential', reasons: ['unknown_credential'] };
-      else if (cred.revoked_at) decision = { allow: false, code: 'revoked', reasons: ['revoked'] };
-      // Rotation moves the credential to a new status entry and sets the old one: a version (or an
-      // access token) carrying the old entry belongs to the replaced key and is revoked.
-      else if (status_list && !sameStatusEntry(cred.status, status_list)) decision = { allow: false, code: 'revoked', reasons: ['revoked'] };
-      else if (proof && this.proofs.has(proof)) decision = { allow: false, code: message ? 'replayed_message' : 'replayed_proof', reasons: [message ? 'replayed_message' : 'replayed_proof'] };
-      else {
+      let decision = credentialRefusal(cred, request.status_list);
+      if (!decision && proof && this.proofs.has(proof)) decision = deny(message ? 'replayed_message' : 'replayed_proof');
+      if (!decision) {
         if (proof) { this.proofs.set(proof, proof_exp); seen = true; }
-        const circle = service_circle ? await prepareServiceCircle(tx, service_circle, audience, now) : null;
-        if (circle && service_circle.mode === 'enforce') candidates = candidates.map(c => {
-          const gates = [...(c.gates || [])];
-          if (!gates.some(e => e.any.length === 1 && e.any[0] === service_circle.gate && e.on_timeout !== 'allow')) {
-            gates.push({ any: [service_circle.gate], min_wait_s: 15, timeout_s: 300, on_timeout: 'deny' });
-          }
-          return { ...c, gates, gates_reuse_s: 0, fail_open: false, circle_binding: service_circle.binding };
-        });
-        const reasons = []; let chosen = null; let needed = null; let denied = null;
-        const subject = { cid, action, resource, audience, ...(http ? { http } : {}) };
-        for (const candidate of candidates) {
-          // Check both before spending either, so a grant that is out of uses does not burn the
-          // owner's approval (nor a refusal count as a use).
-          let usage = null;
-          if (candidate.uses) {
-            const counter = usageCounter(cred, candidate.index, token_namespace);
-            if (!counter) { reasons.push('invalid_grant'); continue; }
-            const per = periodSeconds(candidate.uses.per);
-            const start = Number.isFinite(per) ? Math.floor(nowSeconds / per) * per : 0;
-            const key = `usage:${counter}:${start}`;
-            const used = (await tx.get(key)) || 0;
-            if (used >= candidate.uses.count) { reasons.push('usage_limit_reached'); continue; }
-            usage = { key, used };
-          }
-          // Confirmation online: the account's own record (spec/credential.md §9), so "stop
-          // trusting this device now" takes effect at once.
-          if (candidate.confirmation) {
-            if (!cred.confirmed_until) { reasons.push('confirmation_required'); continue; }
-            if (cred.confirmed_until <= now) { reasons.push('confirmation_expired'); continue; }
-            if (cred.confirmed_by_timeout && candidate.fail_open === false) { reasons.push('confirmation_by_timeout_refused'); continue; }
-          }
-          // The audience's policy for this action (spec/evaluation.md §3.8), checked here because
-          // only the account knows its gates' kinds; it applies to credentials issued before it.
-          if (gate_policy?.require && !meetsPolicy(candidate.gates, gate_policy.kinds ?? null, await loadGates(tx, (candidate.gates || []).flatMap(e => e.any)))) { reasons.push('gate_required'); continue; }
-          let approval = null;
-          if (candidate.gates) {
-            const signature = gateSignature(candidate);
-            const req = await findRequest(tx, { purpose: 'authorize', ...subject, signature }, now);
-            if (req) await this.refreshed(tx, req, now, byTimeout);
-            const [waiting, refused] = candidate.step_up ? ['step_up_required', 'step_up_denied'] : ['gate_pending', 'gate_denied'];
-            if (req?.outcome === 'deny') { reasons.push(req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : refused); denied ||= { candidate, req }; continue; }
-            if (req?.outcome !== 'allow') { reasons.push(waiting); needed ||= { candidate, req, signature }; continue; }
-            approval = req;
-          }
-          if (approval) {
-            // A spent approval is deleted (the same single write as marking it used); one that
-            // covers repeated uses (gates_reuse_s) stays until it runs out.
-            if (!approval.reuse_s) await tx.delete(requestKey(approval.id));
-          }
-          if (usage) await tx.put(usage.key, usage.used + 1);
-          chosen = { candidate, approval }; break;
-        }
-        if (chosen) decision = { allow: true, code: 'ok', grant_index: chosen.candidate.index, reasons: [], ...(chosen.approval ? { gates: howPassed(chosen.approval), by_timeout: chosen.approval.by_timeout } : {}) };
-        else if (needed) {
-          // Asking again while a request waits reuses it: one request (and one notice) per thing
-          // to approve, however often the site retries.
-          let req = needed.req;
-          if (!req) {
-            req = await this.openGateRequest(tx, cred, subject, needed.candidate, now);
-            if (req.rate_limited) decision = { allow: false, code: 'gate_rate_limited', reasons: ['gate_rate_limited'] };
-            else {
-              // A request with no gate left to answer (all deleted) denies at once.
-              await this.refreshed(tx, req, now, byTimeout);
-              if (req.outcome === 'deny') decision = { allow: false, code: needed.candidate.step_up ? 'step_up_denied' : 'gate_denied', reasons: reasons.map(r => r === 'gate_pending' ? 'gate_denied' : r === 'step_up_required' ? 'step_up_denied' : r), gate_request: { id: req.id } };
-              else asked = req;
-            }
-          }
-          if (!decision) {
-            const deadline = Math.max(...req.entries.map(e => e.deadline));
-            decision = { allow: false, code: needed.candidate.step_up ? 'step_up_required' : 'gate_pending', reasons, gate_request: { id: req.id, retry_after: RETRY_AFTER_S, deadline: Math.ceil(deadline / 1000), ...(account && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) } };
-            if (needed.candidate.step_up) decision.step_up = { id: req.id, expires_in: Math.max(1, Math.ceil((deadline - now) / 1000)) };
-          }
-        } else if (denied) {
-          decision = { allow: false, code: reasons.includes('by_timeout_refused') ? 'by_timeout_refused' : denied.candidate.step_up ? 'step_up_denied' : 'gate_denied', reasons, gate_request: { id: denied.req.id } };
-        } else decision = { allow: false, code: 'forbidden', reasons: reasons.length ? reasons : ['no_grant_matched'] };
-        if (decision.allow && sign_in) {
-          // A device's sign-in (api/device-sign-in.js): its code is stored with the decision, so a
-          // use or an approval is never spent without one.
-          const claims = chosen.approval ? signInClaims(decision.gates, !!decision.by_timeout) : { acr: ACR.session };
-          if (meetsAcr(claims.acr, sign_in.acr_values.split(' ').filter(Boolean))) await tx.put(`code:${sign_in.code.id}`, { ...sign_in.code, ...claims, amr: [...new Set([...sign_in.code.amr, ...(claims.amr || [])])], created_at: now });
-          else decision = { allow: false, code: 'acr_not_met', reasons: ['acr_not_met'] };
-        }
-        if (decision.allow && circle) {
-          if (circle.create) await tx.put(serviceCircleKey(circle.row.id), circle.row);
-          decision.circle_policy = circle.policy; decision.circle_binding = visibleServiceCircle(circle.row);
-        }
+        decision = await this.decideRequest(tx, cred, request, after, now);
       }
       // A receiver cannot ask its sender for a fresh message while a gate waits, so a message is
       // used up only by the decision that allows it.
       const spent = !message || decision.allow;
-      if (message && !spent && seen) { this.proofs.delete(proof); seen = false; }
-      if (cred) await tx.put(`decision:${cid}:${pad(now)}:${randomId('d', 6)}`, { at: now, audience, action, resource: resource ?? null, country: country ?? null, allow: decision.allow, code: decision.code, grant_index: decision.grant_index ?? null, caller, jti, ...(proof && spent ? { proof } : {}), ...(decision.by_timeout ? { by_timeout: true } : {}) });
+      if (!spent) forget();
+      if (cred) await tx.put(`decision:${cid}:${pad(now)}:${randomId('d', 6)}`, decisionRow(request, decision, spent ? proof : null, now));
       const alarm = await tx.getAlarm();
-      const wake = asked ? Math.max(...asked.entries.map(e => e.deadline)) + MINUTE : now + DAY;
+      const wake = after.asked ? lastDeadline(after.asked) + MINUTE : now + DAY;
       if (!alarm || alarm > wake) await tx.setAlarm(wake);
       return decision;
     });
-    if (asked) await this.announceGateRequest(asked, now, account);
-    if (asked && account) this.deliverAsync(asked, account);
-    this.announceTimeouts(byTimeout, now);
+    if (after.asked) await this.announceGateRequest(after.asked, now, account);
+    if (after.asked && account) this.deliverAsync(after.asked, account);
+    this.announceTimeouts(after.byTimeout, now);
     return decision;
+  }
+
+  /** The decision for a live credential and a fresh proof; `after` collects what follows the commit. */
+  async decideRequest(tx, cred, request, after, now) {
+    const { account, cid, action, resource, audience, http, service_circle, sign_in } = request;
+    const circle = service_circle ? await prepareServiceCircle(tx, service_circle, audience, now) : null;
+    const candidates = circle && service_circle.mode === 'enforce' ? request.candidates.map(c => withCircleGate(c, service_circle)) : request.candidates;
+    const subject = { cid, action, resource, audience, ...(http ? { http } : {}) };
+    const attempt = { tx, cred, request, subject, after, now };
+
+    const reasons = []; let chosen = null; let needed = null; let denied = null;
+    for (const candidate of candidates) {
+      const tried = await this.tryCandidate(attempt, candidate);
+      if (!tried.reason) { chosen = tried; break; }
+      reasons.push(tried.reason);
+      if (tried.waiting) needed ||= tried;
+      if (tried.denied) denied ||= tried;
+    }
+
+    let decision;
+    if (chosen) decision = allow(chosen);
+    else if (needed) decision = await this.askForGates(attempt, needed, reasons, account);
+    else if (denied) decision = { ...deny(reasons.includes('by_timeout_refused') ? 'by_timeout_refused' : gateCode(denied.candidate, 'denied'), reasons), gate_request: { id: denied.req.id } };
+    else decision = deny('forbidden', reasons.length ? reasons : ['no_grant_matched']);
+
+    if (decision.allow && sign_in) decision = await signInWith(tx, sign_in, decision, now);
+    if (decision.allow && circle) {
+      if (circle.create) await tx.put(serviceCircleKey(circle.row.id), circle.row);
+      decision.circle_policy = circle.policy; decision.circle_binding = visibleServiceCircle(circle.row);
+    }
+    return decision;
+  }
+
+  /**
+   * One candidate grant against the account's records. Passing spends its use and its approval;
+   * otherwise `reason` says why not, with the gate request (`req`) it is `waiting` for (none yet
+   * when it must be opened) or was `denied` by.
+   */
+  async tryCandidate({ tx, cred, request, subject, after, now }, candidate) {
+    // Check both before spending either, so a grant that is out of uses does not burn the
+    // owner's approval (nor a refusal count as a use).
+    const usage = candidate.uses ? await usageLeft(tx, cred, candidate, request.token_namespace, now) : {};
+    if (usage.reason) return { reason: usage.reason };
+    const unconfirmed = candidate.confirmation && confirmationRefusal(cred, candidate, now);
+    if (unconfirmed) return { reason: unconfirmed };
+    // The audience's policy for this action (spec/evaluation.md §3.8), checked here because
+    // only the account knows its gates' kinds; it applies to credentials issued before it.
+    const policy = request.gate_policy;
+    if (policy?.require && !meetsPolicy(candidate.gates, policy.kinds ?? null, await loadGates(tx, (candidate.gates || []).flatMap(e => e.any)))) return { reason: 'gate_required' };
+    let approval = null;
+    if (candidate.gates) {
+      const signature = gateSignature(candidate);
+      const req = await findRequest(tx, { purpose: 'authorize', ...subject, signature }, now);
+      if (req) await this.refreshed(tx, req, now, after.byTimeout);
+      if (req?.outcome === 'deny') return { reason: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : gateCode(candidate, 'denied'), denied: true, candidate, req };
+      if (req?.outcome !== 'allow') return { reason: gateCode(candidate, 'pending'), waiting: true, candidate, req };
+      approval = req;
+      // A spent approval is deleted (the same single write as marking it used); one that covers
+      // repeated uses (gates_reuse_s) stays until it runs out.
+      if (!approval.reuse_s) await tx.delete(requestKey(approval.id));
+    }
+    if (usage.key) await tx.put(usage.key, usage.used + 1);
+    return { candidate, approval };
+  }
+
+  /**
+   * The answer while a gate decides. Asking again while a request waits reuses it: one request
+   * (and one notice) per thing to approve, however often the site retries.
+   */
+  async askForGates({ tx, cred, subject, after, now }, { candidate, req: waiting }, reasons, account) {
+    let req = waiting;
+    if (!req) {
+      req = await this.openGateRequest(tx, cred, subject, candidate, now);
+      if (req.rate_limited) return deny('gate_rate_limited');
+      // A request with no gate left to answer (all deleted) denies at once.
+      await this.refreshed(tx, req, now, after.byTimeout);
+      if (req.outcome === 'deny') return { ...deny(gateCode(candidate, 'denied'), reasons.map(r => PENDING_TO_DENIED[r] ?? r)), gate_request: { id: req.id } };
+      after.asked = req;
+    }
+    const deadline = lastDeadline(req);
+    return {
+      ...deny(gateCode(candidate, 'pending'), reasons),
+      gate_request: { id: req.id, retry_after: RETRY_AFTER_S, deadline: Math.ceil(deadline / 1000), ...(account && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) },
+      ...(candidate.step_up ? { step_up: { id: req.id, expires_in: Math.max(1, Math.ceil((deadline - now) / 1000)) } } : {})
+    };
   }
 
   async op_decisions({ cid, limit = PAGE }) {

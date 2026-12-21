@@ -127,7 +127,7 @@
       "src/auth/middleware.js": 3,
       "src/durable-objects/account-do.js": 3,
       "src/durable-objects/account/app-budgets.js": 4,
-      "src/durable-objects/account/authorize.js": 59,
+      "src/durable-objects/account/authorize.js": 1,
       "src/durable-objects/account/compaction.js": 25,
       "src/durable-objects/account/connectors.js": 4,
       "src/durable-objects/account/credentials.js": 30,
@@ -186,7 +186,6 @@
       "src/api/gateway.js": 18,
       "src/api/mcp.js": 15,
       "src/api/oidc.js": 7,
-      "src/durable-objects/account/authorize.js": 54,
       "src/durable-objects/account/compaction.js": 9,
       "src/durable-objects/account/credentials.js": 19,
       "src/index.js": 3,
@@ -215,7 +214,6 @@
       "packages/verify/src/verifier.js": 190,
       "scripts/plugin-builds.mjs": 6,
       "scripts/sample-vendors.mjs": 25,
-      "src/durable-objects/account/authorize.js": 38,
       "src/providers/platform/core.js": 3,
       "src/providers/platform/entra-watch-roster.js": 13,
       "src/providers/platform/github.js": 9,
@@ -224,7 +222,6 @@
       "src/services/sigstore.js": 9
     },
     "max-depth": {
-      "src/durable-objects/account/authorize.js": 1,
       "src/durable-objects/account/gates.js": 1,
       "src/durable-objects/circle-policy.js": 1,
       "src/providers/platform/watch-google-gmail.js": 1,
