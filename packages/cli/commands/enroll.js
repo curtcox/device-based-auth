@@ -5,7 +5,7 @@ import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError, ApiError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS, approvalWindow } from '../approval-wait.js';
-import { audiencesFromOption, grantsFromOptions, enrollmentPayload, enrollmentTokenOption, signEnrollmentRequest, rotationProof, pollEnrollment } from '../enrollment.js';
+import { audiencesFromOption, confirmFromOptions, grantsFromOptions, enrollmentPayload, enrollmentTokenOption, signEnrollmentRequest, rotationProof, pollEnrollment } from '../enrollment.js';
 import { newDeviceKey, tpmKeyFile, windowsTpmKeyFile, loadDeviceKey, keyStoreOption, saveDeviceKey, forgetDeviceKey, credentialMatchesKey } from '../device-key.js';
 import { describeCredential, shouldRenew, relativeTime } from '../credentials.js';
 import { TPM_BACKEND, TPM_PROTECTION, createTpmKey, tpmAttestation, tpmAvailable } from '../tpm.js';
@@ -67,7 +67,7 @@ async function homeKey(profile, name) {
 }
 
 /** What a resumed enrollment already settled, so it cannot be given again. */
-const SETTLED_OPTIONS = ['force', 'token', 'invitation', 'link-home', 'lifetime', 'name', 'kind', 'key-store', 'print-request'];
+const SETTLED_OPTIONS = ['force', 'token', 'invitation', 'link-home', 'lifetime', 'name', 'kind', 'key-store', 'print-request', 'confirm-every', 'confirm-timeout', 'confirm-on-timeout'];
 const LIST_OPTIONS = ['aud', 'action', 'grant'];
 
 /** `dba enroll --resume`: the saved request and its key, waited for again. */
@@ -90,16 +90,18 @@ function enrollmentOffer(options) {
   return { token, invitation };
 }
 
-/** What the options ask for: { token, invitation, aud, grants, lifetime, linkHome, keyStore }. */
+/** What the options ask for: { token, invitation, aud, grants, lifetime, confirm, linkHome, keyStore }. */
 function enrollmentPlan(options) {
   const { token, invitation } = enrollmentOffer(options);
   // With a token, audiences and grants are optional: the token's template applies.
   const aud = invitation || (token && !options.aud?.length) ? undefined : audiencesFromOption(options.aud);
   const grants = invitation || (token && !options.grant?.length && !options.action?.length) ? undefined : grantsFromOptions(options);
   const lifetime = secondsOption(options.lifetime, 'lifetime');
+  const confirm = confirmFromOptions(options);
+  if (confirm && token) throw new UsageError('With an enrollment token nobody approves this device, so it cannot propose confirmation');
   const linkHome = options['link-home'];
   if (linkHome && options['key-store']) throw new UsageError('--link-home uses the key of the profile it names; leave out --key-store');
-  return { token, invitation, aud, grants, lifetime, linkHome, keyStore: keyStoreOption({ flag: options['key-store'], env: process.env }) };
+  return { token, invitation, aud, grants, lifetime, confirm, linkHome, keyStore: keyStoreOption({ flag: options['key-store'], env: process.env }) };
 }
 
 /** Make (or share) the device key and keep it in the profile. Returns { key, saved, prior? }. */
@@ -125,8 +127,8 @@ function noteKeyPlace(profile, { linkHome, keyStore }, { key, saved, prior }) {
 async function signedRequest(profile, options, plan, { key, saved, prior }) {
   const attestation = key.tpm ? await attestTpmKey(profile, key) : undefined;
   if (key.keyName) note('dba: enrolling without attestation: dba cannot yet ask Windows to prove the key is in its TPM. Grants that require hardware attestation will deny this device.');
-  const { aud, grants, lifetime, invitation } = plan;
-  return signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation, prior }));
+  const { aud, grants, lifetime, invitation, confirm } = plan;
+  return signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation, prior, confirm }));
 }
 
 /** Save an issued credential and describe it. */

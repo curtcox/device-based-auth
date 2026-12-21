@@ -28,6 +28,7 @@ export const ERRORS = Object.freeze({
   forbidden_header: 'That request header is not allowed.',
   forbidden_action: 'The frame does not ask for that permission.',
   invalid_manifest: 'The app manifest does not match this origin or permission policy.',
+  invalid_confirm: 'The proposed periodic confirmation is not valid.',
   consent_declined: 'The person declined.',
   enrollment_expired: 'The approval request expired.',
   gate_denied: 'A gate refused the request.',

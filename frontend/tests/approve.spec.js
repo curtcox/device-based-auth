@@ -84,6 +84,35 @@ test('the approval page warns about a grant that pinpoints a place and offers a 
   expect(credentials.items[0].grants[0].where.areas).toEqual([{ lat: 38.63, lon: -90.2, radius_m: 1000 }]);
 });
 
+test('a proposed periodic confirmation is filled in, and the owner decides (^enroll-confirm-proposal)', async ({ page, request }) => {
+  const owner = uniqueName('proposed');
+  await fund(request, owner);
+  const confirm = { every_s: 12 * 3600, timeout_s: 600, on_timeout: 'allow', gates: ['webauthn', 'dba-device'] };
+  await signIn(page, owner);
+  const first = await startEnrollment(request, { name: 'Site laptop', confirm });
+  await page.route('**/api/v1/gates', route => route.fulfill({ status: 503, json: { error: 'Down', code: 'unavailable' } }));
+  await page.goto(`/approve.html#${first.request}`);
+  await expect(page.locator('#confirm-proposed')).toContainText('wants it confirmed every 12 hours');
+  await expect(page.locator('#confirm-gate')).toContainText('Could not load your gates');
+  // Ticked with no gate to do it: said, not dropped.
+  await page.getByRole('button', { name: /^Approve for/ }).click();
+  await expect(page.locator('#approve-result')).toContainText('your gates have not loaded');
+  await page.unroute('**/api/v1/gates');
+  await page.reload();
+  await expect(page.locator('#confirm-unmet')).toContainText('no gate of the kind it asks for (a passkey or security key or dba-device)');
+
+  const phone = await enrollViaApi(request, owner, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:approvals:answer'] }], name: 'Phone' });
+  const gate = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'dba-device', label: 'My phone', device_id: phone.device_id } })).json();
+  await page.reload();
+  await expect(page.locator('#confirm-gate')).toHaveValue(gate.id);
+  await expect(page.locator('#confirm-unmet')).toHaveCount(0);
+  await expect(page.getByLabel('Require confirmation')).toBeChecked();
+  await page.getByRole('button', { name: /^Approve for/ }).click();
+  await expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
+  const { credential } = await (await request.get(first.poll_url.replace(/^https?:\/\/[^/]+/, ''))).json();
+  expect(JSON.parse(Buffer.from(credential.split('.')[1], 'base64url')).confirm).toEqual({ gates: [{ any: [gate.id], timeout_s: 600, on_timeout: 'allow' }], every_s: 43200 });
+});
+
 test('the owner can require periodic confirmation by one of their gates when approving (task B7 G9)', async ({ page, request }) => {
   const owner = uniqueName('confirmer');
   await fund(request, owner);

@@ -9,7 +9,7 @@ import { withEmbedder } from './embedder.js';
 /** "v1" was release 1.0; "v1.6" is 1.6. */
 const releaseName = release => (release.includes('.') ? release.slice(1) : `${release.slice(1)}.0`);
 const releases = ctx => Object.keys(ctx.frameReleases || {});
-const CODES = new Set(['unknown_type', 'limit_exceeded', 'not_connected', 'forbidden_destination', 'forbidden_header', 'forbidden_action', 'consent_declined', 'enrollment_expired', 'gate_denied', 'gate_not_found', 'gate_mismatch', 'gate_timeout', 'revoked', 'storage_unavailable', 'network_error', 'response_too_large', 'aborted', 'invalid_manifest']);
+const CODES = new Set(['unknown_type', 'limit_exceeded', 'not_connected', 'forbidden_destination', 'forbidden_header', 'forbidden_action', 'consent_declined', 'enrollment_expired', 'gate_denied', 'gate_not_found', 'gate_mismatch', 'gate_timeout', 'revoked', 'storage_unavailable', 'network_error', 'response_too_large', 'aborted', 'invalid_manifest', 'invalid_confirm']);
 
 /** The error a message gets: sends it and waits for the next `error`. */
 async function errorFor(embedder, message) {

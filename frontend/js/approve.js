@@ -6,12 +6,13 @@
  */
 import { api } from './api.js';
 import { appApproval, readAppApproval } from './approve-app.js';
+import { confirmSection, readConfirm } from './approve-confirm.js';
 import { initAuth, renderSignIn, signedInLabel } from './auth.js';
 import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
 import { githubPagesOwner, matchesLinkedGithubLogin } from './github-pages.js';
-import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
+import { labeled, withHelp, buttonHelp } from './help.js';
 import { errorDocsLink, errorNotice } from './errors.js';
 import { watchReadiness, confirmationStep, confirmedText, stepsPanel, checkAgain } from './readiness.js';
 
@@ -162,7 +163,7 @@ function approvalForm() {
       problems, preview),
     appApproval(info),
     privacy,
-    confirmSection(),
+    confirmSection(info.confirm, info.requested_by),
     h('p', { class: 'small muted' }, 'The credential is readable by every site it is shown to, including the device name and any places in its grants.'),
     decisionButtons());
   const out = h('div', { id: 'approve-result' });
@@ -230,9 +231,7 @@ function approvalForm() {
     if (name && name !== info.device?.name) body.device_name = name;
     if (grants) body.grants = grants;
     if (lifetime !== info.lifetime_seconds) body.lifetime_seconds = lifetime;
-    const confirm = readConfirm(form);
-    if (confirm) body.confirm = confirm;
-    try { Object.assign(body, readAppApproval(form, info, grants)); } catch (error) { replace(out, errorNotice(error)); return; }
+    try { const confirm = readConfirm(form); if (confirm) body.confirm = confirm; Object.assign(body, readAppApproval(form, info, grants)); } catch (error) { replace(out, errorNotice(error)); return; }
     for (const b of form.querySelectorAll('button')) b.disabled = true;
     deciding = true;
     try { finish('approved', await api('/api/v1/enrollments/approve', { method: 'POST', body })); }
@@ -257,42 +256,6 @@ function decisionButtons() {
   return [h('p', { id: 'approve-waiting' }, 'Approve appears here when the steps at the top of this page are done. You can deny at any time.'), h('div', { class: 'actions' }, approve, deny), buttonHelp([
     [approve, `Issues the credential with everything shown above, including your changes, and charges ${money(info.price_microdollars)} to the signed-in account${info.manifest ? ' (this includes the first budget check; later checks are charged as they run)' : ''}. The device can then act on the listed sites until the credential expires, and renew it without asking you. To stop it later, revoke it on your dashboard's Credentials page.`],
     [deny, 'Refuses the request: no credential is issued and nothing is charged. The device is told, and must send a new request to ask again. Deny anything you did not start or do not recognize.']])];
-}
-
-/**
- * "Require periodic confirmation" (done/additional_gates.md §3.4): the owner may decide that this
- * device works only while one of their gates confirms it every so often. The gates are loaded
- * from the account; nothing is added unless the box is ticked.
- */
-function confirmSection() {
-  const select = h('select', { name: 'confirm_gate', id: 'confirm-gate', disabled: true }, h('option', { value: '' }, 'Loading your gates…'));
-  const section = h('details', { id: 'confirm-section' }, h('summary', {}, 'Require periodic confirmation (optional)'),
-    h('p', { class: 'hint' }, 'The device then works only while one of your gates has confirmed it recently: it asks, the gate approves, and sites check the confirmation, even offline. Each confirmation is charged to this account (see ', h('a', { href: '/pricing.html', target: '_blank', rel: 'noopener' }, 'Pricing'), '). Set up gates on the ', h('a', { href: '/app.html#gates', target: '_blank', rel: 'noopener' }, 'Gates page'), '.'),
-    checkLabel(h('input', { type: 'checkbox', name: 'confirm_on', id: 'confirm-on' }), ' Require confirmation',
-      'Tick to add this requirement; unticked, nothing in this section applies. Once ticked, sites refuse the device whenever it has not been confirmed within the interval below, and it cannot renew its credential until it is.'),
-    labeled('Confirmed by', select, 'The gate asked to approve each time the device asks to be confirmed: one you set up on the Gates page, such as another device, an authenticator app or a security key.'),
-    h('div', { class: 'row' },
-      labeled('Every (hours)', h('input', { name: 'confirm_every', type: 'number', min: '1', max: '168', step: '1', value: '24' }),
-        'How long each confirmation lasts, 1 to 168 hours (a week). Shorter stops a lost device sooner, but the gate is asked more often, and each confirmation is charged.'),
-      labeled('Time to answer (minutes)', h('input', { name: 'confirm_timeout', type: 'number', min: '1', max: '60', step: '1', value: '5' }),
-        'How long the gate has to answer each time, 1 to 60 minutes, before the choice beside it applies.'),
-      labeled('If nobody answers', h('select', { name: 'confirm_on_timeout' }, h('option', { value: 'deny' }, 'refuse'), h('option', { value: 'allow' }, 'confirm anyway')),
-        'Refuse keeps the device unconfirmed until the gate approves. Confirm anyway lets it carry on when nobody answers: convenient, but a lost device then keeps working unless someone denies in time.')));
-  api('/api/v1/gates').then(({ items }) => {
-    const usable = items.filter(g => (g.state ?? 'active') === 'active');
-    replace(select, usable.map(g => h('option', { value: g.id }, `${g.label} (${g.kind})`)));
-    if (select.dataset.wanted) select.value = select.dataset.wanted;
-    select.disabled = false;
-  }, () => { replace(select, h('option', { value: '' }, 'Could not load your gates')); });
-  return section;
-}
-
-/** The confirm block from the form, or null when not asked for. */
-function readConfirm(form) {
-  if (!form.elements.confirm_on?.checked || !field(form, 'confirm_gate')) return null;
-  const hours = Math.min(168, Math.max(1, Math.round(Number(field(form, 'confirm_every')) || 24)));
-  const minutes = Math.min(60, Math.max(1, Math.round(Number(field(form, 'confirm_timeout')) || 5)));
-  return { gates: [{ any: [field(form, 'confirm_gate')], timeout_s: minutes * 60, on_timeout: field(form, 'confirm_on_timeout') }], every_s: hours * 3600 };
 }
 
 /** @param {() => void} [retry] repeats the refused decision once the owner has confirmed it is them */

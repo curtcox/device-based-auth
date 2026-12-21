@@ -109,6 +109,21 @@ describe('manifest connect (frame v1.1, B11 J5)', () => {
     await f.send({ type: 'connect', manifest: { ...manifest, origins: ['https://other.example'] } });
     expect(f.last('error').code).toBe('invalid_manifest');
   });
+
+  it('signs a proposed periodic confirmation into enrollment, and refuses a malformed one', async () => {
+    const f = await frame();
+    const connect = { type: 'connect', grants: [{ audience: 'hashbin.org', actions: ['hashbin:content:write'], limits: { spend_usd_per_month: 1 } }] };
+    await f.send({ ...connect, confirm: { every_s: 60 } });
+    expect(f.last('error').code).toBe('invalid_confirm');
+    const confirm = { every_s: 86400, gates: ['webauthn'] };
+    const done = f.send({ ...connect, confirm });
+    (await waitFor(() => f.shows.find(s => s.reason === 'consent'))).view.review();
+    const request = new URL(f.popups.at(-1).url).hash.slice(1);
+    expect((await call(env, 'POST', '/api/v1/enrollments/describe', { body: { request } })).body).toMatchObject({ confirm, requested_by: f.origin });
+    expect((await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'alice', body: { request } })).status).toBe(200);
+    await done;
+    expect(f.last('connected')).toBeTruthy();
+  });
 });
 
 describe('frame session (spec/frame.md)', () => {

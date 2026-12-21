@@ -35,7 +35,7 @@ import { caCommand } from './commands/ca.js';
 import { netCommand } from './commands/net.js';
 
 const COMMANDS = {
-  enroll: { values: ['name', 'kind', 'lifetime', 'wait', 'token', 'invitation', 'link-home', 'key-store'], repeatable: ['aud', 'grant', 'action'], booleans: ['print-request', 'force', 'resume'] },
+  enroll: { values: ['name', 'kind', 'lifetime', 'wait', 'token', 'invitation', 'link-home', 'key-store', 'confirm-every', 'confirm-timeout', 'confirm-on-timeout'], repeatable: ['aud', 'grant', 'action', 'confirm-by'], booleans: ['print-request', 'force', 'resume'] },
   signup: { values: ['deposit', 'name', 'kind', 'wait', 'key-store'], booleans: ['accept-terms', 'force', 'resume', 'no-recovery-codes'] },
   recover: { values: ['account', 'code', 'email', 'via', 'name', 'kind', 'wait', 'key-store'], booleans: ['force', 'resume'] },
   status: { booleans: ['online', 'json'] },

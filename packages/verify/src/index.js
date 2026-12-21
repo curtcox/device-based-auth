@@ -31,3 +31,4 @@ export { qrEncode } from './qr.js';
 export * from './reliability.js';
 export * from './grantors.js';
 export * from './device-key.js';
+export * from './confirm-proposal.js';

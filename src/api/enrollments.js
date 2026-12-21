@@ -17,6 +17,7 @@ import { enrollmentObservers, requestedAccount } from '../services/enrollment-ob
 import { approvalTimeout } from '../services/approval-timeout.js';
 import { verifyCredential, VerificationError } from '../../packages/verify/src/credential.js';
 import { credentialDeviceKeyId } from '../../packages/verify/src/device-key.js';
+import { confirmProposalProblem } from '../../packages/verify/src/confirm-proposal.js';
 import { jwks, issuerName } from '../services/issuer.js';
 import { applyInvitation } from '../services/invitations.js';
 import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
@@ -69,6 +70,7 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
   const returnOrigin = origin('return_origin', 'invalid_return_origin');
   const requestedBy = origin('requested_by', 'invalid_requested_by');
   assert(allowManifest || (payload.revocation_observers === undefined && payload.requested_account === undefined), 'invalid_request', 'Broker account binding and revocation observers require interactive enrollment');
+  checkConfirmProposal(payload.confirm, allowManifest);
   const observers = enrollmentObservers(payload.revocation_observers, requestedBy, payload.aud);
   const account = requestedAccount(payload.requested_account);
   // Key attestation (optional): verified here so the result can travel in the signed ticket.
@@ -78,6 +80,17 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
   const lineage = payload.prior_credential === undefined ? null : await readPriorCredential(env, payload.prior_credential, jwk, payload.link_home === true);
   return { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation, lineage, lifetimeRequested: payload.lifetime_seconds !== undefined };
 }
+
+/** The periodic confirmation a request proposes (spec/credential.md §9), which only an approval page can show. */
+function checkConfirmProposal(confirm, interactive) {
+  if (confirm === undefined) return;
+  assert(interactive, 'invalid_request', 'Proposing periodic confirmation requires interactive enrollment: nobody would see it');
+  const problem = confirmProposalProblem(confirm);
+  assert(!problem, 'invalid_confirm', problem);
+}
+
+/** { [name]: value }, or nothing when there is no value: tickets and answers leave out what is absent. */
+const optional = (name, value) => (value ? { [name]: value } : {});
 
 /**
  * prior_credential (spec/credential.md §3, `dk`): a current credential, from any account, for the
@@ -110,7 +123,7 @@ export async function startEnrollment(request, env) {
   const id = randomId('enr');
   const exp = now + approvalSeconds;
   const receiptSeconds = body.approval_timeout_seconds === undefined ? HOUR_SECONDS : approvalSeconds;
-  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.invitation ? { invited: true } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, ...(lineage ? { lineage } : {}), lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), ...(body.approval_timeout_seconds === undefined ? {} : { receipt_seconds: receiptSeconds }), exp }, env.TOKEN_SIGNING_KEY);
+  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...optional('requested_account', account), ...optional('invited', !!payload.invitation), ...optional('manifest', payload.manifest), ...optional('confirm', payload.confirm), device: cleanDevice(payload.device), attestation, ...optional('lineage', lineage), lifetime, return_origin: returnOrigin, ...optional('requested_by', requestedBy), ...(body.approval_timeout_seconds === undefined ? {} : { receipt_seconds: receiptSeconds }), exp }, env.TOKEN_SIGNING_KEY);
   const poll = await signToken('enp_', { id, approval_expires_at: exp, exp: exp + receiptSeconds }, env.TOKEN_SIGNING_KEY);
   return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: approvalSeconds };
 }
@@ -163,7 +176,7 @@ export async function describeEnrollment(request, env) {
     grants: data.grants, descriptions: data.grants.map(describeGrant), lifetime_seconds: data.lifetime, return_origin: data.return_origin, expires_at: data.exp,
     requested_by: data.requested_by ?? null, shared_origin: data.requested_by ? isSharedOrigin(data.requested_by) : false,
     revocation_observers: data.revocation_observers || [], requested_account: data.requested_account || null,
-    home: data.lineage?.home ? { acct: data.lineage.acct, name: data.lineage.name } : null, invited: !!data.invited,
+    home: data.lineage?.home ? { acct: data.lineage.acct, name: data.lineage.name } : null, invited: !!data.invited, ...optional('confirm', data.confirm),
     ...(data.manifest ? { manifest: data.manifest, app: readAppManifest(data.manifest, data.requested_by).app, budget_check_price_microdollars: price('app_budget_check'), joined_read_price_microdollars: price('joined_read'), budget_check_interval_seconds: DEFAULT_APP_BUDGET_INTERVAL_SECONDS } : {}),
     status: decision.status, price_microdollars: (isLedgerOnly(data.aud) && !data.manifest ? 0 : price('issue') + (data.manifest ? price('app_budget_check') : 0)) + (data.lineage?.home ? price('home_link') : 0)
   };

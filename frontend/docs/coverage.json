@@ -329,7 +329,7 @@
  },
  "errors_with_hints": {
   "total": 442,
-  "covered": 191,
+  "covered": 192,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -404,7 +404,6 @@
    "dba:error/invalid_client",
    "dba:error/invalid_client_metadata",
    "dba:error/invalid_code",
-   "dba:error/invalid_confirm",
    "dba:error/invalid_connector",
    "dba:error/invalid_cursor",
    "dba:error/invalid_days",

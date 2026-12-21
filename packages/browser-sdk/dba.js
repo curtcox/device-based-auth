@@ -20,7 +20,7 @@ import { createPeer } from '../verify/src/peer.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '../verify/src/server-net.js';
 
-export const VERSION = '1.12.0';
+export const VERSION = '1.13.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
@@ -227,7 +227,7 @@ export class DBA {
   async enrollmentRequest(request = {}) {
     const { privateKey, publicJwk } = await this.key();
     const device = { name: defaultDeviceName(), kind: 'browser', ...request.device, key_protection: 'webcrypto-nonextractable' };
-    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...(request.aud ? { aud: request.aud } : {}), ...(request.grants ? { grants: request.grants } : {}), ...(request.manifest ? { manifest: request.manifest, requested_by: location.origin } : {}), device, ...(request.lifetime_seconds ? { lifetime_seconds: request.lifetime_seconds } : {}), ...(request.link_home ? { prior_credential: request.link_home.credential, link_home: true } : {}), return_origin: location.origin }, privateKey);
+    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...(request.aud ? { aud: request.aud } : {}), ...(request.grants ? { grants: request.grants } : {}), ...(request.manifest ? { manifest: request.manifest, requested_by: location.origin } : {}), device, ...(request.lifetime_seconds ? { lifetime_seconds: request.lifetime_seconds } : {}), ...(request.confirm ? { confirm: request.confirm } : {}), ...(request.link_home ? { prior_credential: request.link_home.credential, link_home: true } : {}), return_origin: location.origin }, privateKey);
   }
 
   /** A fresh key for a new identity, refusing to drop a credential that still works. */

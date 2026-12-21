@@ -2,7 +2,7 @@
  * Enrollment: the options that say what a new device may do, the signed request that asks for
  * its credential, the proof used to rotate to a new key, and polling until the owner decides.
  */
-import { signJws, validateGrants } from '@devicebasedauth/verify';
+import { confirmProposalProblem, signJws, validateGrants } from '@devicebasedauth/verify';
 import { UsageError } from './errors.js';
 import { KEY_PROTECTION } from './device-key.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS } from './approval-wait.js';
@@ -37,6 +37,21 @@ export function grantsFromOptions({ grant = [], action = [] }) {
   return grants;
 }
 
+/**
+ * The periodic confirmation to propose, from --confirm-every HOURS, --confirm-timeout MINUTES,
+ * --confirm-on-timeout deny|allow and --confirm-by GATE-OR-KIND, or undefined. The owner decides.
+ */
+export function confirmFromOptions(options) {
+  const { 'confirm-every': hours, 'confirm-timeout': minutes, 'confirm-on-timeout': on_timeout, 'confirm-by': gates } = options;
+  if (hours === undefined) {
+    if (minutes !== undefined || on_timeout !== undefined || gates?.length) throw new UsageError('Say how often with --confirm-every HOURS');
+    return undefined;
+  }
+  const confirm = { every_s: Number(hours) * 3600, ...(minutes === undefined ? {} : { timeout_s: Number(minutes) * 60 }), ...(on_timeout === undefined ? {} : { on_timeout }), ...(gates?.length ? { gates } : {}) };
+  const problem = confirmProposalProblem(confirm);
+  if (problem) throw new UsageError(`Invalid --confirm options: ${problem}`);
+  return confirm;
+}
 
 /** An enrollment token from --token or $DBA_ENROLLMENT_TOKEN (the variable keeps it out of shell history). */
 export function enrollmentTokenOption({ flag, env = {} } = {}) {
@@ -47,12 +62,13 @@ export function enrollmentTokenOption({ flag, env = {} } = {}) {
 }
 
 /** The payload of an enrollment request (spec: POST /api/v1/enrollments). */
-export function enrollmentPayload({ aud, grants, name, kind = 'cli', lifetime, keyProtection = KEY_PROTECTION, attestation, invitation, prior, now = Math.floor(Date.now() / 1000) }) {
+export function enrollmentPayload({ aud, grants, name, kind = 'cli', lifetime, keyProtection = KEY_PROTECTION, attestation, invitation, prior, confirm, now = Math.floor(Date.now() / 1000) }) {
   if (!DEVICE_KINDS.includes(kind)) throw new UsageError(`--kind must be one of ${DEVICE_KINDS.join(', ')}`);
   // aud and grants may be left out with an enrollment token or an invitation (which supply them).
   const payload = { iat: now, ...(aud ? { aud } : {}), ...(grants ? { grants } : {}), device: { name: name || 'dba CLI', kind, key_protection: keyProtection } };
   if (lifetime !== undefined) payload.lifetime_seconds = lifetime;
   if (attestation) payload.attestation = attestation;
+  if (confirm) payload.confirm = confirm;
   // An invitation (spec/home-links.md) supplies the audiences and grants and pins the approver.
   if (invitation) payload.invitation = invitation;
   // Another credential for this key: the account that issued it becomes the device's home.

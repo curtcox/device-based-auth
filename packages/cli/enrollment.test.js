@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { UsageError, ApiError } from './errors.js';
 import { secondsOption } from './args.js';
-import { audiencesFromOption, grantsFromOptions, enrollmentPayload, signEnrollmentRequest, rotationProof, pollEnrollment } from './enrollment.js';
+import { audiencesFromOption, confirmFromOptions, grantsFromOptions, enrollmentPayload, signEnrollmentRequest, rotationProof, pollEnrollment } from './enrollment.js';
 import { newDeviceKey, keyFile, loadDeviceKey, deviceHeaders } from './device-key.js';
 import { verifyJws, verifyProof, inspectCredential, jwkThumbprint, sha256b64u } from '../verify/src/index.js';
 
@@ -61,6 +61,17 @@ describe('enrollment requests', () => {
     expect(headers.Authorization).toBe(`DBA ${credential}`);
     const proof = await verifyProof(headers.DPoP, { method: 'POST', url: 'https://hashbin.org/api/content', credential, jkt: await jwkThumbprint(key.publicJwk) });
     expect(proof).toMatchObject({ htm: 'POST', htu: 'https://hashbin.org/api/content', ath: await sha256b64u(credential) });
+  });
+});
+
+describe('proposing periodic confirmation', () => {
+  it('reads the options, and says what is wrong with them', () => {
+    expect(confirmFromOptions({})).toBeUndefined();
+    const confirm = confirmFromOptions({ 'confirm-every': '24', 'confirm-timeout': '10', 'confirm-on-timeout': 'deny', 'confirm-by': ['webauthn'] });
+    expect(confirm).toEqual({ every_s: 86400, timeout_s: 600, on_timeout: 'deny', gates: ['webauthn'] });
+    expect(enrollmentPayload({ aud: ['a.org'], grants: [{ actions: ['a:b'] }], confirm }).confirm).toEqual(confirm);
+    expect(() => confirmFromOptions({ 'confirm-by': ['webauthn'] })).toThrow(/--confirm-every/);
+    for (const hours of ['0', 'daily', '1.5', '169']) expect(() => confirmFromOptions({ 'confirm-every': hours })).toThrow(/every_s/);
   });
 });
 

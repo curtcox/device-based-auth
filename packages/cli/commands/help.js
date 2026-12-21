@@ -22,6 +22,10 @@ Enroll this machine:
       hardware; key_protection "tpm". \`dba certificate\` cannot export a TPM key.
       On Windows, tpm makes the key through the Microsoft Platform Crypto Provider (no
       tools to install); such keys are not attested yet, so grants requiring hardware deny them.
+      [--confirm-every HOURS [--confirm-by GATE-OR-KIND]… [--confirm-timeout MINUTES]
+      [--confirm-on-timeout deny|allow]] proposes that one of the owner's gates (such as
+      webauthn, a passkey) confirms the device that often, for a site that asks for it. The
+      approval page shows it filled in; the owner decides.
   dba enroll --resume [--wait SECONDS]
       Resume the saved enrollment with the same key and approval link after an interruption.
   dba enroll --token dbae_… [--aud …] [--action …] [--name …]

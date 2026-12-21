@@ -465,6 +465,10 @@ in, and can only refuse the credential afterwards.
 - A gate id that is not the account's is ignored and never confirmed to the requester. Nothing here widens a grant.
 - The browser SDK, the CLI and the frame can send it.
 
+**Done 2026-12-21** (`packages/verify/src/confirm-proposal.js`, `frontend/js/approve-confirm.js`): SDK 1.13.0, frame 1.7,
+`dba enroll --confirm-every`. The page says when the owner has no gate of the kind asked for. Approving with the box ticked before the
+gates loaded is now refused; until now the requirement was dropped without a word.
+
 ### `^audience-reclaim`: take over a site by proving its domain
 
 Owner decision 2026-12-20: domain proof and a waiting period, not an operator's manual change.

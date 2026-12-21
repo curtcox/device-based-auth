@@ -73,6 +73,7 @@ export const ERROR_HINTS = {
   grantor_not_accepted: { hint: 'The site\'s owner chose which accounts may issue credentials for it. Ask the owner to approve this device from their account (start an enrollment and send them the link), or, if you own the site, add the account to grantable_by.' },
   invalid_change: { hint: 'Send { kind, params } with a kind and params POST /api/v1/change-requests takes, and wait_seconds from 60 to 345600.' },
   too_many_change_requests: { hint: 'Wait for the owner to answer the changes already waiting (GET /api/v1/change-requests), or for an hour to pass, then ask again.' },
+  invalid_confirm: { hint: 'Send confirm as { every_s, timeout_s?, on_timeout?, gates? }, with whole hours and whole minutes (spec/credential.md §9, “Proposing it”).' },
   change_too_large: { hint: 'Ask for less at once: split a long list into several and name each in the grant. Or the owner makes the change in the dashboard.' },
   change_request_not_needed: { hint: 'Call the route that makes the change: you are signed in to the dashboard, or the change only removes entries from a list. Confirm it is you first if it asks.' },
   own_change_request: { hint: 'Approve from another browser or device: the one that asked for a change cannot also approve it.' },

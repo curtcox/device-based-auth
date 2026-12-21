@@ -85,7 +85,7 @@ refused too):
 | --- | --- | --- |
 | `hello` | — | Ask for `ready` |
 | `status` | — | Ask for `status` |
-| `connect` | `grants` (§6.1), `label?` | Enroll, or reuse a credential that already covers `grants` |
+| `connect` | `grants` (§6.1), `label?`, `confirm?` (§12, release 1.7) | Enroll, or reuse a credential that already covers `grants` |
 | `request` | `id`, `method`, `url`, `headers?`, `body?`, `stream?` | Make a signed request (§5) |
 | `abort` | `id` | Abort an open request |
 | `disconnect` | — | Abort requests and drop the credential from memory; keep it stored |
@@ -294,6 +294,10 @@ immutable. This exposes aggregate policy only; neither a private roster nor acti
 
 Release 1.4 adds durable gate requests (below) without the 1.3 exception; release 1.5 has both.
 Release 1.6 adds the revocation check in §6.2 to 1.5; its messages are unchanged.
+Release 1.7 adds an optional `confirm` to `connect`, the periodic confirmation to propose
+(`credential.md` §9, "Proposing it"), and the error `invalid_confirm`. It is used only when a new
+approval is asked for: a stored credential that covers the grants is reused as it is, because the
+owner may have approved it without.
 
 A change that an existing embedder could notice is a new major (`/frame/v2/`), served alongside
 v1. v1 releases are immutable. `ready.release` names the exact release.

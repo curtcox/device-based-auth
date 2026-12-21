@@ -6,6 +6,7 @@
  */
 import { LIMITS, REQUEST_ID, frameError, messageSize, checkConnect, covers, checkRequest, filterResponseHeaders } from './policy.js';
 import { appManifest } from '../app-manifest.js';
+import { confirmProposalProblem } from '../../verify/src/confirm-proposal.js';
 import { GATE_REQUEST, STATUS_INTERVAL_S, bodyDigest, newRecord, recordLive, sameRequest, withIdempotencyKey, missingText, viewExpiresAt } from './durable.js';
 
 const FORGET_PATH = 'forget.html';
@@ -133,6 +134,10 @@ export class FrameSession {
     const wanted = checkConnect(requested, { selfAudience: this.selfAudience });
     if (wanted.code) return this.error(wanted.code);
     if (manifest) Object.assign(wanted, { manifest: manifest.manifest, app: manifest.app });
+    if (data.confirm !== undefined) {
+      if (confirmProposalProblem(data.confirm)) return this.error('invalid_confirm');
+      wanted.confirm = data.confirm;
+    }
     if (this.busy) return this.error('limit_exceeded');
     if (this.state === 'none' || this.state === 'revoked') { if (await this.dba.ready().catch(() => false)) this.state = 'active'; }
     if (this.state === 'active' || this.state === 'gate_pending') {
@@ -209,7 +214,7 @@ export class FrameSession {
     this.cancelPending = code => cancel(code);
     let popup = null;
     const view = { origin: this.embedder.origin, label: wanted.manifest?.name || appLabel, purpose: wanted.manifest?.purpose, shared: this.embedder.shared, storage: this.storage, grants: wanted.grants, aud: wanted.aud };
-    const enrolled = next.enroll({ aud: wanted.aud, grants: wanted.grants, ...(wanted.manifest ? { manifest: wanted.manifest } : {}), device: { name: this.label, kind: 'browser' } }, {
+    const enrolled = next.enroll({ aud: wanted.aud, grants: wanted.grants, ...(wanted.manifest ? { manifest: wanted.manifest } : {}), ...(wanted.confirm ? { confirm: wanted.confirm } : {}), device: { name: this.label, kind: 'browser' } }, {
       popup: false,
       onApprovalUrl: url => {
         const review = () => {

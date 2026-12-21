@@ -106,7 +106,7 @@
       "src/services/entra-mfa.js": 1
     },
     "max-lines-per-function": {
-      "frontend/js/approve.js": 23,
+      "frontend/js/approve.js": 21,
       "frontend/js/dashboard-credentials.js": 27,
       "frontend/js/dashboard-gate-forms.js": 29,
       "packages/docs-kit/node/build.mjs": 6,
