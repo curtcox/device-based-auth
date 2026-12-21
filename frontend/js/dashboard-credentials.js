@@ -145,18 +145,9 @@ function revokeArea(cred, cid, name) {
   }, { confirmLabel: 'Yes, revoke it', help }));
 }
 
-/** Page #credential/{cid}: one credential, its grants, decisions, confirmation and revoke. */
-export async function credential(cid) {
-  const [cred, decisions] = await Promise.all([
-    api(`/api/v1/credentials/${enc(cid)}`),
-    api(`/api/v1/credentials/${enc(cid)}/decisions`).catch(() => ({ items: [] }))
-  ]);
-  let decoded = null;
-  try { decoded = inspectCredential(cred.jws); } catch { decoded = null; }
-  const name = cred.device?.name || 'Unnamed device';
-  const revoke = revokeArea(cred, cid, name);
-
-  if (cred.kind === 'service') return [
+/** Page #credential/{cid} for a service record: what it is, what it allows, its history. */
+function servicePage(cred, name, revoke) {
+  return [
     h('p', {}, h('a', { href: '#credentials' }, '← All credentials'), ' · ', h('a', { href: '#sites' }, 'Manage balance sharing')),
     h('h1', {}, name, ' ', badge(cred.state)),
     pageIntro({
@@ -170,22 +161,26 @@ export async function credential(cid) {
     h('ul', { class: 'english', id: 'grant-descriptions' }, (cred.descriptions || []).map(text => h('li', {}, text))),
     h('h2', {}, 'History'), historyTable(cred)
   ];
+}
 
-  // Periodic confirmation (task B7): when it was last confirmed, and "stop trusting now".
+/** Periodic confirmation (task B7): when it was last confirmed, and "stop trusting now". */
+function confirmationArea(cred, cid, name) {
+  if (!cred.confirm || cred.state !== 'active') return null;
   const confirmedUntil = cred.confirmed_until ? cred.confirmed_until / 1000 : 0;
-  const confirmation = cred.confirm && cred.state === 'active'
-    ? h('div', { class: 'panel', id: 'confirmation-area' },
-      h('p', {}, h('strong', {}, 'Periodic confirmation: '), `every ${duration(cred.confirm.every_s)}, by ${cred.confirm.gates.map(e => e.any.join(' or ')).join(', then ')}. `,
-        confirmedUntil > Date.now() / 1000 ? `Confirmed until ${date(confirmedUntil, true)} (${relative(confirmedUntil)})${cred.confirmed_by_timeout ? ', by timeout' : ''}.` : 'Not confirmed now: sites refuse it until its gates confirm it again.'),
-      confirmedUntil > Date.now() / 1000
-        ? h('div', { class: 'actions' }, confirmButton('Stop trusting now', `Stop trusting “${name}” until its gates confirm it again? Online checks refuse it at once; offline verifiers accept its last confirmation until ${date(confirmedUntil, true)}. Revoke it to stop those too.`, async () => {
-          await api(`/api/v1/credentials/${enc(cid)}/unconfirm`, { method: 'POST', body: {} });
-          flash('success', `Stopped trusting ${cid} until it is confirmed again.`);
-          await render();
-        }, { confirmLabel: 'Yes, stop trusting it', help: `Sites that check online refuse this credential until its gates confirm it again; sites that verify offline keep accepting its last confirmation until ${date(confirmedUntil, true)}. Use it when you doubt the device but may want it back; revoke it to stop it for good. Free.` }))
-        : null)
-    : null;
+  return h('div', { class: 'panel', id: 'confirmation-area' },
+    h('p', {}, h('strong', {}, 'Periodic confirmation: '), `every ${duration(cred.confirm.every_s)}, by ${cred.confirm.gates.map(e => e.any.join(' or ')).join(', then ')}. `,
+      confirmedUntil > Date.now() / 1000 ? `Confirmed until ${date(confirmedUntil, true)} (${relative(confirmedUntil)})${cred.confirmed_by_timeout ? ', by timeout' : ''}.` : 'Not confirmed now: sites refuse it until its gates confirm it again.'),
+    confirmedUntil > Date.now() / 1000
+      ? h('div', { class: 'actions' }, confirmButton('Stop trusting now', `Stop trusting “${name}” until its gates confirm it again? Online checks refuse it at once; offline verifiers accept its last confirmation until ${date(confirmedUntil, true)}. Revoke it to stop those too.`, async () => {
+        await api(`/api/v1/credentials/${enc(cid)}/unconfirm`, { method: 'POST', body: {} });
+        flash('success', `Stopped trusting ${cid} until it is confirmed again.`);
+        await render();
+      }, { confirmLabel: 'Yes, stop trusting it', help: `Sites that check online refuse this credential until its gates confirm it again; sites that verify offline keep accepting its last confirmation until ${date(confirmedUntil, true)}. Use it when you doubt the device but may want it back; revoke it to stop it for good. Free.` }))
+      : null);
+}
 
+/** The "Check now" form, which evaluates the grants in this browser. */
+function checkArea(cred) {
   const checkHelp = hint('Check now evaluates the grants here in your browser with the same evaluator verifiers use (offline: no location, no usage counters). Nothing is sent or charged.');
   const check = h('form', { class: 'row', id: 'check-action' },
     labeled('Action', h('input', { name: 'action', placeholder: cred.grants[0]?.actions?.[0] || 'ns:verb', required: true }),
@@ -201,10 +196,60 @@ export async function credential(cid) {
       h('span', { class: 'muted small' }, result.allow ? `by grant ${result.grant_index + 1}` : result.reasons.map((r, i) => `grant ${i + 1}: ${r.join(', ')}`).join('; ')),
       cred.state !== 'active' ? h('span', { class: 'muted small' }, ` — but the credential is ${cred.state}.`) : null));
   });
+  return { check, checkResult, checkHelp };
+}
+
+/** Links that open the credential in the playground and the inspector. */
+function openInTools(jws) {
   const toPlayground = h('a', { href: '/tools/playground.html', class: 'button secondary small' }, 'Open in the policy playground');
-  toPlayground.addEventListener('click', () => { try { sessionStorage.setItem('dba-playground-credential', cred.jws); } catch { /* ignore */ } });
+  toPlayground.addEventListener('click', () => { try { sessionStorage.setItem('dba-playground-credential', jws); } catch { /* ignore */ } });
   const toInspector = h('a', { href: '/tools/inspector.html', class: 'button secondary small' }, 'Open in the inspector');
-  toInspector.addEventListener('click', () => { try { sessionStorage.setItem('dba-inspector-credential', cred.jws); } catch { /* ignore */ } });
+  toInspector.addEventListener('click', () => { try { sessionStorage.setItem('dba-inspector-credential', jws); } catch { /* ignore */ } });
+  return h('div', { class: 'actions' }, withHelp(toPlayground, 'Opens this credential in the playground, to try actions, places and times against its grants.'),
+    withHelp(toInspector, 'Opens it in the inspector, which checks its signature and shows every claim.'));
+}
+
+/** The credential's fields, as a dl. */
+function credentialDetails(cred, decoded) {
+  return dl([
+    ['Credential id', h('span', { class: 'mono' }, cred.cid)],
+    ['Version', `${cred.version ?? 1} (${cred.jti})`],
+    ['Device', [cred.device?.name || '—', h('span', { class: 'muted small' }, ` · ${cred.device?.kind || 'other'} · key: ${describeKey(cred.device)}`)]],
+    ['Device id', h('a', { href: '#devices', class: 'mono' }, cred.device_id)],
+    ['Key thumbprint', h('span', { class: 'mono small' }, cred.jkt)],
+    cred.dk ? ['Device key id', h('span', { class: 'mono small', id: 'credential-dk' }, cred.dk)] : null,
+    cred.home ? ['Home account', `${cred.home.name ?? 'Unnamed device'} of account ${cred.home.acct} (linked by the device)`] : null,
+    ['Audiences', cred.aud.join(', ')],
+    ['Issued', `${date(cred.iat, true)} (${cred.source || 'unknown'})`],
+    ['Expires', `${date(cred.exp, true)} (${relative(cred.exp)})`],
+    ['Lifetime', duration(cred.lifetime)],
+    cred.parent_cid ? ['Delegated by', h('a', { href: `#credential/${enc(cred.parent_cid)}`, class: 'mono' }, cred.parent_cid)] : null,
+    ['Status list', h('span', { class: 'mono small' }, `${decoded?.payload?.status?.status_list?.uri ?? ''} #${cred.status?.idx ?? '?'}`)]
+    ]);
+}
+
+/** Online decisions sites asked for about this credential in the last 90 days. */
+function decisionsTable(decisions) {
+  return decisions.items.length
+    ? table(['When', 'Audience', 'Action', 'Resource', 'Country', 'Result'], decisions.items.map(d => [date(d.at), d.audience, h('span', { class: 'mono' }, d.action), d.resource ?? '—', d.country ?? '—', [badge(d.allow ? 'allow' : 'deny'), h('span', { class: 'muted small' }, ` ${d.code}`)]]))
+    : h('p', { class: 'muted' }, 'No online decisions in the last 90 days. Offline verification is never reported back here.');
+}
+
+/** Page #credential/{cid}: one credential, its grants, decisions, confirmation and revoke. */
+export async function credential(cid) {
+  const [cred, decisions] = await Promise.all([
+    api(`/api/v1/credentials/${enc(cid)}`),
+    api(`/api/v1/credentials/${enc(cid)}/decisions`).catch(() => ({ items: [] }))
+  ]);
+  let decoded = null;
+  try { decoded = inspectCredential(cred.jws); } catch { decoded = null; }
+  const name = cred.device?.name || 'Unnamed device';
+  const revoke = revokeArea(cred, cid, name);
+
+  if (cred.kind === 'service') return servicePage(cred, name, revoke);
+
+  const confirmation = confirmationArea(cred, cid, name);
+  const { check, checkResult, checkHelp } = checkArea(cred);
   const copy = copyButton('Copy credential', () => cred.jws, { id: 'copy-jws' });
 
   return [
@@ -220,21 +265,7 @@ export async function credential(cid) {
       ]
     }),
     appBudgetPanel(cred, { flashError, render, checkPrice: state.config.prices.app_budget_check }),
-    dl([
-      ['Credential id', h('span', { class: 'mono' }, cred.cid)],
-      ['Version', `${cred.version ?? 1} (${cred.jti})`],
-      ['Device', [cred.device?.name || '—', h('span', { class: 'muted small' }, ` · ${cred.device?.kind || 'other'} · key: ${describeKey(cred.device)}`)]],
-      ['Device id', h('a', { href: '#devices', class: 'mono' }, cred.device_id)],
-      ['Key thumbprint', h('span', { class: 'mono small' }, cred.jkt)],
-      cred.dk ? ['Device key id', h('span', { class: 'mono small', id: 'credential-dk' }, cred.dk)] : null,
-      cred.home ? ['Home account', `${cred.home.name ?? 'Unnamed device'} of account ${cred.home.acct} (linked by the device)`] : null,
-      ['Audiences', cred.aud.join(', ')],
-      ['Issued', `${date(cred.iat, true)} (${cred.source || 'unknown'})`],
-      ['Expires', `${date(cred.exp, true)} (${relative(cred.exp)})`],
-      ['Lifetime', duration(cred.lifetime)],
-      cred.parent_cid ? ['Delegated by', h('a', { href: `#credential/${enc(cred.parent_cid)}`, class: 'mono' }, cred.parent_cid)] : null,
-      ['Status list', h('span', { class: 'mono small' }, `${decoded?.payload?.status?.status_list?.uri ?? ''} #${cred.status?.idx ?? '?'}`)]
-    ]),
+    credentialDetails(cred, decoded),
     revoke,
     confirmation,
     h('h2', {}, 'What it allows'),
@@ -243,8 +274,7 @@ export async function credential(cid) {
     h('h3', {}, 'What can this device do right now?'),
     h('p', { class: 'muted small' }, checkHelp),
     check, checkResult,
-    h('div', { class: 'actions' }, withHelp(toPlayground, 'Opens this credential in the playground, to try actions, places and times against its grants.'),
-      withHelp(toInspector, 'Opens it in the inspector, which checks its signature and shows every claim.')),
+    openInTools(cred.jws),
     h('h2', {}, 'The credential'),
     h('p', { class: 'muted small' }, 'Credentials are not secret — they are useless without the device\'s private key — but they do show device names and places to every site they are presented to.'),
     h('div', { class: 'actions' }, withHelp(copy, 'Copies the signed credential text, to install on its device by hand or to inspect elsewhere. Anyone who reads it sees the device name and what it allows.')),
@@ -253,9 +283,7 @@ export async function credential(cid) {
     h('h2', {}, 'History'),
     historyTable(cred),
     h('h2', {}, 'Online decisions'),
-    decisions.items.length
-      ? table(['When', 'Audience', 'Action', 'Resource', 'Country', 'Result'], decisions.items.map(d => [date(d.at), d.audience, h('span', { class: 'mono' }, d.action), d.resource ?? '—', d.country ?? '—', [badge(d.allow ? 'allow' : 'deny'), h('span', { class: 'muted small' }, ` ${d.code}`)]]))
-      : h('p', { class: 'muted' }, 'No online decisions in the last 90 days. Offline verification is never reported back here.')
+    decisionsTable(decisions)
   ];
 }
 

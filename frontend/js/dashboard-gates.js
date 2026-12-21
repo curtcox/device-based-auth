@@ -30,6 +30,28 @@ function requestSubject(r) {
   }
 }
 
+/** Whether a request's entry still waits for an answer, or was approved and waits out a mandatory wait. */
+function entryWaits(r, e) {
+  const open = r.status === 'pending' && e.expires_in > 0;
+  return {
+    waiting: open && !e.answer && !e.outcome,
+    waitingForTime: open && e.answer?.decision === 'allow' && e.wait_remaining_s > 0
+  };
+}
+
+const allowedOrDenied = decision => decision === 'allow' ? 'Allowed' : 'Denied';
+
+/** How a request's entry stands, in words: answered (by whom), decided by timeout, or when it will be. */
+function entryStatus(e, { waiting, waitingForTime }, labels) {
+  if (e.answer) return `${e.answer.decision === 'allow' ? (waitingForTime ? 'Approved; waiting' : 'Allowed') : 'Denied'} by ${e.answer.gate === 'owner' ? 'you' : labels.get(e.answer.gate) || e.answer.gate}`;
+  if (e.outcome) {
+    if (e.by === 'timeout') return `${allowedOrDenied(e.outcome)}: nobody answered`;
+    if (e.by === 'by_timeout_refused') return 'Denied: nobody answered, and the site refuses allows by timeout';
+    return allowedOrDenied(e.outcome);
+  }
+  return waiting ? `${allowedOrDenied(e.on_timeout)} ${relative(Math.floor(Date.now() / 1000) + e.expires_in)} unless answered` : 'No longer waiting';
+}
+
 /** Page #approvals: gate requests waiting or approved, polled while open. */
 export async function approvals(_arg, current) {
   const list = h('div', { id: 'approval-list' });
@@ -42,16 +64,13 @@ export async function approvals(_arg, current) {
   let labels = new Map();
   const gateName = g => g.id === 'owner' ? 'You (this dashboard)' : `${labels.get(g.id) || g.id} (${GATE_KINDS[g.kind] || g.kind})`;
   const entryCell = (r, e, index) => {
-    const waiting = r.status === 'pending' && !e.answer && !e.outcome && e.expires_in > 0;
-    const waitingForTime = r.status === 'pending' && e.answer?.decision === 'allow' && e.wait_remaining_s > 0 && e.expires_in > 0;
+    const { waiting, waitingForTime } = entryWaits(r, e);
     const owner = e.gates.some(g => g.id === 'owner');
     const factor = e.gates.some(g => g.kind === 'totp' || g.kind === 'webauthn');
     return h('div', { class: 'stack small', dataset: { entry: index } },
       h('div', {}, e.gates.map(gateName).join(' or ')),
       e.wait_remaining_s > 0 ? h('div', { class: 'muted' }, `Mandatory wait: ${e.wait_remaining_s} seconds remain. Approval cannot shorten it.`) : null,
-      h('div', { class: 'muted' }, e.answer ? `${e.answer.decision === 'allow' ? (waitingForTime ? 'Approved; waiting' : 'Allowed') : 'Denied'} by ${e.answer.gate === 'owner' ? 'you' : labels.get(e.answer.gate) || e.answer.gate}`
-        : e.outcome ? ({ timeout: `${e.outcome === 'allow' ? 'Allowed' : 'Denied'}: nobody answered`, by_timeout_refused: 'Denied: nobody answered, and the site refuses allows by timeout' }[e.by] || (e.outcome === 'allow' ? 'Allowed' : 'Denied'))
-          : waiting ? `${e.on_timeout === 'allow' ? 'Allowed' : 'Denied'} ${relative(Math.floor(Date.now() / 1000) + e.expires_in)} unless answered` : 'No longer waiting'),
+      h('div', { class: 'muted' }, entryStatus(e, { waiting, waitingForTime }, labels)),
       (waiting || waitingForTime) && owner ? h('div', { class: 'actions' },
         waiting ? describe(h('button', { type: 'button', class: 'small', onclick: () => decide(r, index, true) }, 'Approve'), approveHelp) : null,
         describe(h('button', { type: 'button', class: 'secondary small', onclick: () => decide(r, index, false) }, 'Deny'), denyHelp)) : null,

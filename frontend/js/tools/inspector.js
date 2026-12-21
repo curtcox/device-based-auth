@@ -21,6 +21,37 @@ function validity(payload) {
   return [badge('valid', 'within its validity window'), ` — expires ${relative(payload.exp)}`];
 }
 
+/** access or device for a DBA credential's typ, else null. */
+const credentialKind = header => header.typ === 'dba-access+jwt' ? 'access' : header.typ === 'dba-device+jwt' ? 'device' : null;
+
+/** What is structurally wrong with the decoded credential, as sentences. */
+function structuralProblems(header, payload, kind) {
+  const problems = kind ? validateCredentialPayload(payload, { typ: header.typ }) : [`typ "${header.typ}" is not a devicebasedauth.org credential`];
+  if (header.alg !== 'ES256') problems.unshift(`alg must be ES256, not ${header.alg}`);
+  return problems;
+}
+
+/** The decoded credential's fields, as dl rows. Untrusted: rendered as text only. */
+function credentialRows(header, payload, kind) {
+  return [
+    ['Type', h('code', {}, String(header.typ))],
+    ['Signed by', [h('code', {}, String(header.kid)), ` (${header.alg})`]],
+    ['Issuer', String(payload.iss ?? '—')],
+    ['Account', h('span', { class: 'mono' }, String(payload.acct ?? '—'))],
+    ['Device', payload.device ? `${payload.device.name} · ${payload.device.kind} · key: ${describeKey(payload.device)}` : '—'],
+    ['Device id', h('span', { class: 'mono' }, String(payload.sub ?? '—'))],
+    ['Audiences', Array.isArray(payload.aud) ? payload.aud.join(', ') : '—'],
+    ['Credential id', h('span', { class: 'mono' }, `${payload.cid ?? '—'} (${payload.jti ?? '—'})`)],
+    ['Issued', date(payload.iat, true)],
+    ['Valid from', date(payload.nbf, true)],
+    ['Expires', date(payload.exp, true)],
+    ['Right now', h('span', { id: 'validity' }, validity(payload))],
+    ['Bound to key', payload.cnf?.jkt ? h('span', { class: 'mono small' }, payload.cnf.jkt) : kind === 'access' ? 'no — a bearer token' : '—'],
+    ['Status list', payload.status?.status_list ? h('span', { class: 'mono small' }, `${payload.status.status_list.uri} #${payload.status.status_list.idx}`) : '—'],
+    payload.confirm ? ['Periodic confirmation', h('span', { id: 'confirm-summary' }, describeConfirm(payload.confirm))] : null
+  ];
+}
+
 function decode() {
   clearTimeout(serverTimer);
   replace(server);
@@ -33,29 +64,12 @@ function decode() {
   }
   const { header, payload } = decoded;
   if (header.typ === 'dba-confirmation+jwt') { replace(local, describeConfirmation(header, payload)); return null; }
-  const kind = header.typ === 'dba-access+jwt' ? 'access' : header.typ === 'dba-device+jwt' ? 'device' : null;
-  const problems = kind ? validateCredentialPayload(payload, { typ: header.typ }) : [`typ "${header.typ}" is not a devicebasedauth.org credential`];
-  if (header.alg !== 'ES256') problems.unshift(`alg must be ES256, not ${header.alg}`);
+  const kind = credentialKind(header);
+  const problems = structuralProblems(header, payload, kind);
   const grants = Array.isArray(payload.grants) ? payload.grants : [];
   replace(local,
     h('h2', {}, kind === 'access' ? 'Access token' : 'Device credential', ' ', h('span', { class: 'muted small' }, 'decoded locally — not verified yet')),
-    dl([
-      ['Type', h('code', {}, String(header.typ))],
-      ['Signed by', [h('code', {}, String(header.kid)), ` (${header.alg})`]],
-      ['Issuer', String(payload.iss ?? '—')],
-      ['Account', h('span', { class: 'mono' }, String(payload.acct ?? '—'))],
-      ['Device', payload.device ? `${payload.device.name} · ${payload.device.kind} · key: ${describeKey(payload.device)}` : '—'],
-      ['Device id', h('span', { class: 'mono' }, String(payload.sub ?? '—'))],
-      ['Audiences', Array.isArray(payload.aud) ? payload.aud.join(', ') : '—'],
-      ['Credential id', h('span', { class: 'mono' }, `${payload.cid ?? '—'} (${payload.jti ?? '—'})`)],
-      ['Issued', date(payload.iat, true)],
-      ['Valid from', date(payload.nbf, true)],
-      ['Expires', date(payload.exp, true)],
-      ['Right now', h('span', { id: 'validity' }, validity(payload))],
-      ['Bound to key', payload.cnf?.jkt ? h('span', { class: 'mono small' }, payload.cnf.jkt) : kind === 'access' ? 'no — a bearer token' : '—'],
-      ['Status list', payload.status?.status_list ? h('span', { class: 'mono small' }, `${payload.status.status_list.uri} #${payload.status.status_list.idx}`) : '—'],
-      payload.confirm ? ['Periodic confirmation', h('span', { id: 'confirm-summary' }, describeConfirm(payload.confirm))] : null
-    ]),
+    dl(credentialRows(header, payload, kind)),
     problems.length ? notice('error', h('strong', {}, 'Structural problems: '), h('ul', { id: 'problems' }, problems.map(p => h('li', {}, p)))) : null,
     h('h3', {}, 'Grants in plain English'),
     grants.length ? h('ol', { class: 'english', id: 'grant-descriptions' }, grants.map(g => h('li', {}, describeGrant(g)))) : h('p', { class: 'muted' }, 'No grants.'),

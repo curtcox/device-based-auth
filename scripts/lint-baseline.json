@@ -3,22 +3,13 @@
   "checks": {
     "name-keyed-branching": {},
     "duplication": {
-      "frontend/js/dashboard-held.js": 6,
-      "frontend/js/dashboard-net.js": 8,
-      "frontend/js/dashboard-roles.js": 6,
       "packages/chrome-extension/core.js": 38,
       "packages/docs-kit/node/examples.mjs": 5,
       "packages/docs-kit/src/runner-core.js": 5,
       "packages/office-addin/core.js": 47,
-      "packages/spfx/core.js": 27,
-      "packages/verify/src/reliability.js": 8
+      "packages/spfx/core.js": 27
     },
     "complexity": {
-      "frontend/js/authorize.js": 14,
-      "frontend/js/dashboard-credentials.js": 6,
-      "frontend/js/dashboard-gates.js": 6,
-      "frontend/js/tools/builder.js": 13,
-      "frontend/js/tools/inspector.js": 3,
       "packages/apps-script/dba.js": 6,
       "packages/browser-sdk/frame/policy.js": 21,
       "packages/browser-sdk/frame/session.js": 14,
@@ -38,7 +29,6 @@
       "scripts/sample-vendors.mjs": 17
     },
     "max-statements": {
-      "frontend/js/tools/builder.js": 23,
       "packages/browser-sdk/frame/session.js": 19,
       "packages/docs-kit/node/build.mjs": 17,
       "packages/docs-kit/node/harness.mjs": 7,
@@ -50,9 +40,6 @@
       "scripts/sample-vendors.mjs": 6
     },
     "max-lines-per-function": {
-      "frontend/js/approve.js": 21,
-      "frontend/js/dashboard-credentials.js": 27,
-      "frontend/js/dashboard-gate-forms.js": 29,
       "packages/docs-kit/node/build.mjs": 6,
       "packages/docs-kit/runner/trusted.js": 14,
       "packages/docs-kit/src/example-ui.js": 14,
@@ -60,9 +47,6 @@
       "scripts/sample-vendors.mjs": 25
     },
     "max-depth": {},
-    "max-params": {
-      "frontend/js/dashboard-gate-forms.js": 1,
-      "frontend/js/recover.js": 1
-    }
+    "max-params": {}
   }
 }

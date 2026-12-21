@@ -5,11 +5,10 @@
  * approver of exactly what it offers. Linking is the device's choice: unlinked devices are not here.
  */
 import { api } from './api.js';
-import { h, date, copyButton, table, field, splitList, money } from './html.js';
+import { h, mono, date, copyButton, table, field, splitList, money } from './html.js';
 import { enc, flash, errorBox, confirmButton, busy, render, state, reveal } from './dashboard.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 
-const mono = text => h('span', { class: 'mono small' }, text);
 
 function heldTable(items) {
   if (!items.length) return h('p', { class: 'muted', id: 'held-list' }, 'None of your linked devices holds anything from another account.');

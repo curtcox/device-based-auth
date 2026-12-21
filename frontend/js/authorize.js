@@ -200,40 +200,97 @@ function limitField(site) {
   return { site, read, el: labeled(`Monthly limit at ${site} ($)`, input, ['The most this app may spend at ', site, ' in a month, in dollars and cents. ', note]) };
 }
 
-/** An MCP client asks to act for the account with some of its API scopes. */
-async function appConsent() {
+/** The registered client this request names, or null after saying why it cannot go on. */
+async function loadClient() {
   const query = `client_id=${encodeURIComponent(request.client_id)}${request.resource ? `&resource=${encodeURIComponent(request.resource)}` : ''}`;
   const client = await api(`/oauth/client?${query}`, { auth: false }).catch(error => ({ error }));
-  if (client.error) { replace(root, notice('error', 'This app registration is not valid. Ask the app to connect again.')); return; }
-  if (!client.redirect_uris.some(r => redirectMatches(r, request.redirect_uri))) { replace(root, notice('error', `The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`)); return; }
-  // Confidential OIDC sign-in (e.g. Firebase Identity Platform, task B17 GO11): no MCP resource,
-  // only OIDC scopes (openid / profile / device).
-  const rawScopes = (request.scope || '').split(' ').filter(Boolean);
-  if (client.oidc_capable && !request.resource && !client.connector && rawScopes.includes('openid') && rawScopes.every(s => SCOPE_TEXT[s])) {
-    return signInConsent({ name: client.client_name }, await api('/api/v1/whoami'), rawScopes);
-  }
-  // A connector for one of the sites (hashbin, cronly, subetha): its own actions, not DBA's scopes.
-  const site = client.connector;
+  if (client.error) { replace(root, notice('error', 'This app registration is not valid. Ask the app to connect again.')); return null; }
+  if (!client.redirect_uris.some(r => redirectMatches(r, request.redirect_uri))) { replace(root, notice('error', `The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`)); return null; }
+  return client;
+}
+
+/**
+ * Confidential OIDC sign-in (e.g. Firebase Identity Platform, task B17 GO11): no MCP resource,
+ * only OIDC scopes (openid / profile / device).
+ */
+const isOidcSignIn = (client, rawScopes) => client.oidc_capable && !request.resource && !client.connector && rawScopes.includes('openid') && rawScopes.every(s => SCOPE_TEXT[s]);
+
+/**
+ * What the app asks for: a connector for one of the sites (hashbin, cronly, subetha) asks for that
+ * site's own actions, written with or without its namespace; any other app for DBA's API scopes.
+ */
+function askedScopes(client, site) {
   const known = site ? site.actions : client.scopes;
   const bare = s => site && s.startsWith(`${site.namespace ?? site.site.split('.')[0]}:`) ? s.slice(s.indexOf(':') + 1) : s;
   const asked = (request.scope || '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access').map(bare);
   const scopes = asked.length ? asked : site ? site.default_actions : client.default_scopes;
-  const unknown = scopes.filter(s => !known[s]);
-  if (site && !unknown.length && await alreadyAllowed()) return;
-  // The other sites can be connected on this same screen, each with its read-only defaults.
+  return { known, scopes, unknown: scopes.filter(s => !known[s]) };
+}
+
+/** The other sites, which can be connected on this same screen, each with its read-only defaults. */
+function otherSites(site) {
   const others = (site?.others || []).map(o => ({ ...o, box: h('input', { type: 'checkbox', name: 'also', value: o.site }), limit: limitField(o.site) }));
-  const otherHelp = o => `Also lets ${client.client_name} use your ${o.site} account, with only the read actions named, so it can connect there later without asking you. Leave it unticked to keep ${o.site} out of it.`;
   for (const o of others) { const show = () => { o.limit.el.hidden = !o.box.checked; }; o.box.addEventListener('change', show); show(); }
-  // The site asked for (through the gateway: every site it names actions of) gets a limit too.
-  const named = site?.gateway ? site.sites.filter(s => scopes.some(a => a.startsWith(`${s.namespace}:`))).map(s => s.site) : site ? [site.site] : [];
-  const limits = named.map(limitField);
-  const target = site?.gateway ? `your ${site.site} accounts through devicebasedauth.org’s gateway (one connector for all of them)` : site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
-  const sites = await sitePicker(client, scopes);
-  const out = h('div', {});
-  // What connecting costs and how to undo it: shown, and part of Allow's help.
-  const cost = site
+  return others;
+}
+
+/** The sites asked for (through the gateway: every site it names actions of), each of which gets a limit. */
+function namedSites(site, scopes) {
+  if (!site) return [];
+  return site.gateway ? site.sites.filter(s => scopes.some(a => a.startsWith(`${s.namespace}:`))).map(s => s.site) : [site.site];
+}
+
+/** Where the app will act, in words. */
+function connectTarget(site) {
+  if (site?.gateway) return `your ${site.site} accounts through devicebasedauth.org’s gateway (one connector for all of them)`;
+  return site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
+}
+
+/** What connecting costs and how to undo it: shown, and part of Allow's help. */
+function costNote(client, site) {
+  return site
     ? h('p', { class: 'small muted', id: 'connector-note' }, `Connecting is paid from your devicebasedauth.org balance as an issuance, and each hourly refresh as a token. ${client.client_name} gets one connection for all the sites you allow; it appears under Credentials, where one Revoke ends it everywhere within minutes.`)
     : h('p', { class: 'small muted' }, 'Reads it makes are paid from your balance like an API key’s, with no monthly limit. It appears under API keys in the dashboard, where you can revoke it at any time; it stops working at once.');
+}
+
+/** Who the app is (as it claims, or as devicebasedauth.org knows it), and what to watch for. */
+function appIntro(client, site) {
+  const target = connectTarget(site);
+  return [
+    client.known
+      ? h('p', { id: 'known-client' }, h('strong', {}, `${client.client_name} by ${client.known.vendor}`), ` — ${client.known.consent} It wants to use ${target}.`)
+      : h('p', {}, 'An app that calls itself ', h('strong', {}, client.client_name), ` wants to use ${target}. The name is the app’s own claim; check the return address below.`),
+    site && !site.gateway && !site.third_party && client.resource ? siteLinkNotice(client, client.resource) : null,
+    site?.third_party ? h('p', { class: 'small', id: 'third-party-site' }, `${site.site} is run by its owner, not by devicebasedauth.org. devicebasedauth.org checked only that its owner controls ${site.site}; what it does with these permissions is up to it.`) : null,
+    client.loopback_only ? notice('warn', 'This app can only receive the answer on this computer (a local address). Allow it only if you just started it yourself, here.') : null
+  ];
+}
+
+/** The optional read-only connections to the other sites. */
+function othersSection(client, others) {
+  if (!others.length) return null;
+  const otherHelp = o => `Also lets ${client.client_name} use your ${o.site} account, with only the read actions named, so it can connect there later without asking you. Leave it unticked to keep ${o.site} out of it.`;
+  return [
+    h('h3', {}, 'Also connect, read-only (optional)'),
+    h('ul', { id: 'connector-others', class: 'plain' }, others.map(o => h('li', {}, checkLabel(o.box, [' ', h('strong', {}, o.site), ` — ${Object.values(o.default_actions).join('; ')}`], otherHelp(o)), o.limit.el))),
+    h('p', { class: 'small muted' }, `When ${client.client_name} later asks for a site you ticked, it connects without asking you again.`)
+  ];
+}
+
+/** An MCP client asks to act for the account with some of its API scopes. */
+async function appConsent() {
+  const client = await loadClient();
+  if (!client) return;
+  const rawScopes = (request.scope || '').split(' ').filter(Boolean);
+  if (isOidcSignIn(client, rawScopes)) return signInConsent({ name: client.client_name }, await api('/api/v1/whoami'), rawScopes);
+  const site = client.connector;
+  const { known, scopes, unknown } = askedScopes(client, site);
+  if (site && !unknown.length && await alreadyAllowed()) return;
+  const others = otherSites(site);
+  const limits = namedSites(site, scopes).map(limitField);
+  const sites = await sitePicker(client, scopes);
+  const out = h('div', {});
+  const cost = costNote(client, site);
   const decide = decider(out, () => {
     const ticked = others.filter(o => o.box.checked);
     const chosen = [...limits, ...ticked.map(o => o.limit)];
@@ -243,23 +300,14 @@ async function appConsent() {
   replace(root, ready,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.client_name),
-      client.known
-        ? h('p', { id: 'known-client' }, h('strong', {}, `${client.client_name} by ${client.known.vendor}`), ` — ${client.known.consent} It wants to use ${target}.`)
-        : h('p', {}, 'An app that calls itself ', h('strong', {}, client.client_name), ` wants to use ${target}. The name is the app’s own claim; check the return address below.`),
-      site && !site.gateway && !site.third_party && client.resource ? siteLinkNotice(client, client.resource) : null,
-      site?.third_party ? h('p', { class: 'small', id: 'third-party-site' }, `${site.site} is run by its owner, not by devicebasedauth.org. devicebasedauth.org checked only that its owner controls ${site.site}; what it does with these permissions is up to it.`) : null,
-      client.loopback_only ? notice('warn', 'This app can only receive the answer on this computer (a local address). Allow it only if you just started it yourself, here.') : null,
+      appIntro(client, site),
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),
       unknown.length ? notice('error', 'This request names permissions that do not exist and will be refused.') : null,
       sites.el,
       h('p', { class: 'small', id: 'data-destination' }, `What it reads there goes to ${client.client_name}.`),
       limits.length ? [h('h3', {}, 'It may spend'), h('div', { id: 'connector-limits', class: 'stack' }, limits.map(l => l.el))] : null,
-      others.length ? [
-        h('h3', {}, 'Also connect, read-only (optional)'),
-        h('ul', { id: 'connector-others', class: 'plain' }, others.map(o => h('li', {}, checkLabel(o.box, [' ', h('strong', {}, o.site), ` — ${Object.values(o.default_actions).join('; ')}`], otherHelp(o)), o.limit.el))),
-        h('p', { class: 'small muted' }, `When ${client.client_name} later asks for a site you ticked, it connects without asking you again.`)
-      ] : null,
+      othersSection(client, others),
       cost,
       h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. You will return to ', h('span', { class: 'mono', id: 'return-origin' }, new URL(request.redirect_uri).origin), '.'),
       h('p', { id: 'approve-waiting' }, `The button to allow ${client.client_name} appears here when the step at the top of this page is done. You can cancel at any time.`),

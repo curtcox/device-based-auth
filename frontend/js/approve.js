@@ -140,13 +140,10 @@ function drawReadiness(form) {
   };
 }
 
-function approvalForm() {
+/** The approval form's fields and buttons: device name, lifetime, editable grants, app and confirmation settings. */
+function approvalFormElement({ grantsText, problems, preview, privacy }) {
   const [unit, amount] = bestUnit(info.lifetime_seconds);
-  const grantsText = pretty(info.grants);
-  const preview = h('ul', { class: 'english', id: 'edited-descriptions' });
-  const problems = h('div', { class: 'problems', role: 'alert' });
-  const privacy = h('div', { id: 'area-privacy' });
-  const form = h('form', { class: 'stack panel', id: 'approve-form' },
+  return h('form', { class: 'stack panel', id: 'approve-form' },
     h('h3', {}, 'Your decision'),
     h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. The credential is charged to this account.'),
     labeled('Device name', h('input', { name: 'device_name', value: info.device?.name || '', maxlength: 100 }),
@@ -166,6 +163,14 @@ function approvalForm() {
     confirmSection(info.confirm, info.requested_by),
     h('p', { class: 'small muted' }, 'The credential is readable by every site it is shown to, including the device name and any places in its grants.'),
     decisionButtons());
+}
+
+function approvalForm() {
+  const grantsText = pretty(info.grants);
+  const preview = h('ul', { class: 'english', id: 'edited-descriptions' });
+  const problems = h('div', { class: 'problems', role: 'alert' });
+  const privacy = h('div', { id: 'area-privacy' });
+  const form = approvalFormElement({ grantsText, problems, preview, privacy });
   const out = h('div', { id: 'approve-result' });
   const readGrants = () => {
     const text = form.elements.grants.value;
@@ -225,13 +230,8 @@ function approvalForm() {
     event.preventDefault();
     const { grants, error } = readGrants();
     if (error || !ready) return;
-    const lifetime = lifetimeSeconds(form);
-    const body = { request: ticket };
-    const name = field(form, 'device_name');
-    if (name && name !== info.device?.name) body.device_name = name;
-    if (grants) body.grants = grants;
-    if (lifetime !== info.lifetime_seconds) body.lifetime_seconds = lifetime;
-    try { const confirm = readConfirm(form); if (confirm) body.confirm = confirm; Object.assign(body, readAppApproval(form, info, grants)); } catch (error) { replace(out, errorNotice(error)); return; }
+    let body;
+    try { body = approveBody(form, grants); } catch (error) { replace(out, errorNotice(error)); return; }
     for (const b of form.querySelectorAll('button')) b.disabled = true;
     deciding = true;
     try { finish('approved', await api('/api/v1/enrollments/approve', { method: 'POST', body })); }
@@ -244,6 +244,18 @@ function approvalForm() {
     catch (err) { replace(out, failure(err)); for (const b of form.querySelectorAll('button')) b.disabled = false; deciding = false; }
   });
   return [form, out];
+}
+
+/** The approve request's body: only what the owner changed, plus confirmation and app settings (which may throw). */
+function approveBody(form, grants) {
+  const lifetime = lifetimeSeconds(form);
+  const body = { request: ticket };
+  const name = field(form, 'device_name');
+  if (name && name !== info.device?.name) body.device_name = name;
+  if (grants) body.grants = grants;
+  if (lifetime !== info.lifetime_seconds) body.lifetime_seconds = lifetime;
+  const confirm = readConfirm(form); if (confirm) body.confirm = confirm;
+  return Object.assign(body, readAppApproval(form, info, grants));
 }
 
 /** The lifetime on the form, in seconds. */

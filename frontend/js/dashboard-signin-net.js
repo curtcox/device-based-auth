@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { h, table } from './html.js';
 import { flash, busy, render, state, flashError } from './dashboard.js';
 import { labeled, withHelp, hint, describe as describeControl } from './help.js';
-import { networkOf } from './dashboard-net.js';
+import { networkOf } from '/lib/verify/index.js';
 
 /** The rule's parts in words, for the table. */
 function describe(rule) {

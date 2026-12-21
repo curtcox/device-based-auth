@@ -40,75 +40,106 @@ function areaRow({ lat = '', lon = '', radius_m = 50000 } = {}) {
   return describeRow(row, 'area-row-help');
 }
 
+/** Set obj[key] when value is defined; returns obj. */
+function put(obj, key, value) {
+  if (value !== undefined) obj[key] = value;
+  return obj;
+}
+
+/** The object when it has any key, else undefined. */
+const nonEmpty = obj => Object.keys(obj).length ? obj : undefined;
+
 /** Read the form into one grant object. */
 export function readGrant() {
+  const grant = { actions: readActions() };
+  put(grant, 'resources', listOrUndefined(form.elements.resources.value));
+  put(grant, 'when', readWhen());
+  put(grant, 'where', readWhere());
+  put(grant, 'net', readNet());
+  put(grant, 'limits', readLimits());
+  put(grant, 'require', readRequire());
+  return grant;
+}
+
+/** The checked catalog actions, then any extra ones typed in. */
+function readActions() {
   const actions = [...catalogBox.querySelectorAll('input[type="checkbox"]:checked')].map(i => i.value);
   for (const extra of listOrUndefined(form.elements.extra_actions.value) || []) if (!actions.includes(extra)) actions.push(extra);
-  const grant = { actions };
-  const resources = listOrUndefined(form.elements.resources.value);
-  if (resources) grant.resources = resources;
+  return actions;
+}
+
+/** One weekly window row: days (left out when all seven), from and to (00:00 as an end is 24:00). */
+function readWindow(row) {
+  const days = [...row.querySelectorAll('.day:checked')].map(i => i.value);
+  const w = {};
+  if (days.length !== 7) w.days = days;
+  const to = row.querySelector('.to').value;
+  w.from = row.querySelector('.from').value; w.to = to === '00:00' ? '24:00' : to;
+  return w;
+}
+
+/** The grant's when: weekly windows and the not_before/not_after bounds, in the chosen zone. */
+function readWhen() {
   const tz = form.elements.tz.value;
   const when = {};
   if (form.elements.use_windows.checked) {
-    const windows = [...document.querySelectorAll('#windows .window-row')].map(row => {
-      const days = [...row.querySelectorAll('.day:checked')].map(i => i.value);
-      const w = {};
-      if (days.length !== 7) w.days = days;
-      w.from = row.querySelector('.from').value; w.to = row.querySelector('.to').value === '00:00' ? '24:00' : row.querySelector('.to').value;
-      return w;
-    });
+    const windows = [...document.querySelectorAll('#windows .window-row')].map(readWindow);
     if (windows.length) { when.tz = tz; when.windows = windows; }
   }
   const nb = zonedToEpoch(form.elements.not_before.value, tz); const na = zonedToEpoch(form.elements.not_after.value, tz);
   if (nb !== null) when.not_before = nb;
   if (na !== null) when.not_after = na;
-  if (Object.keys(when).length) grant.when = when;
+  return nonEmpty(when);
+}
+
+/** The grant's where, or undefined when no location source is chosen. */
+function readWhere() {
   const source = form.elements.source.value;
-  if (source) {
-    const where = { source };
-    const countries = listOrUndefined(form.elements.countries.value.toUpperCase()); if (countries) where.countries = countries;
-    const regions = listOrUndefined(form.elements.regions.value.toUpperCase()); if (regions) where.regions = regions;
-    const areas = [...document.querySelectorAll('#areas .window-row')].map(row => ({ lat: numberOrUndefined(row.querySelector('.lat').value), lon: numberOrUndefined(row.querySelector('.lon').value), radius_m: numberOrUndefined(row.querySelector('.radius').value) }));
-    if (areas.length) where.areas = areas;
-    const networks = listOrUndefined(form.elements.networks.value); if (networks) where.networks = networks;
-    grant.where = where;
-  }
-  const net = readNet();
-  if (net) grant.net = net;
+  if (!source) return undefined;
+  const where = { source };
+  put(where, 'countries', listOrUndefined(form.elements.countries.value.toUpperCase()));
+  put(where, 'regions', listOrUndefined(form.elements.regions.value.toUpperCase()));
+  const areas = [...document.querySelectorAll('#areas .window-row')].map(row => ({ lat: numberOrUndefined(row.querySelector('.lat').value), lon: numberOrUndefined(row.querySelector('.lon').value), radius_m: numberOrUndefined(row.querySelector('.radius').value) }));
+  if (areas.length) where.areas = areas;
+  put(where, 'networks', listOrUndefined(form.elements.networks.value));
+  return where;
+}
+
+/** The grant's limits: uses, monthly spend, output tokens, and the payer, link and tool lists. */
+function readLimits() {
   const limits = {};
   const count = numberOrUndefined(form.elements.uses_count.value);
   if (count !== undefined) limits.uses = { count, per: form.elements.uses_per.value };
-  const spend = numberOrUndefined(form.elements.spend.value);
-  if (spend !== undefined) limits.spend_usd_per_month = spend;
-  const output = numberOrUndefined(form.elements.max_output_tokens.value);
-  if (output !== undefined) limits.max_output_tokens = output;
-  const payers = listOrUndefined(form.elements.payers.value);
-  if (payers) limits.payers = payers;
-  const links = listOrUndefined(form.elements.links.value);
-  if (links) limits.links = links;
-  const tools = listOrUndefined(form.elements.tools.value);
-  if (tools) limits.tools = tools;
-  if (Object.keys(limits).length) grant.limits = limits;
+  put(limits, 'spend_usd_per_month', numberOrUndefined(form.elements.spend.value));
+  put(limits, 'max_output_tokens', numberOrUndefined(form.elements.max_output_tokens.value));
+  put(limits, 'payers', listOrUndefined(form.elements.payers.value));
+  put(limits, 'links', listOrUndefined(form.elements.links.value));
+  put(limits, 'tools', listOrUndefined(form.elements.tools.value));
+  return nonEmpty(limits);
+}
+
+/** Gates (spec/evaluation.md §3.6): one entry, any of the listed gates approves. */
+function readGates(require) {
+  const gates = listOrUndefined(form.elements.gates.value);
+  if (!gates) return;
+  const entry = { any: gates };
+  put(entry, 'timeout_s', numberOrUndefined(form.elements.gate_timeout.value));
+  if (form.elements.gate_on_timeout.value) entry.on_timeout = form.elements.gate_on_timeout.value;
+  require.gates = [entry];
+  put(require, 'gates_reuse_s', numberOrUndefined(form.elements.gates_reuse_s.value));
+}
+
+/** The grant's require: online, step-up, gates, attestation, verified boot and app ids. */
+function readRequire() {
   const require = {};
   if (form.elements.online.checked) require.online = true;
   if (form.elements.step_up.checked) require.step_up = true;
-  // Gates (spec/evaluation.md §3.6): one entry, any of the listed gates approves.
-  const gates = listOrUndefined(form.elements.gates.value);
-  if (gates) {
-    const entry = { any: gates };
-    const timeout = numberOrUndefined(form.elements.gate_timeout.value);
-    if (timeout !== undefined) entry.timeout_s = timeout;
-    if (form.elements.gate_on_timeout.value) entry.on_timeout = form.elements.gate_on_timeout.value;
-    require.gates = [entry];
-    const reuse = numberOrUndefined(form.elements.gates_reuse_s.value);
-    if (reuse !== undefined) require.gates_reuse_s = reuse;
-  }
+  readGates(require);
   if (form.elements.attestation.value) require.attestation = form.elements.attestation.value;
   if (form.elements.verified_boot.checked) require.verified_boot = true;
   const appIds = form.elements.app_ids.value.split(/[\s,]+/).filter(Boolean);
   if (appIds.length) require.app_ids = appIds;
-  if (Object.keys(require).length) grant.require = require;
-  return grant;
+  return nonEmpty(require);
 }
 
 /** Where named address lists are published: the issuer's status origin. */

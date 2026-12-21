@@ -6,20 +6,7 @@ import { api } from './api.js';
 import { h, notice, table } from './html.js';
 import { flash, flashError, busy, refreshStrip, render } from './dashboard.js';
 import { pageIntro, labeled, withHelp, hint, describe } from './help.js';
-
-/** The network an address is in, as a rule would name it: /24 for IPv4, /64 for IPv6. */
-export function networkOf(address) {
-  if (typeof address !== 'string' || !address) return null;
-  if (!address.includes(':')) {
-    const parts = address.split('.');
-    return parts.length === 4 ? `${parts.slice(0, 3).join('.')}.0/24` : null;
-  }
-  // Expand "::" so the first four groups are known, then keep them.
-  const [head, tail = ''] = address.split('::');
-  const a = head ? head.split(':') : []; const b = tail ? tail.split(':') : [];
-  const groups = [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
-  return groups.length === 8 ? `${groups.slice(0, 4).map(g => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':')}::/64` : null;
-}
+import { networkOf } from '/lib/verify/index.js';
 
 const when = ms => new Date(ms).toLocaleString();
 

@@ -15,8 +15,8 @@ const root = $('#recover-root');
 const dba = new DBA({ origin: location.origin, name: 'dashboard' });
 const when = at => new Date(at).toLocaleString();
 
-/** One way in: a titled form that starts a recovery with `fields`. */
-function method(id, title, intro, fields, label, help, run) {
+/** One way in: a titled form that starts a recovery with `fields`; submitting it calls `run(form)`. */
+function method({ id, title, intro, fields, label, help, run }) {
   const out = h('div', {});
   const form = h('form', { class: 'stack', id }, ...fields, h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, label), help)), out);
   form.addEventListener('submit', async event => {
@@ -39,18 +39,18 @@ async function choose() {
     signIn ? h('section', { class: 'panel', id: 'recover-sign-in' }, h('h2', {}, 'With Google or GitHub'),
       h('p', { class: 'muted' }, 'If you sign in to your account with Google or GitHub, or linked one of them to it, you need nothing from this page: sign in on the dashboard, then revoke the devices you lost.'),
       h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard to sign in'))) : null,
-    method('recover-code', 'With a recovery code', 'Each code on your recovery sheet works once.',
-      [accountField(), labeled('Recovery code', h('input', { name: 'code', required: true, autocomplete: 'off', placeholder: 'XXXX-XXXX-XXXX' }), 'One code from your recovery sheet that you have not used yet. After 5 wrong codes the account refuses codes for up to 15 minutes.')], 'Recover',
-      'Uses up this code for good and makes this browser a device on the account at once, free. Your account is told. It does not revoke your lost devices: do that once you are in.',
-      async form => { await dba.recover({ account: form.elements.account.value.trim(), code: form.elements.code.value.trim(), device: device(), replace: true }); done(); }),
-    method('recover-gate', 'With a passkey or another device', 'A passkey, security key or another of your devices you added as a gate approves this browser, typing the number shown here.',
-      [accountField()], 'Ask for approval',
-      'Asks every passkey, security key and device gate on the account to let this browser in. One of them must approve within 10 minutes, typing the number this page then shows. At most 3 such requests an hour per account.',
-      async form => { await dba.recover({ account: form.elements.account.value.trim(), via: 'gate', device: device(), replace: true }); waiting(); }),
-    method('recover-email', 'By email', 'If your account verified this address, we email it a link. Once the link is used, this browser gets in after 72 hours unless one of your signed-in devices cancels it.',
-      [labeled('Email address', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email' }), 'The address your account verified for security email. This page answers the same whether or not an account uses it.')], 'Email me a link',
-      'Emails a link to that address if an account verified it; the link works for an hour. Once it is used, this browser waits 72 hours before it gets in, and any of your signed-in devices can cancel in that time. Use it when you have no code or gate.',
-      async form => { await dba.recover({ email: form.elements.email.value.trim(), via: 'email', device: device(), replace: true }); waiting(); }),
+    method({ id: 'recover-code', title: 'With a recovery code', intro: 'Each code on your recovery sheet works once.',
+      fields: [accountField(), labeled('Recovery code', h('input', { name: 'code', required: true, autocomplete: 'off', placeholder: 'XXXX-XXXX-XXXX' }), 'One code from your recovery sheet that you have not used yet. After 5 wrong codes the account refuses codes for up to 15 minutes.')], label: 'Recover',
+      help: 'Uses up this code for good and makes this browser a device on the account at once, free. Your account is told. It does not revoke your lost devices: do that once you are in.',
+      run: async form => { await dba.recover({ account: form.elements.account.value.trim(), code: form.elements.code.value.trim(), device: device(), replace: true }); done(); } }),
+    method({ id: 'recover-gate', title: 'With a passkey or another device', intro: 'A passkey, security key or another of your devices you added as a gate approves this browser, typing the number shown here.',
+      fields: [accountField()], label: 'Ask for approval',
+      help: 'Asks every passkey, security key and device gate on the account to let this browser in. One of them must approve within 10 minutes, typing the number this page then shows. At most 3 such requests an hour per account.',
+      run: async form => { await dba.recover({ account: form.elements.account.value.trim(), via: 'gate', device: device(), replace: true }); waiting(); } }),
+    method({ id: 'recover-email', title: 'By email', intro: 'If your account verified this address, we email it a link. Once the link is used, this browser gets in after 72 hours unless one of your signed-in devices cancels it.',
+      fields: [labeled('Email address', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email' }), 'The address your account verified for security email. This page answers the same whether or not an account uses it.')], label: 'Email me a link',
+      help: 'Emails a link to that address if an account verified it; the link works for an hour. Once it is used, this browser waits 72 hours before it gets in, and any of your signed-in devices can cancel in that time. Use it when you have no code or gate.',
+      run: async form => { await dba.recover({ email: form.elements.email.value.trim(), via: 'email', device: device(), replace: true }); waiting(); } }),
     h('p', { class: 'muted small' }, 'No way back in? Without codes, a gate or a verified address the account cannot be recovered. ', h('a', { href: '/signup.html' }, 'Create a new account'), '.'));
 }
 

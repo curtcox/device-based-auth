@@ -125,6 +125,9 @@ export function copyButton(label, getText, attrs = {}) {
 /** A coloured state badge (active, expired, revoked, pending, approved, denied, allow, deny). */
 export function badge(state, label = state) { return h('span', { class: `badge badge-${String(state).replace(/[^a-z_-]/gi, '')}` }, label); }
 
+/** An id or other machine text, in small monospace. */
+export function mono(text) { return h('span', { class: 'mono small' }, text); }
+
 /** A notice box; kind is "info", "error", "success" or "warn". */
 export function notice(kind, ...children) { return h('div', { class: `notice ${kind}`, role: kind === 'error' ? 'alert' : 'status' }, ...children); }
 

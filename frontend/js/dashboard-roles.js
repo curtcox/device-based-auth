@@ -3,11 +3,10 @@
  * the account's roles: named sets of devices that hold at most a set number of them.
  */
 import { api } from './api.js';
-import { h, date, copyButton, table, field, splitList, money } from './html.js';
+import { h, mono, date, copyButton, table, field, splitList, money } from './html.js';
 import { enc, flash, errorBox, confirmButton, busy, render, state, reveal } from './dashboard.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 
-const mono = text => h('span', { class: 'mono small' }, text);
 const LIFE_DAYS = 395; // a change prepays 13 months of publishing
 const change = () => money(state.config.prices.address_list);
 const deviceCell = d => [d.name || 'Unnamed device', h('br'), mono(d.device ?? 'no device key')];
