@@ -431,3 +431,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Sixth paydown of the lint baseline: the embeddable frame and the docs kit, each with a new release ^frame-docs-kit-release needs:js,tests who:claude done:2026-12-21
   Frame 1.8 released (behaves as 1.7); fuzzed old vs new policy on 100,000 inputs with no difference. Docs kit next
   Frame 1.8 (6befb138) and docs kit 1.0.13: complexity, statements, lines, depth and params all at 0 in the lint baseline; fuzzed old vs new (markdown 50k docs, manifest/front matter/transcript 110k cases, 0 differences); generated docs identical apart from the kit version
+- [/] Seventh paydown of the lint baseline: one device-key module for the Chrome extension, Office add-in and SPFx web parts, copied into each ^device-key-copies needs:js,tests who:claude
