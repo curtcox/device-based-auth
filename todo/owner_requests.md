@@ -480,6 +480,8 @@ Owner decision 2026-12-20: domain proof and a waiting period, not an operator's 
   checked again. Then the audience and its namespace move, with catalog and settings, and the old account's
   webhook, address lists and account events for it stop.
 - Decide what happens to credentials the old account issued for the site. The safe default is to revoke them.
+- Owner decision 2026-12-21: the wait is 7 days. Credentials the old account issued for the site are revoked when it
+  moves (proposed with that question, and not objected to).
 - Threats to cover: a hijacked domain, a stale proof file, and repeated requests that wear the owner down.
 - REST, `dba audiences reclaim FILE` and MCP. While the old account still works, it can hand the audience over
   directly with a change request.
