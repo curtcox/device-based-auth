@@ -18,7 +18,8 @@ test('finds a child and the grandchild it left in its group, and stops the group
 test('lists this process\'s children but not the ps that lists them', async () => {
   const child = spawn('sleep', ['30'], { stdio: 'ignore' });
   await new Promise(resolve => child.once('spawn', resolve));
-  expect(childrenOf(process.pid).map(entry => entry.pid)).toEqual([child.pid]);
+  // Whole entries, so a failure names the unexpected processes.
+  expect(childrenOf(process.pid)).toEqual([expect.objectContaining({ pid: child.pid })]);
   child.kill();
   expect(await settle(() => childrenOf(process.pid))).toEqual([]);
 });

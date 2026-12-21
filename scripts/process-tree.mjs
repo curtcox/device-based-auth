@@ -2,13 +2,13 @@
 // Uses `ps`, so it works on macOS and Linux, which is where the tests and samples run.
 import { spawnSync } from 'node:child_process';
 
-/** Every live process: pid, parent pid, process group and command. Zombies (already exited) are left out. */
+/** Every live process: pid, parent pid, process group and command. Those already exited (Z) or exiting (E, macOS) are left out. */
 export function processes() {
   const result = spawnSync('ps', ['-A', '-o', 'pid=,ppid=,pgid=,stat=,command='], { encoding: 'utf8' });
   if (result.status !== 0) return [];
   return result.stdout.split('\n').map(line => line.trim().match(/^(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean)
     .map(([, pid, ppid, pgid, stat, command]) => ({ pid: Number(pid), ppid: Number(ppid), pgid: Number(pgid), stat, command }))
-    .filter(entry => !entry.stat.startsWith('Z') && entry.pid !== result.pid);
+    .filter(entry => !/^Z|E/.test(entry.stat) && entry.pid !== result.pid);
 }
 
 /** The live processes in process group `pgid` (a child spawned with `detached: true` leads its own group). */
