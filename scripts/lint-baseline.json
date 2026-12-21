@@ -43,7 +43,6 @@
       "packages/cli/audiences-run.js": 3,
       "packages/cli/commands/audiences.js": 2,
       "packages/cli/commands/ca.js": 14,
-      "packages/cli/commands/enroll.js": 34,
       "packages/cli/commands/gates.js": 16,
       "packages/cli/commands/keys.js": 1,
       "packages/cli/curl.js": 12,
@@ -60,12 +59,11 @@
       "packages/docs-kit/src/markdown.js": 4,
       "packages/docs-kit/src/transcript.js": 8,
       "packages/looker-studio/connector.js": 13,
-      "packages/verify/src/credential.js": 27,
+      "packages/verify/src/credential.js": 9,
       "packages/verify/src/events.js": 4,
       "packages/verify/src/jwt.js": 8,
       "packages/verify/src/message.js": 5,
       "packages/verify/src/net.js": 15,
-      "packages/verify/src/provenance.js": 16,
       "packages/verify/src/qr.js": 19,
       "packages/verify/src/site-events.js": 1,
       "scripts/check-deployment-secrets.mjs": 14,
@@ -86,14 +84,12 @@
       "src/durable-objects/account/connectors.js": 4,
       "src/durable-objects/account/gate-delivery.js": 5,
       "src/durable-objects/account/sign-in.js": 11,
-      "src/durable-objects/circle-policy.js": 18,
       "src/durable-objects/ledger.js": 6,
       "src/durable-objects/provider-do.js": 3,
       "src/durable-objects/roster-do.js": 5,
       "src/providers/links/google.js": 5,
       "src/providers/platform/core.js": 17,
       "src/providers/platform/directory-sync.js": 15,
-      "src/providers/platform/entra-watch-roster.js": 20,
       "src/providers/platform/imports.js": 3,
       "src/providers/platform/routes.js": 13,
       "src/services/broker-tools.js": 1,
@@ -102,13 +98,11 @@
       "src/services/customer-ca.js": 4,
       "src/services/google-workspace-addon.js": 25,
       "src/services/mcp-events.js": 3,
-      "src/services/ssf.js": 11,
-      "src/services/tool-catalog.js": 22
+      "src/services/ssf.js": 11
     },
     "max-statements": {
       "frontend/js/tools/builder.js": 23,
       "packages/browser-sdk/frame/session.js": 19,
-      "packages/cli/commands/enroll.js": 7,
       "packages/cli/commands/gates.js": 4,
       "packages/docs-kit/node/build.mjs": 17,
       "packages/docs-kit/node/harness.mjs": 7,
@@ -123,7 +117,6 @@
       "src/api/claude-linked.js": 10,
       "src/providers/platform/core.js": 6,
       "src/providers/platform/directory-sync.js": 5,
-      "src/providers/platform/entra-watch-roster.js": 18,
       "src/services/entra-mfa.js": 1
     },
     "max-lines-per-function": {
@@ -137,7 +130,6 @@
       "scripts/plugin-builds.mjs": 6,
       "scripts/sample-vendors.mjs": 25,
       "src/providers/platform/core.js": 3,
-      "src/providers/platform/entra-watch-roster.js": 13,
       "src/services/google-workspace-addon.js": 40
     },
     "max-depth": {

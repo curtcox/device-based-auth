@@ -66,65 +66,104 @@ async function homeKey(profile, name) {
   return { key, saved: { file, keyProtection: file.key_protection, store: null }, prior: credential };
 }
 
-/** `dba enroll`: a new key, then a credential by approval link or enrollment token. */
-export async function enroll(profile, { options }) {
-  const waitSeconds = approvalWindow(secondsOption(options.wait, 'wait') ?? DEFAULT_APPROVAL_WAIT_SECONDS);
-  const pending = await readJsonFile(profile.paths.pending);
-  if (options.resume) {
-    if (options.force || options.token || options.invitation || options['link-home'] || options.aud?.length || options.action?.length || options.grant?.length || options.lifetime || options.name || options.kind || options['key-store'] || options['print-request']) throw new UsageError('enroll --resume reuses the saved request; only --wait may be changed.');
-    const file = await readJsonFile(profile.paths.key);
-    if (pending?.kind !== 'enroll' || !file) throw new UsageError(`No pending enrollment in ${profile.paths.dir}.`);
-    if (await readTextFile(profile.paths.credential)) throw new UsageError('This profile already has a credential.');
-    const key = await loadDeviceKey(file, { secrets: profile.secrets, tpm: profile.tpm });
-    return finishEnrollment(profile, key, pending.start, waitSeconds);
-  }
-  if (pending && !options.force) throw new UsageError('This profile has a pending request. Use enroll --resume for an enrollment, or --force to replace its key deliberately.');
+/** What a resumed enrollment already settled, so it cannot be given again. */
+const SETTLED_OPTIONS = ['force', 'token', 'invitation', 'link-home', 'lifetime', 'name', 'kind', 'key-store', 'print-request'];
+const LIST_OPTIONS = ['aud', 'action', 'grant'];
+
+/** `dba enroll --resume`: the saved request and its key, waited for again. */
+async function resumeEnrollment(profile, options, pending, waitSeconds) {
+  if (SETTLED_OPTIONS.some(name => options[name]) || LIST_OPTIONS.some(name => options[name]?.length)) throw new UsageError('enroll --resume reuses the saved request; only --wait may be changed.');
+  const file = await readJsonFile(profile.paths.key);
+  if (pending?.kind !== 'enroll' || !file) throw new UsageError(`No pending enrollment in ${profile.paths.dir}.`);
+  if (await readTextFile(profile.paths.credential)) throw new UsageError('This profile already has a credential.');
+  const key = await loadDeviceKey(file, { secrets: profile.secrets, tpm: profile.tpm });
+  return finishEnrollment(profile, key, pending.start, waitSeconds);
+}
+
+/** The enrollment token or invitation given, at most one of them. */
+function enrollmentOffer(options) {
   const token = enrollmentTokenOption({ flag: options.token, env: process.env });
   if (token && options['print-request']) throw new UsageError('--print-request is for approval links; with an enrollment token the credential is issued at once');
   const invitation = options.invitation;
   if (invitation !== undefined && (token || !/^inv_[A-Za-z0-9_.-]+$/.test(invitation))) throw new UsageError('--invitation takes an inv_… invitation, and cannot be combined with an enrollment token');
-  if (invitation && (options.aud?.length || options.grant?.length || options.action?.length)) throw new UsageError('An invitation sets the audiences and grants; leave out --aud, --action and --grant');
+  if (invitation && LIST_OPTIONS.some(name => options[name]?.length)) throw new UsageError('An invitation sets the audiences and grants; leave out --aud, --action and --grant');
+  return { token, invitation };
+}
+
+/** What the options ask for: { token, invitation, aud, grants, lifetime, linkHome, keyStore }. */
+function enrollmentPlan(options) {
+  const { token, invitation } = enrollmentOffer(options);
   // With a token, audiences and grants are optional: the token's template applies.
   const aud = invitation || (token && !options.aud?.length) ? undefined : audiencesFromOption(options.aud);
   const grants = invitation || (token && !options.grant?.length && !options.action?.length) ? undefined : grantsFromOptions(options);
   const lifetime = secondsOption(options.lifetime, 'lifetime');
   const linkHome = options['link-home'];
   if (linkHome && options['key-store']) throw new UsageError('--link-home uses the key of the profile it names; leave out --key-store');
-  const keyStore = keyStoreOption({ flag: options['key-store'], env: process.env });
+  return { token, invitation, aud, grants, lifetime, linkHome, keyStore: keyStoreOption({ flag: options['key-store'], env: process.env }) };
+}
+
+/** Make (or share) the device key and keep it in the profile. Returns { key, saved, prior? }. */
+async function keepKey(profile, { linkHome, keyStore }) {
+  const previous = await readJsonFile(profile.paths.key);
+  const kept = linkHome ? await homeKey(profile, linkHome) : await newSavedKey(profile, keyStore);
+  await ensureDir(profile.paths.dir);
+  await writePrivate(profile.paths.key, `${JSON.stringify(kept.saved.file, null, 2)}\n`);
+  await releaseKey(profile, previous);
+  await rm(profile.paths.pending, { force: true });
+  return kept;
+}
+
+/** Say on stderr where the private key is. */
+function noteKeyPlace(profile, { linkHome, keyStore }, { key, saved, prior }) {
+  if (prior) note(`Using the key of profile ${linkHome}; the account that issued its credential is named as this device's home.`);
+  else if (key.tpm || key.keyName) note(`The private key is in ${profile.tpm.name}; it cannot leave it.`);
+  else if (saved.store) note(`Keeping the private key in ${profile.secrets.name}.`);
+  else if (keyStore === 'auto' && profile.secrets) note(`${profile.secrets.name} is not available; keeping the private key in ${profile.paths.key} (0600).`);
+}
+
+/** The enrollment request, signed by the kept key and attested when the TPM can. */
+async function signedRequest(profile, options, plan, { key, saved, prior }) {
+  const attestation = key.tpm ? await attestTpmKey(profile, key) : undefined;
+  if (key.keyName) note('dba: enrolling without attestation: dba cannot yet ask Windows to prove the key is in its TPM. Grants that require hardware attestation will deny this device.');
+  const { aud, grants, lifetime, invitation } = plan;
+  return signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation, prior }));
+}
+
+/** Save an issued credential and describe it. */
+async function saveIssued(profile, credential, message) {
+  await writePrivate(profile.paths.credential, `${credential}\n`);
+  await rm(profile.paths.pending, { force: true });
+  out(message);
+  out('');
+  for (const line of describeCredential(inspectCredential(credential).payload)) out(line);
+}
+
+/** `dba enroll`: a new key, then a credential by approval link or enrollment token. */
+export async function enroll(profile, { options }) {
+  const waitSeconds = approvalWindow(secondsOption(options.wait, 'wait') ?? DEFAULT_APPROVAL_WAIT_SECONDS);
+  const pending = await readJsonFile(profile.paths.pending);
+  if (options.resume) return resumeEnrollment(profile, options, pending, waitSeconds);
+  if (pending && !options.force) throw new UsageError('This profile has a pending request. Use enroll --resume for an enrollment, or --force to replace its key deliberately.');
+  const plan = enrollmentPlan(options);
   // Replacing the key orphans the current credential, so never do it by accident.
   if (!options.force && await readTextFile(profile.paths.credential)) throw new UsageError(`This profile already has a credential (${profile.paths.credential}). Use --profile NAME for another device, or --force to replace it.`);
 
   // Keep the key before asking, so an interrupted wait can still be finished with `dba import`,
   // and so the request can say where the key lives.
-  const previous = await readJsonFile(profile.paths.key);
-  const { key, saved, prior } = linkHome ? await homeKey(profile, linkHome) : await newSavedKey(profile, keyStore);
-  await ensureDir(profile.paths.dir);
-  await writePrivate(profile.paths.key, `${JSON.stringify(saved.file, null, 2)}\n`);
-  await releaseKey(profile, previous);
-  await rm(profile.paths.pending, { force: true });
-  const attestation = key.tpm ? await attestTpmKey(profile, key) : undefined;
-  if (key.keyName) note('dba: enrolling without attestation: dba cannot yet ask Windows to prove the key is in its TPM. Grants that require hardware attestation will deny this device.');
-  const request = await signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation, prior }));
-  if (prior) note(`Using the key of profile ${linkHome}; the account that issued its credential is named as this device's home.`);
-  else if (key.tpm || key.keyName) note(`The private key is in ${profile.tpm.name}; it cannot leave it.`);
-  else if (saved.store) note(`Keeping the private key in ${profile.secrets.name}.`);
-  else if (keyStore === 'auto' && profile.secrets) note(`${profile.secrets.name} is not available; keeping the private key in ${profile.paths.key} (0600).`);
+  const kept = await keepKey(profile, plan);
+  const request = await signedRequest(profile, options, plan, kept);
+  noteKeyPlace(profile, plan, kept);
   await rm(profile.paths.credential, { force: true });
   await writePrivate(profile.paths.config, `${JSON.stringify({ ...profile.config, origin: profile.origin }, null, 2)}\n`);
-  if (options['print-request']) { out(request); return; }
-
-  if (token) {
-    const issued = await profile.client.request('POST', '/api/v1/enrollments/redeem', { body: { request, enrollment_token: token } });
-    await writePrivate(profile.paths.credential, `${issued.credential}\n`);
-    out('Enrolled with the enrollment token. Saved the credential.');
-    out('');
-    for (const line of describeCredential(inspectCredential(issued.credential).payload)) out(line);
-    return;
+  if (options['print-request']) return out(request);
+  if (plan.token) {
+    const issued = await profile.client.request('POST', '/api/v1/enrollments/redeem', { body: { request, enrollment_token: plan.token } });
+    return saveIssued(profile, issued.credential, 'Enrolled with the enrollment token. Saved the credential.');
   }
-
   const start = await profile.client.request('POST', '/api/v1/enrollments', { body: { request, approval_timeout_seconds: approvalWindow(waitSeconds) } });
-  await writePrivate(profile.paths.pending, `${JSON.stringify({ kind: 'enroll', start: { ...start, ...(needsConfirmation(grants) ? { needs_confirmation: true } : {}) } }, null, 2)}\n`);
-  return finishEnrollment(profile, key, { ...start, needs_confirmation: needsConfirmation(grants) }, waitSeconds);
+  if (needsConfirmation(plan.grants)) start.needs_confirmation = true;
+  await writePrivate(profile.paths.pending, `${JSON.stringify({ kind: 'enroll', start }, null, 2)}\n`);
+  return finishEnrollment(profile, kept.key, start, waitSeconds);
 }
 
 /** Approving a device that acts on devicebasedauth.org itself needs its owner to confirm it is them. */
@@ -148,11 +187,7 @@ async function finishEnrollment(profile, key, start, waitSeconds) {
     throw new ApiError({ denied: 'The owner denied this device.', expired: 'The enrollment request expired before anyone approved it.', timeout: 'Gave up waiting for approval.' }[result.status] || `Enrollment ended: ${result.status}`, `enrollment_${result.status}`);
   }
   if (!await credentialMatchesKey(result.credential, key)) throw new UsageError('The approved credential belongs to a different key.');
-  await writePrivate(profile.paths.credential, `${result.credential}\n`);
-  await rm(profile.paths.pending, { force: true });
-  out('Approved. Saved the credential.');
-  out('');
-  for (const line of describeCredential(inspectCredential(result.credential).payload)) out(line);
+  await saveIssued(profile, result.credential, 'Approved. Saved the credential.');
 }
 
 /** `dba import`: save a credential issued for this profile's key (after `enroll --print-request`). */

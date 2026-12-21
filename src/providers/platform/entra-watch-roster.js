@@ -47,109 +47,85 @@ async function graphListMembers(env, token, groupId) {
 }
 
 /**
+ * Writes membership facts for one tenant's users and counts what that changed:
+ * `set(user, member, group)` records one fact (the tenant itself without a group).
+ */
+function factWriter(env, tenantId) {
+  const revoked = new Set();
+  let updated = 0;
+  return {
+    async set(subject, member, group) {
+      const result = await recordMembership(
+        env,
+        { provider: 'microsoft', instance: tenantId, subject },
+        { provider: 'entra', org: tenantId, ...(group === undefined ? {} : { group }), member, ttl_s: FACT_TTL_S, source: SOURCE }
+      );
+      updated++;
+      for (const cid of result.revoked) revoked.add(cid);
+    },
+    counts: () => ({ updated, revoked_count: revoked.size })
+  };
+}
+
+/** The GUID a watch's resource names, or null. */
+function watchedId(watch, pattern) {
+  const id = pattern.exec(watch.source.resource || '')?.[1].toLowerCase() ?? '';
+  return GUID.test(id) ? id : null;
+}
+
+/** Users the roster holds as members of the group whom Graph no longer lists. */
+async function departedMembers(env, tenantId, group, active) {
+  const { members } = await rpc(env.ROSTERS, rosterName('entra', tenantId), 'roster-members', { group });
+  const prefix = `microsoft|${tenantId}|`;
+  return (members || []).map(row => String(row.identity || '')).filter(identity => identity.startsWith(prefix))
+    .map(identity => identity.slice(prefix.length).toLowerCase()).filter(oid => GUID.test(oid) && !active.has(oid));
+}
+
+async function applyGroupWatch(env, token, tenantId, watch, item) {
+  const groupId = watchedId(watch, /^groups\/([0-9a-f-]+)\/members$/i);
+  if (!groupId) return null;
+  const facts = factWriter(env, tenantId);
+  const delta = item?.data?.members_delta;
+  if (Array.isArray(delta) && delta.length > 0) {
+    for (const entry of delta) {
+      const oid = String(entry?.id ?? '').toLowerCase();
+      if (GUID.test(oid)) await facts.set(oid, !entry.removed, groupId);
+    }
+  } else {
+    // Thin notification without members@delta: read current transitive user members and reconcile.
+    const { active, complete } = await graphListMembers(env, token, groupId);
+    for (const oid of active) await facts.set(oid, true, groupId);
+    if (complete) for (const oid of await departedMembers(env, tenantId, groupId, active)) await facts.set(oid, false, groupId);
+  }
+  return { tenant_id: tenantId, group_id: groupId, ...facts.counts() };
+}
+
+/** Offboards a deleted or disabled user across every group in the tenant. */
+async function applyUserWatch(env, tenantId, watch, item) {
+  const userId = watchedId(watch, /^users\/([0-9a-f-]+)$/i);
+  if (!userId) return null;
+  const facts = factWriter(env, tenantId);
+  const user = item?.data?.item;
+  const deleted = item?.vendor_event === 'deleted' || item?.data?.item_unavailable === 'microsoft_watch_gone';
+  const offboarded = deleted || user?.account_enabled === false;
+  if (offboarded) {
+    const held = await rpc(env.ROSTERS, rosterName('entra', tenantId), 'roster-identity', { identity: `microsoft|${tenantId}|${userId}` });
+    for (const group of new Set((held.facts || []).map(f => f.group).filter(Boolean))) await facts.set(userId, false, group);
+    await facts.set(userId, false);
+  } else if (user?.account_enabled === true && (!user.user_type || user.user_type === 'Member')) {
+    await facts.set(userId, true);
+  }
+  return { tenant_id: tenantId, user_id: userId, offboarded, ...facts.counts() };
+}
+
+/**
  * Apply one Graph directory notification (`group` or `user` watch) to `RosterDO` and offboard
  * any removed, disabled, or deleted member immediately.
  */
 export async function applyEntraWatchRoster(env, token, watch, item, install) {
-  const kind = watch?.source?.kind;
-  if (kind !== 'group' && kind !== 'user') return null;
-
   const tenantId = String(install?.target?.tenant_id || item?.data?.tenant_id || '').toLowerCase();
   if (!GUID.test(tenantId)) return null;
-
-  const revoked = new Set();
-  let updated = 0;
-
-  if (kind === 'group') {
-    const m = /^groups\/([0-9a-f-]+)\/members$/i.exec(watch.source.resource || '');
-    const groupId = m ? m[1].toLowerCase() : '';
-    if (!GUID.test(groupId)) return null;
-
-    const delta = Array.isArray(item?.data?.members_delta) ? item.data.members_delta : null;
-    if (delta && delta.length > 0) {
-      for (const entry of delta) {
-        const oid = String(entry?.id ?? '').toLowerCase();
-        if (!GUID.test(oid)) continue;
-        const res = await recordMembership(
-          env,
-          { provider: 'microsoft', instance: tenantId, subject: oid },
-          { provider: 'entra', org: tenantId, group: groupId, member: !entry.removed, ttl_s: FACT_TTL_S, source: SOURCE }
-        );
-        updated++;
-        for (const cid of res.revoked) revoked.add(cid);
-      }
-      return { tenant_id: tenantId, group_id: groupId, updated, revoked_count: revoked.size };
-    }
-
-    // Thin notification without members@delta: read current transitive user members and reconcile.
-    const { active, complete } = await graphListMembers(env, token, groupId);
-    for (const oid of active) {
-      const res = await recordMembership(
-        env,
-        { provider: 'microsoft', instance: tenantId, subject: oid },
-        { provider: 'entra', org: tenantId, group: groupId, member: true, ttl_s: FACT_TTL_S, source: SOURCE }
-      );
-      updated++;
-      for (const cid of res.revoked) revoked.add(cid);
-    }
-    if (complete) {
-      const roster = rosterName('entra', tenantId);
-      const { members } = await rpc(env.ROSTERS, roster, 'roster-members', { group: groupId });
-      const prefix = `microsoft|${tenantId}|`;
-      for (const row of members || []) {
-        if (!String(row.identity || '').startsWith(prefix)) continue;
-        const oid = row.identity.slice(prefix.length).toLowerCase();
-        if (!GUID.test(oid) || active.has(oid)) continue;
-        const res = await recordMembership(
-          env,
-          { provider: 'microsoft', instance: tenantId, subject: oid },
-          { provider: 'entra', org: tenantId, group: groupId, member: false, ttl_s: FACT_TTL_S, source: SOURCE }
-        );
-        updated++;
-        for (const cid of res.revoked) revoked.add(cid);
-      }
-    }
-    return { tenant_id: tenantId, group_id: groupId, updated, revoked_count: revoked.size };
-  }
-
-  // kind === 'user': offboard across every group in the tenant if deleted or disabled (`accountEnabled === false`).
-  const uMatch = /^users\/([0-9a-f-]+)$/i.exec(watch.source.resource || '');
-  const userId = uMatch ? uMatch[1].toLowerCase() : '';
-  if (!GUID.test(userId)) return null;
-
-  const isDeleted = item?.vendor_event === 'deleted' || item?.data?.item_unavailable === 'microsoft_watch_gone';
-  const isDisabled = item?.data?.item?.account_enabled === false;
-  if (isDeleted || isDisabled) {
-    const identityKey = `microsoft|${tenantId}|${userId}`;
-    const roster = rosterName('entra', tenantId);
-    const { facts } = await rpc(env.ROSTERS, roster, 'roster-identity', { identity: identityKey });
-    const groups = new Set((facts || []).map(f => f.group).filter(Boolean));
-    for (const group of groups) {
-      const res = await recordMembership(
-        env,
-        { provider: 'microsoft', instance: tenantId, subject: userId },
-        { provider: 'entra', org: tenantId, group, member: false, ttl_s: FACT_TTL_S, source: SOURCE }
-      );
-      updated++;
-      for (const cid of res.revoked) revoked.add(cid);
-    }
-    const tenantRes = await recordMembership(
-      env,
-      { provider: 'microsoft', instance: tenantId, subject: userId },
-      { provider: 'entra', org: tenantId, member: false, ttl_s: FACT_TTL_S, source: SOURCE }
-    );
-    updated++;
-    for (const cid of tenantRes.revoked) revoked.add(cid);
-    return { tenant_id: tenantId, user_id: userId, offboarded: true, updated, revoked_count: revoked.size };
-  }
-
-  if (item?.data?.item?.account_enabled === true && (!item.data.item.user_type || item.data.item.user_type === 'Member')) {
-    await recordMembership(
-      env,
-      { provider: 'microsoft', instance: tenantId, subject: userId },
-      { provider: 'entra', org: tenantId, member: true, ttl_s: FACT_TTL_S, source: SOURCE }
-    );
-    updated++;
-  }
-  return { tenant_id: tenantId, user_id: userId, offboarded: false, updated, revoked_count: revoked.size };
+  if (watch?.source?.kind === 'group') return applyGroupWatch(env, token, tenantId, watch, item);
+  if (watch?.source?.kind === 'user') return applyUserWatch(env, tenantId, watch, item);
+  return null;
 }

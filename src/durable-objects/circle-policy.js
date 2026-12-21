@@ -13,29 +13,56 @@ export const visibleCircleChange = (row, recipient = false) => ({ id: row.id, ga
   delivery: { reached: row.targets.filter(t => t.state === 'stored').length, stopped: row.targets.filter(t => t.state === 'stopped').length,
     waiting: row.targets.filter(t => t.state === 'pending').length, attempts: row.attempts, failed: row.delivery_failed === true } });
 
+const CHANGE_FIELDS = ['version', 'max_cost_microdollars', 'n', 'min_wait_s', 'remove_members', 'enable_members', 'delete', 'detach_service'];
+const SERVICE_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const isWhole = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+const isMemberList = list => Array.isArray(list) && list.length <= CIRCLE_LIMITS.members && list.every(a => typeof a === 'string') && new Set(list).size === list.length;
+
+/** The members the change removes and the ones it gives approval authority: current, and separate. */
+function changedMembers(body, gate) {
+  for (const key of ['remove_members', 'enable_members']) assert(body[key] === undefined || isMemberList(body[key]), 'invalid_change', `${key} must list distinct members`);
+  const { remove_members: remove = [], enable_members: enable = [] } = body;
+  assert([...remove, ...enable].every(a => gate.members.some(m => m.account === a)) && !remove.some(a => enable.includes(a)), 'invalid_change', 'Choose current, separate circle members');
+  assert(enable.every(a => gate.members.find(m => m.account === a).approval_announced === false), 'invalid_change', 'These members already have approval authority');
+  return { remove, enable };
+}
+
+/** What a change does to the circle's protection, apart from detaching a service. */
+function changeEffect(change, gate) {
+  const { n, min_wait_s: wait } = change;
+  const members = change.remove_members.length > 0 || change.enable_members.length > 0;
+  return {
+    changes: change.delete || n !== gate.n || wait !== gate.min_wait_s || members,
+    weakens: change.delete || n < gate.n || wait < gate.min_wait_s || members,
+    strengthens: n > gate.n || wait > gate.min_wait_s
+  };
+}
+
+/** Whether the members who may approve once the change applies can still meet its threshold. */
+function thresholdHolds(change, gate) {
+  const approving = gate.members.filter(m => !change.remove_members.includes(m.account) && (m.approval_announced !== false || change.enable_members.includes(m.account)));
+  return change.n <= approving.length;
+}
+
 /** Only explicit, versioned edits can change active approval authority. */
 export function cleanCircleChange(body, gate) {
   assert(body && typeof body === 'object' && !Array.isArray(body), 'invalid_change', 'Send a circle change');
-  assert(Object.keys(body).every(k => ['version', 'max_cost_microdollars', 'n', 'min_wait_s', 'remove_members', 'enable_members', 'delete', 'detach_service'].includes(k)), 'invalid_change', 'Unknown circle change field');
+  assert(Object.keys(body).every(k => CHANGE_FIELDS.includes(k)), 'invalid_change', 'Unknown circle change field');
   const n = body.n ?? gate.n, wait = body.min_wait_s ?? gate.min_wait_s;
-  assert(Number.isSafeInteger(n) && n >= 1 && n <= CIRCLE_LIMITS.threshold, 'invalid_change', 'Threshold must be 1–5');
-  assert(Number.isSafeInteger(wait) && wait >= 0 && wait <= DAY_SECONDS, 'invalid_change', 'Wait must be 0–86400 seconds');
-  for (const key of ['remove_members', 'enable_members']) assert(body[key] === undefined || Array.isArray(body[key]) && body[key].length <= CIRCLE_LIMITS.members && body[key].every(a => typeof a === 'string') && new Set(body[key]).size === body[key].length, 'invalid_change', `${key} must list distinct members`);
-  const remove = body.remove_members ?? [], enable = body.enable_members ?? [];
-  assert([...remove, ...enable].every(a => gate.members.some(m => m.account === a)) && !remove.some(a => enable.includes(a)), 'invalid_change', 'Choose current, separate circle members');
-  assert(enable.every(a => gate.members.find(m => m.account === a).approval_announced === false), 'invalid_change', 'These members already have approval authority');
+  assert(isWhole(n, 1, CIRCLE_LIMITS.threshold), 'invalid_change', 'Threshold must be 1–5');
+  assert(isWhole(wait, 0, DAY_SECONDS), 'invalid_change', 'Wait must be 0–86400 seconds');
+  const { remove, enable } = changedMembers(body, gate);
   assert(body.delete === undefined || typeof body.delete === 'boolean', 'invalid_change', 'delete must be true or false');
   const change = { n, min_wait_s: wait, remove_members: remove, enable_members: enable, delete: body.delete === true };
+  const effect = changeEffect(change, gate);
   if (body.detach_service !== undefined) {
-    assert(typeof body.detach_service === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(body.detach_service) &&
-      n === gate.n && wait === gate.min_wait_s && !remove.length && !enable.length && !change.delete,
-    'invalid_change', 'Detach one service separately from other circle changes');
+    assert(typeof body.detach_service === 'string' && SERVICE_ID.test(body.detach_service) && !effect.changes, 'invalid_change', 'Detach one service separately from other circle changes');
     change.detach_service = body.detach_service;
   }
-  assert(change.delete || n <= gate.members.filter(m => !remove.includes(m.account) && (m.approval_announced !== false || enable.includes(m.account))).length, 'circle_not_ready', 'The remaining approving members cannot meet this threshold', 409);
-  assert(change.detach_service || change.delete || n !== gate.n || wait !== gate.min_wait_s || remove.length || enable.length, 'unchanged', 'No circle change requested', 409);
-  const weakening = !!change.detach_service || change.delete || n < gate.n || wait < gate.min_wait_s || remove.length > 0 || enable.length > 0;
-  assert(!weakening || n <= gate.n && wait <= gate.min_wait_s, 'mixed_change', 'Apply increases in protection before proposing a delayed weakening');
+  assert(change.delete || thresholdHolds(change, gate), 'circle_not_ready', 'The remaining approving members cannot meet this threshold', 409);
+  assert(change.detach_service || effect.changes, 'unchanged', 'No circle change requested', 409);
+  const weakening = !!change.detach_service || effect.weakens;
+  assert(!weakening || !effect.strengthens, 'mixed_change', 'Apply increases in protection before proposing a delayed weakening');
   return { change, weakening };
 }
 

@@ -32,6 +32,38 @@ export function inspectCredential(jws) {
   return { header, payload };
 }
 
+/** What a grant may use only from vocabulary version 2 on, first match reported. */
+const NEEDS_VERSION_2 = [
+  [grantsUseNet, 'ver must be 2 when a grant uses net'],
+  [grantsWaitLong, 'ver must be 2 when a gate entry waits over a day'],
+  [grantsUsePolygons, 'ver must be 2 when an area is a polygon'],
+  [grantsUseNamedLists, 'ver must be 2 when a grant names an area or hours list']
+];
+
+function versionProblems({ ver, grants }) {
+  if (!VOCABULARY_VERSIONS.includes(ver)) return ['ver must be 1 or 2'];
+  const found = ver === 1 && NEEDS_VERSION_2.find(([uses]) => uses(grants));
+  return found ? [found[1]] : [];
+}
+
+function statusProblems(status) {
+  const ok = status && Number.isSafeInteger(status.idx) && status.idx >= 0 && status.idx <= MAX_STATUS_INDEX && typeof status.uri === 'string';
+  return ok ? [] : ['status.status_list must have idx (0 to 2^31-1) and uri'];
+}
+
+/** A non-empty string of at most `max` characters. */
+const isText = (value, max) => typeof value === 'string' && value !== '' && value.length <= max;
+
+/** What only connector tokens carry (spec/credential.md §6d). */
+function connectorProblems({ svc, client_id, aud, cnf }) {
+  const errors = [];
+  if (svc !== 'connector') errors.push('svc must be connector');
+  if (!isText(client_id, 512)) errors.push('client_id is missing or malformed');
+  if (Array.isArray(aud) && aud.length !== 1) errors.push('aud must name exactly one audience');
+  if (cnf !== undefined && !(cnf && typeof cnf === 'object' && !Array.isArray(cnf) && isText(cnf.ca, 256))) errors.push('cnf.ca must be a non-empty string (at most 256 characters)');
+  return errors;
+}
+
 /** Structural checks shared by issuers (before signing) and verifiers (after). */
 export function validateCredentialPayload(payload, { typ = CREDENTIAL_TYP } = {}) {
   const errors = [];
@@ -40,25 +72,9 @@ export function validateCredentialPayload(payload, { typ = CREDENTIAL_TYP } = {}
   for (const k of ['iat', 'nbf', 'exp']) if (!Number.isSafeInteger(payload[k])) errors.push(`${k} must be a NumericDate`);
   if (!Array.isArray(payload.aud) || payload.aud.length === 0 || payload.aud.some(a => typeof a !== 'string')) errors.push('aud must be a list of audiences');
   if (payload.exp <= payload.nbf) errors.push('exp must be after nbf');
-  if (!VOCABULARY_VERSIONS.includes(payload.ver)) errors.push('ver must be 1 or 2');
-  else if (payload.ver === 1 && grantsUseNet(payload.grants)) errors.push('ver must be 2 when a grant uses net');
-  else if (payload.ver === 1 && grantsWaitLong(payload.grants)) errors.push('ver must be 2 when a gate entry waits over a day');
-  else if (payload.ver === 1 && grantsUsePolygons(payload.grants)) errors.push('ver must be 2 when an area is a polygon');
-  else if (payload.ver === 1 && grantsUseNamedLists(payload.grants)) errors.push('ver must be 2 when a grant names an area or hours list');
-  const status = payload.status?.status_list;
-  if (!status || !Number.isSafeInteger(status.idx) || status.idx < 0 || status.idx > MAX_STATUS_INDEX || typeof status.uri !== 'string') errors.push('status.status_list must have idx (0 to 2^31-1) and uri');
+  errors.push(...versionProblems(payload), ...statusProblems(payload.status?.status_list));
   if (typ === CREDENTIAL_TYP && typeof payload.cnf?.jkt !== 'string') errors.push('cnf.jkt is required');
-  if (typ === CONNECTOR_TYP) {
-    if (payload.svc !== 'connector') errors.push('svc must be connector');
-    if (typeof payload.client_id !== 'string' || !payload.client_id || payload.client_id.length > 512) errors.push('client_id is missing or malformed');
-    if (Array.isArray(payload.aud) && payload.aud.length !== 1) errors.push('aud must name exactly one audience');
-    if (payload.cnf !== undefined) {
-      const ca = payload.cnf?.ca;
-      if (!payload.cnf || typeof payload.cnf !== 'object' || Array.isArray(payload.cnf) || typeof ca !== 'string' || !ca || ca.length > 256) {
-        errors.push('cnf.ca must be a non-empty string (at most 256 characters)');
-      }
-    }
-  }
+  if (typ === CONNECTOR_TYP) errors.push(...connectorProblems(payload));
   const grantErrors = validateGrants(payload.grants);
   errors.push(...grantErrors);
   if (!grantErrors.length) validateSubjectClaims(payload, errors);
