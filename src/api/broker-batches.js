@@ -93,10 +93,10 @@ const LIST_PARAMS = { 'openai-batches': ['limit', 'after'], 'claude-batches': ['
 function planCreate(family, input, auth) {
   if (family === 'openai-batches') {
     const { link, resourceTarget, body } = cleanOpenaiBatchCreate(input);
-    return { link, body, cap: requireModelGrant(auth, family, resourceTarget, undefined, link) };
+    return { link, body, cap: requireModelGrant(auth, family, resourceTarget, { link }) };
   }
   const { link, maxByModel, body } = cleanClaudeBatchCreate(input);
-  const caps = [...maxByModel].map(([model, maxTokens]) => requireModelGrant(auth, family, model, maxTokens, link));
+  const caps = [...maxByModel].map(([model, maxTokens]) => requireModelGrant(auth, family, model, { maxOutputTokens: maxTokens, link }));
   return { link, body, cap: mergeCaps(caps) };
 }
 
@@ -107,11 +107,11 @@ async function planBatchCall(route, request, auth) {
   if (id) {
     assert(BATCH_ID_RE[family].test(id), 'not_found', 'Batch not found', 404);
     const link = linkParam(search);
-    return { link, path: `/${encodeURIComponent(id)}${request.method === 'POST' ? '/cancel' : ''}`, cap: requireModelGrant(auth, family, '*', undefined, link) };
+    return { link, path: `/${encodeURIComponent(id)}${request.method === 'POST' ? '/cancel' : ''}`, cap: requireModelGrant(auth, family, '*', { link }) };
   }
   if (request.method === 'POST') return { path: '', ...planCreate(family, await readBrokerJson(request), auth) };
   const { link, query } = listQuery(search, LIST_PARAMS[family]);
-  return { link, path: query, cap: requireModelGrant(auth, family, '*', undefined, link) };
+  return { link, path: query, cap: requireModelGrant(auth, family, '*', { link }) };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { assert, readJson } from '../utils/errors.js';
+import { assert, isObject, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { requireRecentSignIn, factorAgeMinutes, REVERIFY_MINUTES } from '../auth/reverify.js';
 import { verifyClerkSession, clerkAccount } from '../providers/sign-in/clerk.js';
@@ -32,24 +32,77 @@ function cleanSignInEntries(entries, path) {
  * the dashboard's rule takes addresses only.
  */
 export const SIGN_IN_RTT_SAMPLES = 2;
+
+const keys = o => Object.keys(o || {});
+const only = (o, allowed) => keys(o).every(k => allowed.includes(k));
+
+/** Does the rule have only the parts a sign-in checks: client addresses, and latency when allowed? */
+function isSignInNet(net, latencyAllowed) {
+  const { client } = net;
+  if (keys(net).join() !== 'client' || !keys(client).length || !only(client, latencyAllowed ? ['addresses', 'latency'] : ['addresses'])) return false;
+  return !client.addresses || (keys(client.addresses).length > 0 && only(client.addresses, ['cidrs', 'lists', 'dns']));
+}
+
+/** The rule's latency part with its samples filled in: { latency }, or {} without one. */
+function cleanSignInLatency(latency, path) {
+  if (!latency) return {};
+  assert(only(latency, ['max_rtt_ms', 'samples']) && (latency.samples ?? 1) <= SIGN_IN_RTT_SAMPLES, 'invalid_net', `${path}.latency: a sign-in takes max_rtt_ms and samples (1–${SIGN_IN_RTT_SAMPLES})`);
+  return { latency: { max_rtt_ms: latency.max_rtt_ms, samples: latency.samples ?? 1 } };
+}
+
+/** The rule's addresses, copied member by member so nothing else is saved. */
+const copyAddresses = ({ cidrs, lists, dns }) => ({
+  ...(cidrs ? { cidrs: [...cidrs] } : {}),
+  ...(lists ? { lists: lists.map(l => ({ id: l.id, uri: l.uri })) } : {}),
+  ...(dns ? { dns: { names: [...dns.names], ...(dns.dnssec ? { dnssec: true } : {}) } } : {})
+});
+
 function cleanSignInNet(net, path, env, { dns: dnsAllowed = true, latency: latencyAllowed = true } = {}) {
   if (net === null) return null;
   const problems = validateNet(net, path);
   assert(!problems.length, 'invalid_net', problems.join('; '));
-  const keys = o => Object.keys(o || {});
-  const sources = keys(net.client?.addresses);
-  const parts = keys(net.client);
-  assert(keys(net).join() === 'client' && parts.length && parts.every(k => k === 'addresses' || (latencyAllowed && k === 'latency')) && (!net.client.addresses || (sources.length && sources.every(k => ['cidrs', 'lists', 'dns'].includes(k)))), 'invalid_net',
+  assert(isSignInNet(net, latencyAllowed), 'invalid_net',
     `${path}: a sign-in network rule is { client: { addresses: { cidrs, lists, dns }${latencyAllowed ? ', latency: { max_rtt_ms, samples }' : ''} } } (webhooks and relays are not checked at sign-in${latencyAllowed ? '' : '; the dashboard rule takes addresses only'})`);
-  const latency = net.client.latency;
-  if (latency) assert(keys(latency).every(k => ['max_rtt_ms', 'samples'].includes(k)) && (latency.samples ?? 1) <= SIGN_IN_RTT_SAMPLES, 'invalid_net', `${path}.latency: a sign-in takes max_rtt_ms and samples (1–${SIGN_IN_RTT_SAMPLES})`);
-  const timed = latency ? { latency: { max_rtt_ms: latency.max_rtt_ms, samples: latency.samples ?? 1 } } : {};
+  const timed = cleanSignInLatency(net.client.latency, path);
   if (!net.client.addresses) return { client: timed };
-  const { cidrs, lists, dns } = net.client.addresses;
+  const { lists, dns } = net.client.addresses;
   // Resolving names on every dashboard request would be a DNS fetch per request (done/dashboard_net_rule.md §3).
   assert(dnsAllowed || !dns, 'invalid_net', `${path}: DNS names are not supported in the dashboard rule yet; use CIDRs or an address list`);
   for (const l of lists || []) assert(l.uri === addressListUri(env, l.id), 'invalid_net', `${path}: address list ${l.id} must be named with its URI ${addressListUri(env, l.id)}`);
-  return { client: { addresses: { ...(cidrs ? { cidrs: [...cidrs] } : {}), ...(lists ? { lists: lists.map(l => ({ id: l.id, uri: l.uri })) } : {}), ...(dns ? { dns: { names: [...dns.names], ...(dns.dnssec ? { dnssec: true } : {}) } } : {}) }, ...timed } };
+  return { client: { addresses: copyAddresses(net.client.addresses), ...timed } };
+}
+
+/** A map of up to 50 site names to rules, each cleaned with clean(rule, its path). */
+function cleanSites(sites, { code, path, holds }, clean) {
+  assert(isObject(sites) && Object.keys(sites).length <= 50, code, `${path} maps up to 50 site names to ${holds}`);
+  return Object.fromEntries(Object.entries(sites).map(([name, rule]) => {
+    assert(AUDIENCE_NAME.test(name), code, `${path}: ${name.slice(0, 80)} is not a site name`);
+    return [name, clean(rule, `${path}["${name}"]`)];
+  }));
+}
+
+/** The `net` setting. Each key replaces its own rule; a key left out keeps the rule it names as it is. */
+function cleanNetSettings(net, env) {
+  assert(isObject(net) && only(net, ['default', 'audiences', 'dashboard']), 'invalid_net', 'net is { default, audiences: { <site>: rule }, dashboard }');
+  const settings = {};
+  if (net.default !== undefined) settings.default = cleanSignInNet(net.default, 'net.default', env);
+  if (net.audiences !== undefined) settings.audiences = cleanSites(net.audiences ?? {}, { code: 'invalid_net', path: 'net.audiences', holds: 'network rules' }, (rule, path) => cleanSignInNet(rule, path, env));
+  if (net.dashboard !== undefined) settings.dashboard = cleanSignInNet(net.dashboard, 'net.dashboard', env, { dns: false, latency: false });
+  return settings;
+}
+
+const SETTINGS = ['default', 'audiences', 'dashboard', 'net', 'confirm_excludes_me'];
+
+/** The settings a PUT names, checked; one left out stays as it is. */
+function cleanSignInSettings(body, env) {
+  for (const key of Object.keys(body)) assert(SETTINGS.includes(key), 'invalid_gates', `${key} is not a sign-in gate setting (${SETTINGS.join(', ')})`);
+  const settings = {};
+  if (body.default !== undefined) settings.default = cleanSignInEntries(body.default, 'default');
+  if (body.dashboard !== undefined) settings.dashboard = cleanSignInEntries(body.dashboard, 'dashboard');
+  if (body.audiences !== undefined) settings.audiences = cleanSites(body.audiences, { code: 'invalid_gates', path: 'audiences', holds: 'gate entries' }, cleanSignInEntries);
+  if (body.net !== undefined) settings.net = cleanNetSettings(body.net, env);
+  assert(body.confirm_excludes_me === undefined || typeof body.confirm_excludes_me === 'boolean', 'invalid_gates', 'confirm_excludes_me is true or false');
+  return settings;
 }
 
 /**
@@ -63,35 +116,7 @@ export async function signInGates(route, request, env, auth) {
   assert(auth.session === true, 'session_required', 'Sign-in gates are changed from the dashboard by the signed-in owner, not with an API key or a device', 403);
   requireRecentSignIn(auth, 'change your sign-in gates');
   const body = await readJson(request, 16384);
-  for (const key of Object.keys(body)) assert(['default', 'audiences', 'dashboard', 'net', 'confirm_excludes_me'].includes(key), 'invalid_gates', `${key} is not a sign-in gate setting (default, audiences, dashboard, net, confirm_excludes_me)`);
-  const settings = {};
-  if (body.default !== undefined) settings.default = cleanSignInEntries(body.default, 'default');
-  if (body.dashboard !== undefined) settings.dashboard = cleanSignInEntries(body.dashboard, 'dashboard');
-  if (body.audiences !== undefined) {
-    assert(body.audiences && typeof body.audiences === 'object' && !Array.isArray(body.audiences) && Object.keys(body.audiences).length <= 50, 'invalid_gates', 'audiences maps up to 50 site names to gate entries');
-    settings.audiences = {};
-    for (const [name, entries] of Object.entries(body.audiences)) {
-      assert(AUDIENCE_NAME.test(name), 'invalid_gates', `audiences: ${name.slice(0, 80)} is not a site name`);
-      settings.audiences[name] = cleanSignInEntries(entries, `audiences["${name}"]`);
-    }
-  }
-  if (body.net !== undefined) {
-    const n = body.net;
-    assert(n && typeof n === 'object' && !Array.isArray(n) && Object.keys(n).every(k => ['default', 'audiences', 'dashboard'].includes(k)), 'invalid_net', 'net is { default, audiences: { <site>: rule }, dashboard }');
-    const audiences = n.audiences ?? {};
-    assert(audiences && typeof audiences === 'object' && !Array.isArray(audiences) && Object.keys(audiences).length <= 50, 'invalid_net', 'net.audiences maps up to 50 site names to network rules');
-    // Each key replaces its own rule; a key left out keeps the rule it names as it is.
-    settings.net = {
-      ...(n.default !== undefined ? { default: cleanSignInNet(n.default, 'net.default', env) } : {}),
-      ...(n.audiences !== undefined ? { audiences: {} } : {}),
-      ...(n.dashboard !== undefined ? { dashboard: cleanSignInNet(n.dashboard, 'net.dashboard', env, { dns: false, latency: false }) } : {})
-    };
-    for (const [name, rule] of Object.entries(n.audiences ?? {})) {
-      assert(AUDIENCE_NAME.test(name), 'invalid_net', `net.audiences: ${name.slice(0, 80)} is not a site name`);
-      settings.net.audiences[name] = cleanSignInNet(rule, `net.audiences["${name}"]`, env);
-    }
-  }
-  assert(body.confirm_excludes_me === undefined || typeof body.confirm_excludes_me === 'boolean', 'invalid_gates', 'confirm_excludes_me is true or false');
+  const settings = cleanSignInSettings(body, env);
   const result = await rpc(env.ACCOUNTS, auth.account, 'put-sign-in-gates', { settings, account: auth.account, addr: auth.client_address ?? clientAddress(request), confirm_excludes_me: body.confirm_excludes_me === true });
   // Loosening waits for the current gates (202, send the same change again after retry_after);
   // a refusal is 403. Anything else is the saved settings.

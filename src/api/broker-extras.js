@@ -70,7 +70,7 @@ export function cleanRealtimeRequest(input) {
  */
 export async function brokerRealtimeSecret(_route, request, env, auth) {
   const { model, link, maxOutputTokens, tools, body } = cleanRealtimeRequest(await readBrokerJson(request));
-  const cap = requireModelGrant(auth, 'openai-realtime', model, maxOutputTokens, link, tools, parseAllowedServerTools(request));
+  const cap = requireModelGrant(auth, 'openai-realtime', model, { maxOutputTokens, link, tools, allowedServerTools: parseAllowedServerTools(request) });
   const { paid, spec } = await payThroughLink(env, auth, { family: 'openai-realtime', link, cap });
   const safetyId = await vendorUserId(env.TOKEN_SIGNING_KEY, 'openai', auth.account);
   return linkAnswer(await linkExchange(env, auth, paid, spec.url(paid), jsonInit('POST', spec.headers(paid.access_token, request, safetyId), body)));

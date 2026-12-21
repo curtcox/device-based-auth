@@ -15,6 +15,22 @@ const START_EVENTS = ['user.message', 'user.define_outcome'];
 // grant can name them (VX10 hygiene, as tools are on /claude/messages).
 const FORBIDDEN = ['vault_ids', 'resources'];
 
+const SESSION_MEMBERS = ['agent', 'environment_id', 'title', 'initial_events', 'budget', 'metadata'];
+
+/** The agent a request names, as { id, type?, version? }: an id, or an object without overrides. */
+function cleanAgent(value) {
+  const named = typeof value === 'string';
+  const agent = named ? { id: value } : value;
+  assert(isObject(agent) && AGENT_ID.test(agent.id ?? '') && (named || agent.type === 'agent') && Object.keys(agent).every(k => ['type', 'id', 'version'].includes(k)) && (agent.version === undefined || Number.isSafeInteger(agent.version)),
+    'invalid_agent', 'agent must be an agent id (agent_…) or { type: "agent", id, version? }; per-session overrides are not forwarded');
+  return agent;
+}
+
+const isTitle = title => typeof title === 'string' && title.length <= 200;
+const isStartEvents = events => Array.isArray(events) && events.length <= 50 && events.every(e => isObject(e) && START_EVENTS.includes(e.type));
+const isBudget = budget => isObject(budget) && budget.type === 'limit' && /^[1-9]\d{0,9}$/.test(budget.max_list_cost?.amount ?? '') && budget.max_list_cost.currency === 'USD';
+const isMetadata = metadata => isObject(metadata) && Object.keys(metadata).length <= 8 && Object.values(metadata).every(v => typeof v === 'string' && v.length <= 512);
+
 /**
  * Check a session request: { agent, environment_id, title?, initial_events?, budget?, metadata?,
  * link? }. `agent` is an id or { type: "agent", id, version? }: never agent_with_overrides, which
@@ -23,19 +39,16 @@ const FORBIDDEN = ['vault_ids', 'resources'];
 export function cleanSessionRequest(input) {
   assert(isObject(input), 'invalid_request', 'The body must be a JSON object');
   const { link, ...body } = input;
-  const agent = typeof body.agent === 'string' ? { id: body.agent } : body.agent;
-  assert(isObject(agent) && AGENT_ID.test(agent.id ?? '') && (typeof body.agent === 'string' || agent.type === 'agent') && Object.keys(agent).every(k => ['type', 'id', 'version'].includes(k)) && (agent.version === undefined || Number.isSafeInteger(agent.version)),
-    'invalid_agent', 'agent must be an agent id (agent_…) or { type: "agent", id, version? }; per-session overrides are not forwarded');
+  const agent = cleanAgent(body.agent);
   assert(typeof body.environment_id === 'string' && ENVIRONMENT_ID.test(body.environment_id), 'invalid_environment', 'environment_id must be an environment id (env_…)');
   const forbidden = FORBIDDEN.filter(k => body[k] !== undefined);
   assert(!forbidden.length, 'resources_not_allowed', `The broker does not forward ${forbidden.join(', ')} yet: vaults and mounted resources are off until a grant can allow them`, 400, { members: forbidden });
-  const known = ['agent', 'environment_id', 'title', 'initial_events', 'budget', 'metadata'];
-  const unknown = Object.keys(body).filter(k => !known.includes(k));
+  const unknown = Object.keys(body).filter(k => !SESSION_MEMBERS.includes(k));
   assert(!unknown.length, 'invalid_request', `Unknown members: ${unknown.join(', ')}`);
-  assert(body.title === undefined || (typeof body.title === 'string' && body.title.length <= 200), 'invalid_request', 'title must be at most 200 characters');
-  assert(body.initial_events === undefined || (Array.isArray(body.initial_events) && body.initial_events.length <= 50 && body.initial_events.every(e => isObject(e) && START_EVENTS.includes(e.type))), 'invalid_events', 'initial_events must be at most 50 user.message or user.define_outcome events');
-  assert(body.budget === undefined || (isObject(body.budget) && body.budget.type === 'limit' && /^[1-9]\d{0,9}$/.test(body.budget.max_list_cost?.amount ?? '') && body.budget.max_list_cost.currency === 'USD'), 'invalid_budget', 'budget must be { type: "limit", max_list_cost: { amount: "<cents>", currency: "USD" } }');
-  assert(body.metadata === undefined || (isObject(body.metadata) && Object.keys(body.metadata).length <= 8 && Object.values(body.metadata).every(v => typeof v === 'string' && v.length <= 512)), 'invalid_request', 'metadata must be at most 8 string values');
+  assert(body.title === undefined || isTitle(body.title), 'invalid_request', 'title must be at most 200 characters');
+  assert(body.initial_events === undefined || isStartEvents(body.initial_events), 'invalid_events', 'initial_events must be at most 50 user.message or user.define_outcome events');
+  assert(body.budget === undefined || isBudget(body.budget), 'invalid_budget', 'budget must be { type: "limit", max_list_cost: { amount: "<cents>", currency: "USD" } }');
+  assert(body.metadata === undefined || isMetadata(body.metadata), 'invalid_request', 'metadata must be at most 8 string values');
   checkLink(link);
   return { agentId: agent.id, link, body };
 }
@@ -49,7 +62,7 @@ export function cleanSessionRequest(input) {
  */
 export async function brokerSessionCreate(route, request, env, auth) {
   const { agentId, link, body } = cleanSessionRequest(await readBrokerJson(request));
-  const cap = requireModelGrant(auth, FAMILY, agentId, undefined, link);
+  const cap = requireModelGrant(auth, FAMILY, agentId, { link });
   const { paid, spec } = await payThroughLink(env, auth, { family: FAMILY, link, cap });
   const answer = await linkAnswer(await linkExchange(env, auth, paid, spec.url(paid), jsonInit('POST', spec.headers(paid.access_token, request), body)));
   if (!answer.ok) return answer;
@@ -84,7 +97,7 @@ export async function brokerSessionRead(route, request, env, auth) {
   const query = events ? eventsQuery(new URL(request.url).searchParams) : '';
   const made = await rpc(env.ACCOUNTS, auth.account, 'broker-response-get', { id });
   assert(made.family === FAMILY, 'response_not_found', 'No session with that id was started through this account', 404);
-  const cap = requireModelGrant(auth, FAMILY, made.model, undefined, made.link);
+  const cap = requireModelGrant(auth, FAMILY, made.model, { link: made.link });
   const { paid, spec } = await payThroughLink(env, auth, { family: FAMILY, link: made.link, cap });
   const url = `${spec.followUp(paid, id)}${events ? `/events${query}` : ''}`;
   return linkAnswer(await linkExchange(env, auth, paid, url, { method: 'GET', headers: spec.headers(paid.access_token, request) }));

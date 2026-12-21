@@ -10,11 +10,11 @@ export const BROKER_ROUTES = [
   // is the scope models:invoke, checked by the handler against the request's model (api/broker.js).
   { method: 'POST', path: `${V1}/claude/messages`, access: AUTHENTICATED, handler: 'broker', family: 'claude', billable: 'broker_fee', d37: true },
   // Anthropic Linked billing (task B17 VX10, B13 AN7; gated by anthropic_linked_billing).
-  { method: 'GET', path: `${V1}/claude/linked-billing`, access: 'links:read', handler: 'claude-linked-billing' },
-  { method: 'POST', path: `${V1}/claude/linked-billing/start`, access: SESSION, handler: 'claude-linked-billing' },
-  { method: 'POST', path: `${V1}/claude/linked-billing/finish`, access: SESSION, handler: 'claude-linked-billing', billable: 'trust_change', d37: true },
-  { method: 'POST', path: `${V1}/claude/linked-billing/check`, access: SESSION, handler: 'claude-linked-billing' },
-  { method: 'DELETE', path: `${V1}/claude/linked-billing`, access: SESSION, handler: 'claude-linked-billing' },
+  { method: 'GET', path: `${V1}/claude/linked-billing`, access: 'links:read', handler: 'claude-linked-status' },
+  { method: 'POST', path: `${V1}/claude/linked-billing/start`, access: SESSION, handler: 'claude-linked-start' },
+  { method: 'POST', path: `${V1}/claude/linked-billing/finish`, access: SESSION, handler: 'claude-linked-finish', billable: 'trust_change', d37: true },
+  { method: 'POST', path: `${V1}/claude/linked-billing/check`, access: SESSION, handler: 'claude-linked-check' },
+  { method: 'DELETE', path: `${V1}/claude/linked-billing`, access: SESSION, handler: 'claude-linked-delete' },
   { method: 'POST', path: `${V1}/openai/responses`, access: AUTHENTICATED, handler: 'broker', family: 'openai', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/realtime/client_secrets`, access: AUTHENTICATED, handler: 'broker-realtime', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/audio/transcriptions`, access: AUTHENTICATED, handler: 'openai-audio', billable: 'broker_fee', d37: true },

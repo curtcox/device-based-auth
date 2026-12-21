@@ -310,7 +310,7 @@ async function issueConnectorTokens(env, account, code, assertion = false) {
   // The record ended between the two calls: connect again with a status index of its own.
   if (result.need_status) result = await rpc(env.ACCOUNTS, account, 'connector-connect', { ...args, status: await allocateStatus(env) });
   const refresh = await signToken(REFRESH_PREFIX, { account, c: result.record.cid, s: slot, n, ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
-  return connectorResponse(env, account, result.record, slot, refresh, code.client_id);
+  return connectorResponse(env, account, { record: result.record, site: slot, refresh, clientId: code.client_id });
 }
 
 async function refreshConnectorTokens(env, params, data, assertion = false) {
@@ -327,10 +327,10 @@ async function refreshConnectorTokens(env, params, data, assertion = false) {
   }
   // A rotated token is bound once its client has proved its key; a stable one stays as issued.
   const refresh = stable ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, c: data.c, s: data.s, n, ...bound(assertion || data.k) }, env.TOKEN_SIGNING_KEY);
-  return connectorResponse(env, data.account, result.record, data.s, refresh, params.client_id, result.unpaid === true);
+  return connectorResponse(env, data.account, { record: result.record, site: data.s, refresh, clientId: params.client_id, unpaid: result.unpaid === true });
 }
 
-async function connectorResponse(env, account, record, site, refresh, clientId, unpaid = false) {
+async function connectorResponse(env, account, { record, site, refresh, clientId, unpaid = false }) {
   if (site === GATEWAY_SLOT) {
     // The gateway's own token (VX8); the sites' tokens are minted per call.
     const { token, expires_in } = await signGatewayToken(env, account, record, clientId);

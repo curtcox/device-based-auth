@@ -42,6 +42,43 @@ async function keysFor(env, url, now, fresh = false) {
   return keys;
 }
 
+/** An assertion's parts: { header, payload, signature, data } (data is what was signed). */
+function openAssertion(assertion) {
+  const parts = assertion.split('.');
+  if (parts.length !== 3) refuse('client_assertion is not a compact JWS');
+  try { return { header: b64uJson(parts[0]), payload: b64uJson(parts[1]), signature: parts[2], data: new TextEncoder().encode(`${parts[0]}.${parts[1]}`) }; }
+  catch { return refuse('client_assertion is not a JWS'); }
+}
+
+/** Refuse claims that are not this client's, for this server, now. */
+function checkClaims(env, payload, clientId, now) {
+  const t = Math.floor(now / 1000);
+  const audiences = [`${new URL(issuerName(env)).origin}/oauth/token`, issuerName(env)];
+  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (payload.iss !== clientId || payload.sub !== clientId) refuse('client_assertion iss and sub must be the client_id');
+  if (!aud.some(a => audiences.includes(a))) refuse('client_assertion aud must be the token endpoint or the issuer');
+  if (!Number.isSafeInteger(payload.exp) || payload.exp <= t - SKEW_S || payload.exp > t + MAX_LIFETIME_S + SKEW_S) refuse('client_assertion is expired or lives too long');
+  if (payload.nbf !== undefined && !(Number.isSafeInteger(payload.nbf) && payload.nbf <= t + SKEW_S)) refuse('client_assertion is not valid yet');
+}
+
+/** The client's published keys an assertion's header may mean; an unknown kid refetches the set. */
+async function candidateKeys(env, url, header, now) {
+  const { kty } = ALGS[header.alg];
+  const pick = keys => keys.filter(k => k.kty === kty && (!k.use || k.use === 'sig') && (!k.alg || k.alg === header.alg) && (header.kid === undefined || k.kid === header.kid));
+  const known = pick(await keysFor(env, url, now));
+  if (known.length || header.kid === undefined) return known;
+  return pick(await keysFor(env, url, now, true));
+}
+
+/** Does this key verify the signature? A malformed key does not. */
+async function verifiesWith(jwk, alg, signature, data) {
+  try {
+    const pub = Object.fromEntries(['kty', 'n', 'e', 'crv', 'x', 'y'].filter(f => typeof jwk[f] === 'string').map(f => [f, jwk[f]]));
+    const key = await crypto.subtle.importKey('jwk', pub, alg.import, false, ['verify']);
+    return await crypto.subtle.verify(alg.verify, key, signature, data);
+  } catch { return false; }
+}
+
 /**
  * Verify a client assertion for `clientId`. Resolves when valid; throws 401 invalid_client
  * otherwise (a client that sends an assertion must send a valid one).
@@ -53,32 +90,14 @@ export async function verifyClientAssertion(env, { clientId, type, assertion, no
   if (typeof assertion !== 'string' || assertion.length > 8192) refuse('client_assertion is missing or too long');
   const client = await cimdClient(env, clientId, { now });
   if (!client?.assertion) refuse('This client publishes no key set for private_key_jwt');
-  const parts = assertion.split('.');
-  if (parts.length !== 3) refuse('client_assertion is not a compact JWS');
-  let header; let payload;
-  try { header = b64uJson(parts[0]); payload = b64uJson(parts[1]); } catch { refuse('client_assertion is not a JWS'); }
+  const { header, payload, signature: encoded, data } = openAssertion(assertion);
   const alg = ALGS[header.alg];
   if (!alg || header.alg !== client.assertion.alg) refuse(`client_assertion must be signed with ${client.assertion.alg}`);
-  const t = Math.floor(now / 1000);
-  const audiences = [`${new URL(issuerName(env)).origin}/oauth/token`, issuerName(env)];
-  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-  if (payload.iss !== clientId || payload.sub !== clientId) refuse('client_assertion iss and sub must be the client_id');
-  if (!aud.some(a => audiences.includes(a))) refuse('client_assertion aud must be the token endpoint or the issuer');
-  if (!Number.isSafeInteger(payload.exp) || payload.exp <= t - SKEW_S || payload.exp > t + MAX_LIFETIME_S + SKEW_S) refuse('client_assertion is expired or lives too long');
-  if (payload.nbf !== undefined && !(Number.isSafeInteger(payload.nbf) && payload.nbf <= t + SKEW_S)) refuse('client_assertion is not valid yet');
-  const pick = keys => keys.filter(k => k.kty === alg.kty && (!k.use || k.use === 'sig') && (!k.alg || k.alg === header.alg) && (header.kid === undefined || k.kid === header.kid));
-  let candidates = pick(await keysFor(env, client.assertion.jwks_uri, now));
-  if (!candidates.length && header.kid !== undefined) candidates = pick(await keysFor(env, client.assertion.jwks_uri, now, true));
-  const data = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+  checkClaims(env, payload, clientId, now);
+  const candidates = await candidateKeys(env, client.assertion.jwks_uri, header, now);
   let signature;
-  try { signature = b64uBytes(parts[2]); } catch { refuse('client_assertion signature is not base64url'); }
-  for (const jwk of candidates.slice(0, 5)) {
-    try {
-      const pub = Object.fromEntries(['kty', 'n', 'e', 'crv', 'x', 'y'].filter(f => typeof jwk[f] === 'string').map(f => [f, jwk[f]]));
-      const key = await crypto.subtle.importKey('jwk', pub, alg.import, false, ['verify']);
-      if (await crypto.subtle.verify(alg.verify, key, signature, data)) return;
-    } catch { /* a malformed key is skipped */ }
-  }
+  try { signature = b64uBytes(encoded); } catch { refuse('client_assertion signature is not base64url'); }
+  for (const jwk of candidates.slice(0, 5)) if (await verifiesWith(jwk, alg, signature, data)) return;
   refuse('client_assertion signature does not verify against the client\'s keys');
 }
 

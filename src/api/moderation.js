@@ -45,7 +45,7 @@ const verdict = r => ({
 /** Screen up to 32 texts; `moderation` is charged once OpenAI is called and stands whatever it answers. */
 export async function openaiModeration(route, request, env, auth) {
   const input = cleanInput(await readText(request, MAX_BODY));
-  const cap = requireModelGrant(auth, 'openai', MODERATION_MODEL, undefined, undefined, [], [], 'balance');
+  const cap = requireModelGrant(auth, 'openai', MODERATION_MODEL, { payer: 'balance' });
   assert(operatorOffered(env, 'openai'), 'payer_not_available', 'Moderation runs in devicebasedauth.org\'s own OpenAI organization, which is not offered yet', 409, { payer: 'balance' });
   const operator = await operatorToken(env, 'openai');
   const paid = await rpc(env.ACCOUNTS, auth.account, 'moderation-charge', { price: price('moderation'), ...(cap ? { credential_cap: cap } : {}) });

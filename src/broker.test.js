@@ -234,7 +234,7 @@ describe('model broker (VX10)', () => {
   it('uses one complete matching grant for output and monthly caps, including dashboard-device grants', () => {
     const grant = (max, spend, actions = ['dba:models:invoke']) => ({ actions, limits: { max_output_tokens: max, ...(spend !== undefined ? { spend_usd_per_month: spend } : {}) } });
     const auth = grants => ({ device: { dba: true, payload: { cid: 'crd_test0001', grants } } });
-    const check = grants => requireModelGrant(auth(grants), 'claude', message.model, 100);
+    const check = grants => requireModelGrant(auth(grants), 'claude', message.model, { maxOutputTokens: 100 });
     // An unlimited monthly grant for short answers cannot pay for a longer answer.
     expect(check([grant(50), grant(100, 0.01)])).toEqual({ cid: 'crd_test0001', limit_microdollars: 10_000 });
     expect(check([grant(100, 0.01), grant(200, 0.02)])).toEqual({ cid: 'crd_test0001', limit_microdollars: 20_000 });

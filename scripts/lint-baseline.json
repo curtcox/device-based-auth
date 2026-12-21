@@ -59,12 +59,6 @@
       "scripts/publish-skills.mjs": 7,
       "scripts/run-samples.mjs": 8,
       "scripts/sample-vendors.mjs": 17,
-      "src/api/broker-sessions.js": 3,
-      "src/api/broker.js": 5,
-      "src/api/enrollments.js": 4,
-      "src/api/sign-in-gates.js": 8,
-      "src/auth/client-assertion.js": 5,
-      "src/auth/middleware.js": 3,
       "src/durable-objects/account-do.js": 3,
       "src/durable-objects/account/app-budgets.js": 4,
       "src/durable-objects/account/authorize.js": 1,
@@ -96,8 +90,6 @@
       "packages/verify/src/qr.js": 31,
       "scripts/run-samples.mjs": 20,
       "scripts/sample-vendors.mjs": 6,
-      "src/api/broker.js": 2,
-      "src/api/claude-linked.js": 10,
       "src/services/entra-mfa.js": 1
     },
     "max-lines-per-function": {
@@ -122,8 +114,6 @@
     "max-params": {
       "frontend/js/dashboard-gate-forms.js": 1,
       "frontend/js/recover.js": 1,
-      "src/api/broker.js": 2,
-      "src/api/mcp-oauth.js": 1,
       "src/providers/platform/access.js": 1,
       "src/providers/platform/route-queue.js": 1,
       "src/services/connectors.js": 1,

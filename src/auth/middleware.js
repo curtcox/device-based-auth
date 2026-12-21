@@ -82,17 +82,30 @@ async function verifyWithdrawn(credential, env, recovery) {
   }
 }
 
-async function authenticateDevice(request, env, credential, { anyAudience, recovery }) {
-  let payload; let recovered = false;
+/** The credential's payload, and whether a withdrawn issuer key signed it (`recovered`). */
+async function openCredential(credential, env, recovery) {
   try {
-    try {
-      ({ payload } = await verifyCredential(credential, { jwks: jwks(env), issuer: issuerName(env), typ: 'device' }));
-    } catch (error) {
-      if (!(error instanceof VerificationError && error.code === 'unknown_kid')) throw error;
-      const result = await verifyWithdrawn(credential, env, recovery);
-      if (!result) throw error;
-      ({ payload } = result); recovered = true;
-    }
+    const { payload } = await verifyCredential(credential, { jwks: jwks(env), issuer: issuerName(env), typ: 'device' });
+    return { payload, recovered: false };
+  } catch (error) {
+    if (!(error instanceof VerificationError && error.code === 'unknown_kid')) throw error;
+    const result = await verifyWithdrawn(credential, env, recovery);
+    if (!result) throw error;
+    return { payload: result.payload, recovered: true };
+  }
+}
+
+/** What the account's record says about a device's own session: its confirmation, parent and sign-in. */
+const recordedSession = status => ({
+  confirmation: { required: !!status.confirm, until: status.confirmed_until ?? 0, ...(status.confirm?.net ? { net: status.confirm.net } : {}) },
+  ...(status.parent_cid ? { delegated_by: status.parent_cid } : {}),
+  signed_in_at: status.signed_in_at ?? null,
+  dpop_nonce: status.dpop_nonce ?? null
+});
+
+async function authenticateDevice(request, env, credential, { anyAudience, recovery }) {
+  try {
+    const { payload, recovered } = await openCredential(credential, env, recovery);
     const proof = request.headers.get('DPoP');
     assert(proof, 'proof_required', 'A DPoP proof is required with a DBA credential', 401);
     const verifiedProof = await verifyProof(proof, { method: request.method, url: request.url, credential, jkt: payload.cnf.jkt });
@@ -111,7 +124,10 @@ async function authenticateDevice(request, env, credential, { anyAudience, recov
     assert(dba || anyAudience, 'wrong_audience', `Credential is not valid for ${appAudience(env)}`, 401);
     // Address lists and DNS names in dba:* grants (B10 N8), for the scope checks that follow.
     const resolved = dba ? await resolveDbaNet(env, payload.grants) : {};
-    return { account: payload.acct, session: false, kind: 'device', rated: true, ...(dba ? { session_key: `cid:${payload.cid}`, dashboard: status.dashboard, ...dashboardNet(status, request) } : {}), device: { payload, credential, proof: verifiedProof, dba, confirmation: { required: !!status.confirm, until: status.confirmed_until ?? 0, ...(status.confirm?.net ? { net: status.confirm.net } : {}) }, ...(recovered ? { recovery: true } : {}), ...(status.parent_cid ? { delegated_by: status.parent_cid } : {}), location: { network: timed ? { ...network, rtt_ms: timed.rtt_ms } : network, device: verifiedProof.loc }, resolved, ...(timed ? { rtt: timed } : {}), signed_in_at: status.signed_in_at ?? null, dpop_nonce: status.dpop_nonce ?? null } };
+    const location = { network: timed ? { ...network, rtt_ms: timed.rtt_ms } : network, device: verifiedProof.loc };
+    const device = { payload, credential, proof: verifiedProof, dba, ...recordedSession(status), ...(recovered ? { recovery: true } : {}), location, resolved, ...(timed ? { rtt: timed } : {}) };
+    const session = dba ? { session_key: `cid:${payload.cid}`, dashboard: status.dashboard, ...dashboardNet(status, request) } : {};
+    return { account: payload.acct, session: false, kind: 'device', rated: true, ...session, device };
   } catch (error) {
     if (error instanceof VerificationError) assert(false, error.code, error.message, 401);
     throw error;

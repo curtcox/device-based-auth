@@ -72,7 +72,7 @@ export async function openaiAudioTranscriptions(_route, request, env, auth) {
   try { form = await request.formData(); } catch { assert(false, 'invalid_request', 'Body is not valid multipart/form-data'); }
   const { link, model, format, outbound } = await cleanTranscription(form);
 
-  const cap = requireModelGrant(auth, 'openai-audio', model, undefined, link);
+  const cap = requireModelGrant(auth, 'openai-audio', model, { link });
   const { paid, spec } = await payThroughLink(env, auth, { family: 'openai-audio', link, cap });
   const safetyId = await vendorUserId(env.TOKEN_SIGNING_KEY, 'openai', auth.account);
   const exchange = await linkExchange(env, auth, paid, spec.url(paid), { method: 'POST', headers: spec.headers(paid.access_token, request, safetyId), body: outbound });

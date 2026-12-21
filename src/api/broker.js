@@ -31,8 +31,9 @@ const grantAllowsPayer = (grant, payer) => grant.limits?.payers === undefined ? 
  * caveats (output tokens, payers, links, monthly spend) must be satisfied together by one
  * complete matching grant; when several matching grants allow the call, the most generous spend
  * cap applies (and one without a cap means none).
+ * @param {{ maxOutputTokens?: number, link?: string, tools?: string[], allowedServerTools?: string[], payer?: string }} [call]
  */
-export function requireModelGrant(auth, family, model, maxOutputTokens, link, tools = [], allowedServerTools = [], payer = 'link') {
+export function requireModelGrant(auth, family, model, { maxOutputTokens, link, tools = [], allowedServerTools = [], payer = 'link' } = {}) {
   const modelGrants = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)) : [];
   const sessionGrants = auth.device?.dba ? deviceGrants(auth, 'dba:session') : [];
   const sessionSet = new Set(sessionGrants);
@@ -106,11 +107,10 @@ export async function brokerCall(route, request, env, auth) {
   try { input = JSON.parse(text); } catch { assert(false, 'invalid_json', 'The body is not valid JSON'); }
   const call = cleanBrokerRequest(family, input);
   const order = call.payer ? [call.payer] : call.link !== undefined ? ['link'] : grantedPayerOrder(auth, family, call.model);
-  const explicit = Boolean(call.payer);
   for (const [i, payer] of order.entries()) {
     try {
       if (payer === 'balance') return await operatorCall(family, call, request, env, auth);
-      if (payer === 'linked') return await linkedCall(family, call, request, env, auth, { explicit, hasFallback: i < order.length - 1 });
+      if (payer === 'linked') return await linkedCall(family, call, request, env, auth, { hasFallback: i < order.length - 1 });
       return await linkCall(family, call, request, env, auth);
     } catch (error) {
       // A grant's limits.payers is an order of preference: with no live link/linked connection to
@@ -134,44 +134,61 @@ function grantedPayerOrder(auth, family, model) {
   return order.length ? order : ['link'];
 }
 
-/** A Claude Messages call billed through the account's Linked billing connection (AN7, flag anthropic_linked_billing). */
-async function linkedCall(family, { model, body, tools }, request, env, auth, { explicit, hasFallback }) {
-  if (family !== 'claude') {
-    if (hasFallback && !explicit) assert(false, 'no_payer', 'Linked billing only serves Claude Messages calls', 402, { payers_tried: ['linked'] });
-    assert(false, 'invalid_payer', 'Linked billing (payer linked) is only available for Claude Messages calls');
-  }
-  // AN7 §11.1: billable code execution cannot be billed through Linked billing.
-  assert(!tools.includes('code_execution'), 'tool_not_allowed_linked_billing', 'Billable code execution cannot be billed through Claude Linked billing; use an Anthropic workload link or balance instead', 400);
-  const allowedServerTools = parseAllowedServerTools(request);
-  const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body), undefined, tools, allowedServerTools, 'linked');
-  if (!linkedBillingOffered(env)) {
-    if (hasFallback && !explicit) assert(false, 'no_payer', 'Claude Linked billing is not enabled on this server', 402, { payers_tried: ['linked'] });
-    assert(false, 'payer_not_available', 'Claude Linked billing is not enabled on this server (flag anthropic_linked_billing)', 409, { payer: 'linked' });
-  }
+/**
+ * Charge a Linked billing call and return its connection. After a refusal the connection's health
+ * is checked again before the next call (AN7 §11.1).
+ */
+async function chargeLinked(env, auth, cap, hasFallback) {
+  const charge = () => rpc(env.ACCOUNTS, auth.account, 'claude-linked-charge', { price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   let paid;
-  try {
-    paid = await rpc(env.ACCOUNTS, auth.account, 'claude-linked-charge', { price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
-  } catch (error) {
+  try { paid = await charge(); }
+  catch (error) {
     // When limits.payers falls through (e.g. ["linked", "link"]) and the account requires ZDR/HIPAA,
-    // let the next listed payer (an Anthropic workload link) handle it; explicit payer: "linked" refuses 409.
-    if (error instanceof ApiError && error.code === 'zdr_requires_link' && hasFallback && !explicit) {
-      assert(false, 'no_payer', error.message, 402, { payers_tried: ['linked'], reason: 'zdr_requires_link' });
-    }
+    // let the next listed payer (an Anthropic workload link) handle it; otherwise refuse (409).
+    if (hasFallback && error instanceof ApiError && error.code === 'zdr_requires_link') assert(false, 'no_payer', error.message, 402, { payers_tried: ['linked'], reason: error.code });
     throw error;
   }
-  if (paid.needs_recheck) {
-    // AN7 §11.1: re-check connection health before the first call after a refusal.
-    const checked = await checkLinkedBillingConnection(env, { userProfileId: paid.user_profile_id, connectionId: paid.connection_id });
-    if (checked.ok) {
-      await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'live' });
-      paid = await rpc(env.ACCOUNTS, auth.account, 'claude-linked-charge', { price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
-    } else {
-      if (!checked.transient) {
-        await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'needs_attention', code: checked.code, message: checked.message, event_kind: 'link_failed' }).catch(() => null);
-      }
-      assert(false, 'no_payer', checked.message || 'Claude Linked billing needs attention; reconnect your Claude organization on the Sites page', 402, { payers_tried: ['linked'], reason: checked.code });
+  if (!paid.needs_recheck) return paid;
+  const checked = await checkLinkedBillingConnection(env, { userProfileId: paid.user_profile_id, connectionId: paid.connection_id });
+  if (checked.ok) {
+    await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'live' });
+    return charge();
+  }
+  if (!checked.transient) {
+    await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'needs_attention', code: checked.code, message: checked.message, event_kind: 'link_failed' }).catch(() => null);
+  }
+  return assert(false, 'no_payer', checked.message || 'Claude Linked billing needs attention; reconnect your Claude organization on the Sites page', 402, { payers_tried: ['linked'], reason: checked.code });
+}
+
+/** Anthropic's refusal of a Linked billing call; one about the connection itself marks it for attention. */
+async function linkedRefusal(env, auth, paid, response, dba) {
+  const headers = { ...dba, 'Content-Type': 'application/json' };
+  const raw = (await response.text()).slice(0, 8192);
+  const classified = classifyLinkedBillingError(response.status, raw);
+  if (classified) {
+    const updated = await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'needs_attention', code: classified.code, message: classified.message, event_kind: classified.event_kind }).catch(() => null);
+    if (updated?.event_cost_microdollars) {
+      headers['DBA-Cost-Microdollars'] = String(paid.cost_microdollars + updated.event_cost_microdollars);
+      headers['DBA-Event-Cost-Microdollars'] = String(updated.event_cost_microdollars);
     }
   }
+  const error = vendorError('anthropic', response.status, raw);
+  return new Response(JSON.stringify(error.body), { status: error.status, headers });
+}
+
+/**
+ * A Claude Messages call billed through the account's Linked billing connection (AN7, flag
+ * anthropic_linked_billing). With `hasFallback` (the grant lists another payer after this one) a
+ * call this payer cannot serve is refused as no_payer, so brokerCall tries the next.
+ */
+async function linkedCall(family, { model, body, tools }, request, env, auth, { hasFallback }) {
+  const unavailable = (code, message, ...more) => assert(false, hasFallback ? 'no_payer' : code, message, ...more);
+  if (family !== 'claude') unavailable('invalid_payer', 'Linked billing (payer linked) is only available for Claude Messages calls');
+  // AN7 §11.1: billable code execution cannot be billed through Linked billing.
+  assert(!tools.includes('code_execution'), 'tool_not_allowed_linked_billing', 'Billable code execution cannot be billed through Claude Linked billing; use an Anthropic workload link or balance instead', 400);
+  const cap = requireModelGrant(auth, family, model, { maxOutputTokens: FAMILIES[family].maxTokens(body), tools, allowedServerTools: parseAllowedServerTools(request), payer: 'linked' });
+  if (!linkedBillingOffered(env)) unavailable('payer_not_available', 'Claude Linked billing is not enabled on this server (flag anthropic_linked_billing)', 409, { payer: 'linked' });
+  const paid = await chargeLinked(env, auth, cap, hasFallback);
   const operator = await operatorToken(env, 'claude');
   let response;
   try {
@@ -185,26 +202,13 @@ async function linkedCall(family, { model, body, tools }, request, env, auth, { 
   }
   const dba = { 'DBA-Payer': 'linked', 'DBA-Linked-Billing': paid.connection_id, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store' };
   if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
-  if (!response.ok) {
-    const raw = (await response.text()).slice(0, 8192);
-    const classified = classifyLinkedBillingError(response.status, raw);
-    if (classified) {
-      const updated = await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'needs_attention', code: classified.code, message: classified.message, event_kind: classified.event_kind }).catch(() => null);
-      if (updated?.event_cost_microdollars) {
-        dba['DBA-Cost-Microdollars'] = String(paid.cost_microdollars + updated.event_cost_microdollars);
-        dba['DBA-Event-Cost-Microdollars'] = String(updated.event_cost_microdollars);
-      }
-    }
-    const error = vendorError('anthropic', response.status, raw);
-    return new Response(JSON.stringify(error.body), { status: error.status, headers: { ...dba, 'Content-Type': 'application/json' } });
-  }
+  if (!response.ok) return linkedRefusal(env, auth, paid, response, dba);
   return new Response(response.body, { status: response.status, headers: { ...dba, 'Content-Type': response.headers.get('Content-Type') || 'application/json' } });
 }
 
 /** A call paid through one of the account's provider links (wave 1). */
 async function linkCall(family, { model, link, body, tools }, request, env, auth) {
-  const allowedServerTools = parseAllowedServerTools(request);
-  const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body), link, tools, allowedServerTools);
+  const cap = requireModelGrant(auth, family, model, { maxOutputTokens: FAMILIES[family].maxTokens(body), link, tools, allowedServerTools: parseAllowedServerTools(request) });
   const { paid, spec } = await payThroughLink(env, auth, { family, link, cap });
   const prepare = FAMILIES[family].prepare;
   const sent = prepare ? prepare(body, { safetyIdentifier: await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account) }) : body;
@@ -216,6 +220,20 @@ async function linkCall(family, { model, link, body, tools }, request, env, auth
 }
 
 /**
+ * OpenAI's moderation of a call before it runs in the operator's organization (§11.3): the answer
+ * refusing it when flagged, else null. The hold is released on a refusal; the fee stands either way.
+ */
+async function moderationRefusal(env, body, operator, { held, settleAmount, dba }) {
+  let refused;
+  try { refused = await screenOperatorCall(env, body, operator.access_token); }
+  catch (error) { await settleAmount(0).catch(() => null); throw error; }
+  if (!refused.length) return null;
+  const done = await settleAmount(0);
+  const error = { error: `OpenAI's moderation flagged this request (${refused.join(', ')}), so it was not sent as an operator-paid call`, code: 'content_flagged', categories: refused };
+  return new Response(JSON.stringify(error), { status: 400, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars + done.cost_microdollars), 'Content-Type': 'application/json' } });
+}
+
+/**
  * An operator-paid call (payer `balance`, services/broker-operator.js): broker_fee plus a hold of
  * the most the call can cost, the vendor called through the operator's own organization, then the
  * reported usage charged and the rest released. A non-streamed answer carries its whole cost in
@@ -224,7 +242,7 @@ async function linkCall(family, { model, link, body, tools }, request, env, auth
 async function operatorCall(family, { model, body, tools }, request, env, auth) {
   assert(!body.background, 'invalid_payer', 'Background responses are paid through your own link only (the vendor keeps them in its organization)');
   const maxTokens = FAMILIES[family].maxTokens(body);
-  const cap = requireModelGrant(auth, family, model, maxTokens, undefined, tools, [], 'balance');
+  const cap = requireModelGrant(auth, family, model, { maxOutputTokens: maxTokens, tools, payer: 'balance' });
   const media = operatorCheck(env, family, model, body);
   const operator = await operatorToken(env, family);
   const spec = FAMILIES[family].routes[operator.provider];
@@ -234,21 +252,15 @@ async function operatorCall(family, { model, body, tools }, request, env, auth) 
   const hold = operatorHold(env, family, model, body, maxTokens, counted);
   const fee = price('broker_fee') + (media ? price('operator_media') : 0);
   const held = await rpc(env.ACCOUNTS, auth.account, 'broker-hold', { family, model, fee, hold, ...(cap ? { credential_cap: cap } : {}) });
+  const settleAmount = (amount, more = {}) => rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount, ...more });
   const settle = async raw => {
     const priced = raw === undefined ? null : operatorCharge(family, model, raw);
-    return rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: priced ? priced.amount : hold, ...(priced ? { usage: priced.usage } : {}) });
+    return priced ? settleAmount(priced.amount, { usage: priced.usage }) : settleAmount(hold);
   };
   const dba = { 'DBA-Payer': 'balance', 'Cache-Control': 'no-store' };
   if (family === 'openai') {
-    // Screened before it runs in the operator's organization (§11.3); the fee stands either way.
-    let refused;
-    try { refused = await screenOperatorCall(env, body, operator.access_token); }
-    catch (error) { await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: 0 }).catch(() => null); throw error; }
-    if (refused.length) {
-      const done = await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: 0 });
-      const error = { error: `OpenAI's moderation flagged this request (${refused.join(', ')}), so it was not sent as an operator-paid call`, code: 'content_flagged', categories: refused };
-      return new Response(JSON.stringify(error), { status: 400, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars + done.cost_microdollars), 'Content-Type': 'application/json' } });
-    }
+    const refusal = await moderationRefusal(env, body, operator, { held, settleAmount, dba });
+    if (refusal) return refusal;
   }
   // The vendor sees a stable per-account id it cannot link to other vendors or reverse (VX10 hygiene).
   const sent = operatorBody(family, body, await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account));
@@ -258,13 +270,13 @@ async function operatorCall(family, { model, body, tools }, request, env, auth) 
   } catch (error) {
     // A call that timed out may have run at the vendor: charged the hold. One never sent: released.
     const timedOut = error?.name === 'TimeoutError';
-    await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: timedOut ? hold : 0 }).catch(() => null);
+    await settleAmount(timedOut ? hold : 0).catch(() => null);
     assert(false, `${operator.provider}_unreachable`, `${operator.provider} could not be reached${timedOut ? '; the hold was charged because the call may have run' : ''}`, 502);
   }
   if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
   if (!response.ok) {
     // The vendor refused the call before running it: nothing beyond the fee.
-    const done = await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: 0 });
+    const done = await settleAmount(0);
     const error = vendorError(operator.provider, response.status, (await response.text()).slice(0, 8192));
     // The operator's own organization failing is not the caller's request.
     const status = response.status === 401 || response.status === 403 || response.status === 429 ? 503 : error.status;
@@ -322,7 +334,7 @@ export async function brokerFollowUp(route, request, env, auth) {
   assert(RESPONSE_ID.test(id), 'invalid_response_id', 'id must be a background response id (resp_…)');
   const query = route.method === 'GET' ? resumeQuery(new URL(request.url).searchParams) : '';
   const made = await rpc(env.ACCOUNTS, auth.account, 'broker-response-get', { id });
-  const cap = requireModelGrant(auth, made.family, made.model, undefined, made.link);
+  const cap = requireModelGrant(auth, made.family, made.model, { link: made.link });
   const { paid, spec } = await payThroughLink(env, auth, { family: made.family, link: made.link, cap });
   const { method, suffix } = FOLLOW_UPS[route.method];
   const exchange = await linkExchange(env, auth, paid, spec.followUp(paid, id) + suffix + query, { method, headers: spec.headers(paid.access_token, request) });

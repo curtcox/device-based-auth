@@ -12,7 +12,7 @@ import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
 import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys, agentKeyExchange } from './gateway.js';
 import { brokerCall, brokerFollowUp } from './broker.js';
-import { claudeLinkedBilling } from './claude-linked.js';
+import { claudeLinkedCheck, claudeLinkedDelete, claudeLinkedFinish, claudeLinkedStart, claudeLinkedStatus } from './claude-linked.js';
 import { openaiModeration } from './moderation.js';
 import { openaiWebhooks } from './openai-webhooks.js';
 import { openaiAudioTranscriptions } from './openai-audio.js';
@@ -226,7 +226,8 @@ export const VENDOR_HANDLERS = {
   'agent-key-exchange': (route, request, env) => agentKeyExchange(request, env),
   'oauth-clients': oauthClients,
   broker: brokerCall,
-  'claude-linked-billing': claudeLinkedBilling,
+  'claude-linked-status': claudeLinkedStatus, 'claude-linked-start': claudeLinkedStart, 'claude-linked-finish': claudeLinkedFinish,
+  'claude-linked-check': claudeLinkedCheck, 'claude-linked-delete': claudeLinkedDelete,
   'openai-moderation': openaiModeration,
   'openai-webhooks': openaiWebhooks,
   'openai-audio': openaiAudioTranscriptions,

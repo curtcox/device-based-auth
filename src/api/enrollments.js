@@ -26,6 +26,44 @@ const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
 const POLL_INTERVAL = 3;
 
+/** Check the request's own signature and time: { jwk, payload }, with nothing in the payload checked but iat. */
+async function openEnrollRequest(jws) {
+  let decoded;
+  try { decoded = decodeJws(jws); } catch { assert(false, 'invalid_request', 'request must be a compact JWS signed by the device key'); }
+  const { header, payload } = decoded;
+  assert(header.typ === ENROLL_TYP && header.alg === 'ES256', 'invalid_request', `request must have typ ${ENROLL_TYP} and alg ES256`);
+  const jwk = cleanJwk(header.jwk);
+  assert(await verifyJws(jws, jwk), 'invalid_request', 'request signature does not verify with its jwk');
+  const now = Math.floor(Date.now() / 1000);
+  assert(Number.isSafeInteger(payload.iat) && Math.abs(payload.iat - now) <= 600, 'invalid_request', 'request iat must be within 10 minutes');
+  return { jwk, payload };
+}
+
+/** What an app manifest asks for: its audiences and grants, which the request may repeat but not change. */
+async function manifestTerms(payload, env) {
+  const requestedBy = parseAppOrigin(payload.requested_by)?.origin;
+  assert(requestedBy, 'invalid_manifest', 'Manifest enrollment requires requested_by');
+  const { manifest, aud, grants } = await resolveAppManifest(payload.manifest, requestedBy, env);
+  const agrees = (asked, given) => asked === undefined || JSON.stringify(asked) === JSON.stringify(given);
+  assert(agrees(payload.aud, aud) && agrees(payload.grants, grants), 'invalid_manifest', 'Manifest audiences and grants cannot be overridden');
+  return { manifest, aud, grants };
+}
+
+/** An optional web origin the request names (return_origin, requested_by), or null. */
+function requestOrigin(payload, name) {
+  if (payload[name] === undefined) return null;
+  const parsed = parseAppOrigin(payload[name]);
+  assert(parsed, `invalid_${name}`, `${name} must be an https origin (or http on localhost)`);
+  return parsed.origin;
+}
+
+/** The credential from before a key rotation, or from the account to link home to (spec/home-links.md); null without one. */
+async function requestLineage(payload, jwk, env) {
+  assert(payload.link_home === undefined || typeof payload.link_home === 'boolean', 'invalid_request', 'link_home must be true or false');
+  assert(!payload.link_home || payload.prior_credential !== undefined, 'invalid_request', 'link_home needs prior_credential: the credential from the account to link to (spec/home-links.md)');
+  return payload.prior_credential === undefined ? null : readPriorCredential(env, payload.prior_credential, jwk, payload.link_home === true);
+}
+
 /**
  * Check a device's enrollment request: a JWS (typ dba-enroll+jwt) signed by the new key, whose
  * public JWK is in the header. Returns { jwk, payload, lifetime, returnOrigin, requestedBy,
@@ -33,51 +71,32 @@ const POLL_INTERVAL = 3;
  * embeddable frame, spec/frame.md §8) are each an https origin, or http on a loopback host.
  */
 export async function readEnrollRequest(jws, { defaults, env, allowManifest = false } = {}) {
-  let decoded;
-  try { decoded = decodeJws(jws); } catch { assert(false, 'invalid_request', 'request must be a compact JWS signed by the device key'); }
-  const { header } = decoded;
+  const { jwk, payload: asked } = await openEnrollRequest(jws);
   // With an enrollment token the template supplies aud and grants the request leaves out.
-  let payload = { ...decoded.payload, aud: decoded.payload.aud ?? defaults?.aud, grants: decoded.payload.grants ?? defaults?.grants };
-  assert(header.typ === ENROLL_TYP && header.alg === 'ES256', 'invalid_request', `request must have typ ${ENROLL_TYP} and alg ES256`);
-  const jwk = cleanJwk(header.jwk);
-  assert(await verifyJws(jws, jwk), 'invalid_request', 'request signature does not verify with its jwk');
-  const now = Math.floor(Date.now() / 1000);
-  assert(Number.isSafeInteger(payload.iat) && Math.abs(payload.iat - now) <= 600, 'invalid_request', 'request iat must be within 10 minutes');
+  let payload = { ...asked, aud: asked.aud ?? defaults?.aud, grants: asked.grants ?? defaults?.grants };
   // An invitation (spec/home-links.md) pins the inviting account and what it offers.
-  if (decoded.payload.invitation !== undefined) {
+  if (asked.invitation !== undefined) {
     assert(allowManifest && payload.manifest === undefined, 'invalid_invitation', 'An invitation is for interactive enrollment (POST /api/v1/enrollments), without an app manifest');
-    payload = await applyInvitation(env, decoded.payload);
+    payload = await applyInvitation(env, asked);
   }
   if (payload.manifest !== undefined) {
     assert(allowManifest, 'invalid_manifest', 'App manifests require interactive enrollment approval');
-    const requestedBy = parseAppOrigin(payload.requested_by)?.origin;
-    assert(requestedBy, 'invalid_manifest', 'Manifest enrollment requires requested_by');
-    const parsed = await resolveAppManifest(payload.manifest, requestedBy, env);
-    assert((payload.aud === undefined || JSON.stringify(payload.aud) === JSON.stringify(parsed.aud)) && (payload.grants === undefined || JSON.stringify(payload.grants) === JSON.stringify(parsed.grants)), 'invalid_manifest', 'Manifest audiences and grants cannot be overridden');
-    Object.assign(payload, { manifest: parsed.manifest, aud: parsed.aud, grants: parsed.grants });
+    Object.assign(payload, await manifestTerms(payload, env));
   }
   assert(Array.isArray(payload.aud) && payload.aud.length >= 1 && payload.aud.length <= 8 && payload.aud.every(a => typeof a === 'string' && a.length <= 253), 'invalid_audience', 'aud must list 1–8 audiences');
   const problems = validateGrants(payload.grants);
   assert(!problems.length, 'invalid_grants', problems.join('; '));
   const lifetime = payload.lifetime_seconds ?? LIFETIME.default;
   assert(Number.isSafeInteger(lifetime) && lifetime >= LIFETIME.min && lifetime <= LIFETIME.max, 'invalid_lifetime', 'lifetime_seconds out of range');
-  const origin = (name, code) => {
-    if (payload[name] === undefined) return null;
-    const parsed = parseAppOrigin(payload[name]);
-    assert(parsed, code, `${name} must be an https origin (or http on localhost)`);
-    return parsed.origin;
-  };
-  const returnOrigin = origin('return_origin', 'invalid_return_origin');
-  const requestedBy = origin('requested_by', 'invalid_requested_by');
+  const returnOrigin = requestOrigin(payload, 'return_origin');
+  const requestedBy = requestOrigin(payload, 'requested_by');
   assert(allowManifest || (payload.revocation_observers === undefined && payload.requested_account === undefined), 'invalid_request', 'Broker account binding and revocation observers require interactive enrollment');
   checkConfirmProposal(payload.confirm, allowManifest);
   const observers = enrollmentObservers(payload.revocation_observers, requestedBy, payload.aud);
   const account = requestedAccount(payload.requested_account);
   // Key attestation (optional): verified here so the result can travel in the signed ticket.
   const attestation = payload.attestation === undefined ? null : await verifyAttestation(payload.attestation, jwk, env);
-  assert(payload.link_home === undefined || typeof payload.link_home === 'boolean', 'invalid_request', 'link_home must be true or false');
-  assert(!payload.link_home || payload.prior_credential !== undefined, 'invalid_request', 'link_home needs prior_credential: the credential from the account to link to (spec/home-links.md)');
-  const lineage = payload.prior_credential === undefined ? null : await readPriorCredential(env, payload.prior_credential, jwk, payload.link_home === true);
+  const lineage = await requestLineage(payload, jwk, env);
   return { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation, lineage, lifetimeRequested: payload.lifetime_seconds !== undefined };
 }
 

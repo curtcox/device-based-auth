@@ -136,7 +136,7 @@ async function planVectorStoreCall(route, request, auth) {
   if (fileId) assert(OPENAI_FILE_ID.test(fileId), 'not_found', 'Vector store file not found', 404);
   const search = new URL(request.url).searchParams;
   const files = route.path.endsWith('/files');
-  const plan = (link, path, more = {}) => ({ link, path, ...more, cap: requireModelGrant(auth, VECTOR_STORES, id ?? (more.body ? 'new' : '*'), undefined, link) });
+  const plan = (link, path, more = {}) => ({ link, path, ...more, cap: requireModelGrant(auth, VECTOR_STORES, id ?? (more.body ? 'new' : '*'), { link }) });
   const store = id ? `/${encodeURIComponent(id)}` : '';
 
   if (request.method === 'POST') {
@@ -202,7 +202,7 @@ function planClaudeFileCall(route, request, auth) {
   if (id) assert(CLAUDE_FILE_ID.test(id), 'not_found', 'Claude file not found', 404);
   const { link, query } = id ? { link: linkParam(search), query: '' } : listQuery(search, ['limit', 'after_id', 'before_id']);
   const path = id ? `/${encodeURIComponent(id)}${route.path.endsWith('/content') ? '/content' : ''}` : query;
-  return { link, path, cap: requireModelGrant(auth, 'claude-files', id ?? '*', undefined, link) };
+  return { link, path, cap: requireModelGrant(auth, 'claude-files', id ?? '*', { link }) };
 }
 
 /**
