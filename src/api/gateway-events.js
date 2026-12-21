@@ -5,80 +5,79 @@
 import { ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
-import { digest } from '../auth/tokens.js';
 import { randomId } from '../utils/ids.js';
 import { seal } from '../services/sealing.js';
-import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
-import { gatewayMetadataUrl, gatewayTools } from '../services/gateway.js';
+import { gatewayTools } from '../services/gateway.js';
 import {
   cleanEventCallbackUrl, cleanEventFilter, cleanEventSecret, cleanEventTtl,
   gatewayEvents, sendSubscriptionChallenge
 } from '../services/mcp-events.js';
+import { askForScope, callerProof, paramsOf, requestRefusal, rpcError, rpcReply, unauthorized } from './gateway-rpc.js';
 
-const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-const rpcReply = (id, result) => new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), { headers: JSON_HEADERS });
-const rpcError = (id, code, message, data) => new Response(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message, ...(data ? { data } : {}) } }), { headers: JSON_HEADERS });
 const SUB_ID = /^msub_[0-9A-Za-z]{8,32}$/;
 
-export const GATEWAY_EVENT_METHODS = new Set(['server/discover', 'events/list', 'events/subscribe', 'events/refresh', 'events/unsubscribe']);
-
-async function authArgs(caller) {
-  return { cid: caller.cid, ...(caller.key ? { key_hash: await digest(caller.key) } : { client: await digest(caller.client) }) };
-}
-
-function handleError(env, caller, message, error, unauthorized) {
-  if (error instanceof ApiError && error.status === 401) return unauthorized(env, true);
-  if (error instanceof ApiError && error.code === 'insufficient_scope') {
+function handleError(env, caller, { id }, error) {
+  if (!(error instanceof ApiError)) throw error;
+  if (error.status === 401) return unauthorized(env, true);
+  if (error.code === 'insufficient_scope') {
     const { missing = [], granted = [] } = error.details ?? {};
-    if (!caller.key && missing.length) {
-      return scopeChallenge({ metadata: gatewayMetadataUrl(env), scope: stepUpScope(granted, missing), description: `events/subscribe needs ${missing.join(', ')}`, headers: { 'Access-Control-Allow-Origin': '*' } });
-    }
-    return rpcError(message.id, -32003, error.message, { code: 'insufficient_scope', missing });
+    if (!caller.key && missing.length) return askForScope(env, 'events/subscribe', { missing, granted });
+    return rpcError(id, -32003, error.message, { code: 'insufficient_scope', missing });
   }
-  if (error instanceof ApiError && error.status === 402) return rpcError(message.id, -32002, error.message, { code: error.code });
-  if (error instanceof ApiError && error.status < 500) return rpcError(message.id, -32602, error.message, { code: error.code });
-  if (error instanceof ApiError && error.status === 503) return rpcError(message.id, -32000, error.message, { code: error.code });
-  throw error;
+  if (error.status === 503) return rpcError(id, -32000, error.message, { code: error.code });
+  return requestRefusal(id, error);
 }
+
+// Each method: ({ env, caller, id, params, identity }) => Response, where `identity` proves the caller's connection.
+async function listEvents({ env, caller, identity }) {
+  const { record, subscriptions } = await rpc(env.ACCOUNTS, caller.account, 'mcp-event-list', { ...identity, price: price('read') });
+  return { record, subscriptions, events: gatewayEvents(record) };
+}
+
+async function subscribe({ env, caller, id, params, identity }) {
+  if (!env.GATE_SEALING_KEYS) return rpcError(id, -32000, 'Event subscriptions are unavailable on this server (no sealing key configured)', { code: 'events_unavailable' });
+  const url = cleanEventCallbackUrl(params.url, { env, clientId: caller.client });
+  const filter = cleanEventFilter(params.filter);
+  const ttl = cleanEventTtl(params.ttl_seconds);
+  const { secret, generated } = cleanEventSecret(params.secret);
+  const prepared = await rpc(env.ACCOUNTS, caller.account, 'mcp-event-prepare', { ...identity, events: params.events, price: price('trust_change') });
+  const sub = randomId('msub', 16);
+  const challenge = await sendSubscriptionChallenge(env, { id: sub, url, secret });
+  if (!challenge.ok) return rpcError(id, -32001, `Event callback challenge failed: ${challenge.reason}`, { code: 'challenge_failed' });
+  const sealed_secret = await seal(env, { account: caller.account, gateId: `mcpsub:${sub}` }, new TextEncoder().encode(secret));
+  const stored = await rpc(env.ACCOUNTS, caller.account, 'mcp-event-store', { ...identity, id: sub, url, events: prepared.types, filter, sealed_secret, ttl_seconds: ttl });
+  return rpcReply(id, { ...stored, ...(generated ? { secret } : {}) });
+}
+
+/** A method about one subscription, answered by the account operation `run` calls. */
+const oneSubscription = run => async call => {
+  const { id, params } = call;
+  if (!SUB_ID.test(params.subscriptionId || '')) return rpcError(id, -32602, 'subscriptionId is required', { code: 'invalid_subscription_id' });
+  return rpcReply(id, await run(call, params.subscriptionId));
+};
+
+const METHODS = {
+  async 'server/discover'(call) {
+    const { record, events } = await listEvents(call);
+    return rpcReply(call.id, { tools: gatewayTools(record), events });
+  },
+  async 'events/list'(call) {
+    const { subscriptions, events } = await listEvents(call);
+    return rpcReply(call.id, { events, subscriptions });
+  },
+  'events/subscribe': subscribe,
+  'events/refresh': oneSubscription(({ env, caller, params, identity }, sub) => rpc(env.ACCOUNTS, caller.account, 'mcp-event-refresh', { ...identity, id: sub, ttl_seconds: cleanEventTtl(params.ttl_seconds), price: price('renew') })),
+  'events/unsubscribe': oneSubscription(({ env, caller, identity }, sub) => rpc(env.ACCOUNTS, caller.account, 'mcp-event-unsubscribe', { ...identity, id: sub }))
+};
+
+export const GATEWAY_EVENT_METHODS = new Set(Object.keys(METHODS));
 
 /** Handle one MCP Events JSON-RPC method on POST /mcp/all. */
-export async function handleGatewayEventMethod(env, caller, message, unauthorized) {
-  const params = message.params && typeof message.params === 'object' && !Array.isArray(message.params) ? message.params : {};
+export async function handleGatewayEventMethod(env, caller, message) {
   try {
-    const identity = await authArgs(caller);
-    if (message.method === 'server/discover' || message.method === 'events/list') {
-      const { record, subscriptions } = await rpc(env.ACCOUNTS, caller.account, 'mcp-event-list', { ...identity, price: price('read') });
-      const events = gatewayEvents(record);
-      if (message.method === 'server/discover') return rpcReply(message.id, { tools: gatewayTools(record), events });
-      return rpcReply(message.id, { events, subscriptions });
-    }
-    if (message.method === 'events/subscribe') {
-      if (!env.GATE_SEALING_KEYS) return rpcError(message.id, -32000, 'Event subscriptions are unavailable on this server (no sealing key configured)', { code: 'events_unavailable' });
-      const url = cleanEventCallbackUrl(params.url, { env, clientId: caller.client });
-      const filter = cleanEventFilter(params.filter);
-      const ttl = cleanEventTtl(params.ttl_seconds);
-      const { secret, generated } = cleanEventSecret(params.secret);
-      const prepared = await rpc(env.ACCOUNTS, caller.account, 'mcp-event-prepare', { ...identity, events: params.events, price: price('trust_change') });
-      const id = randomId('msub', 16);
-      const challenge = await sendSubscriptionChallenge(env, { id, url, secret });
-      if (!challenge.ok) return rpcError(message.id, -32001, `Event callback challenge failed: ${challenge.reason}`, { code: 'challenge_failed' });
-      const sealed_secret = await seal(env, { account: caller.account, gateId: `mcpsub:${id}` }, new TextEncoder().encode(secret));
-      const stored = await rpc(env.ACCOUNTS, caller.account, 'mcp-event-store', { ...identity, id, url, events: prepared.types, filter, sealed_secret, ttl_seconds: ttl });
-      return rpcReply(message.id, { ...stored, ...(generated ? { secret } : {}) });
-    }
-    if (message.method === 'events/refresh') {
-      if (!SUB_ID.test(params.subscriptionId || '')) return rpcError(message.id, -32602, 'subscriptionId is required', { code: 'invalid_subscription_id' });
-      const ttl = cleanEventTtl(params.ttl_seconds);
-      const refreshed = await rpc(env.ACCOUNTS, caller.account, 'mcp-event-refresh', { ...identity, id: params.subscriptionId, ttl_seconds: ttl, price: price('renew') });
-      return rpcReply(message.id, refreshed);
-    }
-    if (message.method === 'events/unsubscribe') {
-      if (!SUB_ID.test(params.subscriptionId || '')) return rpcError(message.id, -32602, 'subscriptionId is required', { code: 'invalid_subscription_id' });
-      const done = await rpc(env.ACCOUNTS, caller.account, 'mcp-event-unsubscribe', { ...identity, id: params.subscriptionId });
-      return rpcReply(message.id, done);
-    }
+    const identity = await callerProof(caller);
+    return await METHODS[message.method]({ env, caller, id: message.id, params: paramsOf(message), identity });
   } catch (error) {
-    return handleError(env, caller, message, error, unauthorized);
+    return handleError(env, caller, message, error);
   }
-  return rpcError(message.id, -32601, 'Method not found');
 }

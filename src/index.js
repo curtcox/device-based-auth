@@ -343,6 +343,93 @@ function moneyHeaders(cost, balance) {
 
 const meteredRead = (request, auth) => request.method === 'GET' && paysForReads(auth);
 
+/** Limits that apply before anything is looked up: requests per address, and the idempotency key's size. */
+async function admit(request, env, path) {
+  if (env.PUBLIC_LIMITER && (WORKER_PATHS.some(p => path.startsWith(p)) || path.startsWith('/mcp'))) {
+    const limit = await env.PUBLIC_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' });
+    assert(limit.success, 'rate_limited', 'Request rate exceeded', 429);
+  }
+  const idempotency = request.headers.get('Idempotency-Key');
+  assert(!idempotency || idempotency.length <= 128, 'invalid_idempotency_key', 'Idempotency-Key must be at most 128 characters');
+}
+
+/** Who is asking, once they are known to be allowed on this route (null: a public route's anonymous caller). */
+async function authorizedCaller(route, request, env) {
+  let auth = authenticated.get(request) ?? null;
+  if (!auth && route.access !== PUBLIC) auth = await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.recovery === true });
+  const named = route.bodyResource ? await bodyResource(request, route.bodyResource) : undefined;
+  await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : named);
+  // The dashboard's network rule and its sign-in gate (task B7): see requireDashboardUnlocked.
+  requireDashboardUnlocked(auth, route);
+  return auth;
+}
+
+/** Authentication normally checks the caller's request limit in the same call (auth.rated). */
+async function limitCaller(env, auth) {
+  if (!auth || auth.rated) return;
+  await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: auth.key_id || auth.device?.payload.cid || 'session', limit: auth.session ? REQUEST_LIMITS.session : REQUEST_LIMITS.other });
+}
+
+/** Charge one read: { cost, balance }. */
+async function chargeRead(env, auth, extra) {
+  const { charged, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true, ...extra });
+  return { cost: charged, balance };
+}
+
+/**
+ * Quote only (`?dry_run=1`): nothing is validated, reserved or charged. Reading the balance is a
+ * read, and costs what a read costs this caller (free from the dashboard).
+ */
+async function quoteOnly(route, request, env, auth) {
+  const quote = await dryRunPrice(route, request, auth, env);
+  const data = { dry_run: true, op: quote.op, operation: quote.op, price_microdollars: quote.price };
+  if (!seesBalance(auth)) return Response.json({ ...data, cost_microdollars: 0 }, { headers: { ...CORS, ...moneyHeaders(0) } });
+  const { cost, balance } = paysForReads(auth)
+    ? await chargeRead(env, auth)
+    : { cost: 0, balance: (await rpc(env.ACCOUNTS, auth.account, 'account')).balance_microdollars };
+  return Response.json({ ...data, balance_microdollars: balance, sufficient: balance >= quote.price, cost_microdollars: cost }, { headers: { ...CORS, ...moneyHeaders(cost, balance) } });
+}
+
+/** A handler's data as JSON, with what the request cost in all and the balance the caller may see. */
+function dataResponse(route, auth, data, read) {
+  const { balance_microdollars: reported, ...rest } = data ?? {};
+  const total = read.cost + (rest.cost_microdollars ?? 0);
+  const balance = seesBalance(auth) ? reported ?? read.balance : undefined;
+  return Response.json(
+    { ...rest, ...(balance !== undefined ? { balance_microdollars: balance } : {}), cost_microdollars: total },
+    { headers: { ...CORS, ...(route.noStore ? { 'Cache-Control': 'no-store' } : {}), ...moneyHeaders(total, balance) } }
+  );
+}
+
+async function serve(route, request, env, url) {
+  refuseSensitiveToAgents(route, request);
+  if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
+  const auth = await authorizedCaller(route, request, env);
+  requireSettledPrices(route, env);
+  await limitCaller(env, auth);
+  if (route.billable && url.searchParams.get('dry_run') === '1') return quoteOnly(route, request, env, auth);
+  // A billable route charges its own price instead (GET /joined, GET …/budget included).
+  const read = meteredRead(request, auth) && !route.billable
+    ? await chargeRead(env, auth, route.readBudget === 'circle' ? { circle_read_budget: circleReadBudget(auth, route.params.id) } : {})
+    : { cost: 0 };
+  const data = await withAgent(request, () => handle(route, request, env, auth));
+  if (!(data instanceof Response)) return dataResponse(route, auth, data, read);
+  // `cors: 'always'`: the docs runner reads /mcp from its own origin; the handler has refused every other one.
+  return route.cors === 'always' ? withCors(data) : data;
+}
+
+/** An error's JSON answer, with the headers that tell a client how to authenticate. */
+function refusal(error, request, route, env) {
+  const response = errorResponse(error);
+  const { headers } = response;
+  for (const [k, v] of Object.entries(CORS)) headers.set(k, v);
+  if (error.status === 401 && request.headers.get('DPoP')) headers.set('WWW-Authenticate', `DPoP error="${error.code || 'invalid_token'}"`);
+  if (error.code === 'use_dpop_nonce' && error.details?.dpop_nonce) headers.set('DPoP-Nonce', error.details.dpop_nonce);
+  // MCP clients discover how to get a token from this header (MCP authorization, RFC 9728 §5.1).
+  else if (error.status === 401 && route?.wwwAuthenticate === 'oauth-resource') headers.set('WWW-Authenticate', `Bearer resource_metadata="${resourceMetadataUrl(env)}"${request.headers.get('Authorization') ? ', error="invalid_token"' : ''}`);
+  return response;
+}
+
 const worker = {
   async scheduled(event, env, ctx) {
     const daily = new Date(event.scheduledTime ?? Date.now()).getUTCHours() === DAILY_CRON_UTC_HOUR;
@@ -350,61 +437,19 @@ const worker = {
     ctx.waitUntil(costMonitorDue(env, daily).then(due => due ? runCostMonitor(env) : null));
   },
   async fetch(request, env) {
-    const url = new URL(request.url); const path = url.pathname;
+    const url = new URL(request.url); const path = url.pathname; const { method } = request;
     let route = null;
     try {
-      if (request.method === 'OPTIONS' && answersPreflight(path)) return new Response(null, { status: 204, headers: CORS });
-      if (env.PUBLIC_LIMITER && (WORKER_PATHS.some(p => path.startsWith(p)) || path.startsWith('/mcp'))) {
-        const limit = await env.PUBLIC_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' });
-        assert(limit.success, 'rate_limited', 'Request rate exceeded', 429);
-      }
-      const idempotency = request.headers.get('Idempotency-Key');
-      assert(!idempotency || idempotency.length <= 128, 'invalid_idempotency_key', 'Idempotency-Key must be at most 128 characters');
+      if (method === 'OPTIONS' && answersPreflight(path)) return new Response(null, { status: 204, headers: CORS });
+      await admit(request, env, path);
       // The embeddable frame's static files (spec/frame.md §2): only its document may be framed.
-      if (path.startsWith('/frame/') && (request.method === 'GET' || request.method === 'HEAD') && env.ASSETS) return frameAsset(request, env);
-      route = matchRoute(request.method, path);
-      if (!route && env.ASSETS && request.method === 'GET' && !path.startsWith('/api/')) return env.ASSETS.fetch(request);
+      if (path.startsWith('/frame/') && (method === 'GET' || method === 'HEAD') && env.ASSETS) return frameAsset(request, env);
+      route = matchRoute(method, path);
+      if (!route && env.ASSETS && method === 'GET' && !path.startsWith('/api/')) return env.ASSETS.fetch(request);
       assert(route, 'not_found', 'Not found', 404);
-      refuseSensitiveToAgents(route, request);
-      if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
-      const auth = route.access === PUBLIC ? authenticated.get(request) ?? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.recovery === true });
-      await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : route.bodyResource ? await bodyResource(request, route.bodyResource) : undefined);
-      // The dashboard's network rule and its sign-in gate (task B7): see requireDashboardUnlocked.
-      requireDashboardUnlocked(auth, route);
-      requireSettledPrices(route, env);
-      let cost = 0; let balance;
-      // Authentication normally checks the caller's request limit in the same call (auth.rated).
-      if (auth && !auth.rated) await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: auth.key_id || auth.device?.payload.cid || 'session', limit: auth.session ? REQUEST_LIMITS.session : REQUEST_LIMITS.other });
-      if (route.billable && url.searchParams.get('dry_run') === '1') {
-        // Quote only: nothing is validated, reserved or charged. Reading the balance is a read, and
-        // costs what a read costs this caller (free from the dashboard).
-        const quote = await dryRunPrice(route, request, auth, env);
-        const data = { dry_run: true, op: quote.op, operation: quote.op, price_microdollars: quote.price };
-        if (seesBalance(auth)) {
-          if (paysForReads(auth)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
-          else balance = (await rpc(env.ACCOUNTS, auth.account, 'account')).balance_microdollars;
-          Object.assign(data, { balance_microdollars: balance, sufficient: balance >= quote.price });
-        }
-        return Response.json({ ...data, cost_microdollars: cost }, { headers: { ...CORS, ...moneyHeaders(cost, balance) } });
-      }
-      // A billable route charges its own price instead (GET /joined, GET …/budget included).
-      if (meteredRead(request, auth) && !route.billable) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true, ...(route.readBudget === 'circle' ? { circle_read_budget: circleReadBudget(auth, route.params.id) } : {}) }));
-      const data = await withAgent(request, () => handle(route, request, env, auth));
-      // `cors: 'always'`: the docs runner reads /mcp from its own origin; the handler has refused every other one.
-      if (data instanceof Response) return route.cors === 'always' ? withCors(data) : data;
-      const total = cost + (data?.cost_microdollars ?? 0);
-      const { balance_microdollars: reported, ...rest } = data ?? {};
-      balance = reported ?? balance;
-      const shown = balance !== undefined && seesBalance(auth);
-      return Response.json({ ...rest, ...(shown ? { balance_microdollars: balance } : {}), cost_microdollars: total }, { headers: { ...CORS, ...(route.noStore ? { 'Cache-Control': 'no-store' } : {}), ...moneyHeaders(total, shown ? balance : undefined) } });
+      return await serve(route, request, env, url);
     } catch (error) {
-      const response = errorResponse(error);
-      for (const [k, v] of Object.entries(CORS)) response.headers.set(k, v);
-      if (error.status === 401 && request.headers.get('DPoP')) response.headers.set('WWW-Authenticate', `DPoP error="${error.code || 'invalid_token'}"`);
-      if (error.code === 'use_dpop_nonce' && error.details?.dpop_nonce) response.headers.set('DPoP-Nonce', error.details.dpop_nonce);
-      // MCP clients discover how to get a token from this header (MCP authorization, RFC 9728 §5.1).
-      else if (error.status === 401 && route?.wwwAuthenticate === 'oauth-resource') response.headers.set('WWW-Authenticate', `Bearer resource_metadata="${resourceMetadataUrl(env)}"${request.headers.get('Authorization') ? ', error="invalid_token"' : ''}`);
-      return response;
+      return refusal(error, request, route, env);
     }
   }
 };

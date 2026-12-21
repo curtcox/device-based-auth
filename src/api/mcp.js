@@ -54,8 +54,33 @@ export const MCP_TOOLS = [
   { name: 'answer_group_invite', title: 'Answer group invite', annotations: write(false, false), thirdParty: [], invoking: 'Submitting group decision…', invoked: 'Group decision recorded', description: 'Approve or deny a group invite as a member of the group: decision "allow" or "deny" (any deny refuses the request; n approvals allow it). Sign-ins hide their number: pass the two-digit number shown where the sign-in waits.', inputSchema: object({ id: string, decision: string, number: string }, ['id', 'decision']), path: '/api/v1/group-invites/:id/answer', method: 'POST', body: a => ({ decision: a.decision, ...(a.number !== undefined ? { number: a.number } : {}) }) },
   { name: 'answer_gate_request', title: 'Answer gate request', annotations: write(false, false), thirdParty: [], invoking: 'Submitting gate decision…', invoked: 'Gate decision recorded', description: 'Answer a gate request as this device\'s own gate: decision "allow" or "deny", with an entry and gate from answer_as. Sign-ins hide their number: pass the two-digit number shown where the sign-in waits. Only a device credential holding dba:approvals:answer may answer.', inputSchema: object({ id: string, decision: string, gate: string, entry: { type: 'integer' }, number: string }, ['id', 'decision', 'gate']), path: '/api/v1/gate-requests/:id/answer', method: 'POST', body: a => ({ gate: a.gate, decision: a.decision, ...(a.entry !== undefined ? { entry: a.entry } : {}), ...(a.number !== undefined ? { number: a.number } : {}) }) },
   { name: 'docs_search', title: 'Search the docs', annotations: read, thirdParty: [], description: 'Search devicebasedauth.org\'s documentation (concepts, API operations, error codes, prices, MCP tools, CLI commands, vendors, guides and runnable examples) with the docs\' own ranking; exact error codes, operation ids and paths match first. Optional kind narrows to one entry kind. Free; answers ids, titles, summaries and URLs.', inputSchema: object({ query: string, kind: string, limit: { type: 'integer' } }, ['query']), local: 'docs' },
-  { name: 'evaluate_grants', title: 'Evaluate grants', annotations: read, thirdParty: ['descriptions'], description: 'Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential\'s device.attestation), offline and free. Same evaluator verifiers use.', inputSchema: object({ grants: string, action: string, resource: string, now: { type: 'integer' }, location: { type: 'object' }, attestation: { type: 'object' } }, ['grants', 'action']), local: true }
+  { name: 'evaluate_grants', title: 'Evaluate grants', annotations: read, thirdParty: ['descriptions'], description: 'Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential\'s device.attestation), offline and free. Same evaluator verifiers use.', inputSchema: object({ grants: string, action: string, resource: string, now: { type: 'integer' }, location: { type: 'object' }, attestation: { type: 'object' } }, ['grants', 'action']), local: 'grants' }
 ];
+
+const reply = (id, result) => Response.json({ jsonrpc: '2.0', id, result });
+const failure = (id, code, message) => Response.json({ jsonrpc: '2.0', id, error: { code, message } });
+const text = (id, value, isError = false) => reply(id, { content: [{ type: 'text', text: JSON.stringify(value) }], isError });
+
+/** The docs' examples as prompts (DX10): their steps and how to run them, from static files. */
+const prompts = read => async ({ env, id, params }) => {
+  try { return reply(id, await read(env, params)); } catch (error) { return failure(id, error.code === 'invalid_arguments' ? -32602 : -32603, error.message); }
+};
+
+// Each JSON-RPC method: ({ env, auth, id, params, invoke, routes }) => Response.
+const METHODS = {
+  initialize: ({ id }) => reply(id, { protocolVersion: '2025-11-25', capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name: 'devicebasedauth', version: '0.1.0' } }),
+  ping: ({ id }) => reply(id, {}),
+  'tools/list': ({ id, auth }) => reply(id, { tools: MCP_TOOLS.filter(t => !(t.noOAuth && auth.oauth)).map(listedTool) }),
+  // MCP Apps UI resources (B17 VX8, B13 AN4 §7.3, B14 OA3 §7.2): read-only cards, zero network.
+  'resources/list': ({ id }) => reply(id, { resources: listMcpAppResources(DBA_APP_URIS) }),
+  'resources/read'({ id, params }) {
+    const resource = readMcpAppResource(params?.uri, DBA_APP_URIS);
+    return resource ? reply(id, resource) : failure(id, -32002, 'Resource not found');
+  },
+  'prompts/list': prompts(async env => ({ prompts: await listPrompts(env) })),
+  'prompts/get': prompts((env, params) => getPrompt(env, params?.name)),
+  'tools/call': callTool
+};
 
 /** Stateless Streamable HTTP MCP endpoint (ported from cronly). */
 export async function mcp(request, env, auth, invoke, routes = []) {
@@ -64,56 +89,63 @@ export async function mcp(request, env, auth, invoke, routes = []) {
   const origin = request.headers.get('Origin'); assert(!origin || origin === env.APP_ORIGIN || (env.DOCS_RUNNER_ORIGIN && origin === env.DOCS_RUNNER_ORIGIN), 'invalid_origin', 'Origin is not allowed', 403);
   const message = await readJson(request, 65536);
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
-  if (message.id === undefined) return new Response(null, { status: 202 });
-  const reply = result => Response.json({ jsonrpc: '2.0', id: message.id, result });
-  if (message.method === 'initialize') return reply({ protocolVersion: '2025-11-25', capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name: 'devicebasedauth', version: '0.1.0' } });
-  if (message.method === 'ping') return reply({});
-  if (message.method === 'tools/list') return reply({ tools: MCP_TOOLS.filter(t => !(t.noOAuth && auth.oauth)).map(listedTool) });
-  // MCP Apps UI resources (B17 VX8, B13 AN4 §7.3, B14 OA3 §7.2): read-only cards, zero network.
-  if (message.method === 'resources/list') return reply({ resources: listMcpAppResources(DBA_APP_URIS) });
-  if (message.method === 'resources/read') {
-    const resource = readMcpAppResource(message.params?.uri, DBA_APP_URIS);
-    if (!resource) return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Resource not found' } });
-    return reply(resource);
-  }
-  // The docs' examples as prompts (DX10): their steps and how to run them, from static files.
-  if (message.method === 'prompts/list' || message.method === 'prompts/get') {
-    try { return reply(message.method === 'prompts/list' ? { prompts: await listPrompts(env) } : await getPrompt(env, message.params?.name)); } catch (error) { return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: error.code === 'invalid_arguments' ? -32602 : -32603, message: error.message } }); }
-  }
-  if (message.method !== 'tools/call') return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'Method not found' } });
-  const tool = MCP_TOOLS.find(t => t.name === message.params?.name);
-  if (!tool) return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: -32602, message: 'Unknown tool' } });
-  const text = (value, isError = false) => reply({ content: [{ type: 'text', text: JSON.stringify(value) }], isError });
-  if (tool.noOAuth && auth.oauth) return text({ error: `${tool.name} is not for apps connected over OAuth: use a device credential (its grant can name what it may change)`, code: 'device_credential_required' }, true);
+  const { id, method, params } = message;
+  if (id === undefined) return new Response(null, { status: 202 });
+  if (!Object.hasOwn(METHODS, method)) return failure(id, -32601, 'Method not found');
+  return METHODS[method]({ env, auth, id, params, invoke, routes });
+}
+
+function evaluateLocally(args) {
+  let grants; try { grants = JSON.parse(args.grants); } catch { assert(false, 'invalid_arguments', 'grants must be a JSON array'); }
+  const problems = validateGrants(grants);
+  const result = evaluateGrants(grants, { now: args.now ?? Math.floor(Date.now() / 1000), action: args.action, resource: args.resource, location: args.location, online: false, attestation: args.attestation });
+  return { allow: result.allow, grant_index: result.grant_index, reasons: result.reasons, online_required: result.online_required, problems, descriptions: Array.isArray(grants) ? grants.map(describeGrant) : [] };
+}
+
+// Tools answered here instead of by one API route, by their `local` name.
+const LOCAL_TOOLS = {
+  docs: (args, { env }) => docsSearch(env, args),
+  'audience-plan': (args, { env, invoke }) => planAudience(args, invoke, env),
+  'audience-apply': (args, { env, auth, invoke }) => applyAudience(args, invoke, env, auth),
+  grants: evaluateLocally
+};
+
+async function callTool(call) {
+  const { env, auth, id, params, routes } = call;
+  const tool = MCP_TOOLS.find(t => t.name === params?.name);
+  if (!tool) return failure(id, -32602, 'Unknown tool');
+  if (tool.noOAuth && auth.oauth) return text(id, { error: `${tool.name} is not for apps connected over OAuth: use a device credential (its grant can name what it may change)`, code: 'device_credential_required' }, true);
   // Step-up (VX6): an OAuth client missing the tool's scope is told which to ask for, before any work.
   const scope = toolScope(tool, routes);
   if (auth.oauth && scope && !auth.scopes.includes(scope)) {
     return scopeChallenge({ metadata: resourceMetadataUrl(env), scope: stepUpScope(auth.scopes, [scope]), description: `${tool.name} needs the ${scope} scope` });
   }
   try {
-    const args = message.params.arguments || {};
+    const args = params.arguments || {};
     for (const field of tool.inputSchema.required) assert(args[field] !== undefined, 'invalid_arguments', `Missing ${field}`);
-    if (tool.local === 'docs') return text(await docsSearch(env, args));
-    if (tool.local === 'audience-plan') return text(await planAudience(args, invoke, env));
-    if (tool.local === 'audience-apply') return text(await applyAudience(args, invoke, env, auth));
-    if (tool.local) {
-      let grants; try { grants = JSON.parse(args.grants); } catch { assert(false, 'invalid_arguments', 'grants must be a JSON array'); }
-      const problems = validateGrants(grants);
-      const result = evaluateGrants(grants, { now: args.now ?? Math.floor(Date.now() / 1000), action: args.action, resource: args.resource, location: args.location, online: false, attestation: args.attestation });
-      return text({ allow: result.allow, grant_index: result.grant_index, reasons: result.reasons, online_required: result.online_required, problems, descriptions: Array.isArray(grants) ? grants.map(describeGrant) : [] });
-    }
-    let path = tool.path.replace(/:([a-z_]+)/g, (_, key) => encodeURIComponent(args[key]));
-    const method = tool.method || 'GET';
-    if (method === 'GET') { const query = new URLSearchParams(Object.entries(args).filter(([k]) => !tool.path.includes(`:${k}`))); if (query.has('fresh')) { if (args.fresh) query.set('fresh', '1'); else query.delete('fresh'); } if (query.size) path += `?${query}`; }
-    const body = method === 'GET' || method === 'DELETE' ? undefined : tool.body ? tool.body(args) : args;
-    const response = await invoke(path, method, body);
-    const data = await response.json();
-    if (!response.ok && response.status === 403 && data?.code === 'insufficient_scope' && auth.oauth) {
-      const challenge = wwwAuthenticateChallenge({ metadata: resourceMetadataUrl(env), scope: stepUpScope(auth.scopes, scope ? [scope] : []), description: data.error || `${tool.name} needs more scope` });
-      return reply({ content: [{ type: 'text', text: JSON.stringify(data) }], isError: true, _meta: { 'mcp/www_authenticate': [challenge] } });
-    }
-    return text(data, !response.ok);
-  } catch (error) { return text({ error: error.message, code: error.code }, true); }
+    return tool.local ? text(id, await LOCAL_TOOLS[tool.local](args, call)) : await callRoute(tool, args, scope, call);
+  } catch (error) { return text(id, { error: error.message, code: error.code }, true); }
+}
+
+/** The API path a tool's arguments name: those in its path there, a GET's others as the query. */
+function toolPath(tool, method, args) {
+  const path = tool.path.replace(/:([a-z_]+)/g, (_, key) => encodeURIComponent(args[key]));
+  if (method !== 'GET') return path;
+  const query = new URLSearchParams(Object.entries(args).filter(([k]) => !tool.path.includes(`:${k}`)));
+  if (query.has('fresh')) { if (args.fresh) query.set('fresh', '1'); else query.delete('fresh'); }
+  return query.size ? `${path}?${query}` : path;
+}
+
+async function callRoute(tool, args, scope, { env, auth, id, invoke }) {
+  const method = tool.method || 'GET';
+  const sent = tool.body ? tool.body(args) : args;
+  const response = await invoke(toolPath(tool, method, args), method, method === 'GET' || method === 'DELETE' ? undefined : sent);
+  const data = await response.json();
+  if (response.status === 403 && data?.code === 'insufficient_scope' && auth.oauth) {
+    const challenge = wwwAuthenticateChallenge({ metadata: resourceMetadataUrl(env), scope: stepUpScope(auth.scopes, scope ? [scope] : []), description: data.error || `${tool.name} needs more scope` });
+    return reply(id, { content: [{ type: 'text', text: JSON.stringify(data) }], isError: true, _meta: { 'mcp/www_authenticate': [challenge] } });
+  }
+  return text(id, data, !response.ok);
 }
 
 /** The OAuth scope a tool's route needs (undefined: any signed-in caller). */
