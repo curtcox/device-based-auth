@@ -10,7 +10,6 @@
       "packages/spfx/core.js": 27
     },
     "complexity": {
-      "packages/apps-script/dba.js": 6,
       "packages/browser-sdk/frame/policy.js": 21,
       "packages/browser-sdk/frame/session.js": 14,
       "packages/docs-kit/node/build.mjs": 5,
@@ -21,12 +20,7 @@
       "packages/docs-kit/src/front-matter.js": 1,
       "packages/docs-kit/src/manifest.js": 10,
       "packages/docs-kit/src/markdown.js": 4,
-      "packages/docs-kit/src/transcript.js": 8,
-      "packages/looker-studio/connector.js": 13,
-      "scripts/check-deployment-secrets.mjs": 14,
-      "scripts/publish-skills.mjs": 7,
-      "scripts/run-samples.mjs": 8,
-      "scripts/sample-vendors.mjs": 17
+      "packages/docs-kit/src/transcript.js": 8
     },
     "max-statements": {
       "packages/browser-sdk/frame/session.js": 19,
@@ -34,17 +28,12 @@
       "packages/docs-kit/node/harness.mjs": 7,
       "packages/docs-kit/runner/trusted.js": 18,
       "packages/docs-kit/src/example-ui.js": 2,
-      "packages/docs-kit/src/markdown.js": 36,
-      "packages/service-conformance/src/export/account-export.js": 1,
-      "scripts/run-samples.mjs": 20,
-      "scripts/sample-vendors.mjs": 6
+      "packages/docs-kit/src/markdown.js": 36
     },
     "max-lines-per-function": {
       "packages/docs-kit/node/build.mjs": 6,
       "packages/docs-kit/runner/trusted.js": 14,
-      "packages/docs-kit/src/example-ui.js": 14,
-      "scripts/plugin-builds.mjs": 6,
-      "scripts/sample-vendors.mjs": 25
+      "packages/docs-kit/src/example-ui.js": 14
     },
     "max-depth": {},
     "max-params": {}

@@ -322,21 +322,70 @@ async function checkGateService(service, label) {
   return { code: ok ? 0 : 1, output: `${lines.join('\n')}\n` };
 }
 
-/**
- * The address webhook sample (B10 N6): register it as an address gate, enroll a device whose
- * grant allows one range inline and asks the service for the rest, and check that hashbin.org's
- * online decision allows the range without asking, allows what the service allows (once, then
- * from the cache), refuses what it refuses, and refuses when the service is gone.
- */
+/** Why a sample does not run here, or null: another platform, not opted in, or a missing toolchain (a failure when strict). */
+function skipReason(sample) {
+  if (sample.platform && sample.platform !== process.platform) return { message: `skip ${sample.name}: runs only on ${PLATFORMS[sample.platform] ?? sample.platform}` };
+  if (sample.optIn && process.env[sample.optIn] !== '1') return { message: `skip ${sample.name}: set ${sample.optIn}=1 to run it` };
+  const missing = sample.needs?.();
+  if (typeof missing === 'string') return { message: `${STRICT ? 'FAIL' : 'skip'} ${sample.name}: needs ${missing}`, fail: STRICT };
+  return null;
+}
+
+let sharedCredential;
+
+/** Run one sample: its own function, or its command with a fresh DBA_HOME (and a shared hashbin credential when it asks). */
+async function runSample(sample, persistDir) {
+  if (sample.run) return sample.run().catch(error => ({ code: 1, output: `${error.stack}\n` }));
+  const env = { ...process.env, DBA_ORIGIN: ORIGIN, DBA_HOME: await mkdtemp(join(persistDir, 'home-')), ...sample.env?.(), ...await sample.setup?.() };
+  if (sample.credential) {
+    sharedCredential ??= (await enrollDevice({ origin: ORIGIN, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], onApprovalUrl: url => approve(new URL(url).hash.slice(1)) })).credential;
+    env.DBA_CREDENTIAL = sharedCredential;
+  }
+  return commands.run(sample, env);
+}
+
+/** Say how a sample did; true when it exited 0 and printed everything it should. */
+function report(sample, result, started) {
+  const missed = (sample.expect || []).filter(pattern => !pattern.test(result.output));
+  const passed = result.code === 0 && !missed.length;
+  console.log(`${passed ? 'ok  ' : 'FAIL'} ${sample.name} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
+  if (!passed) {
+    console.log(`---- output (exit ${result.code}) ----\n${result.output}----`);
+    for (const pattern of missed) console.log(`missing: ${pattern}`);
+  } else if (process.env.DBA_SAMPLES_VERBOSE) console.log(result.output);
+  return passed;
+}
+
+/** Run the chosen samples in order, collecting the names that failed or were skipped. */
+async function runSamples(persistDir, failures, skipped) {
+  for (const sample of SAMPLES) {
+    if (ONLY && !ONLY.includes(sample.name)) continue;
+    const skip = skipReason(sample);
+    if (skip) { console.log(skip.message); (skip.fail ? failures : skipped).push(sample.name); continue; }
+    // As if the owner's account object had just started (an eviction, a deploy): every client
+    // then meets a DPoP nonce challenge (401 use_dpop_nonce) and must answer it (task D15).
+    await api('POST', '/api/v1/dev/fresh-object');
+    const started = Date.now();
+    const result = await runSample(sample, persistDir);
+    if (!report(sample, result, started)) failures.push(sample.name);
+  }
+}
+
+/** A test CA for TPM endorsement keys, when the TPM tools are installed: the Worker's extra vars. */
+async function tpmVars(persistDir) {
+  if (!hasTpmTools()) return {};
+  const dir = await mkdtemp(join(persistDir, 'tpm-ca-'));
+  const ca = await makeTpmCa(dir);
+  if (!ca) return {};
+  tpmCaDir = dir;
+  return { TPM_EK_TEST_CA: ca };
+}
+
+/** Start a local Worker with a fake tally and fake vendors, run every sample against it, and stop it all. */
 async function main() {
   if (await portTaken(ORIGIN, 'DBA_SAMPLES_PORT')) return 1;
   const persistDir = await mkdtemp(join(tmpdir(), 'dba-samples-'));
-  const extraVars = {};
-  if (hasTpmTools()) {
-    const dir = await mkdtemp(join(persistDir, 'tpm-ca-'));
-    const ca = await makeTpmCa(dir);
-    if (ca) { tpmCaDir = dir; extraVars.TPM_EK_TEST_CA = ca; }
-  }
+  const extraVars = await tpmVars(persistDir);
   // Money lives in tally: a fake one in this process stands in for it.
   tally = await startFakeTally(Number(process.env.DBA_SAMPLES_TALLY_PORT || 8794));
   vendors = await startSampleVendors({ dbaOrigin: ORIGIN });
@@ -348,48 +397,7 @@ async function main() {
   try {
     await waitForHealth(server);
     await api('POST', '/api/v1/dev/deposit', { amount_microdollars: 1_000_000 });
-    let credential;
-    for (const sample of SAMPLES) {
-      if (ONLY && !ONLY.includes(sample.name)) continue;
-      if (sample.platform && sample.platform !== process.platform) {
-        console.log(`skip ${sample.name}: runs only on ${PLATFORMS[sample.platform] ?? sample.platform}`);
-        skipped.push(sample.name);
-        continue;
-      }
-      if (sample.optIn && process.env[sample.optIn] !== '1') {
-        console.log(`skip ${sample.name}: set ${sample.optIn}=1 to run it`);
-        skipped.push(sample.name);
-        continue;
-      }
-      const missing = sample.needs?.();
-      if (typeof missing === 'string') {
-        console.log(`${STRICT ? 'FAIL' : 'skip'} ${sample.name}: needs ${missing}`);
-        (STRICT ? failures : skipped).push(sample.name);
-        continue;
-      }
-      // As if the owner's account object had just started (an eviction, a deploy): every client
-      // then meets a DPoP nonce challenge (401 use_dpop_nonce) and must answer it (task D15).
-      await api('POST', '/api/v1/dev/fresh-object');
-      const started = Date.now();
-      let result;
-      if (sample.run) result = await sample.run().catch(error => ({ code: 1, output: `${error.stack}\n` }));
-      else {
-        const env = { ...process.env, DBA_ORIGIN: ORIGIN, DBA_HOME: await mkdtemp(join(persistDir, 'home-')), ...sample.env?.(), ...await sample.setup?.() };
-        if (sample.credential) {
-          credential ??= (await enrollDevice({ origin: ORIGIN, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], onApprovalUrl: url => approve(new URL(url).hash.slice(1)) })).credential;
-          env.DBA_CREDENTIAL = credential;
-        }
-        result = await commands.run(sample, env);
-      }
-      const missed = (sample.expect || []).filter(pattern => !pattern.test(result.output));
-      const passed = result.code === 0 && !missed.length;
-      console.log(`${passed ? 'ok  ' : 'FAIL'} ${sample.name} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
-      if (!passed) {
-        failures.push(sample.name);
-        console.log(`---- output (exit ${result.code}) ----\n${result.output}----`);
-        for (const pattern of missed) console.log(`missing: ${pattern}`);
-      } else if (process.env.DBA_SAMPLES_VERBOSE) console.log(result.output);
-    }
+    await runSamples(persistDir, failures, skipped);
   } catch (error) {
     failures.push('harness');
     console.error(`FAIL harness: ${error.message}\n---- wrangler log ----\n${server.log()}`);

@@ -157,33 +157,35 @@ function fetchJson_(url) {
   return JSON.parse(response.getContentText() || '{}');
 }
 
-function normalizeRows_(datasetId, data, filter, dateRange) {
-  const items = Array.isArray(data.items) ? data.items : Array.isArray(data.topics) ? data.topics : [];
-  const rows = [];
-  for (const item of items) {
-    if (datasetId === 'dba_spend') {
-      const date = ymd_(item.created_at ?? item.at);
-      const kind = String(item.kind ?? '');
-      if (!inRange_(date, dateRange)) continue;
-      if (filter && !kind.includes(filter)) continue;
-      const micro = Number(item.amount_microdollars ?? item.amount ?? 0);
-      const bal = Number(item.balance_after_microdollars ?? item.balance_after ?? 0);
-      rows.push({ occurred_date: date, kind, reference_id: String(item.id ?? ''), amount_microdollars: micro, amount_usd: micro / 1e6, balance_after_usd: bal / 1e6 });
-    } else if (datasetId === 'cronly_runs') {
-      const date = ymd_(item.started_at ?? item.created_at);
-      const job = String(item.job ?? item.job_name ?? '');
-      if (!inRange_(date, dateRange)) continue;
-      if (filter && !job.includes(filter)) continue;
-      const micro = Number(item.cost_microdollars ?? 0);
-      rows.push({ started_date: date, job, status: String(item.status ?? ''), duration_ms: Number(item.duration_ms ?? 0), cost_microdollars: micro, cost_usd: micro / 1e6 });
-    } else if (datasetId === 'subetha_topics') {
-      const topic = String(item.topic ?? item.name ?? '');
-      if (filter && !topic.startsWith(filter)) continue;
-      const micro = Number(item.spend_microdollars ?? 0);
-      rows.push({ topic, messages_24h: Number(item.messages_24h ?? 0), subscribers: Number(item.subscribers ?? 0), spend_microdollars: micro, spend_usd: micro / 1e6 });
-    }
+/** One row per dataset item, or null to leave the item out (outside the date range, or not matching the filter). */
+const ROW_BUILDERS_ = {
+  dba_spend(item, filter, dateRange) {
+    const date = ymd_(item.created_at ?? item.at);
+    const kind = String(item.kind ?? '');
+    if (!inRange_(date, dateRange) || (filter && !kind.includes(filter))) return null;
+    const micro = Number(item.amount_microdollars ?? item.amount ?? 0);
+    const bal = Number(item.balance_after_microdollars ?? item.balance_after ?? 0);
+    return { occurred_date: date, kind, reference_id: String(item.id ?? ''), amount_microdollars: micro, amount_usd: micro / 1e6, balance_after_usd: bal / 1e6 };
+  },
+  cronly_runs(item, filter, dateRange) {
+    const date = ymd_(item.started_at ?? item.created_at);
+    const job = String(item.job ?? item.job_name ?? '');
+    if (!inRange_(date, dateRange) || (filter && !job.includes(filter))) return null;
+    const micro = Number(item.cost_microdollars ?? 0);
+    return { started_date: date, job, status: String(item.status ?? ''), duration_ms: Number(item.duration_ms ?? 0), cost_microdollars: micro, cost_usd: micro / 1e6 };
+  },
+  subetha_topics(item, filter) {
+    const topic = String(item.topic ?? item.name ?? '');
+    if (filter && !topic.startsWith(filter)) return null;
+    const micro = Number(item.spend_microdollars ?? 0);
+    return { topic, messages_24h: Number(item.messages_24h ?? 0), subscribers: Number(item.subscribers ?? 0), spend_microdollars: micro, spend_usd: micro / 1e6 };
   }
-  return rows;
+};
+
+function normalizeRows_(datasetId, data, filter, dateRange) {
+  if (!Object.prototype.hasOwnProperty.call(ROW_BUILDERS_, datasetId)) return [];
+  const items = Array.isArray(data.items) ? data.items : Array.isArray(data.topics) ? data.topics : [];
+  return items.map(item => ROW_BUILDERS_[datasetId](item, filter, dateRange)).filter(row => row !== null);
 }
 
 // eslint-disable-next-line no-unused-vars -- Looker Studio entry point.

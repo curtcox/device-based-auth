@@ -22,30 +22,51 @@ export function parseSkill(text) {
 const json = value => `${JSON.stringify(value, null, 2)}\n`;
 const tomlString = value => `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
+/** Each skill's SKILL.md under `prefix`/skills/. */
+const skillFiles = (prefix, skills) => Object.fromEntries(skills.map(s => [`${prefix}/skills/${s.dir}/SKILL.md`, s.text]));
+
 /**
  * All build outputs as { 'claude/.mcp.json': text, 'microsoft/color.png': Buffer, … }.
  * `source`: { plugin (parsed plugin.json), skills: [{ dir, text }] }.
  */
 export function buildPlugins({ plugin, skills: files }) {
   const skills = files.map(f => ({ dir: f.dir, text: f.text, ...parseSkill(f.text) }));
-  const out = {};
-  const skillFiles = prefix => { for (const s of skills) out[`${prefix}/skills/${s.dir}/SKILL.md`] = s.text; };
-  const { name, version, description, author, homepage, repository, license, keywords } = plugin;
+  return Object.assign({}, claudeBuild(plugin, skills), openaiBuild(plugin, skills), microsoftBuild(plugin, skills),
+    // Power Platform (Power Automate, Power Apps, Copilot Studio, Logic Apps): one MCP custom
+    // connector per server, OAuth through DBA as a registered client (MS §13.2).
+    ...POWER_PLATFORM_SERVERS.map(server => powerPlatformConnector(plugin, server)),
+    googleBuild(plugin, skills), mcpbBuild(plugin));
+}
 
-  // Claude (Claude Code, Cowork, claude.ai): only the gateway, OAuth via DBA. Listing each site's
-  // own server too would offer every tool twice; people who want one site add it by hand.
+/**
+ * Claude (Claude Code, Cowork, claude.ai): only the gateway, OAuth via DBA. Listing each site's
+ * own server too would offer every tool twice; people who want one site add it by hand.
+ */
+function claudeBuild(plugin, skills) {
+  const out = {};
+  const { name, version, description, author, homepage, repository, license, keywords } = plugin;
   out['claude/.claude-plugin/plugin.json'] = json({ name, version, description, author, homepage, repository, license, keywords, privacyPolicyUrl: plugin.privacy_url });
   out['claude/.mcp.json'] = json({ mcpServers: { [name]: { type: 'http', url: GATEWAY_URL } } });
   out['claude/.claude-plugin/icon.png'] = listingIconPng(512, plugin.microsoft.accent_color);
-  skillFiles('claude');
+  Object.assign(out, skillFiles('claude', skills));
+  return out;
+}
 
-  // ChatGPT and Codex: one remote server per plugin, so only the gateway.
+/** ChatGPT and Codex: one remote server per plugin, so only the gateway. */
+function openaiBuild(plugin, skills) {
+  const out = {};
+  const { name, version, description, author, homepage, repository, license, keywords } = plugin;
   out['openai/plugin.json'] = json({ $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name, version, description, author, homepage, repository, license, keywords,
     extensions: { 'com.openai': { display_name: plugin.title, privacy_policy_url: plugin.privacy_url, terms_of_service_url: plugin.terms_url, support_url: plugin.support_url } } });
   out['openai/mcp.json'] = json({ $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers: { [name]: { type: 'streamable-http', url: GATEWAY_URL } } });
-  skillFiles('openai');
+  Object.assign(out, skillFiles('openai', skills));
+  return out;
+}
 
-  // Microsoft 365: an app package with a declarative agent whose action is the gateway.
+/** Microsoft 365: an app package with a declarative agent whose action is the gateway. */
+function microsoftBuild(plugin, skills) {
+  const out = {};
+  const { name, version, description, author } = plugin;
   const ms = plugin.microsoft;
   out['microsoft/manifest.json'] = json({
     $schema: 'https://developer.microsoft.com/json-schemas/teams/v1.30/MicrosoftTeams.schema.json', manifestVersion: '1.30', version, id: ms.app_id,
@@ -68,21 +89,29 @@ export function buildPlugins({ plugin, skills: files }) {
   });
   out['microsoft/color.png'] = solidPng(192, ms.accent_color, 255);
   out['microsoft/outline.png'] = outlinePng(32);
-  skillFiles('microsoft');
+  Object.assign(out, skillFiles('microsoft', skills));
+  return out;
+}
 
-  // Power Platform (Power Automate, Power Apps, Copilot Studio, Logic Apps): one MCP custom
-  // connector per server, OAuth through DBA as a registered client (MS §13.2).
-  for (const server of POWER_PLATFORM_SERVERS) Object.assign(out, powerPlatformConnector(plugin, server));
-
-  // Antigravity (mcp_config.json) and Gemini CLI (gemini-extension.json, GEMINI.md, commands).
+/** Antigravity (mcp_config.json) and Gemini CLI (gemini-extension.json, GEMINI.md, commands). */
+function googleBuild(plugin, skills) {
+  const out = {};
+  const { name, version, description } = plugin;
   out['google/mcp_config.json'] = json({ mcpServers: { [name]: { serverUrl: GATEWAY_URL } } });
   out['google/gemini-extension.json'] = json({ name, version, description, mcpServers: { [name]: { httpUrl: GATEWAY_URL } }, contextFileName: 'GEMINI.md' });
   out['google/GEMINI.md'] = `# ${plugin.title}\n\n${description}\n\n${skills.map(s => `## Skill: ${s.name}\n\n${s.description}\n\n${s.body.replace(/^# .*\n\n/, '').replace(/^## /gm, '### ')}`).join('\n')}`;
   for (const s of skills) out[`google/commands/dba/${s.dir}.toml`] = `description = ${tomlString(s.description)}\nprompt = ${tomlString(`Follow the "Skill: ${s.name}" section of GEMINI.md for this request: {{args}}`)}\n`;
-  skillFiles('google');
+  Object.assign(out, skillFiles('google', skills));
+  return out;
+}
 
-  // Desktop Extension (.mcpb, AN4 §7.2): runs `dba mcp` locally so the device private key stays
-  // in the OS keychain or TPM and every MCP call carries a fresh ES256 DPoP proof.
+/**
+ * Desktop Extension (.mcpb, AN4 §7.2): runs `dba mcp` locally so the device private key stays
+ * in the OS keychain or TPM and every MCP call carries a fresh ES256 DPoP proof.
+ */
+function mcpbBuild(plugin) {
+  const out = {};
+  const { name, version, description, author, homepage, repository, license } = plugin;
   out['mcpb/manifest.json'] = json({
     manifest_version: '0.3',
     name,

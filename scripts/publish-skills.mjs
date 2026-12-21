@@ -120,38 +120,44 @@ export async function publishSkills(options, { fetchImpl = fetch, env = process.
   const skills = loadSkills(options.source || PLUGIN_SOURCE, options.skills || []);
   if (options.updateId && skills.length !== 1) throw new Error('--update requires exactly one --skill <name>');
 
-  if (options.dryRun) {
-    return {
-      provider, dry_run: true,
-      skills: skills.map(skill => {
-        const req = buildUploadRequest(provider, skill, { baseUrl, updateId: options.updateId || null });
-        return { name: skill.name, dir: skill.dir, title: skill.title, bytes: skill.bytes, sha256: skill.sha256, endpoint: req.endpoint, ...(req.archiveBytes ? { archive_bytes: req.archiveBytes, archive_sha256: req.archiveSha256 } : {}) };
-      })
-    };
-  }
+  const updateId = options.updateId || null;
+  if (options.dryRun) return { provider, dry_run: true, skills: skills.map(skill => dryRunEntry(provider, skill, { baseUrl, updateId })) };
+  const { token, bearer } = credentials(provider, options, env);
+  const results = [];
+  for (const skill of skills) results.push(await uploadSkill(provider, skill, { baseUrl, updateId, token, bearer }, fetchImpl));
+  return { provider, dry_run: false, results };
+}
 
+/** What a dry run reports for one skill: what would be sent, and where. */
+function dryRunEntry(provider, skill, { baseUrl, updateId }) {
+  const req = buildUploadRequest(provider, skill, { baseUrl, updateId });
+  return { name: skill.name, dir: skill.dir, title: skill.title, bytes: skill.bytes, sha256: skill.sha256, endpoint: req.endpoint, ...(req.archiveBytes ? { archive_bytes: req.archiveBytes, archive_sha256: req.archiveSha256 } : {}) };
+}
+
+/** The caller's token, from the options or the environment: a Bearer token (DBA_SKILL_TOKEN) wins over an API key. */
+function credentials(provider, options, env) {
+  const spec = PROVIDERS[provider];
   const bearerToken = options.bearerToken || env.DBA_SKILL_TOKEN || '';
   const apiKey = options.apiKey || env[spec.envKey] || '';
   const token = bearerToken || apiKey;
   if (!token) {
     throw new Error(`Set ${spec.envKey} (or DBA_SKILL_TOKEN for a Bearer token) to publish to ${provider}, or pass --dry-run`);
   }
-  const bearer = Boolean(bearerToken) || provider === 'openai';
+  return { token, bearer: Boolean(bearerToken) || provider === 'openai' };
+}
 
-  const results = [];
-  for (const skill of skills) {
-    const { endpoint, headers, body } = buildUploadRequest(provider, skill, { baseUrl, updateId: options.updateId || null, token, bearer });
-    const response = await fetchImpl(endpoint, { method: 'POST', headers, body, redirect: 'manual' });
-    const text = await response.text();
-    let parsed;
-    try { parsed = JSON.parse(text); } catch { parsed = { raw: text.slice(0, 500) }; }
-    if (!response.ok) {
-      const detail = parsed?.error?.message || parsed?.message || text.slice(0, 200) || `HTTP ${response.status}`;
-      throw new Error(`${provider} rejected skill "${skill.name}" (HTTP ${response.status}): ${detail}`);
-    }
-    results.push({ name: skill.name, dir: skill.dir, endpoint, status: response.status, id: parsed?.id ?? parsed?.skill_id ?? null, version: parsed?.version ?? parsed?.latest_version ?? null });
+/** Upload one skill; a refusal throws with the provider's own message. */
+async function uploadSkill(provider, skill, request, fetchImpl) {
+  const { endpoint, headers, body } = buildUploadRequest(provider, skill, request);
+  const response = await fetchImpl(endpoint, { method: 'POST', headers, body, redirect: 'manual' });
+  const text = await response.text();
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { parsed = { raw: text.slice(0, 500) }; }
+  if (!response.ok) {
+    const detail = parsed?.error?.message || parsed?.message || text.slice(0, 200) || `HTTP ${response.status}`;
+    throw new Error(`${provider} rejected skill "${skill.name}" (HTTP ${response.status}): ${detail}`);
   }
-  return { provider, dry_run: false, results };
+  return { name: skill.name, dir: skill.dir, endpoint, status: response.status, id: parsed?.id ?? parsed?.skill_id ?? null, version: parsed?.version ?? parsed?.latest_version ?? null };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -28,10 +28,7 @@ function fetch(url, options) {
 function bearer_(policy, audience) {
   const identity = ScriptApp.getIdentityToken();
   if (!identity) throw error_('google_authorization_required', 'Authorize this script with the openid scope first');
-  let claims;
-  try { claims = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(identity.split('.')[1])).getDataAsString()); }
-  catch { throw error_('invalid_google_token', 'Google did not return an ID token'); }
-  if (typeof claims.sub !== 'string' || typeof claims.aud !== 'string' || !Number.isFinite(claims.exp)) throw error_('invalid_google_token', 'Google did not return an ID token with sub, aud and exp');
+  const claims = googleClaims_(identity);
   // In a library, UserProperties belongs to the library, shared by all its including scripts.
   // ScriptApp belongs to the caller. Include both caller script id and effective user claims,
   // since a web app may execute as its owner rather than the person opening it.
@@ -41,41 +38,61 @@ function bearer_(policy, audience) {
   if (!lock.tryLock(10000)) throw error_('token_busy', 'Another execution is exchanging this user\'s token; try again later');
   try {
     const store = PropertiesService.getUserProperties();
-    const raw = store.getProperty(key);
     let saved;
-    try { saved = JSON.parse(raw || 'null'); } catch { saved = null; }
+    try { saved = JSON.parse(store.getProperty(key) || 'null'); } catch { saved = null; }
     if (saved?.expires_at > Date.now() && typeof saved.access_token === 'string') return saved.access_token;
     if (saved?.identity === fingerprint) throw reusedToken_();
     const started = Date.now();
-    const response = UrlFetchApp.fetch('https://devicebasedauth.org/api/v1/workload/token', {
-      method: 'post', contentType: 'application/json', followRedirects: false, validateHttpsCertificates: true, muteHttpExceptions: true,
-      payload: JSON.stringify({ grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
-        subject_token_type: 'urn:ietf:params:oauth:token-type:id_token', subject_token: identity,
-        requested_token_type: 'urn:ietf:params:oauth:token-type:access_token', policy, audience })
-    });
-    let body;
-    try { body = JSON.parse(response.getContentText()); } catch { throw error_('exchange_failed', 'DBA did not return a token response'); }
-    if (response.getResponseCode() !== 200) {
-      if (body.code === 'token_replayed') throw reusedToken_();
-      const code = typeof body.code === 'string' && /^[a-z_]{1,80}$/.test(body.code) ? body.code : 'exchange_failed';
-      // Do not include arbitrary response bodies: they may contain tokens or user content.
-      throw error_(code, `DBA refused the workload exchange (HTTP ${response.getResponseCode()}); check the policy and production feature flag`);
-    }
-    if (body.token_type !== 'Bearer' || body.audience !== audience || typeof body.access_token !== 'string' ||
-        !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(body.access_token) ||
-        !Number.isSafeInteger(body.expires_in) || body.expires_in < 1 || body.expires_in > 300) {
-      throw error_('invalid_token_response', 'DBA did not return a five-minute bearer token for this site');
-    }
-    // Properties survive between invocations; CacheService can evict early, stranding a
-    // single-use Google token. Keep a fingerprint after expiry so a repeated ID token fails
-    // locally until Google replaces it, instead of repeatedly submitting it to DBA.
-    const expiresAt = started + body.expires_in * 1000 - 5000;
-    if (expiresAt <= Date.now()) throw error_('invalid_token_response', 'The token expired during exchange; no site request was sent');
-    const record = JSON.stringify({ access_token: body.access_token, expires_at: expiresAt, identity: fingerprint });
-    if (record.length > 8500) throw error_('token_too_large', 'Narrow the policy grants so its token fits in Apps Script UserProperties');
-    store.setProperty(key, record);
+    const body = exchange_(identity, policy, audience);
+    saveToken_(store, key, { body, started, fingerprint });
     return body.access_token;
   } finally { lock.releaseLock(); }
+}
+
+/** The claims of Google's ID token for the effective user, which must have sub, aud and exp. */
+function googleClaims_(identity) {
+  let claims;
+  try { claims = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(identity.split('.')[1])).getDataAsString()); }
+  catch { throw error_('invalid_google_token', 'Google did not return an ID token'); }
+  if (typeof claims.sub !== 'string' || typeof claims.aud !== 'string' || !Number.isFinite(claims.exp)) throw error_('invalid_google_token', 'Google did not return an ID token with sub, aud and exp');
+  return claims;
+}
+
+/** Exchange the Google ID token at DBA for a five-minute bearer token for `audience`. */
+function exchange_(identity, policy, audience) {
+  const response = UrlFetchApp.fetch('https://devicebasedauth.org/api/v1/workload/token', {
+    method: 'post', contentType: 'application/json', followRedirects: false, validateHttpsCertificates: true, muteHttpExceptions: true,
+    payload: JSON.stringify({ grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
+      subject_token_type: 'urn:ietf:params:oauth:token-type:id_token', subject_token: identity,
+      requested_token_type: 'urn:ietf:params:oauth:token-type:access_token', policy, audience })
+  });
+  let body;
+  try { body = JSON.parse(response.getContentText()); } catch { throw error_('exchange_failed', 'DBA did not return a token response'); }
+  if (response.getResponseCode() !== 200) {
+    if (body.code === 'token_replayed') throw reusedToken_();
+    const code = typeof body.code === 'string' && /^[a-z_]{1,80}$/.test(body.code) ? body.code : 'exchange_failed';
+    // Do not include arbitrary response bodies: they may contain tokens or user content.
+    throw error_(code, `DBA refused the workload exchange (HTTP ${response.getResponseCode()}); check the policy and production feature flag`);
+  }
+  if (body.token_type !== 'Bearer' || body.audience !== audience || typeof body.access_token !== 'string' ||
+      !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(body.access_token) ||
+      !Number.isSafeInteger(body.expires_in) || body.expires_in < 1 || body.expires_in > 300) {
+    throw error_('invalid_token_response', 'DBA did not return a five-minute bearer token for this site');
+  }
+  return body;
+}
+
+/**
+ * Properties survive between invocations; CacheService can evict early, stranding a single-use
+ * Google token. Keep a fingerprint after expiry so a repeated ID token fails locally until Google
+ * replaces it, instead of repeatedly submitting it to DBA.
+ */
+function saveToken_(store, key, { body, started, fingerprint }) {
+  const expiresAt = started + body.expires_in * 1000 - 5000;
+  if (expiresAt <= Date.now()) throw error_('invalid_token_response', 'The token expired during exchange; no site request was sent');
+  const record = JSON.stringify({ access_token: body.access_token, expires_at: expiresAt, identity: fingerprint });
+  if (record.length > 8500) throw error_('token_too_large', 'Narrow the policy grants so its token fits in Apps Script UserProperties');
+  store.setProperty(key, record);
 }
 
 function digest_(text) {

@@ -53,6 +53,32 @@ async function fundedKey(ctx, owner) {
   return key;
 }
 
+/** The first page has the whole sections, the same as the API lists them for the owner; later pages repeat none. */
+async function checkWholeSections(ctx, owner, pages, key) {
+  const [first] = pages;
+  check(typeof first.account === 'string' && first.account, 'the first page needs the account id');
+  check(typeof first.exported_at === 'string' && new Date(first.exported_at).toISOString() === first.exported_at, `exported_at must be an ISO 8601 time, got ${JSON.stringify(first.exported_at)}`);
+  check(first.settings && typeof first.settings === 'object' && !Array.isArray(first.settings), 'the first page needs settings, an object');
+  for (const section of WHOLE.slice(1)) check(Array.isArray(first[section]), `the first page needs ${section}, a list`);
+  for (const [i, page] of pages.slice(1).entries()) for (const section of WHOLE) check(!(section in page), `page ${i + 2} repeats the whole section ${section}`);
+  // Whole sections are the lists the API gives the owner.
+  const settings = await ctx.call('GET', '/api/v1/account/settings', { auth: owner.authorization });
+  check(JSON.stringify(plain(first.settings)) === JSON.stringify(plain(settings.body)), 'settings differs from GET /api/v1/account/settings');
+  for (const [section, path] of [['gates', '/api/v1/gates'], ['api_keys', '/api/v1/keys']]) {
+    const items = await listAll(ctx, owner, path);
+    check(JSON.stringify(first[section]) === JSON.stringify(items), `${section} differs from GET ${path}`);
+  }
+  check(first.api_keys.some(item => item.id === key.body.id), 'api_keys lacks the key just made');
+}
+
+/** A paged section, followed to the end, has each record once and the same records as the API's list. */
+async function checkPagedRecords(ctx, owner, { records, id, what, section, path }) {
+  const ids = records.map(item => item[id]);
+  check(new Set(ids).size === ids.length, `a ${what} came on two pages`);
+  const listed = (await listAll(ctx, owner, path)).map(item => item[id]);
+  check(JSON.stringify([...ids].sort()) === JSON.stringify([...listed].sort()), `${section} has ${ids.length} records; GET ${path} lists ${listed.length}`);
+}
+
 export const cases = [
   {
     id: 'export.access', spec: 'spec/account-export.md (Calling it)',
@@ -102,31 +128,12 @@ export const cases = [
       const price = (await ctx.call('GET', '/api/v1/prices')).body.skus.export.price_microdollars;
       const pages = await exportAll(ctx, owner, price);
       check(pages.length >= 2, `${PAGE + 1} credentials must take more than one page; the export had ${pages.length}`);
-      const [first] = pages;
-      check(typeof first.account === 'string' && first.account, 'the first page needs the account id');
-      check(typeof first.exported_at === 'string' && new Date(first.exported_at).toISOString() === first.exported_at, `exported_at must be an ISO 8601 time, got ${JSON.stringify(first.exported_at)}`);
-      check(first.settings && typeof first.settings === 'object' && !Array.isArray(first.settings), 'the first page needs settings, an object');
-      for (const section of WHOLE.slice(1)) check(Array.isArray(first[section]), `the first page needs ${section}, a list`);
-      for (const [i, page] of pages.slice(1).entries()) for (const section of WHOLE) check(!(section in page), `page ${i + 2} repeats the whole section ${section}`);
-      // Whole sections are the lists the API gives the owner.
-      const settings = await ctx.call('GET', '/api/v1/account/settings', { auth: owner.authorization });
-      check(JSON.stringify(plain(first.settings)) === JSON.stringify(plain(settings.body)), 'settings differs from GET /api/v1/account/settings');
-      for (const [section, path] of [['gates', '/api/v1/gates'], ['api_keys', '/api/v1/keys']]) {
-        const items = await listAll(ctx, owner, path);
-        check(JSON.stringify(first[section]) === JSON.stringify(items), `${section} differs from GET ${path}`);
-      }
-      check(first.api_keys.some(item => item.id === key.body.id), 'api_keys lacks the key just made');
+      await checkWholeSections(ctx, owner, pages, key);
       // Paged sections, concatenated, give every record once.
       const all = Object.fromEntries(PAGED.map(section => [section, pages.flatMap(page => page[section] ?? [])]));
       for (const [i, page] of pages.entries()) for (const section of PAGED) check(!(section in page) || (Array.isArray(page[section]) && page[section].length <= PAGE), `page ${i + 1}: ${section} must be a list of at most ${PAGE}`);
-      const cids = all.credentials.map(item => item.cid);
-      check(new Set(cids).size === cids.length, 'a credential came on two pages');
-      const listedCids = (await listAll(ctx, owner, '/api/v1/credentials')).map(item => item.cid);
-      check(JSON.stringify([...cids].sort()) === JSON.stringify([...listedCids].sort()), `credentials has ${cids.length} records; GET /api/v1/credentials lists ${listedCids.length}`);
-      const devices = all.devices.map(item => item.id);
-      check(new Set(devices).size === devices.length, 'a device came on two pages');
-      const listedDevices = (await listAll(ctx, owner, '/api/v1/devices')).map(item => item.id);
-      check(JSON.stringify([...devices].sort()) === JSON.stringify([...listedDevices].sort()), `devices has ${devices.length} records; GET /api/v1/devices lists ${listedDevices.length}`);
+      await checkPagedRecords(ctx, owner, { records: all.credentials, id: 'cid', what: 'credential', section: 'credentials', path: '/api/v1/credentials' });
+      await checkPagedRecords(ctx, owner, { records: all.devices, id: 'id', what: 'device', section: 'devices', path: '/api/v1/devices' });
       for (const section of ['audit', 'ledger']) {
         const keys = all[section].map(item => JSON.stringify(item));
         check(new Set(keys).size === keys.length, `a ${section} record came on two pages`);
