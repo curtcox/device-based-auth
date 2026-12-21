@@ -82,6 +82,36 @@ test('an MCP app registers, the owner sees its permissions and return address, a
   expect(back.searchParams.get('state')).toBe('st-9');
 });
 
+test('an app that may change sites changes only those its owner names (^oauth-audience-grants)', async ({ page }) => {
+  const owner = uniqueName('sites');
+  const site = `${owner}.localhost`; const ns = owner.replace(/[^a-z0-9]/g, '').slice(0, 24);
+  await page.request.post('/api/v1/dev/deposit', { headers: asLocal(owner), data: { amount_microdollars: 1_000_000 } });
+  const made = await page.request.post('/api/v1/audiences', { headers: asLocal(owner), data: { name: site, namespace: ns, catalog: [{ action: `${ns}:reports:read`, description: 'Read reports' }] } });
+  expect(made.ok(), await made.text()).toBe(true);
+  const redirect = 'https://agent.example/oauth/callback';
+  const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Site Agent', redirect_uris: [redirect] } })).json();
+  await page.route('https://agent.example/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at the agent' }));
+  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', scope: 'audiences:write', code_challenge: challenge, code_challenge_method: 'S256', resource: 'http://localhost:8787/mcp' });
+  await page.goto(`/oauth/authorize?${app}`);
+  await page.getByLabel('Local account name').fill(owner);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+  // Nothing is ticked for the owner, and naming no site is refused with what to do.
+  await expect(page.getByRole('checkbox', { name: site })).not.toBeChecked();
+  const allow = page.getByRole('button', { name: /^Allow / });
+  await allow.click();
+  await expect(page.locator('#authorize-root')).toContainText('name at least one it may change');
+  await page.getByLabel('Other sites').fill('https://nope');
+  await allow.click();
+  await expect(page.locator('#authorize-root')).toContainText('is not a site name');
+  await page.getByRole('checkbox', { name: site }).check();
+  await page.getByLabel('Other sites').fill('Staging.example.com');
+  await page.getByLabel('Monthly limit on site changes ($)').fill('0.5');
+  await allow.click();
+  await page.waitForURL(url => url.hostname === 'agent.example');
+  const code = new URL(page.url()).searchParams.get('code');
+  expect(code).toMatch(/^dbac_/);
+});
+
 test('a local MCP client registered on one loopback port returns on another, after a warning (B17 VX6)', async ({ page }) => {
   const owner = uniqueName('loop');
   const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Claude Code', redirect_uris: ['http://localhost:7777/callback'] } })).json();

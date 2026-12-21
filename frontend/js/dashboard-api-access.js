@@ -10,6 +10,9 @@ import { pageIntro, labeled, checkLabel, withHelp, hint, describe } from './help
 import { agentKeysSection } from './dashboard-agent-keys.js';
 import { oauthClientsSection } from './dashboard-oauth-clients.js';
 
+/** The sites a connected app may change, as its owner chose when connecting it (nothing for other keys). */
+const siteLimits = key => key.audiences ? h('p', { class: 'small' }, 'May change only ', h('strong', {}, key.audiences.join(', ')), key.audience_limit_microdollars === undefined ? '.' : [', spending at most ', usd(key.audience_limit_microdollars), ' a month on them.']) : null;
+
 /** Account API-key scopes (src/services/first-party.js DBA_SCOPES). */
 const SCOPES = {
   'account:read': 'Read the account balance and monthly spend.',
@@ -134,7 +137,7 @@ export async function keys() {
   });
   const revokeHelp = hint(h('strong', {}, 'Revoke'), ': the key stops working at once, and every request made with it is refused. A connected app is cut off and must be connected again. Free, and it cannot be undone: make a new key to replace one.');
   const rows = data.items.map(k => [
-    [h('strong', {}, k.name), k.kind === 'oauth' ? [' ', badge('active', 'connected app')] : null], h('span', { class: 'mono small' }, k.scopes.join(' ')), date(k.created_at),
+    [h('strong', {}, k.name), k.kind === 'oauth' ? [' ', badge('active', 'connected app')] : null], h('div', {}, h('span', { class: 'mono small' }, k.scopes.join(' ')), siteLimits(k)), date(k.created_at),
     k.revoked_at ? badge('revoked') : confirmButton('Revoke', `Revoke “${k.name}”?`, async () => {
       await api(`/api/v1/keys/${enc(k.id)}`, { method: 'DELETE' });
       flash('success', `Revoked ${k.name}.`); await render();

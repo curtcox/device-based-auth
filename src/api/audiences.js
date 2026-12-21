@@ -5,7 +5,7 @@ import { price } from '../utils/pricing.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { authenticate } from '../auth/middleware.js';
-import { canAccess, paysForReads, deviceSpendCap } from '../auth/scopes.js';
+import { canAccess, paysForReads, grantSpendCap } from '../auth/scopes.js';
 import { cleanWebhookUrl, signEvent, postEvent } from '../services/webhooks.js';
 import { GATE_KINDS } from '../../packages/verify/src/grants.js';
 import { publicJwk } from '../../packages/verify/src/jose.js';
@@ -195,7 +195,7 @@ export function newAudience(name, body, env) {
 
 /** Charge for and register a checked record whose domain is proven. */
 export async function registerAudience(record, env, auth) {
-  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${record.name}`, kind: 'audience', amount: price('audience'), audience_budget: deviceSpendCap(auth, 'dba:audiences:write', record.name) });
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${record.name}`, kind: 'audience', amount: price('audience'), audience_budget: grantSpendCap(auth, 'dba:audiences:write', record.name) });
   return { ...(await rpc(env.REGISTRY, 'global', 'register', { audience: record, owner: auth.account })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
 }
 
@@ -231,7 +231,7 @@ export function audienceChanges(current, body, env) {
 /** Charge for and store checked changes to an audience the caller owns. */
 export async function updateAudience(current, changes, env, auth) {
   clearConnectorSiteCache(env);
-  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience'), audience_budget: auth.spend_cap ?? deviceSpendCap(auth, 'dba:audiences:write', current.name) });
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience'), audience_budget: auth.spend_cap ?? grantSpendCap(auth, 'dba:audiences:write', current.name) });
   // Account changes need the webhook: removing it turns them off.
   if (current.account_events && changes.revocation_webhook === null) changes = { ...changes, account_events: false };
   const events = changes.account_events ?? !!current.account_events;

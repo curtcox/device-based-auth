@@ -65,6 +65,12 @@ export function requireDashboardUnlocked(auth, route) {
   assert(auth.dashboard !== 'locked' || [DASHBOARD_OPEN, DASHBOARD_UNLOCKED].includes(route.dashboard), 'sign_in_gate_required', 'Confirm this sign-in first: your dashboard sign-in gate has not approved it yet (POST /api/v1/session/confirm)', 403);
 }
 
+/**
+ * Does a key's or connected app's scope reach this resource? An app connected over MCP OAuth with
+ * audiences:write changes only the audiences its owner named at the consent (`auth.audiences`).
+ */
+const scopeReaches = (auth, access, resource) => !!auth.scopes?.includes(access) && (access !== 'audiences:write' || !auth.audiences || auth.audiences.includes(resource));
+
 /** Check route access; undeclared access always denies. */
 export function canAccess(auth, access, resource) {
   if (access === PUBLIC) return true;
@@ -76,7 +82,7 @@ export function canAccess(auth, access, resource) {
   if (access === EMA_SCOPE) return auth.oauth === true && !!auth.scopes?.includes(EMA_SCOPE);
   if (!USER_SCOPES.includes(access)) return false;
   if (auth.kind === 'key' && !KEY_SCOPES.includes(access)) return false;
-  return auth.session === true || !!auth.scopes?.includes(access) || deviceAllows(auth, `dba:${access}`, resource) || deviceAllows(auth, 'dba:session');
+  return auth.session === true || scopeReaches(auth, access, resource) || deviceAllows(auth, `dba:${access}`, resource) || deviceAllows(auth, 'dba:session');
 }
 
 /**
@@ -86,12 +92,14 @@ export function canAccess(auth, access, resource) {
 export const paysForReads = auth => !!auth && (auth.kind === 'key' || (auth.kind === 'device' && !canAccess({ ...auth, session: false }, SESSION)));
 
 /**
- * A device credential's monthly cap on what `dba:<action>` may spend: the most generous
+ * The monthly cap on what `dba:<action>` may spend. For an app connected over MCP OAuth, the limit
+ * on audience changes its owner set at the consent; for a device credential, the most generous
  * limits.spend_usd_per_month among its grants that allow the action (and resource) now. None for
  * the signed-in owner, an API key, or when a matching grant has no spend limit.
- * @returns {{ cid: string, limit_microdollars: number } | undefined}
+ * @returns {{ cid?: string, key_id?: string, limit_microdollars: number } | undefined}
  */
-export function deviceSpendCap(auth, action, resource) {
+export function grantSpendCap(auth, action, resource) {
+  if (auth?.audiences && action === 'dba:audiences:write') return auth.audience_limit_microdollars === undefined ? undefined : { key_id: auth.key_id, limit_microdollars: auth.audience_limit_microdollars };
   if (!auth?.device?.dba || canAccess({ ...auth, session: false }, SESSION)) return undefined;
   const grants = auth.device.payload.grants;
   const result = evaluateGrants(grants, { action, resource, now: Math.floor(Date.now() / 1000),

@@ -12,6 +12,7 @@ import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
 import { reverifyNotice } from './dashboard-reverify.js';
 import { errorNotice } from './errors.js';
 import { deviceConsent } from './authorize-device.js';
+import { sitePicker } from './authorize-audiences.js';
 import { watchReadiness, confirmationStep, confirmedText, stepsPanel } from './readiness.js';
 
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values'];
@@ -224,6 +225,7 @@ async function appConsent() {
   const named = site?.gateway ? site.sites.filter(s => scopes.some(a => a.startsWith(`${s.namespace}:`))).map(s => s.site) : site ? [site.site] : [];
   const limits = named.map(limitField);
   const target = site?.gateway ? `your ${site.site} accounts through devicebasedauth.org’s gateway (one connector for all of them)` : site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
+  const sites = await sitePicker(client, scopes);
   const out = h('div', {});
   // What connecting costs and how to undo it: shown, and part of Allow's help.
   const cost = site
@@ -232,7 +234,7 @@ async function appConsent() {
   const decide = decider(out, () => {
     const ticked = others.filter(o => o.box.checked);
     const chosen = [...limits, ...ticked.map(o => o.limit)];
-    return { ...(others.length ? { also: ticked.map(o => o.site) } : {}), ...(chosen.length ? { budgets: Object.fromEntries(chosen.map(l => [l.site, l.read()])) } : {}) };
+    return { ...sites.read(), ...(others.length ? { also: ticked.map(o => o.site) } : {}), ...(chosen.length ? { budgets: Object.fromEntries(chosen.map(l => [l.site, l.read()])) } : {}) };
   });
   const ready = h('div', { id: 'readiness-box', 'aria-live': 'polite' });
   replace(root, ready,
@@ -247,6 +249,7 @@ async function appConsent() {
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),
       unknown.length ? notice('error', 'This request names permissions that do not exist and will be refused.') : null,
+      sites.el,
       h('p', { class: 'small', id: 'data-destination' }, `What it reads there goes to ${client.client_name}.`),
       limits.length ? [h('h3', {}, 'It may spend'), h('div', { id: 'connector-limits', class: 'stack' }, limits.map(l => l.el))] : null,
       others.length ? [

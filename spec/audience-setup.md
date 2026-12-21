@@ -78,4 +78,5 @@ a site's files cannot thereby redirect its sign-ins.
 Each call charges the read price, paid before the file is fetched, and the audience price as well
 when it registers or updates. `?dry_run=1` quotes the two together without fetching.
 
-The MCP tool `setup_audience` and `dba audiences setup DOMAIN` use the same route.
+The MCP tool `setup_audience` and `dba audiences setup DOMAIN` use the same route. An app connected over
+OAuth may call it only for the audiences its owner named on the consent page.

@@ -86,6 +86,7 @@ export const ERROR_HINTS = {
   invalid_invitation: { hint: 'Ask the inviting account for a new invitation, and send it unchanged as the enrollment request\'s invitation, leaving aud, grants and requested_account out.' },
   invalid_prior_credential: { hint: 'Send the device\'s latest credential for the key that signs the request, renewing it first if it rotated, or leave prior_credential out (the device then gets the id of its current key).' },
   invalid_sign_in_subject: { hint: 'Add <namespace>:sign-in to the catalog (in the same change, if you like), remove sign_in_gates, then set sign_in_subject to "device".' },
+  audiences_required: { hint: 'On the consent page, tick or type at least one site the app may change, or cancel. An app that asked for other permissions too can be allowed with none.' },
   device_sign_in: { hint: 'This site signs devices in. Send the browser to /oauth/authorize, where it signs in with its own credential, or have the device call POST /api/v1/device-sign-in (dba sign-in URL).' },
   account_sign_in: { hint: 'This site signs accounts in: use its ordinary sign-in at /oauth/authorize. Its owner can choose devices instead with sign_in_subject: "device".' },
   invalid_grantable_by: { hint: 'Send "any", "owner", or a list of up to 20 different account ids.' },

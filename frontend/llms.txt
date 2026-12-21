@@ -112,7 +112,7 @@ A site can make each device its own user: audience `sign_in_subject: "device"` w
 
 No API key is needed. Enroll a device whose grant names the site: actions `dba:audiences:read`, `dba:audiences:write`, `resources: ["example.com"]`, `limits.spend_usd_per_month`. Then one of:
 - `dba audiences setup example.com` (MCP `setup_audience`), if the site publishes `/.well-known/dba-audience.json` naming your account.
-- `dba audiences plan FILE`, then `apply FILE` (MCP `plan_audience`, `apply_audience`; `get_audience` reads the registration). It prints the domain proof to publish, and resumes when run again. The same for production and staging.
+- `dba audiences plan FILE`, then `apply FILE` (MCP `plan_audience`, `apply_audience`; `get_audience` reads the registration). It prints the domain proof to publish, and resumes when run again. The same for production and staging. An MCP client connected over OAuth with `audiences:write` changes only the sites its owner names on the consent page.
 Each registration or change costs the audience price. Guide: https://devicebasedauth.org/docs/site-setup.html; every file field and limited credentials: https://devicebasedauth.org/docs/staging.html; client certificates: https://devicebasedauth.org/docs/certificates.html
 
 ## First-party audiences

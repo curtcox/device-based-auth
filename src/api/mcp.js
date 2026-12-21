@@ -28,9 +28,9 @@ export const MCP_TOOLS = [
   { name: 'verify_audience_domain_proof', title: 'Verify audience domain proof', annotations: { ...write(false, false), openWorldHint: true }, thirdParty: [], description: 'Check that the exact hostname serves a current proof for this account. Requires audiences:write and charges the read price per check.', inputSchema: object({ name: string }, ['name']), path: '/api/v1/audiences/:name/domain-proof/verify', method: 'POST' },
   // Staging an audience (done/staged_provisioning.md SP4): `desired` is a dba audiences file's JSON.
   { name: 'get_audience', title: 'Get audience', annotations: read, thirdParty: ['description', 'catalog'], description: 'Read a registered audience (public): its owner account, namespace, catalog and settings. unknown_audience when none is registered.', inputSchema: object({ name: string }, ['name']), path: '/api/v1/audiences/:name' },
-  { name: 'setup_audience', title: 'Set up an audience from its site', annotations: { ...write(true, true), openWorldHint: true }, thirdParty: ['audience', 'changes', 'detail', 'link_url'], noOAuth: true, invoking: 'Reading the site\'s setup file…', invoked: 'Setup file read', description: 'Register a site that publishes /.well-known/dba-audience.json naming this account, or update its registration: name alone is enough. preview: true changes nothing. A registered audience that differs answers outcome review with changes and a digest; show the user the changes, then send the digest to apply exactly those. Charges the read price, plus the audience price when it registers or updates. Device credentials and API keys only.', inputSchema: object({ name: string, digest: string, preview: { type: 'boolean' } }, ['name']), path: '/api/v1/audiences/:name/setup', method: 'POST' },
+  { name: 'setup_audience', title: 'Set up an audience from its site', annotations: { ...write(true, true), openWorldHint: true }, thirdParty: ['audience', 'changes', 'detail', 'link_url'], namedAudiences: true, invoking: 'Reading the site\'s setup file…', invoked: 'Setup file read', description: 'Register a site that publishes /.well-known/dba-audience.json naming this account, or update its registration: name alone is enough. preview: true changes nothing. A registered audience that differs answers outcome review with changes and a digest; show the user the changes, then send the digest to apply exactly those. Charges the read price, plus the audience price when it registers or updates. An app connected over OAuth may do this only for the sites its owner named when connecting it.', inputSchema: object({ name: string, digest: string, preview: { type: 'boolean' } }, ['name']), path: '/api/v1/audiences/:name/setup', method: 'POST' },
   { name: 'plan_audience', title: 'Plan an audience', annotations: read, thirdParty: ['steps'], scope: 'audiences:write', description: 'Compare a desired audience ({ name, namespace, description?, catalog?, redirect_uris?, revocation_webhook?, account_events?, needs_gates?: [{ kind }] }, as a `dba audiences` file) with what is registered: the steps apply_audience would take (domain proof, create, update), those the owner must do (gates, approving account_events, spending beyond this credential\'s limit), the price of each change and the proof document to publish. Writes nothing; free. Needs audiences:write for that name.', inputSchema: object({ desired: { type: 'object' } }, ['desired']), local: 'audience-plan' },
-  { name: 'apply_audience', title: 'Apply an audience', annotations: { ...write(true, true), openWorldHint: true }, thirdParty: ['steps', 'log'], scope: 'audiences:write', noOAuth: true, invoking: 'Applying the audience…', invoked: 'Audience applied', description: 'Bring a desired audience (as plan_audience) to that state as far as this credential may: register it once its domain proof is published, change catalog, webhook and redirect URIs (each change billed at the audience price, within the credential\'s monthly spend limit), test the webhook, and ask the owner to approve account_events (charged change_request; show the user the link in log). Stops at the first step the owner must do and says what; calling it again resumes. Device credentials and API keys only: an OAuth grant cannot name the audiences it may change.', inputSchema: object({ desired: { type: 'object' } }, ['desired']), local: 'audience-apply' },
+  { name: 'apply_audience', title: 'Apply an audience', annotations: { ...write(true, true), openWorldHint: true }, thirdParty: ['steps', 'log'], scope: 'audiences:write', namedAudiences: true, invoking: 'Applying the audience…', invoked: 'Audience applied', description: 'Bring a desired audience (as plan_audience) to that state as far as this credential may: register it once its domain proof is published, change catalog, webhook and redirect URIs (each change billed at the audience price, within the credential\'s monthly spend limit), test the webhook, and ask the owner to approve account_events (charged change_request; show the user the link in log). Stops at the first step the owner must do and says what; calling it again resumes. An app connected over OAuth may do this only for the sites its owner named when connecting it.', inputSchema: object({ desired: { type: 'object' } }, ['desired']), local: 'audience-apply' },
   { name: 'inspect_credential', title: 'Inspect credential', annotations: read, thirdParty: ['payload', 'problems'], description: 'Decode and verify a credential; optionally check an action.', inputSchema: object({ credential: string, action: string, resource: string }, ['credential']), path: '/api/v1/inspect', method: 'POST', body: a => ({ credential: a.credential, ...(a.action ? { check: { action: a.action, resource: a.resource } } : {}) }) },
   // Gates (task B7). Answering is for a device holding dba:approvals:answer, as its own dba-device
   // gate: the server refuses API keys and apps connected over MCP OAuth, so an agent can never pose
@@ -66,11 +66,14 @@ const prompts = read => async ({ env, id, params }) => {
   try { return reply(id, await read(env, params)); } catch (error) { return failure(id, error.code === 'invalid_arguments' ? -32602 : -32603, error.message); }
 };
 
+/** A tool that changes a site, called by an app whose owner named none it may change (^oauth-audience-grants). */
+const needsNames = (tool, auth) => tool.namedAudiences === true && !auth.audiences;
+
 // Each JSON-RPC method: ({ env, auth, id, params, invoke, routes }) => Response.
 const METHODS = {
   initialize: ({ id }) => reply(id, { protocolVersion: '2025-11-25', capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name: 'devicebasedauth', version: '0.1.0' } }),
   ping: ({ id }) => reply(id, {}),
-  'tools/list': ({ id, auth }) => reply(id, { tools: MCP_TOOLS.filter(t => !(t.noOAuth && auth.oauth)).map(listedTool) }),
+  'tools/list': ({ id, auth }) => reply(id, { tools: MCP_TOOLS.filter(t => !auth.oauth || !(t.noOAuth || needsNames(t, auth))).map(listedTool) }),
   // MCP Apps UI resources (B17 VX8, B13 AN4 §7.3, B14 OA3 §7.2): read-only cards, zero network.
   'resources/list': ({ id }) => reply(id, { resources: listMcpAppResources(DBA_APP_URIS) }),
   'resources/read'({ id, params }) {
@@ -114,13 +117,13 @@ async function callTool(call) {
   const { env, auth, id, params, routes } = call;
   const tool = MCP_TOOLS.find(t => t.name === params?.name);
   if (!tool) return failure(id, -32602, 'Unknown tool');
-  if (tool.noOAuth && auth.oauth) return text(id, { error: `${tool.name} is not for apps connected over OAuth: use a device credential (its grant can name what it may change)`, code: 'device_credential_required' }, true);
   // Step-up (VX6): an OAuth client missing the tool's scope is told which to ask for, before any work.
   const scope = toolScope(tool, routes);
-  if (auth.oauth && scope && !auth.scopes.includes(scope)) {
+  if (auth.oauth && !tool.noOAuth && scope && (!auth.scopes.includes(scope) || needsNames(tool, auth))) {
     return scopeChallenge({ metadata: resourceMetadataUrl(env), scope: stepUpScope(auth.scopes, [scope]), description: `${tool.name} needs the ${scope} scope` });
   }
   try {
+    assert(!(tool.noOAuth && auth.oauth), 'device_credential_required', `${tool.name} is not for apps connected over OAuth: use a device credential (its grant can name what it may change)`, 403);
     const args = params.arguments || {};
     for (const field of tool.inputSchema.required) assert(args[field] !== undefined, 'invalid_arguments', `Missing ${field}`);
     return tool.local ? text(id, await LOCAL_TOOLS[tool.local](args, call)) : await callRoute(tool, args, scope, call);

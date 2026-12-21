@@ -7,7 +7,7 @@ import { linkAdapter, LINK_ADAPTERS } from '../providers/links/index.js';
 import { flagEnabled } from '../providers/registry.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { VendorError } from '../providers/links/http.js';
-import { deviceSpendCap } from '../auth/scopes.js';
+import { grantSpendCap } from '../auth/scopes.js';
 
 const MAX_CAP = 1_000_000_000;
 
@@ -55,7 +55,7 @@ export async function links(route, request, env, auth) {
  * more than its owner approved). None when the caller is the signed-in owner or an API key, or
  * when a matching grant has no spend limit.
  */
-function linkGrantCap(auth, id) { return deviceSpendCap(auth, 'dba:links:token', id); }
+function linkGrantCap(auth, id) { return grantSpendCap(auth, 'dba:links:token', id); }
 
 function cleanLink(env, body) {
   const adapter = linkAdapter(body.provider);

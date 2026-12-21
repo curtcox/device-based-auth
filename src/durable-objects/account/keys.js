@@ -46,7 +46,7 @@ export class AccountKeys {
     // already records refreshed_at.
     const key = await this.storage.get(`key:${id}`);
     assert(key && key.kind === 'oauth' && !key.revoked_at, 'invalid_token', 'This app connection was revoked', 401);
-    return { scopes: key.scopes };
+    return { scopes: key.scopes, ...audienceLimits(key.oauth) };
   }
 
   /**
@@ -153,7 +153,12 @@ async function forgetRefresh(tx, id, now) {
 
 function visibleToken({ hash: _hash, ...token }, now) { return { ...token, state: enrollmentTokenState(token, now) }; }
 
+/** The audiences a connected app may change and what it may spend on that in a month, when its owner said. */
+function audienceLimits({ audiences, audience_limit_microdollars }) {
+  return { ...(audiences ? { audiences } : {}), ...(audience_limit_microdollars !== undefined ? { audience_limit_microdollars } : {}) };
+}
+
 /** What the dashboard sees of an API key or connected app: never the hash. */
 function visibleKey({ hash: _hash, oauth, ...key }) {
-  return oauth ? { ...key, resource: oauth.resource } : key;
+  return oauth ? { ...key, resource: oauth.resource, ...audienceLimits(oauth) } : key;
 }

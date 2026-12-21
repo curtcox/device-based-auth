@@ -356,7 +356,7 @@ const tokens = await fetch(&#39;https://devicebasedauth.org/oauth/token&#39;, {
 <tr><td><code>joined_balances</code></td><td>Balances across the sites you joined (<code>joined:read</code>).</td></tr>
 <tr><td><code>get_audience</code></td><td>How a site is registered: its owner, actions and settings.</td></tr>
 <tr><td><code>setup_audience</code></td><td><a href="/docs/site-setup.html">Register your site</a> from the setup file it publishes, or show how it differs.</td></tr>
-<tr><td><code>plan_audience</code>, <code>apply_audience</code></td><td>Compare a description of your site with its registration, then register or change it. <code>apply_audience</code> needs a device credential or an API key, not OAuth.</td></tr>
+<tr><td><code>plan_audience</code>, <code>apply_audience</code></td><td>Compare a description of your site with its registration, then register or change it. A client connected over OAuth may use <code>setup_audience</code> and <code>apply_audience</code> only for the sites you name when you allow it, within the monthly limit you set there.</td></tr>
 <tr><td><code>audience_domain_proof</code>, <code>verify_audience_domain_proof</code></td><td>Get the proof file to publish on a domain, and check that it is there.</td></tr>
 <tr><td><code>list_group_invites</code>, <code>answer_group_invite</code></td><td>Requests from other accounts whose group gates ask you, and your answer.</td></tr>
 <tr><td><code>docs_search</code></td><td>Search these docs (free).</td></tr>

@@ -1,7 +1,7 @@
 import { ApiError, assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
-import { AUTHENTICATED, SESSION, canAccess, deviceSpendCap } from '../auth/scopes.js';
+import { AUTHENTICATED, SESSION, canAccess, grantSpendCap } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { b64u } from '../../packages/verify/src/jose.js';
 import { CHANGE_LIMITS } from '../utils/limits.js';
@@ -200,7 +200,7 @@ async function ask(request, env, auth) {
   assert(Number.isSafeInteger(wait) && wait >= CHANGE_LIMITS.minWait && wait <= CHANGE_LIMITS.maxWait, 'invalid_change', `wait_seconds must be ${CHANGE_LIMITS.minWait} to ${CHANGE_LIMITS.maxWait}`);
   const change = { kind: body.kind, ...await kind.prepare(env, auth.account, body.params, auth) };
   const digest = await changeDigest(auth.account, requester, change);
-  const spend_cap = kind.spend ? deviceSpendCap(auth, kind.spend, resource) : undefined;
+  const spend_cap = kind.spend ? grantSpendCap(auth, kind.spend, resource) : undefined;
   const { charged, ...made } = await rpc(env.ACCOUNTS, auth.account, 'change-request', { change: { ...change, digest }, requester, wait_seconds: wait, price: price('change_request'), spend_cap, dashboard_only: needsDashboard(change), account: auth.account });
   return { ...made, cost_microdollars: charged };
 }

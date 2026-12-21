@@ -124,6 +124,11 @@ document through REST or MCP before registering. Registration checks the documen
 [domain proof contract](https://github.com/curtcox/device-based-auth/blob/main/spec/domain-proof.md)
 for authentication, costs and response codes.
 
+**Letting an AI client change it.** An MCP client connected over OAuth that asks for `audiences:write` may
+register and change only the sites its owner names on the consent page, spending at most the monthly limit set
+there; with none named it is connected without that permission. The dashboard's API keys page shows the names.
+A device credential limits the same thing with `resources` and `limits.spend_usd_per_month` in its grant.
+
 **Who may issue credentials for it.** By default any account may give its own devices a site's
 actions, and the site tells accounts apart by the credential's `acct`. A site's owner may instead set
 `grantable_by` to `"owner"` (or a list of accounts): then every device that uses the site holds a

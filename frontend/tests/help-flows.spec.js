@@ -147,6 +147,11 @@ test('connecting an app: the MCP consent explains permissions, limits and the ot
   await expect(page.getByRole('button', { name: /^Allow / })).toHaveAccessibleDescription(/revoke it at any time/);
   await expectHelp(page);
 
+  // The same, for an app that may change sites: the owner names them.
+  await page.goto(`/authorize.html?${ask(`${new URL(baseURL).origin}/mcp`, 'account:read audiences:write')}`);
+  await expect(page.getByLabel('Sites', { exact: true })).toBeVisible();
+  await expectHelp(page);
+
   // A site's connector, with the other sites offered read-only.
   await page.goto(`/authorize.html?${ask('https://hashbin.org/mcp')}`);
   await expect(page.locator('#connector-others li')).toHaveCount(2);

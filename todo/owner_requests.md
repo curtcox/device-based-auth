@@ -193,7 +193,7 @@ enrolled device credential. What is missing (read in the code, 2026-12-19):
 | List, create, revoke an API key | `/api/v1/keys`, dashboard session only; no scope covers it | none |
 | Add, remove, test a gate | `gates:write`, but a device credential without `dba:session` cannot pass the recent sign-in check, because `POST /api/v1/session/reverify` is session only | `list_gates` only |
 | Turn on `account_events` | `PATCH /api/v1/audiences/:name`, with the same check | not a field of the audience file |
-| Change an audience from an MCP client signed in with OAuth | not applicable | refused: the grant cannot name audiences |
+| Change an audience from an MCP client signed in with OAuth | not applicable | allowed for the sites named on the consent page (`^oauth-audience-grants`) |
 
 Two things stay as they are. A passkey is made at the owner's authenticator, so its tool can only prepare
 the request, link to it and resume. And no tool result, log or transcript ever carries a key's secret.
@@ -242,7 +242,7 @@ pending requests are limited per credential, so a stolen one cannot flood the ow
 `dba audiences plan|apply` and `plan_audience`/`apply_audience` accept `account_events`. `plan` lists it as a step
 for the owner, and `apply` opens the change request and resumes after it. Turning it off needs no approval.
 
-### `^oauth-audience-resources`: let an OAuth grant name audiences (owner decision)
+### `^oauth-audience-resources`: let an OAuth grant name audiences (approved, built 2026-12-20 as `^oauth-audience-grants`)
 
 On 2026-12-18 the owner kept `apply_audience` away from OAuth sessions, because their grants name scopes and
 not audiences. If consent could name them (`audiences:write` on `staging.example.com` only, with a monthly

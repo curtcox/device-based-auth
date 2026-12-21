@@ -3,7 +3,6 @@
 // caller's own credential, so a staging device reaches its own audience only.
 import { expect, it } from 'vitest';
 import { testEnv, call, enroll, newDevice } from '../test-utils/env.js';
-import { mcp } from './api/mcp.js';
 import { price } from './utils/pricing.js';
 
 const STAGING = 'staging.example.com';
@@ -70,15 +69,4 @@ it('hands a change beyond the credential\'s spend limit to the owner', async () 
   const over = await tool('apply_audience', { desired: desired({ description: 'Acme staging' }) });
   expect(over.data.outcome).toBe('needs_action');
   expect(over.data.log).toMatch(/beyond this credential's monthly limit/);
-});
-
-it('does not offer apply_audience to OAuth sessions, and refuses it if called', async () => {
-  const env = await testEnv();
-  const rpc = async (method, params) => (await mcp(new Request('https://x/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }), env, { account: 'alice', oauth: true, scopes: ['audiences:write'] }, () => { throw new Error('no API call expected'); })).json();
-  const names = (await rpc('tools/list')).result.tools.map(t => t.name);
-  expect(names).toEqual(expect.arrayContaining(['get_audience', 'plan_audience']));
-  expect(names).not.toContain('apply_audience');
-  const refused = await rpc('tools/call', { name: 'apply_audience', arguments: { desired: desired() } });
-  expect(refused.result.isError).toBe(true);
-  expect(JSON.parse(refused.result.content[0].text).code).toBe('device_credential_required');
 });

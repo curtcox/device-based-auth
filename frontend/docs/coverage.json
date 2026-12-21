@@ -328,8 +328,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 436,
-  "covered": 187,
+  "total": 439,
+  "covered": 188,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -393,6 +393,8 @@
    "dba:error/invalid_arguments",
    "dba:error/invalid_attestation",
    "dba:error/invalid_audience",
+   "dba:error/invalid_audience_limit",
+   "dba:error/invalid_audiences",
    "dba:error/invalid_budget",
    "dba:error/invalid_cap",
    "dba:error/invalid_catalog",

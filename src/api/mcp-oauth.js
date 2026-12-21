@@ -15,6 +15,7 @@ import { price } from '../utils/pricing.js';
 import { assert, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { signToken, verifyToken, digest, deriveValue } from '../auth/tokens.js';
 import { KEY_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT } from '../auth/scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
@@ -189,6 +190,27 @@ export function mcpScopes(scope, { ema = false } = {}) {
   return [...new Set(asked)];
 }
 
+const MAX_NAMED_AUDIENCES = 20;
+const MAX_LIMIT_USD = 1_000_000;
+
+/**
+ * Which audiences an app that asks for audiences:write may change: those the owner named on the
+ * consent page (`audiences`), spending at most `audience_limit_usd` a month on them. With none
+ * named the app goes without that scope, so no consent reaches every audience of the account.
+ * Returns the scopes to grant, and the limits when there are any.
+ */
+export function namedAudiences(scopes, { audiences = [], audience_limit_usd: limit = null }) {
+  if (!scopes.includes('audiences:write')) return { scopes };
+  assert(Array.isArray(audiences) && audiences.length <= MAX_NAMED_AUDIENCES && audiences.every(a => typeof a === 'string' && AUDIENCE_NAME.test(a)), 'invalid_audiences', `audiences must list up to ${MAX_NAMED_AUDIENCES} lower-case domain names`);
+  if (!audiences.length) {
+    const rest = scopes.filter(s => s !== 'audiences:write');
+    assert(rest.length, 'audiences_required', 'This app asks only to change sites: name at least one it may change');
+    return { scopes: rest };
+  }
+  assert(limit === null || (Number.isFinite(limit) && limit >= 0 && limit <= MAX_LIMIT_USD), 'invalid_audience_limit', `audience_limit_usd must be dollars from 0 to ${MAX_LIMIT_USD}, or null for no limit`);
+  return { scopes, audiences: [...new Set(audiences)], ...(limit === null ? {} : { audience_limit_microdollars: Math.round(limit * 1e6) }) };
+}
+
 const clientDigest = clientId => digest(clientId);
 /** `k`: the refresh token was issued to a client that proved its key (private_key_jwt). */
 const bound = assertion => (assertion ? { k: 1 } : {});
@@ -202,7 +224,7 @@ export async function issueMcpTokens(env, account, code, { assertion = false } =
   const id = randomId('key', 12);
   const refresh = await signToken(REFRESH_PREFIX, { account, id, n: randomId('r', 12), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
   const scopes = code.scope.split(' ');
-  await rpc(env.ACCOUNTS, account, 'create-key', { id, name: `${code.client_name} (MCP)`, scopes, hash: await digest(refresh), oauth: { client: await clientDigest(code.client_id), resource: code.resource } });
+  await rpc(env.ACCOUNTS, account, 'create-key', { id, name: `${code.client_name} (MCP)`, scopes, hash: await digest(refresh), oauth: { client: await clientDigest(code.client_id), resource: code.resource, ...(code.audiences ? { audiences: code.audiences, audience_limit_microdollars: code.audience_limit_microdollars } : {}) } });
   return tokenResponse(env, { account, id, scopes, clientId: code.client_id, refresh });
 }
 
@@ -252,8 +274,9 @@ export async function authenticateMcpToken(token, env) {
   const p = verified?.payload;
   assert(p && p.iss === issuerName(env) && p.aud === mcpResource(env) && Number.isSafeInteger(p.exp) && p.exp > Math.floor(Date.now() / 1000) && typeof p.sub === 'string' && typeof p.key_id === 'string', 'invalid_token', 'Access token is invalid or expired', 401);
   const key = await rpc(env.ACCOUNTS, p.sub, 'authenticate-oauth-key', { id: p.key_id, rate: { id: p.key_id, limit: 120 } });
-  const scopes = String(p.scope || '').split(' ').filter(s => key.scopes.includes(s));
-  return { account: p.sub, key_id: p.key_id, scopes, session: false, kind: 'key', oauth: true, rated: true };
+  const { scopes: approved, ...limits } = key;
+  const scopes = String(p.scope || '').split(' ').filter(s => approved.includes(s));
+  return { account: p.sub, key_id: p.key_id, scopes, ...limits, session: false, kind: 'key', oauth: true, rated: true };
 }
 
 // ---- Connector records (task B17 VX6, src/services/connectors.js) -----------------------------

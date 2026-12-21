@@ -7,7 +7,7 @@ import { sha256b64u, signJws, decodeJws, verifyJws } from '../../packages/verify
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
 import { KEY_SCOPES, EMA_SCOPE } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { mcpClient, mcpResource, mcpScopes, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
+import { mcpClient, mcpResource, mcpScopes, namedAudiences, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
 import { SECRET_METHODS } from '../auth/client-secrets.js';
 import { findConnectorSite } from '../services/audience-connectors.js';
 import { connectorActions, connectorAlso, connectorBudgets, gatewayActions } from '../services/connectors.js';
@@ -192,7 +192,8 @@ async function connectorTarget(env, app, body, resource) {
 async function mcpAuthorize(env, auth, app, body, redirect) {
   // A client registered for one resource (Power Platform connectors never send `resource`).
   const resource = body.resource ?? app.resource ?? mcpResource(env);
-  const { site, scopes, also, gateway = false } = await connectorTarget(env, app, body, resource);
+  const { site, scopes: asked, also, gateway = false } = await connectorTarget(env, app, body, resource);
+  const { scopes, ...limits } = site ? { scopes: asked } : namedAudiences(asked, body);
   const silent = site && body.only_if_granted === true;
   if (silent) {
     // The consent page asks first whether an earlier consent already covers this request. It
@@ -203,7 +204,7 @@ async function mcpAuthorize(env, auth, app, body, redirect) {
   const budgets = site && !silent ? connectorBudgets(body.budgets, [site.name, ...also.map(a => a.site)]) : {};
   const id = randomId('code', 12);
   const now = Date.now();
-  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
+  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...limits, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
   return sendCode(env, redirect, auth.account, id, now);
 }
 

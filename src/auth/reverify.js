@@ -42,11 +42,12 @@ export function readsOnlyForADay(grants, lifetime) {
  * puts in a credential or an enrollment token must be among them: `dba:<scope>` for a scope it
  * holds. Never dba:session (no key has it: that is a person's dashboard) and no wildcard (`*`,
  * `dba:*`, `dba:credentials:*`), which would also cover actions added to the catalog later.
- * Otherwise a key with only credentials:issue could mint a device with every scope.
+ * Otherwise a key with only credentials:issue could mint a device with every scope. An app that may
+ * change only the audiences its owner named may not grant dba:audiences:write, which would reach all.
  */
 export function requireDbaActionsWithinScopes(auth, grants) {
   if (auth?.kind !== 'key' || !Array.isArray(grants)) return;
-  const allowed = (auth.scopes || []).map(scope => `dba:${scope}`);
+  const allowed = (auth.scopes || []).filter(scope => scope !== 'audiences:write' || !auth.audiences).map(scope => `dba:${scope}`);
   for (const [i, grant] of grants.entries()) {
     for (const action of Array.isArray(grant?.actions) ? grant.actions : []) {
       if (typeof action !== 'string' || (action !== '*' && !action.startsWith('dba:'))) continue;

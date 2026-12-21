@@ -5,8 +5,8 @@
  *
  * The Worker does not fetch the proof file itself (that would be a free outbound fetch to any
  * host): plan leaves it unchecked, and registration checks it, answering domain_unverified.
- * apply_audience is refused to OAuth sessions: their grants name scopes, not audiences, so one
- * would reach every audience of the account (the owner's choice, ^staging-mcp-tools).
+ * apply_audience is for an app connected over OAuth only when its owner named the audiences it may
+ * change (^oauth-audience-grants); without names it would reach every audience of the account.
  */
 import { assert } from '../utils/errors.js';
 import { ApiError } from '../../packages/cli/errors.js';
@@ -52,7 +52,7 @@ export async function planAudience(args, invoke, env) {
 
 /** apply_audience: do the steps this credential may, in order; stop at the first the owner must do. */
 export async function applyAudience(args, invoke, env, auth) {
-  assert(!auth.oauth, 'device_credential_required', 'apply_audience needs a device credential (its grant can name the audiences it may change) or an API key; an OAuth grant would reach every audience of the account. Use plan_audience, or `dba audiences apply`.', 403);
+  assert(!auth.oauth || auth.audiences, 'insufficient_scope', 'This app may change no site yet: connect it again asking for audiences:write, and name the site on the consent page', 403);
   const desired = desiredFrom(args);
   const request = requester(invoke);
   const log = [];

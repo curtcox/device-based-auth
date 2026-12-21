@@ -35,12 +35,15 @@ export async function scheduleCompaction(tx, now) {
  */
 export async function spendWithin(tx, budget, field, amount, now, message = "This credential has reached its grant's monthly spending limit on audience changes; the owner can make this change, or wait for the next UTC month") {
   const month = new Date(now).toISOString().slice(0, 7);
-  const cred = await tx.get(`cred:${budget.cid}`);
-  assert(cred && !cred.revoked_at && cred.exp * 1000 > now, 'revoked', 'Credential is no longer active', 401);
-  const spent = cred[field]?.month === month ? cred[field].microdollars : 0;
+  // A connected app's record has no expiry of its own; a credential's does.
+  const { key_id, cid } = budget;
+  const row = key_id ? `key:${key_id}` : `cred:${cid}`;
+  const holder = await tx.get(row);
+  assert(holder && !holder.revoked_at && (key_id || holder.exp * 1000 > now), 'revoked', 'Credential is no longer active', 401);
+  const spent = holder[field]?.month === month ? holder[field].microdollars : 0;
   assert(spent + amount <= budget.limit_microdollars, 'credential_budget_reached', message, 402,
-    { cid: budget.cid, limit_microdollars: budget.limit_microdollars, spent_microdollars: spent, price_microdollars: amount, month });
-  return charged => tx.put(`cred:${cred.cid}`, { ...cred, [field]: { month, microdollars: spent + charged } });
+    { ...(key_id ? { key_id } : { cid }), limit_microdollars: budget.limit_microdollars, spent_microdollars: spent, price_microdollars: amount, month });
+  return charged => tx.put(row, { ...holder, [field]: { month, microdollars: spent + charged } });
 }
 
 /** active | expired | revoked | used_up */
