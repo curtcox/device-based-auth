@@ -454,7 +454,7 @@ costs nothing (its CPU is bounded by the rate limit). Device certificates under 
 ### Linking a device to its home account (DP1)
 
 A device that links its home account when it enrolls elsewhere (`link_home`, spec/home-links.md)
-pays `home_link` (10 µ$, its floor; **proposed**) with the issue, so devices that do not link pay
+pays `home_link` (10 µ$, its floor; approved 2026-12-20) with the issue, so devices that do not link pay
 nothing more: checking the home rules and adding the held entry (2 DO requests, 1 row, 0.5 KB × 13
 months), then either the revocation telling the home account (1 DO request, 1 row) or the home
 account's compaction dropping the expired entry. Renewing a linked credential rechecks the rules
@@ -462,7 +462,7 @@ within renew's counts. Home rules are `trust_change`; the revocations a tightene
 prepaid by the issues they revoke. Invitations are signed and not stored, so they are free.
 
 A credential that asks its owner to approve one change (`POST /api/v1/change-requests`) pays
-`change_request` (72 µ$, its floor; **proposed**) when it asks, whatever the answer: the request, the
+`change_request` (72 µ$, its floor; approved 2026-12-20) when it asks, whatever the answer: the request, the
 decision, carrying it out and the rows' later deletes (2 Worker requests, 12 DO requests, 30 rows,
 3 KB × 13 months). Gates it contacts and an audience change it makes are charged as they always are.
 

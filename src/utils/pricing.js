@@ -24,8 +24,8 @@ export const PRICES = Object.freeze({ issue: 111, renew: 27, decision: 18, read:
 // moderation (POST /api/v1/openai/moderations: OpenAI's free moderation in the operator's organization) is a floor price,
 // and so is operator_media (charged with broker_fee on an operator-paid call carrying inline images or documents).
 // home_link (charged with issue when a device links its home account, spec/home-links.md,
-// todo/device_principals.md DP1) is a floor price, proposed. So is change_request (asking the owner
-// to approve one change, api/change-requests.js).
+// todo/device_principals.md DP1) is a floor price, and so is change_request (asking the owner to
+// approve one change, api/change-requests.js); both approved 2026-12-20.
 // operator_tokens is the fixed part of an operator-paid model call (VX10 `balance` payer), at its
 // floor: the call's price is ceil(OPERATOR_MARKUP × the vendor's list cost) + operator_tokens
 // (todo/vendor_integrations.md VX10; the D37 rule for families priced when built). 1.64 × 0.92 keeps

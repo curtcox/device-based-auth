@@ -126,3 +126,68 @@ Moved from TASKS.md to keep it under its size limit; earlier ones are in [tasks_
 - [x] B5 Complexity ratchet ^complexity-ratchet needs:js,tests who:claude done:2026-12-20
 - [x] B6 Checks in the release gate ^arch-release-gate needs:js,ops after:arch-tools-survey who:claude done:2026-12-20
 - [x] Remove exports nothing imports (knip: 218 in src/) ^unused-exports needs:js,tests after:arch-tools-survey who:claude done:2026-12-20
+
+## Owner requests, December 2026: finished parts ^owner-requests
+
+Moved from TASKS.md.
+
+- [x] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs done:2026-12-17
+- [x] Reads on a stale status list? ^stale-status-reads who:curt needs:decide done:2026-12-18
+  Owner 2026-12-17: not needed (answer in the plan)
+- [x] Connector tokens for other audiences ^thirdparty-connectors needs:js done:2026-12-18
+- [x] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js done:2026-12-18
+- [x] Polygon areas ^polygon-areas needs:js who:claude done:2026-12-18
+- [x] Location reliability tool ^location-reliability needs:js done:2026-12-18
+- [x] Named area and time-window lists ^named-area-lists needs:js who:claude done:2026-12-18
+- [x] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests done:2026-12-17
+- [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17
+- [x] Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
+- [x] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:js who:claude done:2026-12-18
+- [x] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:js who:claude done:2026-12-18
+- [x] Browser page for location reliability samples (phones) ^location-reliability-web needs:js who:claude done:2026-12-18
+- [x] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
+- [x] MCP tools for staging an audience (SP4: get_audience, plan_audience, apply_audience) ^staging-mcp-tools needs:js who:claude done:2026-12-18
+- [x] One-click audience registration from a site's own setup file ^audience-setup needs:js,docs,tests who:claude done:2026-12-18
+- [x] Push account changes to the owner's own audiences ^account-change-events needs:js who:claude done:2026-12-19
+- [x] Let a caller ask the owner to approve one exact account change, over REST and MCP ^owner-approved-changes needs:js,docs,tests who:claude done:2026-12-20
+- [x] API keys over REST, MCP and the CLI, with the secret sealed to the requester ^api-keys-api needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
+- [x] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
+- [x] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
+- [x] Should an OAuth grant be able to name the audiences it may change? ^oauth-audience-resources needs:decide who:curt done:2026-12-20
+  Owner 2026-12-20: yes, add it; built in ^oauth-audience-grants
+- [x] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests who:claude done:2026-12-20
+- [x] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs who:claude done:2026-12-20
+  Table in the docs and on the API keys page, before the form
+- [x] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests who:claude done:2026-12-20
+  401 carries reason wrong_scheme, malformed, altered or not_accepted; api-key-errors.test.js
+- [x] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests who:claude done:2026-12-19
+- [x] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status who:claude done:2026-12-19
+- [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19
+- [x] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests who:claude done:2026-12-20
+  The offer lists the reasons and gives the exact start date; signup.spec.js
+- [x] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests who:claude done:2026-12-20
+  added_by names the browser; calm in that browser, an alarm elsewhere; first-passkey.test.js, signup.spec.js
+- [x] Document Google or GitHub sign-in and DBA alone as equals ^both-sign-ins-docs who:claude needs:docs done:2026-12-19
+- [x] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
+- [x] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests who:claude done:2026-12-20
+  both-sign-ins.spec.js: sign-in, approval, linking, recovery and wording; a stand-in for Clerk in tests/google.js
+- [x] Should a site be able to ask for the person's name, email or GitHub login? ^sign-in-claims needs:decide who:curt done:2026-12-20
+  Owner 2026-12-20: yes, with consent; built in ^sign-in-claims-build
+- [x] Approve the price of a change request, 72 µ$ ^change-request-price needs:decide who:curt done:2026-12-20
+  At its floor (worst-case cost 43 µ$); docs/business/pricing.md, src/utils/pricing.js
+  Approved by the owner in session 2026-12-20
+
+## Lessons from the 2026-12-20 sibling pushes: finished parts ^push-lessons
+
+Moved from TASKS.md.
+
+- [x] Sibling changes start from a clean clone of GitHub main ^sibling-clean-clone who:claude needs:js,docs done:2026-12-20
+- [x] Cross-repo changes ordered so CI never waits red ^pin-ordering who:claude needs:docs done:2026-12-20
+- [x] dev-joined --strict fails, not skips, on a missing sibling feature ^joined-strict who:claude needs:js done:2026-12-20
+- [x] Sample runner kills each sample's process tree and times it out ^samples-reap who:claude needs:js,tests done:2026-12-20
+- [x] Long local checks keep the Mac awake and report a suspend ^checks-awake who:claude needs:js done:2026-12-20
+- [x] Tools that would have flagged these problems, recorded in docs/ops ^push-lessons-tools who:claude needs:docs done:2026-12-20
+- [x] Push guard: refuse sibling commits this change didn't make ^push-guard who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
+- [x] Scheduled joined-stack run against each sibling's current main ^pins-nightly who:claude needs:js after:push-lessons-tools done:2026-12-20
+- [x] Lint rule refusing async reads of fd 0 ^stdin-lint who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
+- [x] Test runners report child processes left running ^leftover-procs who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
