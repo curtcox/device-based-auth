@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CHECKS, BASELINE_PATH, countRatcheted, compare, tighten, totals, excess } from './lint-ratchet.mjs';
+import { CHECKS, BASELINE_PATH, countRatcheted, compare, tighten, totals, excess, cloneResults } from './lint-ratchet.mjs';
 
 const branch = { ruleId: 'no-restricted-syntax', severity: 2, message: 'Name-keyed branching: give the route an attribute' };
 const stdin = { ruleId: 'no-restricted-syntax', severity: 2, message: 'readFile(0) fails on a piped stdin' };
@@ -41,6 +41,13 @@ describe('lint ratchet', () => {
     expect([counts.complexity['src/a.js'], counts['max-depth']['src/a.js']]).toEqual([37, 2]);
     // The same function grown by one decision point fails against the old baseline.
     expect(compare({ complexity: { 'src/a.js': 38 } }, { complexity: { 'src/a.js': 37 } }).grew).toHaveLength(1);
+  });
+
+  it('counts copied code in lines on both sides of each clone', () => {
+    const report = { duplicates: [{ lines: 12, firstFile: { name: 'src/a.js', start: 3 }, secondFile: { name: 'src/b.js', start: 40 } }, { lines: 8, firstFile: { name: 'src/a.js', start: 90 }, secondFile: { name: 'src/a.js', start: 120 } }] };
+    const { counts, results } = countRatcheted(cloneResults(report));
+    expect(counts.duplication).toEqual({ 'src/a.js': 28, 'src/b.js': 12 });
+    expect(results.every(r => r.messages.length === 0)).toBe(true);
   });
 
   it('has a baseline entry for every check', () => {

@@ -22,6 +22,17 @@ test('refuses branching on a route handler name in src/', async () => {
   expect(await lint('export const f = (H, route) => Object.hasOwn(H, route.handler) && H[route.handler];\n', 'src/index-example.js')).toEqual([]);
 });
 
+test('refuses duration and money literals in src/ outside the time and policy modules', async () => {
+  const flagged = async (code, file = 'src/api/example.js') => (await lint(code, file)).filter(m => /^(Duration literal|Time unit|Money literal)/.test(m));
+  expect(await flagged('export const a = 5 * 60 * 1000, b = 86_400_000, c = 24 * 60 * 60;\n')).toHaveLength(3);
+  expect(await flagged('const MINUTE = 1;\nexport { MINUTE };\n')).toHaveLength(1);
+  expect(await flagged('export const fee = 500, o = { price_microdollars: 20 }, free = { cost_microdollars: 0 };\n')).toHaveLength(2);
+  expect(await flagged('export const status = 404, size = 1000, n = 60;\n')).toEqual([]);
+  expect(await flagged('export const DAY = 86_400_000;\n', 'src/utils/time.js')).toEqual([]);
+  expect(await flagged('export const fee = 500;\n', 'src/utils/pricing.js')).toEqual([]);
+  expect(await flagged('export const t = 60 * 1000;\n', 'src/api/example.test.js')).toEqual([]);
+});
+
 test('keeps module boundaries', async () => {
   const imports = async (from, file) => (await lint(`import { x } from '${from}';\nexport { x };\n`, file)).filter(m => /restricted/.test(m)).length;
   expect(await imports('../durable-objects/account/links.js', 'src/api/example.js')).toBe(1);

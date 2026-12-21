@@ -40,6 +40,9 @@ module.exports = {
   globals: { crypto: 'readonly', structuredClone: 'readonly', CompressionStream: 'readonly', DecompressionStream: 'readonly' },
   overrides: [
     { files: ['**/*.js', '**/*.mjs'], excludedFiles: NOT_COMPLEXITY, rules: COMPLEXITY },
+    // Durations and money are named in the policy and time modules (^lint-constants, eslint-plugin-dba).
+    { files: ['src/**/*.js'], excludedFiles: ['**/*.test.js', 'src/vendor/**', 'src/utils/time.js'], plugins: ['dba'], rules: { 'dba/duration-literal': 'error' } },
+    { files: ['src/**/*.js'], excludedFiles: ['**/*.test.js', 'src/vendor/**', 'src/utils/pricing.js', 'src/utils/cost-policy.js', 'src/utils/limits.js'], plugins: ['dba'], rules: { 'dba/money-literal': 'error' } },
     { files: ['src/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-syntax': ['error', ...STDIN_READS, ...NAME_BRANCHES] } },
     { files: ['src/**/*.js'], excludedFiles: ['src/durable-objects/account/**', 'src/durable-objects/account-do.js', '**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS) } },
     { files: ['src/services/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, { group: ['../api/*'], message: 'Services do not import route handlers: move what both need into src/services or src/utils.' }) } },

@@ -123,8 +123,11 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
 - **Module boundaries** (ESLint `no-restricted-imports`): services do not import route handlers,
   utils import nothing of the Worker's, and packages never import `src/`.
 - **Constants live in the policy and time modules:** durations from `src/utils/time.js` (never
-  `24 * 60 * 60 * 1000`; `src/utils/time.test.js` refuses them), request and change limits in
-  `src/utils/limits.js`, rates and prices as below.
+  `24 * 60 * 60 * 1000`), request and change limits in `src/utils/limits.js`, rates and prices as
+  below. In `src/`, ESLint refuses duration literals, copies of the time units and numbers given
+  to money-named fields (`dba/duration-literal`, `dba/money-literal`, in `scripts/eslint-plugin-dba`).
+- **Don't copy code:** `npm run lint` runs jscpd (70 tokens) and holds duplicated lines per file
+  to the baseline; extract what two places share instead of pasting it.
 - **Split a file at a concept, not at a size.** When the file-size check fires, move out a whole
   area (its routes, handlers and tests), not the second half of a list.
 - **Functions stay small:** complexity 20, 40 statements, 80 lines, nesting 4, 6 parameters

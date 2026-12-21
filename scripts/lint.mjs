@@ -10,10 +10,12 @@
  *
  * Writes the ratchet totals to $GITHUB_STEP_SUMMARY when set, so a CI run shows them.
  */
-import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import { ESLint } from 'eslint';
-import { BASELINE_PATH, UPDATE_HINT, CHECKS, countRatcheted, compare, tighten, totals } from './lint-ratchet.mjs';
+import { BASELINE_PATH, UPDATE_HINT, CHECKS, countRatcheted, compare, tighten, totals, cloneResults, JSCPD_PATHS, JSCPD_IGNORE, JSCPD_MIN_TOKENS } from './lint-ratchet.mjs';
 
 const PATTERNS = ['src', 'packages', 'scripts', 'spec', 'docs/samples', 'docs/examples', 'frontend/js', 'frontend/tests', 'playwright.config.js', 'test-utils'];
 const root = process.cwd();
@@ -31,11 +33,22 @@ function writeBaseline(checks) {
   }, null, 2)}\n`);
 }
 
+/** Run jscpd (pinned in package.json) and return its clones as ESLint-shaped results. */
+function duplication() {
+  // Tracked files only, so an untracked scratch file cannot change the count.
+  const tracked = execFileSync('git', ['ls-files', '--', ...JSCPD_PATHS.flatMap(p => [`${p}/*.js`, `${p}/*.mjs`])], { encoding: 'utf8' }).trim().split('\n');
+  const out = mkdtempSync(path.join(os.tmpdir(), 'jscpd-'));
+  try {
+    execFileSync(path.join(root, 'node_modules/.bin/jscpd'), ['--min-tokens', String(JSCPD_MIN_TOKENS), '--format', 'javascript', '--reporters', 'json', '--output', out, '--silent', '--ignore', JSCPD_IGNORE.join(','), ...tracked], { stdio: ['ignore', 'ignore', 'inherit'] });
+    return cloneResults(JSON.parse(readFileSync(path.join(out, 'jscpd-report.json'), 'utf8')));
+  } finally { rmSync(out, { recursive: true, force: true }); }
+}
+
 async function main(argv) {
   const eslint = new ESLint({ extensions: ['.js', '.mjs'], errorOnUnmatchedPattern: false });
   const raw = await eslint.lintFiles(PATTERNS);
   const relative = raw.map(r => ({ ...r, filePath: path.relative(root, r.filePath) }));
-  const { counts, results } = countRatcheted(relative);
+  const { counts, results } = countRatcheted([...relative, ...duplication()]);
   const baseline = readBaseline();
 
   if (argv.includes('--update-baseline')) {
@@ -49,7 +62,7 @@ async function main(argv) {
   }
 
   const formatter = await eslint.loadFormatter('stylish');
-  const output = formatter.format(results.map(r => ({ ...r, filePath: path.join(root, r.filePath) })));
+  const output = formatter.format(results.filter(r => r.messages.length).map(r => ({ ...r, filePath: path.join(root, r.filePath) })));
   if (output) console.log(output);
 
   const { grew, fell } = compare(counts, readBaseline());

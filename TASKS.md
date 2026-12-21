@@ -404,10 +404,10 @@ the detail.
   - [x] A5 Declared AccountDO operations ^account-ops needs:js,tests who:claude done:2026-12-20
   - [x] A6 Rules in AGENTS.md ^arch-rules needs:docs done:2026-12-20
   - [x] B1 Survey checking tools ^arch-tools-survey needs:js who:claude done:2026-12-20
-  - [x] B2 Lint name branching ^lint-name-branching needs:js,tests after:arch-tools-survey who:claude done:2026-12-20
-  - [ ] B3 Magic numbers, duplication ^lint-constants needs:js,tests after:arch-tools-survey
-  - [x] B4 Module boundaries ^module-boundaries needs:js,tests after:arch-tools-survey who:claude done:2026-12-20
-  - [x] B5 Complexity ratchet ^complexity-ratchet needs:js,tests after:arch-tools-survey who:claude done:2026-12-20
+  - [x] B2 Lint name branching ^lint-name-branching needs:js,tests who:claude done:2026-12-20
+  - [x] B3 Magic numbers, duplication ^lint-constants needs:js,tests done:2026-12-20
+  - [x] B4 Module boundaries ^module-boundaries needs:js,tests who:claude done:2026-12-20
+  - [x] B5 Complexity ratchet ^complexity-ratchet needs:js,tests who:claude done:2026-12-20
   - [ ] B6 Checks in the release gate ^arch-release-gate needs:js,ops after:arch-tools-survey
   - [ ] Remove exports nothing imports (knip: 218 in src/) ^unused-exports needs:js,tests after:arch-tools-survey
 

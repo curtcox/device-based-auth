@@ -19,6 +19,8 @@ export const CHECKS = [
     task: '^lint-name-branching',
     matches: m => m.ruleId === 'no-restricted-syntax' && m.message.startsWith('Name-keyed branching'),
   },
+  // Copied code found by jscpd (scripts/lint.mjs runs it), counted in duplicated lines per file.
+  { name: 'duplication', task: '^lint-constants', matches: m => m.ruleId === 'jscpd', weight: m => m.lines },
   // Counted by how far each function is over its limit, not by how many functions are, so a
   // function already over that grows (a switch gaining a case) fails too.
   ...['complexity', 'max-statements', 'max-lines-per-function', 'max-depth', 'max-params'].map(rule => ({
@@ -36,6 +38,26 @@ export const CHECKS = [
 export function excess(message) {
   const numbers = message.message.replace(/'[^']*'/g, '').match(/\d+/g)?.map(Number) ?? [];
   return numbers.length >= 2 ? Math.max(1, numbers.at(-2) - numbers.at(-1)) : 1;
+}
+
+/** What jscpd scans (scripts/lint.mjs), and what it skips: tests, fakes, vendored and generated code. */
+export const JSCPD_PATHS = ['src', 'packages', 'scripts', 'frontend/js'];
+export const JSCPD_IGNORE = ['**/*.test.js', '**/*.test.mjs', '**/*.spec.js', 'src/vendor/**', 'test-utils/**', 'frontend/tests/**', 'packages/plugin/dist/**', 'src/services/gateway-tools.js', 'src/services/tpm-ek-anchors.js'];
+export const JSCPD_MIN_TOKENS = 70;
+
+/**
+ * jscpd's JSON report as ESLint-shaped results: one message per side of each clone, weighing its
+ * lines, so countRatcheted holds duplication to the baseline like any other check.
+ */
+export function cloneResults(report) {
+  const byFile = new Map();
+  for (const clone of report.duplicates ?? []) {
+    for (const [side, other] of [[clone.firstFile, clone.secondFile], [clone.secondFile, clone.firstFile]]) {
+      if (!byFile.has(side.name)) byFile.set(side.name, []);
+      byFile.get(side.name).push({ ruleId: 'jscpd', severity: 2, lines: clone.lines, line: side.start, message: `${clone.lines} lines copied from ${other.name}:${other.start}` });
+    }
+  }
+  return [...byFile].map(([filePath, messages]) => ({ filePath, messages }));
 }
 
 /** The check a message belongs to, or undefined. */
