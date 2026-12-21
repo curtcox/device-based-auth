@@ -409,7 +409,7 @@ the detail.
   - [x] B4 Module boundaries ^module-boundaries needs:js,tests who:claude done:2026-12-20
   - [x] B5 Complexity ratchet ^complexity-ratchet needs:js,tests who:claude done:2026-12-20
   - [x] B6 Checks in the release gate ^arch-release-gate needs:js,ops after:arch-tools-survey who:claude done:2026-12-20
-  - [ ] Remove exports nothing imports (knip: 218 in src/) ^unused-exports needs:js,tests after:arch-tools-survey
+  - [/] Remove exports nothing imports (knip: 218 in src/) ^unused-exports needs:js,tests after:arch-tools-survey who:claude
 
 
 ## Ecosystem principles
