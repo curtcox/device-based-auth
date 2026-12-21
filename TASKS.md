@@ -112,6 +112,7 @@ the detail.
 - [x] Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude done:2026-12-13
 - [ ] Publish @devicebasedauth/verify 0.2.0 to npm ^verify-0-2-0 who:curt needs:ops,secrets #external
   0.1.0 refuses account.changed events and grants that name where.lists or polygon areas; the version in packages/verify is now 0.2.0, with the CLI's pin. Run npm publish -w packages/verify (docs/ops/deployment.md §6). The CLI itself keeps 0.1.0 on npm until its next release.
+  npm answers 0.2.0 for @devicebasedauth/verify (checked 2026-12-20); left for the owner to tick.
 
 ## Decisions
 
@@ -315,6 +316,22 @@ the detail.
     Consent page names the sites and a monthly limit; src/oauth-audience-grants.test.js
   - [x] OIDC scopes for name, email and GitHub login: the consent page lists each and the person may decline any ^sign-in-claims-build needs:js,docs,tests after:debt-paydown who:claude done:2026-12-20
     Consent page sends only what is ticked or typed; src/sign-in-claims.test.js
+  - [ ] Change named area, hours and address lists by change request, with MCP tools for the lists ^list-change-requests needs:js,docs,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard"
+  - [ ] Add and remove workload trust policies by change request, from the CLI and MCP ^trust-policy-requests needs:js,docs,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard"
+  - [ ] Share linked sites' balances by change request; thresholds and turning it off by scope ^joined-share-requests needs:js,docs,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard"
+  - [ ] An enrollment request may propose periodic confirmation, filled in on the approval page ^enroll-confirm-proposal needs:js,docs,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard"
+  - [ ] Take over a site from another account by domain proof, a waiting period and notices ^audience-reclaim needs:js,docs,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard"
+  - [ ] Publish the npm packages from GitHub Actions with trusted publishing ^npm-trusted-publishing needs:js,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard"
+  - [ ] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops after:npm-trusted-publishing
+  - [ ] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup
+  - [ ] Document the steps only a person can do, why, and the exact page for each ^owner-only-steps needs:docs
+    todo/owner_requests.md, "Owner steps that still need the dashboard"
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19

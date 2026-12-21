@@ -5,7 +5,7 @@ Status: **decided 2026-12-18.** The owner approved every open request except
 owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last four sections (owner steps
 over REST and MCP, finding what DBA can do, approving without a dead end, and both ways to sign in) were raised on
 2026-12-19; of these `^first-passkey-docs`, `^both-sign-ins-docs`, `^confirm-status`, `^approve-readiness` and
-`^confirm-by-sign-in` are built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
+`^confirm-by-sign-in` are built. "Owner steps that still need the dashboard" was raised on 2026-12-20. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -403,3 +403,92 @@ display name or a GitHub login, and cannot get them, so it has to ask for them i
   can be refused, and the values say who verified them. Accounts that use DBA alone can give their verified email.
 - **Or keep it as it is:** sites never learn more than the id, which protects people better and makes DBA less of a
   replacement for those sign-ins.
+
+## Owner steps that still need the dashboard
+
+Raised 2026-12-20, after change requests, API keys and gates reached REST, MCP and the CLI. An owner setting up
+and running a site such as `example.com` still opens the dashboard, or a vendor's page, for the steps below.
+The aim is the same as before: do it from a terminal or an agent, and touch a browser only to approve.
+
+| Step | Today | Request |
+|------|-------|---------|
+| Move a named area, widen hours, change an address list | `PUT` and `DELETE` need a recent sign-in, no change kind covers them, and MCP has no list tools | `^list-change-requests` |
+| Let a CI job or cloud workload get credentials | A trust policy needs a recent sign-in; the CLI can only use one | `^trust-policy-requests` |
+| Share linked sites' balances with DBA | `POST /api/v1/joined` is dashboard session only | `^joined-share-requests` |
+| Require periodic confirmation of a new device | The owner fills in gate, hours and timeout by hand on the approval page | `^enroll-confirm-proposal` |
+| Move a site to another account after losing the first | DBA's operator does it by hand | `^audience-reclaim` |
+| Use the current CLI, or publish a release | npm's CLI is 0.1.0, without `keys`, `gates add` or `changes`; `npm publish` is approved in a browser | `^npm-trusted-publishing`, `^cli-release` |
+
+### `^list-change-requests`: change a named list by approval
+
+- Change kinds that replace or delete an area, hours or address list. Scope `networks:write`, limited to the lists
+  a grant names if it names any.
+- The approval shows the difference: entries added and removed, areas in words and on a map link, and which live
+  credentials name the list. The digest covers the whole new body and the version it replaces, so a list
+  changed in between answers `change_outdated`.
+- Removing entries still needs no approval. `403 reverification_required` names the kind to ask for.
+- MCP tools to list, read, create and change the lists, and `--wait` on `dba area-lists|hours-lists|address-lists set`
+  and `delete`.
+
+### `^trust-policy-requests`: workload trust policies by approval
+
+- Change kinds `trust_policy_add` and `trust_policy_remove` (scope `workload:write`). The approval names the
+  provider, repository or project, branch or environment, sites, grants, lifetime, and whether the bearer form is allowed.
+- `dba workload policies list|add|remove`, and MCP tools for the same.
+
+### `^joined-share-requests`: share balances by approval
+
+- A change kind for `POST /api/v1/joined` with the exact sites. Turning it off, and alert thresholds, narrow or only
+  inform, so they need a scope and no approval.
+- An account that is not linked at a site answers with that site's link address, as the read does now.
+
+### `^enroll-confirm-proposal`: an enrollment request that proposes its confirmation
+
+A site that accepts only devices re-confirmed every day has to tell its user in prose which boxes to fill
+in, and can only refuse the credential afterwards.
+
+- The signed `dba-enroll+jwt` may carry `confirm`: hours between confirmations, time to answer, what a timeout
+  does, and optionally gate ids or kinds (`webauthn`).
+- The approval page opens that section filled in and says the site asked for it. The owner still chooses the gate
+  and may change or remove it, and is told that the site may then refuse the device.
+- A gate id that is not the account's is ignored and never confirmed to the requester. Nothing here widens a grant.
+- The browser SDK, the CLI and the frame can send it.
+
+### `^audience-reclaim`: take over a site by proving its domain
+
+Owner decision 2026-12-20: domain proof and a waiting period, not an operator's manual change.
+
+- A new account proves the exact hostname with the usual domain proof, naming itself, and asks for the audience.
+- The old account hears at once by every channel it has, and again before the end. It can refuse from any live
+  dashboard session; a refusal ends the request and a new one waits again.
+- After the wait (length to settle in the design; the first passkey's 72 hours is the precedent) the proof is
+  checked again. Then the audience and its namespace move, with catalog and settings, and the old account's
+  webhook, address lists and account events for it stop.
+- Decide what happens to credentials the old account issued for the site. The safe default is to revoke them.
+- Threats to cover: a hijacked domain, a stale proof file, and repeated requests that wear the owner down.
+- REST, `dba audiences reclaim FILE` and MCP. While the old account still works, it can hand the audience over
+  directly with a change request.
+
+### `^npm-trusted-publishing` and `^cli-release`: releases without a browser
+
+- A workflow like `publish-python.yml`: `workflow_dispatch` on `main`, tests, an `npm` environment, `id-token: write`,
+  npm trusted publishing with provenance, and no npm token. It publishes `packages/verify` before `packages/cli`.
+- The owner sets up the trusted publisher once per package on npmjs.com.
+- Bump the CLI, whose source is still numbered 0.1.0 as published, and release it, so that `npx @devicebasedauth/cli`
+  has the commands the docs describe. A check should fail when published sources changed without a new version.
+
+### `^owner-only-steps`: what stays with a person, and why
+
+Document these in one page, linked from the site setup guide and `llms.txt`, so nobody looks for an API:
+
+| Step | Why it stays |
+|------|--------------|
+| Approving an enrollment or a change request | It is the control. If the asker could approve, a stolen credential could widen itself. |
+| Registering a passkey or security key | The browser and authenticator make the key, for this origin. Tools already prepare the request, link to it and resume (`add_gate`). |
+| The wait before an account's first passkey | It gives an owner time to notice someone else at their browser. |
+| Changing sign-in gates, and making recovery codes | They decide who can get back into the account. A tool result or transcript must never carry a code, and a mistake locks the owner out. |
+| Allowing Web Push on a phone or laptop | The browser asks the person, on that device. |
+| Adding money | A card payment needs the cardholder. A tool can return the payment link. |
+| Accepting npm's, a vendor's or a store's terms | The account holder accepts them. |
+
+For each, give the exact page and the command or tool that comes before and after it.
