@@ -316,7 +316,7 @@ the detail.
     Consent page names the sites and a monthly limit; src/oauth-audience-grants.test.js
   - [x] OIDC scopes for name, email and GitHub login: the consent page lists each and the person may decline any ^sign-in-claims-build needs:js,docs,tests after:debt-paydown who:claude done:2026-12-20
     Consent page sends only what is ticked or typed; src/sign-in-claims.test.js
-  - [ ] Change named area, hours and address lists by change request, with MCP tools for the lists ^list-change-requests needs:js,docs,tests
+  - [/] Change named area, hours and address lists by change request, with MCP tools for the lists ^list-change-requests needs:js,docs,tests who:claude
     todo/owner_requests.md, "Owner steps that still need the dashboard"
   - [ ] Add and remove workload trust policies by change request, from the CLI and MCP ^trust-policy-requests needs:js,docs,tests
     todo/owner_requests.md, "Owner steps that still need the dashboard"
@@ -425,6 +425,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Approve the device sign-in price: login_device at 25 µ$, its floor (login's 18 µ$ is below its cost) ^approve-device-sign who:curt needs:decide done:2026-12-20
   Approved by the owner in session 2026-12-20: 25 µ$. Recorded in docs/business/pricing.md; nothing is left but to tick this
   Approved by the owner in session 2026-12-20
-- [/] Pay down what is left of the lint baseline: copied code in AccountDO, the CLI and scripts, then the most complex functions ^debt-paydown-2 needs:js,tests who:claude
+- [x] Pay down what is left of the lint baseline: copied code in AccountDO, the CLI and scripts, then the most complex functions ^debt-paydown-2 needs:js,tests who:claude done:2026-12-21
+  Baseline since the start: duplicated lines 922 to 326, complexity over the limit now 354 (725 before the last batches). Rewrites compared old against new on random inputs. Left on purpose: frame and docs-kit sources (each needs a release), copies in the chrome extension, office add-in and spfx packages, qrEncode, sample-vendors, frontend authorize/builder pages, op_sign_in, proxyRequest
 - [x] Offer cronly:account in the cronly catalog, as cronly.org's setup file has since 2026-12-21 (the deploy check fails without it) ^cronly-account-scope needs:js who:claude done:2026-12-21
   Seed v27
