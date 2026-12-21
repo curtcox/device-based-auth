@@ -237,6 +237,56 @@ export function withAnswerAs(visible, mine) {
   return { ...visible, answer_as: answerAs };
 }
 
+/** The index of the entry this answer is for: one the gate may still answer. */
+function answerableEntry(req, { entryIndex, gateId, decision }, now) {
+  const named = req.entries.filter((e, i) => (entryIndex === undefined || entryIndex === i) && e.gates.some(g => g.id === gateId && ANSWERABLE.has(g.state)));
+  assert(named.length, 'not_a_gate', `Gate ${gateId} cannot answer ${entryIndex === undefined ? 'this request' : `entry ${entryIndex}`}`, 403);
+  const e = named.find(x => (!x.answer || (decision === 'deny' && x.answer.decision === 'allow' && now < (x.not_before || 0))) && !x.outcome && now < x.deadline);
+  assert(e || !named.some(x => !x.answer && now >= x.deadline), 'expired', 'This request is no longer waiting for an answer', 410);
+  assert(e && !req.outcome, 'request_settled', `This request has already been ${req.outcome === 'allow' ? 'allowed' : 'denied'}`, 409);
+  return req.entries.indexOf(e);
+}
+
+/**
+ * The gate's own device answers, whether it holds dba:approvals:answer or is a dashboard device
+ * (which the Worker sees as the owner); either way it answers as that device, number and all.
+ */
+function gateDevice(gate, { kind, device_id }) {
+  assert((kind === 'device' || kind === 'owner') && device_id && device_id === gate.device_id, 'not_the_gate', `Only device ${gate.device_id} answers for gate ${gate.id}`, 403);
+  return { kind: 'device', device_id };
+}
+
+/** A circle's member must still share, and their approval role must have come into force. */
+function requireCircleMember(gate, account, decision, now) {
+  const member = gate.members.find(m => m.account === account && m.sharing && m.receiving !== false);
+  assert(member, 'not_a_member', 'This circle no longer shares requests with this person', 403);
+  assert(decision === 'deny' || member.approval_announced !== false && member.approve_after <= now, 'approval_not_active', 'This new approval role is still waiting', 403);
+}
+
+/** Who may answer for a gate that is neither a factor nor a device: the owner, a service, a vendor or a member. */
+function requireAnswerer(gate, answerer, decision, now) {
+  if (gate.kind === 'owner') {
+    assert(answerer.kind === 'owner', 'not_the_gate', 'Only the account owner (a signed-in browser or dashboard device) answers for the owner gate', 403);
+  } else if (VENDOR_KINDS.includes(gate.kind)) {
+    assert(answerer.kind === 'vendor' && answerer.gate === gate.id, 'not_the_gate', `Gate ${gate.id} is answered by ${gate.kind === 'duo' ? 'Duo' : 'Okta Verify'}, as DBA polls it`, 403);
+  } else if (gate.kind === 'webhook') {
+    assert(answerer.kind === 'webhook' && answerer.gate === gate.id, 'not_the_gate', `Only the service behind gate ${gate.id} answers for it`, 403);
+  } else {
+    assert(gate.kind === 'group' || gate.kind === 'circle', 'not_the_gate', `Gate ${gate.id} (${gate.kind}) cannot be answered this way`, 403);
+    assert(answerer.kind === 'member', 'not_the_gate', `Gate ${gate.id} is answered by members of its group, from their own accounts`, 403);
+    if (gate.kind === 'circle') requireCircleMember(gate, answerer.account, decision, now);
+  }
+}
+
+/** What an answer to a waiting sign-in needs beyond its gate. */
+function checkSignInAnswer(req, e, decision, answerer, proof) {
+  // Allow-on-timeout entries are never answered by the person signing in (plan §2): there,
+  // silence is theirs to choose, so only another approver's answer counts.
+  assert(!(answerer.kind === 'owner' && e.on_timeout === 'allow'), 'not_inline', 'This approval waits for someone else (it allows on timeout); answer it from the approval link or the approving device', 403);
+  // Number matching against push fatigue: an approver elsewhere types the number the sign-in page shows.
+  assert(decision === 'deny' || answerer.kind === 'owner' || answerer.kind === 'webhook' || String(proof?.number ?? '') === req.number, 'wrong_number', 'Enter the two-digit number shown on the sign-in page', 403);
+}
+
 /**
  * Record one answer. `answerer` is { kind: 'owner' | 'device', device_id } as authenticated by
  * the Worker. Returns the updated request. The first answer settles an entry; a request that has
@@ -245,48 +295,17 @@ export function withAnswerAs(visible, mine) {
 export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, decision, answerer, proof }, now, factors = {}) {
   assert(decision === 'allow' || decision === 'deny', 'invalid_answer', 'decision must be "allow" or "deny"');
   await refreshRequest(tx, req, now);
-  const named = req.entries.filter((e, i) => (entryIndex === undefined || entryIndex === i) && e.gates.some(g => g.id === gateId && ANSWERABLE.has(g.state)));
-  assert(named.length, 'not_a_gate', `Gate ${gateId} cannot answer ${entryIndex === undefined ? 'this request' : `entry ${entryIndex}`}`, 403);
-  const e = named.find(x => (!x.answer || (decision === 'deny' && x.answer.decision === 'allow' && now < (x.not_before || 0))) && !x.outcome && now < x.deadline);
-  const index = req.entries.indexOf(e);
-  assert(e || !named.some(x => !x.answer && now >= x.deadline), 'expired', 'This request is no longer waiting for an answer', 410);
-  assert(e && !req.outcome, 'request_settled', `This request has already been ${req.outcome === 'allow' ? 'allowed' : 'denied'}`, 409);
+  const index = answerableEntry(req, { entryIndex, gateId, decision }, now);
+  const e = req.entries[index];
   const gate = gateId === 'owner' ? OWNER_GATE : await tx.get(gateKey(gateId));
   assert(gate, 'not_a_gate', `Gate ${gateId} no longer exists`, 403);
-  let factorResult = null;
-  if (gate.kind === 'owner') {
-    assert(answerer.kind === 'owner', 'not_the_gate', 'Only the account owner (a signed-in browser or dashboard device) answers for the owner gate', 403);
-  } else if (gate.kind === 'dba-device') {
-    // The gate's own device answers, whether it holds dba:approvals:answer or is a dashboard device
-    // (which the Worker sees as the owner); either way it answers as that device, number and all.
-    assert((answerer.kind === 'device' || answerer.kind === 'owner') && answerer.device_id && answerer.device_id === gate.device_id, 'not_the_gate', `Only device ${gate.device_id} answers for gate ${gate.id}`, 403);
-    answerer = { kind: 'device', device_id: answerer.device_id };
-  } else if (VENDOR_KINDS.includes(gate.kind)) {
-    assert(answerer.kind === 'vendor' && answerer.gate === gate.id, 'not_the_gate', `Gate ${gate.id} is answered by ${gate.kind === 'duo' ? 'Duo' : 'Okta Verify'}, as DBA polls it`, 403);
-  } else if (gate.kind === 'webhook') {
-    assert(answerer.kind === 'webhook' && answerer.gate === gate.id, 'not_the_gate', `Only the service behind gate ${gate.id} answers for it`, 403);
-  } else if (FACTOR_KINDS.includes(gate.kind)) {
-    // The factor is the authentication: whoever holds the authenticator app, security key, or
-    // digital credential answers, signed in or not (plan §4.3). Each wrong try counts against the gate.
-    factorResult = await checkFactor(tx, gate, req, index, decision, proof, now, factors);
-  } else if (gate.kind === 'group' || gate.kind === 'circle') {
-    assert(answerer.kind === 'member', 'not_the_gate', `Gate ${gate.id} is answered by members of its group, from their own accounts`, 403);
-    if (gate.kind === 'circle') {
-      const member = gate.members.find(m => m.account === answerer.account && m.sharing && m.receiving !== false);
-      assert(member, 'not_a_member', 'This circle no longer shares requests with this person', 403);
-      assert(decision === 'deny' || member.approval_announced !== false && member.approve_after <= now, 'approval_not_active', 'This new approval role is still waiting', 403);
-    }
-  } else {
-    assert(false, 'not_the_gate', `Gate ${gate.id} (${gate.kind}) cannot be answered this way`, 403);
-  }
-  if (SIGN_IN_LIKE.has(req.purpose)) {
-    // Allow-on-timeout entries are never answered by the person signing in (plan §2): there,
-    // silence is theirs to choose, so only another approver's answer counts.
-    assert(!(answerer.kind === 'owner' && e.on_timeout === 'allow'), 'not_inline', 'This approval waits for someone else (it allows on timeout); answer it from the approval link or the approving device', 403);
-    // Number matching against push fatigue: an approver elsewhere types the number the sign-in page shows.
-    assert(decision === 'deny' || answerer.kind === 'owner' || answerer.kind === 'webhook' || String(proof?.number ?? '') === req.number, 'wrong_number', 'Enter the two-digit number shown on the sign-in page', 403);
-  }
-  if (gate.kind === 'group' || gate.kind === 'circle') return answerAsMember(tx, req, e, gate, decision, answerer, now);
+  if (gate.kind === 'dba-device') answerer = gateDevice(gate, answerer);
+  else if (!FACTOR_KINDS.includes(gate.kind)) requireAnswerer(gate, answerer, decision, now);
+  // The factor is the authentication: whoever holds the authenticator app, security key, or
+  // digital credential answers, signed in or not (plan §4.3). Each wrong try counts against the gate.
+  const factorResult = FACTOR_KINDS.includes(gate.kind) ? await checkFactor(tx, gate, { req, index, decision, proof }, now, factors) : null;
+  if (SIGN_IN_LIKE.has(req.purpose)) checkSignInAnswer(req, e, decision, answerer, proof);
+  if (gate.kind === 'group' || gate.kind === 'circle') return answerAsMember(tx, req, { e, gate, decision, answerer }, now);
   // A device that asked may refuse its own request but never approve it.
   assert(decision === 'deny' || !answerer.device_id || answerer.device_id !== req.device_id, 'self_approval', 'A device cannot approve its own request; approve it from another device or a signed-in browser', 403);
   e.answer = { gate: gateId, decision, at: now, by: answerer.device_id ?? 'session', ...(factorResult?.issuer ? { issuer: factorResult.issuer, doctype: factorResult.doctype } : {}) };
@@ -301,7 +320,7 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
  * were invited, have not answered yet, and are not the owner when the gate excludes the owner.
  * Any deny settles the entry (a veto); n distinct approvals allow it.
  */
-async function answerAsMember(tx, req, e, gate, decision, answerer, now) {
+async function answerAsMember(tx, req, { e, gate, decision, answerer }, now) {
   const slot = e.gates.find(g => g.id === gate.id);
   assert(slot?.invites?.invitees.some(i => i.account === answerer.account && i.identity === answerer.identity), 'not_invited', 'You were not asked to approve this request', 403);
   assert(!gate.exclude_owner || !answerer.owner, 'not_the_gate', 'The account that asks cannot approve its own group gate', 403);
@@ -321,7 +340,7 @@ async function answerAsMember(tx, req, e, gate, decision, answerer, now) {
 const publicMember = m => ({ provider: m.provider, subject: m.subject, ...(m.display && Object.keys(m.display).length ? { display: m.display } : {}), at: m.at });
 
 /** Check a TOTP code, security-key assertion, or digital-credential presentation for one answer. */
-async function checkFactor(tx, gate, req, index, decision, proof, now, { env, account, failures }) {
+async function checkFactor(tx, gate, { req, index, decision, proof }, now, { env, account, failures }) {
   const key = `${gate.id}`;
   const recent = (failures?.get(key) || []).filter(at => at > now - 15 * MINUTE);
   assert(recent.length < FACTOR_FAILURES, 'too_many_attempts', 'Too many wrong answers for this gate; wait 15 minutes', 429);

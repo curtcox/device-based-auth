@@ -50,11 +50,6 @@ function messageAddressee(jws) {
 }
 
 /**
- * Online authorization (metered, billed to the audience's owner). Adds what offline verification
- * cannot do: instant revocation, usage counters, step-up approval and a decision log.
- * Every decision is billed, including denials.
- */
-/**
  * The protected request a gate request is bound to (FK3): `request.body_sha256` with its method and
  * URL. Given, a gate request is opened (and an approval used) only for that exact request, and
  * webhook gates are told it, so a service can bind its own procedure to exactly that action.
@@ -66,8 +61,8 @@ function requestDigest(request) {
   return { method: request.method.toUpperCase(), url: request.url, body_sha256: request.body_sha256 };
 }
 
-export async function authorize(request, env, auth, binding = false) {
-  const body = await readJson(request, 65536);
+/** Check the request's shape; returns the protected request it is bound to, or null. */
+function checkDecisionRequest(env, body, binding) {
   assert(typeof body.audience === 'string', 'invalid_request', 'audience is required');
   assert(typeof body.action === 'string' && body.action.length <= 300, 'invalid_request', 'action is required');
   assert(body.resource === undefined || (typeof body.resource === 'string' && body.resource.length <= 1024), 'invalid_request', 'resource must be a string');
@@ -75,52 +70,93 @@ export async function authorize(request, env, auth, binding = false) {
   const http = requestDigest(body.request);
   assert((body.service_circle?.mode === 'bind') === binding, 'invalid_circle_binding', 'Use the binding endpoint for initial service consent');
   if (body.service_circle) assert(circleGatesAvailable(env), 'not_found', 'Service circles are turned off on this server', 404);
+  return http;
+}
+
+/** Why the audience does not take this (valid) credential, as [code, message], or null. */
+function audienceRefusal(body, payload, registered) {
+  if (body.service_circle && !payload.cnf) return ['proof_required', 'Service circle decisions require a device-bound credential'];
+  // An audience that turned access tokens off refuses the ones issued before it did.
+  if (!payload.cnf && registered.accept_access_tokens === false) return ['access_tokens_refused', `${body.audience} does not accept access tokens`];
+  // Credentials from accounts the audience's owner does not accept (grantable_by), including
+  // ones issued before the owner limited it.
+  if (!acceptsGrantor(registered, payload.acct)) return ['grantor_not_accepted', `${body.audience} accepts credentials only from accounts its owner chose`];
+  return null;
+}
+
+/**
+ * A device message (spec/messages.md) in place of a proof. Whether it is addressed to the caller is
+ * the caller's to check: only it knows the device and role names it answers to.
+ */
+async function messagePossession(body, payload, now) {
+  assert(payload.cnf && typeof body.message === 'string' && body.proof === undefined, 'invalid_request', 'Send message or proof, not both, with a device credential');
+  const message = (await verifyMessage(body.message, { credential: payload, names: [messageAddressee(body.message)], now })).payload;
+  if (message.act !== body.action || message.res !== body.resource) return { refusal: ['message_mismatch', 'action and resource must be the ones in the message (act, res)'] };
+  if (!/^(device|role):/.test(message.to) && message.to !== body.audience) return { refusal: ['wrong_addressee', `The message is for ${message.to}`] };
+  return { proof_jti: `m:${payload.cnf.jkt}:${message.jti}`, proof_memory: MESSAGE_REPLAY_TTL };
+}
+
+/** How the caller's device showed it holds the credential's key: { proof_jti, proof_memory, loc? } or { refusal }. */
+async function possession(body, payload, now) {
+  if (body.message !== undefined) return messagePossession(body, payload, now);
+  if (!payload.cnf) return { proof_jti: null, proof_memory: PROOF_MEMORY_S };
+  assert(typeof body.proof === 'string' && body.request?.method && body.request?.url, 'proof_required', 'A device credential needs proof, request.method and request.url');
+  const proof = await verifyProof(body.proof, { method: body.request.method, url: body.request.url, credential: body.credential, jkt: payload.cnf.jkt, now });
+  return { proof_jti: `${proof.jkt}:${proof.jti}`, proof_memory: PROOF_MEMORY_S, loc: proof.loc };
+}
+
+/** Verify the credential and what the device sent with it: { payload, held } or { refusal: [code, message] }. */
+async function verifyCaller(env, body, registered, now) {
+  try {
+    const { payload } = await verifyCredential(body.credential, { jwks: jwks(env), issuer: issuerName(env), audience: body.audience, typ: 'any', now });
+    const refusal = audienceRefusal(body, payload, registered);
+    if (refusal) return { refusal };
+    const held = await possession(body, payload, now);
+    return held.refusal ? held : { payload, held };
+  } catch (error) {
+    if (error instanceof VerificationError || error.code === 'proof_required') return { refusal: [error.code, error.message] };
+    throw error;
+  }
+}
+
+/** Callers may cache an allow briefly unless counters or gates were involved. */
+const cacheableFor = (decision, grant, circle) => !circle && decision.allow && !grant?.limits?.uses && !grant?.require?.step_up && !grant?.require?.gates ? 30 : 0;
+
+/** Why not, for a denied decision: the account's reasons, else the evaluator's. */
+function denialReasons(decision, evaluation) {
+  if (decision.allow) return [];
+  return decision.reasons.length ? decision.reasons : evaluation.reasons.flat();
+}
+
+/**
+ * Online authorization (metered, billed to the audience's owner). Adds what offline verification
+ * cannot do: instant revocation, usage counters, step-up approval and a decision log.
+ * Every decision is billed, including denials.
+ */
+export async function authorize(request, env, auth, binding = false) {
+  const body = await readJson(request, 65536);
+  const http = checkDecisionRequest(env, body, binding);
   const registered = await audience(env, body.audience);
   assert(registered.owner === auth.account, 'forbidden', 'You can only ask for decisions for audiences you own', 403);
   assert(actionNamespace(body.action) === registered.namespace, 'invalid_request', `Actions for ${body.audience} start with "${registered.namespace}:"`);
-  const kind = body.service_circle?.mode === 'bind' ? 'trust_change' : 'decision';
+  const kind = binding ? 'trust_change' : 'decision';
   const charged = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind, amount: price(kind), aggregate: kind === 'decision', detail: { audience: body.audience } });
-  const deny = (code, message) => ({ allow: false, code, message, reasons: [], cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars });
+  const cost = { cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars };
   const now = Math.floor(Date.now() / 1000);
-  let payload; let proof = null; let message = null;
-  try {
-    ({ payload } = await verifyCredential(body.credential, { jwks: jwks(env), issuer: issuerName(env), audience: body.audience, typ: 'any', now }));
-    if (body.service_circle && !payload.cnf) return deny('proof_required', 'Service circle decisions require a device-bound credential');
-    // An audience that turned access tokens off refuses the ones issued before it did.
-    if (!payload.cnf && registered.accept_access_tokens === false) return deny('access_tokens_refused', `${body.audience} does not accept access tokens`);
-    // Credentials from accounts the audience's owner does not accept (grantable_by), including
-    // ones issued before the owner limited it.
-    if (!acceptsGrantor(registered, payload.acct)) return deny('grantor_not_accepted', `${body.audience} accepts credentials only from accounts its owner chose`);
-    if (body.message !== undefined) {
-      // A device message (spec/messages.md) in place of a proof. Whether it is addressed to the
-      // caller is the caller's to check: only it knows the device and role names it answers to.
-      assert(payload.cnf && typeof body.message === 'string' && body.proof === undefined, 'invalid_request', 'Send message or proof, not both, with a device credential');
-      message = (await verifyMessage(body.message, { credential: payload, names: [messageAddressee(body.message)], now })).payload;
-      if (message.act !== body.action || message.res !== body.resource) return deny('message_mismatch', 'action and resource must be the ones in the message (act, res)');
-      if (!/^(device|role):/.test(message.to) && message.to !== body.audience) return deny('wrong_addressee', `The message is for ${message.to}`);
-    } else if (payload.cnf) {
-      assert(typeof body.proof === 'string' && body.request?.method && body.request?.url, 'proof_required', 'A device credential needs proof, request.method and request.url');
-      proof = await verifyProof(body.proof, { method: body.request.method, url: body.request.url, credential: body.credential, jkt: payload.cnf.jkt, now });
-    }
-  } catch (error) {
-    if (error instanceof VerificationError || error.code === 'proof_required') return deny(error.code, error.message);
-    throw error;
-  }
-  const location = { network: body.context?.network, device: proof?.loc };
+  const { payload, held, refusal } = await verifyCaller(env, body, registered, now);
+  if (refusal) return { allow: false, code: refusal[0], message: refusal[1], reasons: [], ...cost };
   const { decision, evaluation } = await decideGrants(env, {
-    payload, registered, action: body.action, resource: body.resource, location, route: body.route, proof: body.proof, http, service_circle: body.service_circle, caller: auth.account, now,
-    proof_jti: message ? `m:${payload.cnf.jkt}:${message.jti}` : proof ? `${proof.jkt}:${proof.jti}` : null, proof_memory: message ? MESSAGE_REPLAY_TTL : PROOF_MEMORY_S
+    payload, registered, action: body.action, resource: body.resource, location: { network: body.context?.network, device: held.loc }, route: body.route, proof: body.proof, http, service_circle: body.service_circle, caller: auth.account, now,
+    proof_jti: held.proof_jti, proof_memory: held.proof_memory
   });
   const grant = decision.allow ? payload.grants[decision.grant_index] : null;
   return {
-    allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: decision.allow ? [] : (decision.reasons.length ? decision.reasons : evaluation.reasons.flat()),
+    allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: denialReasons(decision, evaluation),
     per_grant_reasons: evaluation.reasons, caveats: grantCaveats(grant),
     step_up: decision.step_up ? { ...decision.step_up, approve_url: `${env.APP_ORIGIN}/app.html#approvals` } : undefined,
     gate_request: decision.gate_request, gates: decision.gates, by_timeout: decision.by_timeout || undefined,
     device_id: payload.sub, account: payload.acct, cid: payload.cid,
-    // Callers may cache an allow briefly unless counters or gates were involved.
-    expires_in: !body.service_circle && decision.allow && !grant?.limits?.uses && !grant?.require?.step_up && !grant?.require?.gates ? 30 : 0,
-    cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars
+    expires_in: cacheableFor(decision, grant, body.service_circle), ...cost
   };
 }
 
