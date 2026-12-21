@@ -518,3 +518,48 @@ Document these in one page, linked from the site setup guide and `llms.txt`, so 
 For each, give the exact page and the command or tool that comes before and after it.
 
 **Done 2026-12-21:** `frontend/docs/owner-steps.html`, linked from the docs home, the site setup guide, the site map and `llms.txt`.
+
+## Owner steps that still need the dashboard, part 2
+
+Raised 2026-12-21, after the first batch landed. An owner whose site relies on linked sites, for example
+`example.com` probed by a scheduler and alerting through a messaging topic, still opens the dashboard or
+moves a file by hand for these steps. The aim is unchanged: do it from a terminal or an agent, and touch a
+browser only to approve, or not at all where a gate on another device can approve.
+
+| Step | Today | Request |
+|------|-------|---------|
+| Let linked sites publish their events to a topic | `GET`, `POST` and `DELETE /api/v1/joined/events` are dashboard session only, with no change kind, CLI command or MCP tool | `^site-events-requests` |
+| Enroll a headless machine, such as a server with a TPM | `dba enroll` waits on an approval link, which is session only; enrollment tokens are made only in the dashboard or with `curl` and an API key | `^enrollment-token-requests` |
+| Bring location samples from a phone to the CLI | The phone page keeps samples in its own storage; the owner downloads a file and moves it to the computer that runs `dba location report` | `^location-sample-handoff` |
+
+### `^site-events-requests`: site events by approval
+
+- A change kind for `POST /api/v1/joined/events` with the exact topic, sources and budget. The approval names
+  each source site and the topic, and the digest covers all three, so a different topic needs a new approval.
+- Reading the consent and turning it off narrow or only inform, so they need a scope (`joined:write` or a new
+  `joined:events`) and no approval.
+- `dba site-events show|share|stop` with `--wait`, and MCP tools, beside `dba balances`.
+- `403 reverification_required` from the direct route names the kind to ask for.
+
+### `^enrollment-token-requests`: enrollment tokens by approval
+
+- A change kind that makes an enrollment token: its audiences, grants, `max_uses` and expiry. The approval shows
+  the grants as an enrollment approval does, and the price.
+- The token reaches only the asking device, the way `dba keys create` keeps a key's secret: kept in the
+  keychain, never printed, and piped on with a `secret` command. `dba enrollment-tokens create|list|revoke`
+  and MCP tools.
+- Together with a gate on another enrolled device (`dba approvals allow`), a headless machine then enrolls with
+  `dba enroll --token` and nobody opens a browser. A token's grant that asks for hardware attestation still
+  checks it at redemption.
+
+### `^location-sample-handoff`: phone samples to the CLI, sealed
+
+The location reliability tool needs samples from a phone, which has no CLI. Today they move as a downloaded file.
+
+- `dba location receive` prints a one-time link, and a QR code of it, whose fragment holds a fresh public key.
+  The phone page, opened from it, seals the samples it holds to that key and posts them. The CLI fetches,
+  unseals and appends them to its samples file, then shows the count from each device.
+- Opt-in each time, and end to end: DBA stores only ciphertext under a random id, deletes it when it is fetched
+  or after 24 hours, and never learns the places. The link's id and size limit bound abuse; posting needs no
+  sign-in, fetching needs the CLI's key.
+- Or keep it as it is: the file never leaves the person's hands, at the cost of a manual step.

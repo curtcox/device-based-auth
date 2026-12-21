@@ -314,34 +314,15 @@ the detail.
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
-  - [x] OAuth grants name the audiences they may change; the consent page picks the sites ^oauth-audience-grants needs:js,docs,tests after:debt-paydown who:claude done:2026-12-20
-    Consent page names the sites and a monthly limit; src/oauth-audience-grants.test.js
-  - [x] OIDC scopes for name, email and GitHub login: the consent page lists each and the person may decline any ^sign-in-claims-build needs:js,docs,tests after:debt-paydown who:claude done:2026-12-20
-    Consent page sends only what is ticked or typed; src/sign-in-claims.test.js
-  - [x] Change named area, hours and address lists by change request, with MCP tools for the lists ^list-change-requests needs:js,docs,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard"
-    Kinds list_replace and list_delete, five MCP tools, --wait on set and delete, the whole new list on the Approvals page; src/list-changes.test.js, packages/cli/list-changes.test.js, frontend/tests/changes.spec.js. A request holds up to 10 KiB of a list, which the 72 µ$ price covers
-  - [x] Add and remove workload trust policies by change request, from the CLI and MCP ^trust-policy-requests needs:js,docs,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard"
-    Kinds trust_policy_add and trust_policy_remove, dba workload policies list|show|add|remove, three MCP tools; src/trust-changes.test.js and packages/cli/trust-policies.test.js. gates, roles, lists and policies now share one changeOrAsk in the CLI
-  - [x] Share linked sites' balances by change request; thresholds and turning it off by scope ^joined-share-requests needs:js,docs,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard"
-    Change kind joined_enable, scope joined:write, dba balances share|alert|stop and three MCP tools; src/joined-changes.test.js, packages/cli/balances.test.js
-  - [x] An enrollment request may propose periodic confirmation, filled in on the approval page ^enroll-confirm-proposal needs:js,docs,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard"
-    confirm in dba-enroll+jwt; approval page fills it in; SDK 1.13.0, frame 1.7, dba enroll --confirm-every; src/confirm-proposal.test.js and approve.spec.js
-  - [x] Take over a site from another account by domain proof, a waiting period and notices ^audience-reclaim needs:js,docs,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard"
-    src/api/audience-takeover.js, spec/domain-proof.md; REST, dba audiences takeover, MCP and dashboard; 7-day wait, old credentials revoked. Unit, cost and browser tests
-  - [x] Publish the npm packages from GitHub Actions with trusted publishing ^npm-trusted-publishing needs:js,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard"
-    publish-npm.yml and scripts/npm-release.mjs (check in CI, pack with an install test); versions are now verify 0.3.0 and CLI 0.2.0, tried against npm with a dry pack, not published
-  - [ ] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops after:npm-trusted-publishing
+  - [ ] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops
     The exact settings and the page for each package are in docs/ops/deployment.md §6; the workflow file is publish-npm.yml, the environment npm
   - [ ] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup
-  - [x] Document the steps only a person can do, why, and the exact page for each ^owner-only-steps needs:docs who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard"
-    frontend/docs/owner-steps.html, linked from the docs home, site setup, the site map and llms.txt; each page and command checked against the dashboard and the CLI
+  - [ ] Turn on linked sites' events by change request, from the CLI and MCP ^site-events-requests needs:js,docs,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
+  - [ ] Make enrollment tokens by change request, from the CLI and MCP ^enrollment-token-requests needs:js,docs,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
+  - [ ] Hand a phone's location samples to the CLI, sealed to its key ^location-sample-handoff needs:js,docs,tests
+    todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
