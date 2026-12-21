@@ -35,7 +35,7 @@ import { issuerName } from '../../services/issuer.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { b64u, unb64u } from '../../../packages/verify/src/jose.js';
 import { withProviderHold } from './hold.js';
-import { eventGridUrl, validateRouteInput } from './routes.js';
+import { eventGridUrl, routeInstallation, validateRouteInput } from './routes.js';
 import microsoft from './microsoft.js';
 import google from './google.js';
 import microsoftWatch from './watch-microsoft.js';
@@ -186,8 +186,7 @@ export async function createWatchRoute(adapter, request, env, auth) {
 /** The sign-in installation a route is made on, with the permissions its source needs. */
 async function installHome(env, adapter, body, source, installs) {
   assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} account is connected`, 404);
-  const chosen = body.installation_id ? installs.find(i => String(i.id) === String(body.installation_id)) : installs.length === 1 ? installs[0] : null;
-  assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);
+  const chosen = routeInstallation(adapter, installs, body.installation_id);
   const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
   const { install } = await rpc(env.PROVIDERS_DO, doId, 'get-install', {});
   assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);

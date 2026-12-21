@@ -15,6 +15,7 @@ import microsoftDescriptor from '../microsoft.js';
 import { actionFor } from '../registry.js';
 import { HOUR_SECONDS } from '../../utils/time.js';
 import { cleanProxyPath, matchRule, READ } from './proxy-path.js';
+import { refreshedUserToken } from './user-tokens.js';
 
 export const MS_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const ENTRA_FIC_AUDIENCE = 'api://AzureADTokenExchange';
@@ -223,20 +224,7 @@ export default {
       body: form.toString()
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.access_token) {
-      if (data.error === 'invalid_grant' || res.status === 400 || res.status === 401) {
-        assert(false, 'microsoft_invalid_grant', data.error_description || 'Microsoft refresh token rejected; reconnect Microsoft', 401);
-      }
-      assert(false, `microsoft_${res.status}`, data.error_description || `Microsoft answered HTTP ${res.status}`, 502);
-    }
-    const expMs = Date.now() + (Number(data.expires_in) || HOUR_SECONDS) * 1000;
-    return {
-      access_token: data.access_token,
-      expires_at: new Date(expMs).toISOString().replace(/\.\d{3}Z$/, 'Z'),
-      expires_at_ms: expMs,
-      permissions: parseScopes(data.scope || scopes.join(' ')),
-      rotated_refresh_token: data.refresh_token || null
-    };
+    return refreshedUserToken({ id: 'microsoft', name: 'Microsoft', parseScopes }, { res, data }, scopes);
   },
 
   /** Map a proxied Graph API path to `{ action, resources, permissions, upstreamUrl }`. */

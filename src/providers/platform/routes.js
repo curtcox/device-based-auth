@@ -193,6 +193,17 @@ export async function listRoutes(adapter, env, auth) {
   return { items: lists.flatMap(l => l.items || []) };
 }
 
+/** The linked installation a new route is for: the one named, or the only one. */
+export function routeInstallation(adapter, installs, installationId) {
+  if (!installationId) {
+    assert(installs.length === 1, 'installation_required', 'Specify installation_id', 409);
+    return installs[0];
+  }
+  const named = installs.find(i => String(i.id) === String(installationId));
+  assert(named, `${adapter.id}_not_installed`, `${adapter.name} installation ${installationId} is not linked`, 404);
+  return named;
+}
+
 /** Create one VX4(a) event route (`POST /api/v1/<vendor>/routes`, charges `trust_change`). */
 export async function createRoute(adapter, request, env, auth) {
   assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
@@ -202,10 +213,7 @@ export async function createRoute(adapter, request, env, auth) {
   const fee = price('trust_change');
   return withProviderHold(env, auth.account, { provider: adapter.id, kind: 'trust_change', amount: fee }, async ({ installations: installs, charge }) => {
     assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} installation is linked to this account`, 404);
-    const chosen = body.installation_id
-      ? installs.find(i => String(i.id) === String(body.installation_id))
-      : installs.length === 1 ? installs[0] : null;
-    assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);
+    const chosen = routeInstallation(adapter, installs, body.installation_id);
 
     const id = randomId('rte', 16);
     const doId = providerDoName(adapter.id, chosen.instance, chosen.id);

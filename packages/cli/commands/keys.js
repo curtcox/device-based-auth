@@ -79,35 +79,44 @@ async function create(profile, options) {
   return status;
 }
 
-/** `dba keys list|create|collect|secret|revoke`. */
-export async function keysCommand(profile, { options, positionals }) {
-  const [sub = 'list', id] = positionals;
-  if (sub === 'create') return create(profile, options);
-  if (sub === 'collect') {
-    if (!CHANGE_ID.test(id ?? '')) throw new UsageError('Usage: dba keys collect CHANGE [--out FILE] [--wait SECONDS]');
-    const device = await usableDevice(profile);
-    const change = await waitForChange(profile.client, { device }, id, { waitSeconds: secondsOption(options.wait, 'wait') ?? 0 });
-    if (change.status !== 'applied') return reportChange(change, options);
-    return collect(profile, device, id, { path: options.out, json: options.json });
-  }
-  if (sub === 'secret') {
-    if (!KEY_ID.test(id ?? '')) throw new UsageError('Usage: dba keys secret KEY');
-    const secret = await profile.secrets?.load(id);
-    if (!secret) throw new UsageError(`This computer's secret store has no secret for ${id}`);
-    out(secret);
-    return 0;
-  }
-  if (sub === 'revoke') {
-    if (!KEY_ID.test(id ?? '')) throw new UsageError('Usage: dba keys revoke KEY');
-    const revoked = await profile.client.request('DELETE', `/api/v1/keys/${encodeURIComponent(id)}`, { device: await usableDevice(profile) });
-    await profile.secrets?.remove(id).catch(() => {});
-    if (options.json) out(JSON.stringify(revoked, null, 2)); else out(`Revoked ${id} (${clean(revoked.name)}). Requests made with it are refused from now on.`);
-    return 0;
-  }
-  if (sub !== 'list') throw new UsageError(`Unknown keys command "${sub}" (list, create, collect, secret, revoke)`);
+async function collectCommand(profile, options, id) {
+  if (!CHANGE_ID.test(id ?? '')) throw new UsageError('Usage: dba keys collect CHANGE [--out FILE] [--wait SECONDS]');
+  const device = await usableDevice(profile);
+  const change = await waitForChange(profile.client, { device }, id, { waitSeconds: secondsOption(options.wait, 'wait') ?? 0 });
+  if (change.status !== 'applied') return reportChange(change, options);
+  return collect(profile, device, id, { path: options.out, json: options.json });
+}
+
+async function secretCommand(profile, options, id) {
+  if (!KEY_ID.test(id ?? '')) throw new UsageError('Usage: dba keys secret KEY');
+  const secret = await profile.secrets?.load(id);
+  if (!secret) throw new UsageError(`This computer's secret store has no secret for ${id}`);
+  out(secret);
+  return 0;
+}
+
+async function revokeCommand(profile, options, id) {
+  if (!KEY_ID.test(id ?? '')) throw new UsageError('Usage: dba keys revoke KEY');
+  const revoked = await profile.client.request('DELETE', `/api/v1/keys/${encodeURIComponent(id)}`, { device: await usableDevice(profile) });
+  await profile.secrets?.remove(id).catch(() => {});
+  if (options.json) out(JSON.stringify(revoked, null, 2)); else out(`Revoked ${id} (${clean(revoked.name)}). Requests made with it are refused from now on.`);
+  return 0;
+}
+
+async function listCommand(profile, options) {
   const { items } = await profile.client.request('GET', '/api/v1/keys', await accountAuth(profile, 'keys:read'));
   if (options.json) { out(JSON.stringify({ items }, null, 2)); return 0; }
   if (!items.length) out('No API keys.');
-  for (const k of items) out(`${k.id}  ${k.revoked_at ? 'revoked' : k.kind === 'oauth' ? 'app' : 'active'}  ${new Date(k.created_at).toISOString().slice(0, 10)}  ${clean(k.name)}  ${k.scopes.join(',')}`);
+  const state = k => k.revoked_at ? 'revoked' : k.kind === 'oauth' ? 'app' : 'active';
+  for (const k of items) out(`${k.id}  ${state(k)}  ${new Date(k.created_at).toISOString().slice(0, 10)}  ${clean(k.name)}  ${k.scopes.join(',')}`);
   return 0;
+}
+
+const COMMANDS = { list: listCommand, create, collect: collectCommand, secret: secretCommand, revoke: revokeCommand };
+
+/** `dba keys list|create|collect|secret|revoke`. */
+export async function keysCommand(profile, { options, positionals }) {
+  const [sub = 'list', id] = positionals;
+  if (!Object.hasOwn(COMMANDS, sub)) throw new UsageError(`Unknown keys command "${sub}" (${Object.keys(COMMANDS).join(', ')})`);
+  return COMMANDS[sub](profile, options, id);
 }

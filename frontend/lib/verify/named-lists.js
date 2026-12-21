@@ -7,7 +7,7 @@
  */
 import { validateAreas, areaMatches } from './places.js';
 import { validTimeZone, validateWindows, localTime, inWindow } from './windows.js';
-import { createPublishedListResolver } from './address-lists.js';
+import { createPublishedListResolver, listsNamed } from './address-lists.js';
 import { isObject } from './shapes.js';
 
 export const AREA_LIST_ID = /^arl_[A-Za-z0-9]{8,64}$/;
@@ -80,14 +80,7 @@ export function unavailableHoursLists(refs, context) {
 }
 
 /** Every list of a kind the grants name, once each: [{ id, uri }]. */
-export function grantNamedLists(grants, kind) {
-  const seen = new Map();
-  for (const grant of Array.isArray(grants) ? grants : []) {
-    const lists = kind === 'area' ? grant?.where?.lists : grant?.when?.lists;
-    if (Array.isArray(lists)) for (const l of lists) if (l && typeof l.id === 'string' && typeof l.uri === 'string' && !seen.has(l.id)) seen.set(l.id, { id: l.id, uri: l.uri });
-  }
-  return [...seen.values()];
-}
+export const grantNamedLists = (grants, kind) => listsNamed(grants, grant => kind === 'area' ? grant?.where?.lists : grant?.when?.lists);
 
 /** What a verifier keeps of a live area list, or null when its body is not valid. */
 const areaBody = p => areaListErrors(p).length ? null : { areas: p.areas, ver: p.ver };

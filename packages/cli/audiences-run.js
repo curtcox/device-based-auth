@@ -97,16 +97,7 @@ export async function applyAudienceOnce(request, desired, state, { say, again, a
   if (!state.current) {
     // An unchecked proof (published undefined) is left to registration, which checks it itself.
     if (proof.state !== 'done' && state.proof.published !== undefined) return showProof(proof.detail);
-    try {
-      const created = await request('POST', '/api/v1/audiences', { body: createBody(desired) });
-      say(`Registered ${created.name} for ${created.cost_microdollars} µ$.`);
-      if (desired.revocation_webhook) await testWebhook();
-      return null;
-    } catch (error) {
-      if (error instanceof ApiError && error.code === 'domain_unverified') return showProof(error.message);
-      if (error instanceof ApiError && error.code === 'audience_exists') return null; // made meanwhile: read again
-      return handOff(error);
-    }
+    return registerAudience(request, desired, { say, testWebhook, showProof, handOff });
   }
   const { changes, unknown } = audienceChanges(desired, state.current, { hidden: state.hidden });
   if (Object.keys(changes).length) {
@@ -125,6 +116,20 @@ export async function applyAudienceOnce(request, desired, state, { say, again, a
   }
   for (const line of formatSteps(desired, steps)) say(line);
   return exitFor(steps);
+}
+
+/** Register the audience: null when it exists afterwards, else the exit status. */
+async function registerAudience(request, desired, { say, testWebhook, showProof, handOff }) {
+  try {
+    const created = await request('POST', '/api/v1/audiences', { body: createBody(desired) });
+    say(`Registered ${created.name} for ${created.cost_microdollars} µ$.`);
+    if (desired.revocation_webhook) await testWebhook();
+    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'domain_unverified') return showProof(error.message);
+    if (error instanceof ApiError && error.code === 'audience_exists') return null; // made meanwhile: read again
+    return handOff(error);
+  }
 }
 
 /**

@@ -61,6 +61,18 @@ async function setupCommand(profile, name, options) {
 /** The commands that take a domain, not a file. */
 const DOMAIN_COMMANDS = { setup: setupCommand, takeover: takeoverCommand };
 
+/** `plan` and `status`: what is done and what is left, and for `plan` the price and the proof to publish. */
+async function showSteps(client, desired, auth, { json, plan, file, fetcher }) {
+  const state = await assess(client, desired, auth, { withPrice: plan, fetcher });
+  const steps = planSteps(desired, state);
+  if (json) out(JSON.stringify({ name: desired.name, account: state.account, steps, ...(state.price !== undefined ? { price_microdollars: state.price } : {}) }, null, 2));
+  else {
+    const needsProof = plan && steps.some(s => s.step === 'domain proof' && s.state === 'todo');
+    for (const line of [...formatSteps(desired, steps, { price: state.price }), ...(needsProof ? proofLines(state, `run dba audiences apply ${file}`) : [])]) out(line);
+  }
+  return exitFor(steps);
+}
+
 /** `dba audiences plan|apply|status FILE` and `dba audiences setup|takeover DOMAIN`. */
 export async function audiencesCommand(profile, { options, positionals }, { sleep = ms => new Promise(r => setTimeout(r, ms)), fetcher } = {}) {
   const [sub, file] = positionals;
@@ -71,16 +83,7 @@ export async function audiencesCommand(profile, { options, positionals }, { slee
   const desired = parseDesired(text);
   const auth = await accountAuth(profile, 'audiences:write');
   const client = profile.client;
-  if (sub !== 'apply') {
-    const state = await assess(client, desired, auth, { withPrice: sub === 'plan', fetcher });
-    const steps = planSteps(desired, state);
-    if (options.json) out(JSON.stringify({ name: desired.name, account: state.account, steps, ...(state.price !== undefined ? { price_microdollars: state.price } : {}) }, null, 2));
-    else {
-      for (const line of formatSteps(desired, steps, { price: state.price })) out(line);
-      if (sub === 'plan' && steps.some(s => s.step === 'domain proof' && s.state === 'todo')) for (const line of proofLines(state, `run dba audiences apply ${file}`)) out(line);
-    }
-    return exitFor(steps);
-  }
+  if (sub !== 'apply') return showSteps(client, desired, auth, { json: options.json, plan: sub === 'plan', file, fetcher });
   const wait = options.wait === undefined ? 0 : Number(options.wait);
   if (!Number.isSafeInteger(wait) || wait < 0 || wait > 345600) throw new UsageError('--wait must be 0–345600 seconds');
   const until = Date.now() + wait * 1000;

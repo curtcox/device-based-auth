@@ -17,6 +17,7 @@ import { MultipartBody } from './multipart.js';
 import { generateKeyPair, importJwk, publicJwk, signJws } from '../../../packages/verify/src/jose.js';
 import { HOUR_SECONDS } from '../../utils/time.js';
 import { cleanProxyPath, matchRule, READ } from './proxy-path.js';
+import { refreshedUserToken } from './user-tokens.js';
 
 export const GOOGLE_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -216,21 +217,7 @@ export default {
       grant_type: 'refresh_token',
       refresh_token: storedToken.refresh_token
     });
-    const { res, data } = await postGoogleToken(env, form, dpopKey);
-    if (!res.ok || !data.access_token) {
-      if (data.error === 'invalid_grant' || res.status === 400 || res.status === 401) {
-        assert(false, 'google_invalid_grant', data.error_description || 'Google refresh token rejected; reconnect Google', 401);
-      }
-      assert(false, `google_${res.status}`, data.error_description || `Google answered HTTP ${res.status}`, 502);
-    }
-    const expMs = Date.now() + (Number(data.expires_in) || HOUR_SECONDS) * 1000;
-    return {
-      access_token: data.access_token,
-      expires_at: new Date(expMs).toISOString().replace(/\.\d{3}Z$/, 'Z'),
-      expires_at_ms: expMs,
-      permissions: parseScopes(data.scope || Object.keys(neededPerms).join(' ')),
-      rotated_refresh_token: data.refresh_token || null
-    };
+    return refreshedUserToken({ id: 'google', name: 'Google', parseScopes }, await postGoogleToken(env, form, dpopKey), Object.keys(neededPerms));
   },
 
   async revokeUserToken(env, token) {

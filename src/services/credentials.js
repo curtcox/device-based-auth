@@ -221,6 +221,9 @@ const requestFingerprint = ({ jkt, aud, grants, lifetime, device, relay, parentC
  */
 const needConfirmation = grants => grants.map(g => ({ ...g, require: { ...g.require, confirmation: true } }));
 
+/** The first check of an app's budget is prepaid with its credential. */
+const budgetCheckPrice = appBudget => appBudget ? price('app_budget_check') : 0;
+
 const confirmGates = confirm => (confirm?.gates ?? []).flatMap(e => e.any);
 
 /** The answer to a retry: the credential the first try stored. */
@@ -274,7 +277,7 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const home = homeLink(lineage, account);
   if (home) await checkHomeRules(env, home, { dk, aud, grants });
   const amount = issuePrice({ free, freeLedger, op, home });
-  if (amount) await requireFunds(env, account, amount + (appBudget ? price('app_budget_check') : 0));
+  if (amount) await requireFunds(env, account, amount + budgetCheckPrice(appBudget));
   const subjects = asked.length ? await subjectClaimsFor(env, account, asked) : null;
   const status = await allocateStatus(env);
   const cid = randomId('crd'); const deviceId = await derivedId('dev', account, jkt);

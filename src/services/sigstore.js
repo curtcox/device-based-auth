@@ -8,7 +8,7 @@
  * Failures are returned explicitly (never hidden) so hashbin can store and display the outcome.
  */
 import { assert, readJson } from '../utils/errors.js';
-import { children, parseOne, expectTag, decodeOid } from './der.js';
+import { children, parseOne, expectTag, decodeOid, rawEcdsa } from './der.js';
 import { parseCertificate, signedBy, requireCaChain } from './attestation.js';
 
 export const GITHUB_OIDC_ISSUER = 'https://token.actions.githubusercontent.com';
@@ -56,18 +56,6 @@ export function dssePae(payloadType, payloadBytes) {
   return concatBytes(enc.encode(`DSSEv1 ${typeBytes.length} `), typeBytes, enc.encode(` ${payloadBytes.length} `), payloadBytes);
 }
 
-/** DER Ecdsa-Sig-Value to fixed-width r ‖ s for WebCrypto ECDSA.verify. */
-function derToRawEcdsa(der, size) {
-  const [r, s] = children(parseOne(der)).map(e => expectTag(e, 2, 'INTEGER').content);
-  const out = new Uint8Array(size * 2);
-  for (const [value, offset] of [[r, 0], [s, size]]) {
-    const trimmed = value.subarray(Math.max(0, value.length - size));
-    if (value.length > size && value.subarray(0, value.length - size).some(b => b !== 0)) throw new Error('ECDSA integer too large');
-    out.set(trimmed, offset + size - trimmed.length);
-  }
-  return out;
-}
-
 /** Verify a DSSE signature against a certificate's SubjectPublicKeyInfo (ECDSA P-256/P-384 or RSA-SHA256). */
 async function verifyDsseSignature(spki, pae, sigBytes) {
   const [alg] = children(parseOne(spki));
@@ -77,7 +65,7 @@ async function verifyDsseSignature(spki, pae, sigBytes) {
     const curve = CURVES[decodeOid(params)];
     if (!curve) throw new Error('unsupported EC curve in signing certificate');
     const key = await crypto.subtle.importKey('spki', spki, { name: 'ECDSA', namedCurve: curve[0] }, false, ['verify']);
-    return crypto.subtle.verify({ name: 'ECDSA', hash: curve[2] }, key, derToRawEcdsa(sigBytes, curve[1]), pae);
+    return crypto.subtle.verify({ name: 'ECDSA', hash: curve[2] }, key, rawEcdsa(sigBytes, curve[1]), pae);
   }
   if (keyType === '1.2.840.113549.1.1.1') {
     const key = await crypto.subtle.importKey('spki', spki, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);

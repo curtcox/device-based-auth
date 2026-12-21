@@ -11,7 +11,7 @@
 // as an EC signing key, with our challenge.
 import { b64u, unb64u, jwkThumbprint } from '../../packages/verify/src/jose.js';
 import { assert, ApiError } from '../utils/errors.js';
-import { children, parseOne, expectTag, decodeOid, decodeSmallInt, integerHex, decodeTime, concat } from './der.js';
+import { children, parseOne, expectTag, decodeOid, decodeSmallInt, integerHex, decodeTime, concat, rawEcdsa } from './der.js';
 import { verifyAppleAttestation, appleClientData, appleRootSpki } from './apple-attestation.js';
 import { verifyTpmAttestation, tpmQualifyingData, microsoftTpmRootSpki, tpmRevokedSerials } from './tpm-attestation.js';
 import { tpmEkAnchors, finishTpmActivation, ACTIVATION_PREFIX } from './tpm-activation.js';
@@ -154,18 +154,6 @@ async function importSpki(spki, algorithm) {
     return { key: await crypto.subtle.importKey('spki', spki, { name: 'ECDSA', namedCurve: curve[0] }, false, ['verify']), size: curve[1] };
   }
   throw new Error('key and signature algorithms do not match');
-}
-
-/** DER Ecdsa-Sig-Value to WebCrypto's fixed-width r‖s. */
-function rawEcdsa(der, size) {
-  const [r, s] = children(parseOne(der)).map(e => expectTag(e, 2, 'INTEGER').content);
-  const out = new Uint8Array(size * 2);
-  for (const [value, offset] of [[r, 0], [s, size]]) {
-    const trimmed = value.subarray(Math.max(0, value.length - size));
-    if (value.length > size && value.subarray(0, value.length - size).some(b => b !== 0)) throw new Error('ECDSA value too large');
-    out.set(trimmed, offset + size - trimmed.length);
-  }
-  return out;
 }
 
 /** True when `cert` was signed by the key in `issuerSpki`. */

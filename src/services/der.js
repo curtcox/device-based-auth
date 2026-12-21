@@ -148,3 +148,15 @@ export function decodeTime(element) {
   if (element.tag === 0x18 && (m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/.exec(s))) return Date.UTC(Number(m[1]), m[2] - 1, m[3], m[4], m[5], m[6]);
   throw new Error('unsupported time');
 }
+
+/** DER Ecdsa-Sig-Value to WebCrypto's fixed-width r‖s (`size` bytes each). */
+export function rawEcdsa(der, size) {
+  const [r, s] = children(parseOne(der)).map(e => expectTag(e, 2, 'INTEGER').content);
+  const out = new Uint8Array(size * 2);
+  for (const [value, offset] of [[r, 0], [s, size]]) {
+    const trimmed = value.subarray(Math.max(0, value.length - size));
+    if (value.length > size && value.subarray(0, value.length - size).some(b => b !== 0)) throw new Error('ECDSA value too large');
+    out.set(trimmed, offset + size - trimmed.length);
+  }
+  return out;
+}

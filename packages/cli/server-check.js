@@ -21,17 +21,8 @@ export async function serverCheck({ credential, url, canPin, relay = null }, io)
   const rules = serverRules(payload.grants, record?.namespace);
   if (rules === null) return { pin: null, via: null };
   const needs = serverNeeds(rules);
-  if (needs.route && !relay) throw new UsageError(`This credential only talks to ${host} through its owner's relays (net.server.route): server_route_unsupported here. Use dba curl --dba-relay=URL with an inline dba relay whose upstream is ${new URL(url).origin}.`);
-  if (relay && !needs.route) throw new UsageError('--dba-relay is only for credentials whose grants need a server route (net.server.route)');
-  if (needs.addresses && !canPin) throw new UsageError(`This credential only talks to servers at addresses its grants list (net.server.addresses), and this command cannot make the program that sends the request connect only there. Use dba curl, which pins the connection.`);
-  const context = {};
-  if (needs.addresses) {
-    const pseudo = rules.filter(r => r.addresses).map(r => ({ net: { client: { addresses: r.addresses } } }));
-    const names = pseudo.flatMap(g => g.net.client.addresses.dns?.names ?? []);
-    const lists = pseudo.flatMap(g => g.net.client.addresses.lists ?? []);
-    if (names.length) context.dns = await createDohResolver({ fetch: io.fetch }).resolveAll(names);
-    if (lists.length) context.address_lists = await createAddressListResolver({ fetch: io.fetch }).resolveAll(lists);
-  }
+  checkSupported(needs, { host, url, canPin, relay });
+  const context = needs.addresses ? await resolveAddresses(rules, io) : {};
   const via = relay ? relayUrl(relay, url) : null;
   if (needs.route) Object.assign(context, await checkRoute({ url, via, payload, aud, keys: needs.latency ? record?.server_keys : null }, io));
   else if (needs.latency) context.rtt_ms = await timeServer({ url, keys: record?.server_keys }, io);
@@ -42,6 +33,24 @@ export async function serverCheck({ credential, url, canPin, relay = null }, io)
   }
   const why = meetsServerRules(rules, { ...context, address: candidates[0] }).reasons.map(r => r.join(', ')).join('; ');
   throw new UsageError(`${host} does not meet this credential's server rules (net.server): ${why}${needs.latency && context.rtt_ms === undefined ? `. ${aud ?? host} must answer ${RTT_CHALLENGE_HEADER} with a ${RTT_ECHO_HEADER} signed by its audience's server_keys` : ''}.`);
+}
+
+/** Refuse rules this command cannot check, saying which one can. */
+function checkSupported(needs, { host, url, canPin, relay }) {
+  if (needs.route && !relay) throw new UsageError(`This credential only talks to ${host} through its owner's relays (net.server.route): server_route_unsupported here. Use dba curl --dba-relay=URL with an inline dba relay whose upstream is ${new URL(url).origin}.`);
+  if (relay && !needs.route) throw new UsageError('--dba-relay is only for credentials whose grants need a server route (net.server.route)');
+  if (needs.addresses && !canPin) throw new UsageError(`This credential only talks to servers at addresses its grants list (net.server.addresses), and this command cannot make the program that sends the request connect only there. Use dba curl, which pins the connection.`);
+}
+
+/** The DNS names and address lists the rules name, resolved for the evaluator's context. */
+async function resolveAddresses(rules, io) {
+  const addresses = rules.map(r => r.addresses).filter(Boolean);
+  const names = addresses.flatMap(a => a.dns?.names ?? []);
+  const lists = addresses.flatMap(a => a.lists ?? []);
+  return {
+    ...(names.length ? { dns: await createDohResolver({ fetch: io.fetch }).resolveAll(names) } : {}),
+    ...(lists.length ? { address_lists: await createAddressListResolver({ fetch: io.fetch }).resolveAll(lists) } : {})
+  };
 }
 
 /**

@@ -161,6 +161,94 @@ function penalty(m) {
   return score;
 }
 
+/** The data codewords for `bytes`: mode 0100, length, bytes, terminator, pad to bytes, pad codewords. */
+function dataFor(bytes, version) {
+  const bits = [];
+  const put = (value, n) => { for (let i = n - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
+  put(4, 4);
+  put(bytes.length, version <= 9 ? 8 : 16);
+  for (const b of bytes) put(b, 8);
+  const capacity = dataCodewords(version) * 8;
+  put(0, Math.min(4, capacity - bits.length));
+  put(0, (8 - (bits.length % 8)) % 8);
+  for (let pad = 0xEC; bits.length < capacity; pad ^= 0xEC ^ 0x11) put(pad, 8);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  return data;
+}
+
+const bitOf = (value, i) => ((value >>> i) & 1) === 1;
+
+/** A square of concentric rings around (cx, cy), clipped to the symbol; `isDark(ring)` colors each. */
+function drawRings({ size, set }, cx, cy, radius, isDark) {
+  for (let y = Math.max(0, cy - radius); y <= Math.min(size - 1, cy + radius); y++) {
+    for (let x = Math.max(0, cx - radius); x <= Math.min(size - 1, cx + radius); x++) set(x, y, isDark(Math.max(Math.abs(x - cx), Math.abs(y - cy))));
+  }
+}
+
+/** Timing, finder, alignment and version patterns (§6.3, §7.10), all but the format. */
+function drawPatterns(symbol, version) {
+  const { size, set } = symbol;
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) drawRings(symbol, cx, cy, 4, ring => ring !== 2 && ring !== 4);
+  const align = alignmentPositions(version);
+  const last = align.length - 1;
+  align.forEach((cx, i) => align.forEach((cy, j) => {
+    const onFinder = (i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0);
+    if (!onFinder) drawRings(symbol, cx, cy, 2, ring => ring !== 1);
+  }));
+  if (version < 7) return;
+  const v = versionBits(version);
+  for (let i = 0; i < 18; i++) {
+    const a = size - 11 + (i % 3); const b = Math.floor(i / 3);
+    set(a, b, bitOf(v, i)); set(b, a, bitOf(v, i));
+  }
+}
+
+/** The two copies of the format information (level and mask, §7.9), and the dark module. */
+function drawFormat({ size, set }, mask) {
+  const bit = i => bitOf(formatBits(mask), i);
+  for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+  set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+  for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+  for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+  for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+  set(8, size - 8, true);
+}
+
+/** Codewords in the two-column zigzag from the bottom right (§7.7.3), around the patterns. */
+function drawCodewords({ size, modules, fixed }, codewords) {
+  let i = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) {
+      const y = ((right + 1) & 2) === 0 ? size - 1 - vert : vert;
+      for (const x of [right, right - 1]) {
+        if (fixed[y][x] || i >= codewords.length * 8) continue;
+        modules[y][x] = bitOf(codewords[i >>> 3], 7 - (i & 7));
+        i++;
+      }
+    }
+  }
+}
+
+/** Flip the data modules a mask covers; doing it twice undoes it. */
+function applyMask({ size, modules, fixed }, mask) {
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fixed[y][x] && MASKS[mask](x, y)) modules[y][x] = !modules[y][x];
+}
+
+/** The mask with the lowest penalty (§7.8.3); leaves the symbol unmasked. */
+function bestMask(symbol) {
+  let mask = 0; let best = Infinity;
+  for (let m = 0; m < 8; m++) {
+    applyMask(symbol, m); drawFormat(symbol, m);
+    const p = penalty(symbol.modules);
+    if (p < best) { best = p; mask = m; }
+    applyMask(symbol, m);
+  }
+  return mask;
+}
+
 /**
  * Encode text (UTF-8, byte mode, level M) as a QR code.
  * @param {string} text
@@ -173,92 +261,15 @@ export function qrEncode(text, { mask: forcedMask, minVersion = 1 } = {}) {
   while (version <= 40 && byteCapacity(version) < bytes.length) version++;
   if (version > 40) throw new RangeError('Text is too long for a QR code');
 
-  // Bit stream: mode 0100, length, bytes, terminator, pad to bytes, pad codewords.
-  const bits = [];
-  const put = (value, n) => { for (let i = n - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
-  put(4, 4);
-  put(bytes.length, version <= 9 ? 8 : 16);
-  for (const b of bytes) put(b, 8);
-  const capacity = dataCodewords(version) * 8;
-  put(0, Math.min(4, capacity - bits.length));
-  put(0, (8 - (bits.length % 8)) % 8);
-  for (let pad = 0xEC; bits.length < capacity; pad ^= 0xEC ^ 0x11) put(pad, 8);
-  const data = [];
-  for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
-
   const size = version * 4 + 17;
-  const modules = Array.from({ length: size }, () => new Array(size).fill(false));
-  const fixed = Array.from({ length: size }, () => new Array(size).fill(false));
-  const set = (x, y, dark) => { modules[y][x] = dark; fixed[y][x] = true; };
-
-  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
-  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
-    for (let dy = -4; dy <= 4; dy++) {
-      for (let dx = -4; dx <= 4; dx++) {
-        const x = cx + dx; const y = cy + dy;
-        const d = Math.max(Math.abs(dx), Math.abs(dy));
-        if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4);
-      }
-    }
-  }
-  const align = alignmentPositions(version);
-  const last = align.length - 1;
-  for (let i = 0; i <= last; i++) {
-    for (let j = 0; j <= last; j++) {
-      if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) continue;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(align[i] + dx, align[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
-    }
-  }
-  const drawFormat = mask => {
-    const f = formatBits(mask);
-    const bit = i => ((f >>> i) & 1) === 1;
-    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
-    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
-    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
-    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
-    for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
-    set(8, size - 8, true); // the dark module
-  };
-  drawFormat(0);
-  if (version >= 7) {
-    const v = versionBits(version);
-    for (let i = 0; i < 18; i++) {
-      const dark = ((v >>> i) & 1) === 1;
-      const a = size - 11 + (i % 3); const b = Math.floor(i / 3);
-      set(a, b, dark); set(b, a, dark);
-    }
-  }
-
-  // Codewords in the two-column zigzag from the bottom right (§7.7.3).
-  const codewords = withErrorCorrection(data, version);
-  let i = 0;
-  for (let right = size - 1; right >= 1; right -= 2) {
-    if (right === 6) right = 5;
-    for (let vert = 0; vert < size; vert++) {
-      for (let j = 0; j < 2; j++) {
-        const x = right - j;
-        const y = ((right + 1) & 2) === 0 ? size - 1 - vert : vert;
-        if (fixed[y][x] || i >= codewords.length * 8) continue;
-        modules[y][x] = ((codewords[i >>> 3] >>> (7 - (i & 7))) & 1) === 1;
-        i++;
-      }
-    }
-  }
-
-  const apply = mask => {
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fixed[y][x] && MASKS[mask](x, y)) modules[y][x] = !modules[y][x];
-  };
-  let mask = forcedMask;
-  if (mask === undefined) {
-    let best = Infinity;
-    for (let m = 0; m < 8; m++) {
-      apply(m); drawFormat(m);
-      const p = penalty(modules);
-      if (p < best) { best = p; mask = m; }
-      apply(m); // masking twice undoes it
-    }
-  }
-  apply(mask); drawFormat(mask);
+  const grid = () => Array.from({ length: size }, () => new Array(size).fill(false));
+  const modules = grid(); const fixed = grid();
+  const symbol = { size, modules, fixed, set: (x, y, dark) => { modules[y][x] = dark; fixed[y][x] = true; } };
+  drawPatterns(symbol, version);
+  drawFormat(symbol, 0); // reserves the format's modules
+  drawCodewords(symbol, withErrorCorrection(dataFor(bytes, version), version));
+  const mask = forcedMask ?? bestMask(symbol);
+  applyMask(symbol, mask); drawFormat(symbol, mask);
   return { version, mask, size, modules };
 }
 
