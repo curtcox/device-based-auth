@@ -144,6 +144,7 @@ from the audit trail. DBA sends one entry per event today; receivers MUST accept
 | `account.clerk_linked`, `account.clerk_unlinked`, `account.email_changed`, `identity.linked`, `identity.unlinked` | Sign-ins, the security email address and vendor identities |
 | `trust_policy.created`, `assertion_issuer.added` | A workload trust policy or sign-in issuer |
 | `settings.changed` | A limit was raised, or security emails were turned down |
+| `audience.takeover_requested`, `audience.takeover_allowed`, `audience.taken_over` | Another account asked for one of the account's sites, was let have it, or has it now |
 | `account_events.enabled`, `account_events.disabled`, `account_events.webhook_changed` | These events themselves (below) |
 
 More types may be added: a receiver SHOULD treat one it does not know as a change worth looking at.

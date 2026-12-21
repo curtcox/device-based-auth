@@ -41,7 +41,7 @@
       "packages/browser-sdk/frame/policy.js": 21,
       "packages/browser-sdk/frame/session.js": 14,
       "packages/cli/audiences-run.js": 3,
-      "packages/cli/commands/audiences.js": 2,
+      "packages/cli/commands/audiences.js": 1,
       "packages/cli/commands/keys.js": 1,
       "packages/cli/server-check.js": 6,
       "packages/docs-kit/node/build.mjs": 5,

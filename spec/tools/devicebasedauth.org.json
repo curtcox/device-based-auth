@@ -1160,6 +1160,100 @@
       "invoked": "Alerts saved"
     },
     {
+      "name": "list_audience_takeovers",
+      "title": "List site takeovers",
+      "description": "Requests to take over a site: those this account made, and those other accounts made for its sites. state is waiting, ready (the wait is over), refused, withdrawn or expired.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "audiences:read"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "take_over_audience",
+      "title": "Take over a site",
+      "description": "Take over a site the user runs that another devicebasedauth.org account registered. First publish the document from audience_domain_proof, then call this: outcome waiting means its owner was told and may refuse for 7 days. After takeover.due_at publish a new proof and call again before takeover.expires_at: outcome moved, and every credential the old owner issued for the site is revoked. outcome unproven gives the reason. Charges the read price per check, the audience price to ask (with three notices) and again to move.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "audiences:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "audience"
+      ],
+      "invoking": "Checking the domain…",
+      "invoked": "Domain checked"
+    },
+    {
+      "name": "end_audience_takeover",
+      "title": "Refuse or withdraw a site takeover",
+      "description": "End a request to take over a site: refuse it as the account that owns the site, or withdraw it as the account that asked. Ask the user first. To hand the site over instead, use request_change with kind audience_handover and params { audience }.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "audiences:write"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
       "name": "list_api_keys",
       "title": "List API keys",
       "description": "The account's API keys and connected apps: names, scopes and dates, never secrets.",

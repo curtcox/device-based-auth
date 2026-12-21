@@ -1,6 +1,7 @@
 import { assert, errorResponse } from '../utils/errors.js';
 import { AUDIENCE_OPERATIONS } from './registry/audiences.js';
 import { HOLDER_OPERATIONS } from './registry/holders.js';
+import { TAKEOVER_OPERATIONS } from './registry/takeovers.js';
 import { LEDGER_AUDIENCE, PROVIDER_AUDIENCES, firstParty } from '../services/first-party.js';
 
 // Bump when FIRST_PARTY or PROVIDER_AUDIENCES gains an audience or action (v3: dba:networks:read/write; v4:
@@ -10,7 +11,7 @@ const SEED_VERSION = 'seeded:v28';
 /** Digest of every first-party and provider audience action seeded at SEED_VERSION; a test fails when catalogs change without a bump. */
 export const SEEDED_ACTIONS_DIGEST = '21deb2e86791';
 
-const OPERATIONS = { ...AUDIENCE_OPERATIONS, ...HOLDER_OPERATIONS };
+const OPERATIONS = { ...AUDIENCE_OPERATIONS, ...HOLDER_OPERATIONS, ...TAKEOVER_OPERATIONS };
 
 /**
  * The global registry of audiences (relying parties): name (a domain), action namespace, owner

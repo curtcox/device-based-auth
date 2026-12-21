@@ -1,5 +1,5 @@
 import { CLOCK_SKEW, PROOF_MAX_AGE } from '../../packages/verify/src/credential.js';
-import { HOUR, DAY_SECONDS } from './time.js';
+import { HOUR, DAY, DAY_SECONDS } from './time.js';
 
 /**
  * Operational limits that are policy, not code: change them here, not where they are used.
@@ -20,6 +20,13 @@ export const DAILY_CRON_UTC_HOUR = 2;
  * max), and the bytes one may hold (its params and summary): change_request prepays keeping them.
  */
 export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 4 * DAY_SECONDS, bytes: 10 * 1024 });
+
+/**
+ * Taking over a site by domain proof (owner decision 2026-12-21: a 7-day wait): the wait, how long
+ * after it the site may still be taken, when before its end the owner is told again, and how long
+ * nobody may ask again after a refusal, or after a request that was withdrawn (from its start).
+ */
+export const TAKEOVER_LIMITS = Object.freeze({ waitMs: 7 * DAY, finishMs: 7 * DAY, reminderMs: DAY, refusedMs: 7 * DAY, withdrawnMs: DAY });
 
 /** Home rules an account may keep, and the devices and actions one rule may name. */
 export const HOME_RULE_LIMITS = Object.freeze({ rules: 50, devices: 50, actions: 20 });

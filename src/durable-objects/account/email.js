@@ -35,14 +35,14 @@ export class AccountEmail {
 
   /**
    * Queue one email now. `always` sends it even when the owner chose fewer emails (the email
-   * that says they were turned down). Never throws: the event it reports already happened.
+   * that says they were turned down); `paid` one another account paid for. Never throws: the event it reports already happened.
    */
-  async emailNow({ title, body, path, url }, now, { always = false } = {}) {
+  async emailNow({ title, body, path, url }, now, { always = false, paid = false } = {}) {
     try {
       return await this.tx(async tx => {
-        if (!(await this.emailReady(tx, now, always ? 'off' : 'sensitive'))) return false;
+        if (!(await this.emailReady(tx, now, always ? 'off' : 'sensitive', paid))) return false;
         const id = randomId('mail', 10);
-        await this.chargeNotice(tx, id, 'event', now);
+        if (paid) await scheduleCompaction(tx, now); else await this.chargeNotice(tx, id, 'event', now);
         await tx.put(`mailq:${new Date(now).toISOString()}:${id}`, { id, subject: emailLine(title), text: emailBody(this.env, { body, link: url || appLink(this.env, path), at: now }), at: now, send_at: now, attempts: 0 });
         await this.scheduleWake(tx, now);
         return true;
@@ -74,12 +74,13 @@ export class AccountEmail {
   }
 
   /** The address to email, if this server sends email and the owner wants emails at `level`. */
-  async emailReady(tx, now, level) {
+  async emailReady(tx, now, level, paid = false) {
     if (!emailConfigured(this.env)) return null;
     const email = (await tx.get('profile'))?.email;
     if (!email) return null;
     const chosen = (await this.settings(tx)).security_email;
     if (SECURITY_EMAIL_LEVELS.indexOf(chosen) < SECURITY_EMAIL_LEVELS.indexOf(level)) return null;
+    if (paid) return email;
     // Check first: charge() refuses with a throw, which would undo the caller's transaction.
     const state = await readBalance(tx, now, { flush: false });
     return state.balance_microdollars >= price('notice') ? email : null;

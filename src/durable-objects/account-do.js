@@ -18,6 +18,7 @@ import { AccountGates } from './account/gates.js';
 import { AccountGateDelivery } from './account/gate-delivery.js';
 import { AccountSignIn } from './account/sign-in.js';
 import { AccountReverify } from './account/reverify.js';
+import { AccountAudienceTakeover, visibleTakeovers } from './account/audience-takeover.js';
 import { AccountFirstPasskey, visibleFirstPasskey } from './account/first-passkey.js';
 import { AccountGateUses } from './account/gate-uses.js';
 import { AccountChangeRequests } from './account/change-requests.js';
@@ -260,7 +261,7 @@ export class AccountDO {
     return this.tx(async tx => {
       const profile = (await tx.get('profile')) || {};
       const state = await readBalance(tx, now, funds_check ? { flush: false } : undefined);
-      return { account: profile.account, created_at: profile.created_at, topup_url: topupUrl(this.env), ...(state.pre_tally_balance_microdollars ? { pre_tally_balance_microdollars: state.pre_tally_balance_microdollars } : {}), security_email_address: profile.email ?? null, security_email_source: profile.email ? profile.email_source ?? 'clerk' : null, security_email_pending: profile.email_pending && profile.email_pending.expires_at > now ? profile.email_pending.address : null, created_via: profile.created_via ?? 'clerk', clerk_linked: !!profile.clerk_sub, ...(profile.first_passkey ? { first_passkey: visibleFirstPasskey(profile.first_passkey) } : {}), balance_microdollars: state.balance_microdollars, month: state.month, today: state.day };
+      return { account: profile.account, created_at: profile.created_at, topup_url: topupUrl(this.env), ...(state.pre_tally_balance_microdollars ? { pre_tally_balance_microdollars: state.pre_tally_balance_microdollars } : {}), security_email_address: profile.email ?? null, security_email_source: profile.email ? profile.email_source ?? 'clerk' : null, security_email_pending: profile.email_pending && profile.email_pending.expires_at > now ? profile.email_pending.address : null, created_via: profile.created_via ?? 'clerk', clerk_linked: !!profile.clerk_sub, ...(profile.first_passkey ? { first_passkey: visibleFirstPasskey(profile.first_passkey) } : {}), ...(profile.takeovers ? { audience_takeovers: visibleTakeovers(profile.takeovers) } : {}), balance_microdollars: state.balance_microdollars, month: state.month, today: state.day };
     });
   }
 
@@ -363,6 +364,7 @@ export class AccountDO {
     const casAt = await this.purgeCas(now);
     const dormantAt = await this.checkDormancy(now);
     const firstPasskeyAt = await this.startDueFirstPasskey(now);
+    const takeoversAt = await this.checkTakeovers(now);
     // Settle what this account spent with tally (batched; failures keep their own backoff).
     const { next_at: settleAt } = await this.meter().flush();
     let more = false;
@@ -388,7 +390,7 @@ export class AccountDO {
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? MINUTE : DAY) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + MINUTE), pollAt, listsAt, namedListsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, accountEventsAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, firstPasskeyAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
+    const next = [hasWork || more ? now + (more ? MINUTE : DAY) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + MINUTE), pollAt, listsAt, namedListsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, accountEventsAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, firstPasskeyAt, takeoversAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
     // Other requests may queue work while an alarm awaits the network. Preserve their earlier
     // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
     if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
@@ -400,7 +402,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountRoles, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountChangeRequests, AccountGateUses, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountAudienceTakeover, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountRoles, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountChangeRequests, AccountGateUses, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
 const operationsOf = cls => Object.getOwnPropertyNames(cls.prototype).filter(name => name.startsWith('op_')).map(name => name.slice(3).replaceAll('_', '-'));
 
 /**

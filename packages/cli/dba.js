@@ -73,7 +73,7 @@ const COMMANDS = {
   net: { values: ['samples'], booleans: ['json'] },
   keys: { values: ['name', 'scopes', 'out', 'wait'], booleans: ['json'] },
   changes: { values: ['params', 'wait'], booleans: ['json'] },
-  audiences: { values: ['wait', 'digest'], booleans: ['json', 'preview'] },
+  audiences: { values: ['wait', 'digest'], booleans: ['json', 'preview', 'allow', 'end'] },
   location: { values: ['inside', 'tag', 'device-at', 'samples', 'file', 'checks'], booleans: ['away', 'json'] },
   help: {}
 };

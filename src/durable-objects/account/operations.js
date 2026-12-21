@@ -28,6 +28,8 @@ export const ACCOUNT_OPERATIONS = Object.freeze({
     'put-code', 'take-code'],
   AccountReverify: ['confirmation-status', 'session-confirm-sign-in', 'session-reverify'],
   AccountFirstPasskey: [],
+  AccountAudienceTakeover: ['audience-takeover-asked', 'audience-takeover-ended', 'audience-takeover-allowed',
+    'audience-takeover-closing', 'audience-lost'],
   AccountRecovery: ['recover-with-code', 'recover-gate-start', 'recover-gate-status', 'recovery-status',
     'acknowledge-no-recovery'],
   AccountEmailAddress: ['email-verify-start', 'email-verify-check', 'email-verify-finish', 'email-remove',

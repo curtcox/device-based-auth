@@ -66,6 +66,17 @@ dba --profile staging audiences status audience.json   # what is done and what i
 <p>The exit status is 0 when nothing is left, 3 when someone must act (publish the proof, add a gate, make a change beyond the spending limit or the balance), and 2 when it cannot be done as asked (the audience belongs to another account). <code>apply --wait SECONDS</code> checks again every 15 seconds instead of exiting with 3, up to 96 hours. <code>--json</code> prints the steps for <code>plan</code> and <code>status</code>. With <code>DBA_API_KEY</code> set, the commands use that key instead of the profile's credential: the owner's way to finish a run.</p>
 <p>Fields the server fills in (defaults in catalog entries, for example) do not count as differences. Without <code>dba:audiences:read</code>, the revocation webhook cannot be read back; it is then sent only together with other changes, and <code>status</code> says it was not checked.</p>
 </section>
+<section id="takeover">
+<h2>Take over a site from another account</h2>
+<p>If you run a site but cannot use the account that registered it, move it to the account you have:</p>
+<ol>
+<li>Run <code>dba audiences takeover example.com</code>. It prints a proof; publish it and run the command again within 15 minutes. On the dashboard, enter the domain on the Audiences page and open “I run this site”.</li>
+<li>Wait 7 days. The owner is told at once and again a day before the end, and may refuse. An owner who agrees can hand the site over at once.</li>
+<li>Within the 7 days after that, run the command again, publish the new proof it prints, and run it once more.</li>
+</ol>
+<p>The site keeps its name, actions and gate policies. The old owner's webhook, address lists and server keys are removed, and every credential that owner issued for the site is revoked, so set your own webhook and enroll your devices again.</p>
+<p><strong>If someone asks for a site of yours</strong>, every dashboard page says so. Refuse if you still run it: the site stays yours, and nobody can ask again for 7 days. <code>dba audiences takeover</code> lists requests, <code>--end</code> refuses one and <code>--allow</code> hands the site over. <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/domain-proof.md#taking-over-a-registered-audience">What moves, and how it is protected</a>.</p>
+</section>
 <section id="mcp">
 <h2>From an MCP client</h2>
 <p>An agent connected to <code>https://devicebasedauth.org/mcp</code> has the same steps as tools. Each takes the audience file's JSON as <code>desired</code>:</p>

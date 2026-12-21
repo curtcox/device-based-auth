@@ -18,7 +18,7 @@
 <h1>Discovery, keys and status (3 of 3)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <strong>3</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
 <section class="docs-op" id="get_api_v1_hours_lists_id" data-op="dba:op/get_api_v1_hours_lists_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/hours-lists/{id}</code></h2>
 <p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
@@ -211,6 +211,74 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/roles/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_audience_takeovers" data-op="dba:op/get_api_v1_audience_takeovers">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audience-takeovers</code></h2>
+<p>Requests to take over a site: those this account made and those made for its sites. state is waiting, ready (the wait is over), refused, withdrawn or expired.</p>
+<p>Requires scope <code>audiences:read</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:read (API key), a session, or a device credential with dba:audiences:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audience_takeovers</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audience-takeovers">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_audience_takeovers_name" data-op="dba:op/get_api_v1_audience_takeovers_name">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audience-takeovers/{name}</code></h2>
+<p>One request to take over a site, by hostname, as the account that asked or the one that owns the site.</p>
+<p>Requires scope <code>audiences:read</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:read (API key), a session, or a device credential with dba:audiences:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audience_takeovers_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audience-takeovers/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audience_takeovers_name" data-op="dba:op/post_api_v1_audience_takeovers_name">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-takeovers/{name}</code></h2>
+<p>Take over a site another account registered, by proving you run its domain. Publish the document from POST /api/v1/audiences/{name}/domain-proof, then call this: its owner is told and may refuse, and you wait 7 days. Then publish a new proof and call again within 7 days, and the site moves to this account with its namespace, catalog and settings. Its webhook, address lists, server keys, listed issuing accounts and redirect URIs on other hosts are removed, and every credential the old owner issued for it is revoked. Answers outcome: unproven (with reason and url), waiting (free while it lasts) or moved. Each proof check charges the read price; asking adds the audience price and three notices, and moving adds the audience price. After a refusal nobody can ask again for 7 days.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#audience">47 µ$</a> (<code>audience</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_audience_takeovers_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-takeovers/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_audience_takeovers_name" data-op="dba:op/delete_api_v1_audience_takeovers_name">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/audience-takeovers/{name}</code></h2>
+<p>End a request to take over a site: its owner refuses it, or the account that asked withdraws it. Free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_audience_takeovers_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/audience-takeovers/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audience_takeovers_name_allow" data-op="dba:op/post_api_v1_audience_takeovers_name_allow">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-takeovers/{name}/allow</code></h2>
+<p>Hand your site over to the account that asked, without the rest of the wait. Needs a recent sign-in; a device asks with a change request (kind audience_handover). The other account still proves the domain once more. Free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_audience_takeovers_name_allow</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-takeovers/{name}/allow">Try it</a></p>
 </section>
 <section class="docs-op" id="get_well_known_oauth_authorization_server" data-op="dba:op/get_well_known_oauth_authorization_server">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-authorization-server</code></h2>

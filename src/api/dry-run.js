@@ -5,6 +5,7 @@ import { importMaxPrice } from '../providers/platform/imports.js';
 import { readJson } from '../utils/errors.js';
 import { ADDRESS_LIST_BODY_LIMIT } from './address-lists.js';
 import { listKindOf } from './named-lists.js';
+import { takeoverMaxPrice } from './audience-takeover.js';
 import { NAMED_LIST_LIMITS, NAMED_LIST_KINDS } from '../services/named-lists.js';
 
 /**
@@ -39,6 +40,8 @@ const QUOTES = {
   'provider-import': () => ({ op: 'provider_import', price: importMaxPrice() }),
   // The setup file is fetched at the read price, then the registration or change is charged.
   'audience-setup': () => ({ op: 'audience', price: price('read') + price('audience') }),
+  // The most it can cost: the proof is checked, then the wait starts.
+  'audience-takeover': () => ({ op: 'audience', price: takeoverMaxPrice() }),
   // A renewal with new_key_proof rotates (the issue price); a recovery renewal (withdrawn issuer
   // key, no rotation) is free.
   renew: async (route, request, auth) => {

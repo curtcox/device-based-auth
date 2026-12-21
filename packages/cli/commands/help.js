@@ -102,6 +102,10 @@ Use the credential:
   dba audiences status FILE                 What is done for that site and what is left.
   dba audiences setup DOMAIN [--preview]    Register a site from the setup file it publishes, or show how
                                             it differs; --digest D applies the differences shown.
+  dba audiences takeover [DOMAIN]           Take over a site you run that another account registered: prove
+                                            the domain, wait 7 days while its owner may refuse, prove it
+                                            again. No DOMAIN lists requests; --end refuses or withdraws one,
+                                            --allow hands your site over at once.
   dba location sample (--inside AREA | --away) Record what devicebasedauth.org sees here, labelled with where
                                             this device really is ([--tag vpn] [--device-at LAT,LON,ACC_M]);
   dba location report --checks FILE         then how often each check passes inside and falsely passes outside.

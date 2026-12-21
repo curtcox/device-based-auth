@@ -32,6 +32,43 @@ route. The automation check requires the versioned challenge. Local development 
 `http://localhost` and its configured loopback hostnames and ports. Registration retains its
 local loopback shortcut.
 
+## Taking over a registered audience
+
+An audience belongs to the account that registered it. When whoever runs the domain can no longer
+use that account, another account can take the audience over:
+
+1. Publish a current proof (above) that names the new account. `{ "account": "…" }` alone is not
+   enough here.
+2. Send `POST /api/v1/audience-takeovers/{name}`. The answer's `outcome` is `unproven` (with a
+   `reason` as above and the `url`), or `waiting` with `takeover.due_at` (Unix milliseconds), 7 days
+   later.
+3. DBA tells the current owner at once and again a day before the wait ends, by push and email, and
+   shows the request on every page of their dashboard. The owner can refuse
+   (`DELETE /api/v1/audience-takeovers/{name}`, free), or hand the site over without the rest of the
+   wait (`POST …/{name}/allow`, or a change request of kind `audience_handover` from a device).
+4. After `due_at` and before `expires_at` (7 more days), publish a new proof and send the same
+   `POST` again. The outcome is `moved`.
+
+| When it moves | |
+| --- | --- |
+| Kept | The hostname, namespace, action catalog, descriptions, gate policies, connector and sign-in settings. Devices that sign in as themselves keep their ids. |
+| Removed | The revocation webhook and account events, address lists, server keys, and redirect URIs on other hosts. A list of issuing accounts becomes `"owner"`. |
+| Revoked | Every credential the old owner issued that names the audience, also one that names other sites too. Credentials of other accounts are untouched. |
+
+- **A hijacked domain.** Whoever controls the domain for a moment can only start the wait. They
+  must still control it 7 days later, with a proof made then, and the owner has been told twice. The
+  emails do not depend on the owner's balance or email settings: the asking account pays for them. An
+  owner with no push subscription and no email address sees the request only on the dashboard.
+- **A stale proof file.** A proof is good for 15 minutes, and each step needs a new one.
+- **Repeated requests.** One request runs per site. After a refusal nobody can ask for that site
+  for 7 days, and after a withdrawal not until a day after it was made.
+- An owner who keeps refusing keeps the audience. DBA's own sites cannot be taken over.
+- Asking charges the read and audience prices and three notices; moving charges the read and
+  audience prices; a check that fails charges the read price. Calling again while waiting is free.
+
+`dba audiences takeover DOMAIN` does the same, as do the MCP tools `take_over_audience`,
+`list_audience_takeovers` and `end_audience_takeover`.
+
 ## Publisher REST API
 
 HashBin and cronly expose `/api/dba/domain-proof`. SubEtha exposes `/v1/dba/domain-proof`.

@@ -10,6 +10,7 @@ import { h, $, replace, usd, money, num, badge, notice } from './html.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
 import { hint, describe, buttonHelp, helpId, withHelp } from './help.js';
 import { firstPasskeyWarning } from './first-passkey.js';
+import { takeoverWarning } from './dashboard-takeover.js';
 import { errorNotice, errorDocsLink } from './errors.js';
 
 /**
@@ -151,6 +152,7 @@ export async function refreshStrip() {
       ])));
   const wait = state.accountInfo.first_passkey;
   if (wait) strip.append(h('div', { class: 'strip-help' }, firstPasskeyWarning(wait, { confirmButton, onCancelled: async () => { flash('success', 'Cancelled: that passkey will not start.'); await refreshStrip(); await render(); } })));
+  for (const takeover of state.accountInfo.audience_takeovers ?? []) strip.append(h('div', { class: 'strip-help' }, takeoverWarning(takeover)));
   strip.hidden = false;
 }
 

@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { h, usd, num, badge, notice, table, field, splitList } from './html.js';
 import { GATE_KINDS as POLICY_GATE_KINDS } from '/lib/verify/index.js';
 import { state, enc, flash, errorBox, busy, refreshStrip, render, reveal } from './dashboard.js';
+import { takeoverOffer, ownTakeovers } from './dashboard-takeover.js';
 import { pageIntro, labeled, checkLabel, withHelp, describe, helpId } from './help.js';
 
 async function myAudiences(all) {
@@ -224,7 +225,7 @@ async function setUp(name, out, { digest, manual } = {}) {
       return reveal(out, box);
     }
     case 'registered_elsewhere': return reveal(out, notice('info', `${result.name} is already registered by its owner, so there is nothing to register. `,
-      result.link_url ? [h('a', { href: result.link_url, rel: 'noopener' }, `Connect your account at ${result.name}`), ' to use your devices there.'] : 'Sign in there to use your devices with it.'));
+      result.link_url ? [h('a', { href: result.link_url, rel: 'noopener' }, `Connect your account at ${result.name}`), ' to use your devices there.'] : 'Sign in there to use your devices with it.', takeoverOffer(result.name)));
     case 'account_not_listed': return reveal(out, notice('warn', h('p', {}, `${result.name} supports one-click setup, but does not name your account as its owner. If you run it, add this account id to its configuration, then register again:`), h('pre', { class: 'code' }, result.account)));
     default:
       manual?.(result.name);
@@ -250,6 +251,7 @@ export async function audiences() {
   const all = (await api('/api/v1/audiences', { auth: false })).items;
   const mine = await myAudiences(all);
   state.accountInfo ||= await api('/api/v1/account');
+  const takeovers = (await api('/api/v1/audience-takeovers').catch(() => null))?.items ?? [];
   const usage = await Promise.all(mine.map(a => api(`/api/v1/audiences/${enc(a.name)}/usage`).catch(() => null)));
   const form = h('form', { class: 'stack', id: 'audience-form' },
     h('div', { class: 'row' },
@@ -308,6 +310,7 @@ export async function audiences() {
       a.sign_in_gates ? h('p', { class: 'small' }, 'Signing in: ', describeGatePolicy(a.sign_in_gates)) : null,
       a.redirect_uris?.length ? h('p', { class: 'small' }, 'Redirect URIs: ', a.redirect_uris.join(', ')) : null,
       audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGrantors(a), a.redirect_uris?.length ? audienceSignInSubject(a) : null, audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
+    ownTakeovers(takeovers),
     h('h2', {}, 'Register an audience'),
     h('p', {}, 'Enter the domain of a site that supports devicebasedauth.org. The site supplies the rest. ', h('a', { href: '/docs/site-setup.html' }, 'How a site adds support')),
     setup, setupOut, manual,

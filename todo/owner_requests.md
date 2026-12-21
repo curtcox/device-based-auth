@@ -486,6 +486,13 @@ Owner decision 2026-12-20: domain proof and a waiting period, not an operator's 
 - REST, `dba audiences reclaim FILE` and MCP. While the old account still works, it can hand the audience over
   directly with a change request.
 
+**Done 2026-12-21** (`src/api/audience-takeover.js`; `spec/domain-proof.md` says what moves and the threats). The command
+is `dba audiences takeover DOMAIN`, since it needs no file. Chosen while building: the asking account finishes the
+move itself with a new proof, within 7 days after the wait; server keys, listed issuing accounts and redirect URIs on
+other hosts go too, as the old owner could still use them; a refusal blocks new requests for 7 days and a withdrawal
+until a day after the request was made; the asking account pays for the owner's three emails, which go out whatever the
+owner's balance or email settings. No new price: read, audience and notice cover it.
+
 ### `^npm-trusted-publishing` and `^cli-release`: releases without a browser
 
 - A workflow like `publish-python.yml`: `workflow_dispatch` on `main`, tests, an `npm` environment, `id-token: write`,

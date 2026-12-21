@@ -62,7 +62,7 @@ The answer is `200` with an `outcome`:
 | `current` | It is the caller's, and matches the file. |
 | `review` | It is the caller's, and the file differs: `changes`, and their `digest`. Nothing was changed. |
 | `updated` | The changes named by `digest` were applied. |
-| `registered_elsewhere` | Another account owns it. `link_url` is where the caller connects their own account to the site, or null. |
+| `registered_elsewhere` | Another account owns it. `link_url` is where the caller connects their own account to the site, or null. If the caller runs the site, they can [take it over](domain-proof.md#taking-over-a-registered-audience). |
 | `account_not_listed` | The file does not name the caller's `account`. |
 | `unsupported` | There is no usable file: `reason` is `missing`, `unreachable`, `http_error` (redirects included), `invalid_document` or `namespace_changed`, often with a `detail`. |
 

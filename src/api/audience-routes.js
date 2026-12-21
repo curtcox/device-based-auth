@@ -1,5 +1,6 @@
 import { PUBLIC } from '../auth/scopes.js';
 import { audienceSetup } from './audience-setup.js';
+import { TAKEOVER_ROUTES, TAKEOVER_HANDLERS } from './audience-takeover.js';
 import { audiences, audienceUsage, audienceWebhookTest, audienceDomainProofStart, audienceDomainProofVerify } from './audiences.js';
 
 const V1 = '/api/v1';
@@ -16,6 +17,7 @@ export const AUDIENCE_ROUTES = [
   { method: 'POST', path: `${V1}/audiences/:name/domain-proof/verify`, access: 'audiences:write', resource: 'name', handler: 'audience-domain-proof-verify', billable: 'read', noStore: true },
   { method: 'POST', path: `${V1}/audiences/:name/setup`, access: 'audiences:write', resource: 'name', handler: 'audience-setup', billable: 'audience', noStore: true, quote: 'audience-setup' },
   { method: 'POST', path: `${V1}/audiences/:name/webhook-test`, access: 'audiences:write', resource: 'name', handler: 'audience-webhook-test' },
+  ...TAKEOVER_ROUTES
 ];
 
 /** Handlers of the audience routes, keyed by route handler name; each is `(route, request, env, auth)`. */
@@ -26,4 +28,5 @@ export const AUDIENCE_HANDLERS = {
   'audience-setup': audienceSetup,
   'audience-domain-proof': (route, request, env, auth) => audienceDomainProofStart(route, env, auth),
   'audience-domain-proof-verify': (route, request, env, auth) => audienceDomainProofVerify(route, env, auth),
+  ...TAKEOVER_HANDLERS
 };

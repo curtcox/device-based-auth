@@ -328,8 +328,9 @@ the detail.
   - [x] An enrollment request may propose periodic confirmation, filled in on the approval page ^enroll-confirm-proposal needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
     confirm in dba-enroll+jwt; approval page fills it in; SDK 1.13.0, frame 1.7, dba enroll --confirm-every; src/confirm-proposal.test.js and approve.spec.js
-  - [/] Take over a site from another account by domain proof, a waiting period and notices ^audience-reclaim needs:js,docs,tests who:claude
+  - [x] Take over a site from another account by domain proof, a waiting period and notices ^audience-reclaim needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
+    src/api/audience-takeover.js, spec/domain-proof.md; REST, dba audiences takeover, MCP and dashboard; 7-day wait, old credentials revoked. Unit, cost and browser tests
   - [x] Publish the npm packages from GitHub Actions with trusted publishing ^npm-trusted-publishing needs:js,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
     publish-npm.yml and scripts/npm-release.mjs (check in CI, pack with an install test); versions are now verify 0.3.0 and CLI 0.2.0, tried against npm with a dry pack, not published
