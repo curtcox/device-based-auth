@@ -15,7 +15,8 @@
 // The TPM sample runs on a software TPM whose EK certificate comes from a throwaway CA made here;
 // the server trusts that CA through TPM_EK_TEST_CA, which only a local server reads.
 import { spawn, spawnSync } from 'node:child_process';
-import { startFakeTally, tallyVars } from './fake-tally-server.mjs';
+import { startFakeTally } from './fake-tally-server.mjs';
+import { portTaken, startWorker, waitForHealth } from './local-worker.mjs';
 import { createServer } from 'node:http';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -218,28 +219,6 @@ async function makeTpmCa(dir) {
   return pem.replace(/-----[A-Z ]+-----|\s/g, '');
 }
 
-function startServer(persistDir, extraVars = {}) {
-  const args = ['wrangler', 'dev', '--config', 'wrangler.local.toml', '--local', '--port', String(PORT), '--persist-to', persistDir,
-    '--var', `APP_ORIGIN:${ORIGIN}`, '--var', `ISSUER:${ORIGIN}`, '--var', `STATUS_ORIGIN:${ORIGIN}/status`,
-    ...Object.entries(extraVars).flatMap(([name, value]) => ['--var', `${name}:${value}`]), ...tallyVars(tally.port)];
-  // Its own process group, so stopping it also stops workerd underneath npx and wrangler.
-  const child = spawn('npx', args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
-  const log = [];
-  child.stdout.on('data', d => log.push(d)); child.stderr.on('data', d => log.push(d));
-  const stop = () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ } };
-  return { child, stop, log: () => Buffer.concat(log).toString() };
-}
-
-async function waitForHealth(server, timeoutMs = 90_000) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (server.child.exitCode !== null) throw new Error(`wrangler exited (${server.child.exitCode})`);
-    try { if ((await fetch(`${ORIGIN}/health`)).ok) return; } catch { /* not up yet */ }
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-  throw new Error('wrangler did not answer /health in time');
-}
-
 /** The Worker sample runs in-process: import it and call fetch() like the runtime would. */
 async function workerMiddleware() {
   const { default: worker } = await import('../docs/samples/worker-middleware.mjs');
@@ -364,7 +343,7 @@ async function checkGateService(service, label) {
  * from the cache), refuses what it refuses, and refuses when the service is gone.
  */
 async function main() {
-  try { await fetch(`${ORIGIN}/health`); console.error(`Something is already listening on ${ORIGIN}; stop it or set DBA_SAMPLES_PORT.`); return 1; } catch { /* free */ }
+  if (await portTaken(ORIGIN, 'DBA_SAMPLES_PORT')) return 1;
   const persistDir = await mkdtemp(join(tmpdir(), 'dba-samples-'));
   const extraVars = {};
   if (hasTpmTools()) {
@@ -376,7 +355,7 @@ async function main() {
   tally = await startFakeTally(Number(process.env.DBA_SAMPLES_TALLY_PORT || 8794));
   vendors = await startSampleVendors({ dbaOrigin: ORIGIN });
   extraVars.LOCAL_VENDOR_ORIGIN = vendors.origin;
-  const server = startServer(persistDir, extraVars);
+  const server = startWorker({ port: PORT, persistDir, tallyPort: tally.port, vars: extraVars });
   const stopAll = () => { commands.stop(); server.stop(); vendors.close(); tally.close(); };
   process.on('SIGINT', () => { stopAll(); process.exit(130); });
   const failures = []; const skipped = [];

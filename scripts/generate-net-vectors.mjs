@@ -2,27 +2,19 @@
 // relay hops (`dba-hop+jwt`, verifyRoute) and server round-trip echoes (`dba-rtt+jwt`,
 // verifyRttEcho), RTT nonces (rtt.js) and signed address lists (address-lists.js). Frozen: relay credentials use only the published TEST-ONLY conformance issuer
 // key in credentials.json; the relay and server keys below are TEST-ONLY too.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { issuerSigner, signCredential, signJws, b64u, createRttChallenger, verifyAddressList, ADDRESS_LIST_TYP, generateKeyPair, exportPublicJwk, importJwk, jwkThumbprint, createProof, signHop, verifyRoute, verifyCredential, rttEcho, verifyRttEcho, HOP_TYP, RTT_ECHO_TYP } from '../packages/verify/src/index.js';
+import { writeFileSync } from 'node:fs';
+import { signJws, b64u, createRttChallenger, verifyAddressList, ADDRESS_LIST_TYP, generateKeyPair, exportPublicJwk, importJwk, createProof, signHop, verifyRoute, rttEcho, verifyRttEcho, HOP_TYP, RTT_ECHO_TYP } from '../packages/verify/src/index.js';
+import { fixture, issuerKey, keepFrozen, vectorRelays } from './vector-fixtures.mjs';
 
 const file = 'spec/vectors/net.json';
-if (existsSync(file) && !process.argv.includes('--resign')) { console.log(`${file} exists; pass --resign to regenerate`); process.exit(0); }
-const fixture = JSON.parse(readFileSync('spec/vectors/credentials.json', 'utf8'));
-const signer = await issuerSigner({ kid: fixture.jwks.keys[0].kid, jwk: fixture.test_only_issuer_private_jwk });
+keepFrozen(file);
+const signer = await issuerKey();
 const now = 1795017610; const account = 'acct_vectors'; const audience = 'hashbin.org';
 const keyPair = async () => { const pair = await generateKeyPair(true); return { privateJwk: await crypto.subtle.exportKey('jwk', pair.privateKey), privateKey: pair.privateKey, publicJwk: await exportPublicJwk(pair.publicKey) }; };
 const relayKeys = [await keyPair(), await keyPair()];
 const strangerKey = await keyPair();
 
-/** A relay's credential: audience devicebasedauth.org, `dba:relay:forward` for hashbin.org, egress ranges. */
-async function relayCredential(n, { acct = account, egress = [`198.51.100.${n * 16}/28`], resources = [audience] } = {}) {
-  return signCredential({
-    iss: fixture.issuer, sub: `dev_RELAY000${n}`, acct, aud: ['devicebasedauth.org'], cid: `crd_RELAY000${n}`, jti: `crd_RELAY000${n}.1`,
-    iat: now - 600, nbf: now - 600, exp: now + 86400, cnf: { jkt: await jwkThumbprint(relayKeys[n].publicJwk) },
-    device: { name: `Vector relay ${n}`, kind: 'server', key_protection: 'software', relay: { egress } },
-    grants: [{ actions: ['dba:relay:forward'], resources }], status: { status_list: { idx: 10 + n, uri: 'https://devicebasedauth.org/status/v1/lists/0' } }, ver: 1
-  }, signer);
-}
+const { relayCredential, verifyRelayFor } = await vectorRelays(relayKeys, { now, account, audience });
 const credentials = [await relayCredential(0), await relayCredential(1)];
 const devicePrivate = await importJwk(fixture.test_only_device_private_jwk);
 const proof = await createProof({ privateKey: devicePrivate, publicJwk: { ...fixture.test_only_device_private_jwk, d: undefined }, method: 'POST', url: 'https://hashbin.org/api/content', now, jti: 'vector-proof-1' });
@@ -46,12 +38,6 @@ route('missing relay credential', { hops: [await hop(0), await hop(1)], credenti
 { const [header, , signature] = (await hop(0)).split('.'); route('tampered hop', { hops: [`${header}.${b64u(JSON.stringify({ relay: 'dev_RELAY0000', rcid: 'crd_RELAY0000.1', prev: '203.0.113.99', ath: 'x', n: 0, iat: now, jti: 'hop-0' }))}.${signature}`], credentials: [credentials[0]], peer: '198.51.100.5' }); }
 route('a hop that is not a hop', { hops: [await signJws({ typ: 'dpop+jwt', jwk: relayKeys[0].publicJwk }, { n: 0 }, relayKeys[0].privateKey)], credentials: [credentials[0]], peer: '198.51.100.5' });
 
-/** How the vectors' relay credentials are checked: signature and lifetime for devicebasedauth.org, and `revoked` cids refused. */
-const verifyRelayFor = revoked => async jws => {
-  const { payload } = await verifyCredential(jws, { jwks: fixture.jwks, issuer: fixture.issuer, audience: 'devicebasedauth.org', now });
-  if (revoked.includes(payload.cid)) throw new Error('revoked');
-  return payload;
-};
 for (const item of routes) item.expected = await verifyRoute({ ...item.input, verifyRelay: verifyRelayFor(item.input.revoked) });
 
 const server = await keyPair(); const serverJwk = { ...server.publicJwk, kid: 'srv-vectors-1' };

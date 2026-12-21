@@ -7,8 +7,7 @@
  * change beyond this credential's spending limit), 2 when it cannot be done as asked.
  */
 import { UsageError } from '../errors.js';
-import { out, readTextFile } from './profile.js';
-import { accountAuth } from './named-lists.js';
+import { accountAuth, out, readTextFile } from './profile.js';
 import { parseDesired, planSteps, formatSteps } from '../audiences-plan.js';
 import { assessAudience, applyAudienceOnce, exitFor, proofLines, NEEDS_ACTION, BLOCKED } from '../audiences-run.js';
 

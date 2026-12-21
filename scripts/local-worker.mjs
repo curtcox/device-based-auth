@@ -1,0 +1,42 @@
+// A fresh local DBA Worker (`wrangler dev`) for the scripts that check it over real HTTP:
+// run-samples.mjs, run-examples.mjs and run-conformance.mjs.
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { tallyVars } from './fake-tally-server.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+/** Is something already answering at `origin`? Says so, naming the variable that moves the port. */
+export async function portTaken(origin, variable) {
+  try { await fetch(`${origin}/health`); } catch { return false; }
+  console.error(`Something is already listening on ${origin}; stop it or set ${variable}.`);
+  return true;
+}
+
+/**
+ * Start the Worker on `port`, its storage in `persistDir` and its money at the tally on `tallyPort`.
+ * `vars` are extra Worker variables. Returns { child, origin, stop(), log() }.
+ */
+export function startWorker({ port, persistDir, tallyPort, vars = {} }) {
+  const origin = `http://localhost:${port}`;
+  const all = { APP_ORIGIN: origin, ISSUER: origin, STATUS_ORIGIN: `${origin}/status`, ...vars };
+  const args = ['wrangler', 'dev', '--config', 'wrangler.local.toml', '--local', '--port', String(port), '--persist-to', persistDir,
+    ...Object.entries(all).flatMap(([name, value]) => ['--var', `${name}:${value}`]), ...tallyVars(tallyPort)];
+  // Its own process group, so stopping it also stops workerd underneath npx and wrangler.
+  const child = spawn('npx', args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  const log = [];
+  child.stdout.on('data', d => log.push(d)); child.stderr.on('data', d => log.push(d));
+  const stop = () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ } };
+  return { child, origin, stop, log: () => Buffer.concat(log).toString() };
+}
+
+/** Wait until the Worker answers /health; throws if it exits or takes too long. */
+export async function waitForHealth({ child, origin }, timeoutMs = 90_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`wrangler exited (${child.exitCode})`);
+    try { if ((await fetch(`${origin}/health`)).ok) return; } catch { /* not up yet */ }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  throw new Error('wrangler did not answer /health in time');
+}

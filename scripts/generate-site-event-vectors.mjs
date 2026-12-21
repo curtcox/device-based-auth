@@ -1,10 +1,10 @@
 // Frozen signatures use only the already-published TEST-ONLY conformance issuer key.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { issuerSigner, signJws, b64u, verifySiteEvent, SITE_EVENT_TYP, SITE_EVENT_TYPES } from '../packages/verify/src/index.js';
+import { writeFileSync } from 'node:fs';
+import { signJws, b64u, verifySiteEvent, SITE_EVENT_TYP, SITE_EVENT_TYPES } from '../packages/verify/src/index.js';
+import { fixture, issuerKey, keepFrozen } from './vector-fixtures.mjs';
 const file = 'spec/vectors/site-events.json';
-if (existsSync(file) && !process.argv.includes('--resign')) { console.log(`${file} exists; pass --resign to regenerate`); process.exit(0); }
-const fixture = JSON.parse(readFileSync('spec/vectors/credentials.json', 'utf8'));
-const signer = await issuerSigner({ kid: fixture.jwks.keys[0].kid, jwk: fixture.test_only_issuer_private_jwk });
+keepFrozen(file);
+const signer = await issuerKey();
 const issuer = 'https://hashbin.org'; const account = 'acct_vectors'; const now = 1798500000;
 const base = { iss: issuer, acct: account, jti: 'evt_vectors_1', iat: now, type: 'balance.low', data: { balance_microdollars: 10000 } };
 const raw = (payload = base, header = {}) => signJws({ typ: SITE_EVENT_TYP, kid: signer.kid, ...header }, payload, signer.key);

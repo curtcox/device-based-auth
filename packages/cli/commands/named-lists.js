@@ -1,6 +1,6 @@
 /** `dba area-lists` and `dba hours-lists`: the account's named area and hours lists (^named-area-lists). */
 import { UsageError } from '../errors.js';
-import { out, readTextFile, usableDevice } from './profile.js';
+import { listsCommand } from './lists.js';
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const KINDS = {
@@ -15,16 +15,6 @@ const KINDS = {
     example: 'dba hours-lists create --name Opening --tz America/Chicago --windows "mon-fri 09:00-17:00"'
   }
 };
-
-/** API key from DBA_API_KEY, else this device's credential. */
-export async function accountAuth(profile, scope) {
-  const apiKey = process.env.DBA_API_KEY?.trim();
-  if (apiKey) return { apiKey };
-  try { return { device: await usableDevice(profile) }; } catch (error) {
-    if (error instanceof UsageError) throw new UsageError(`${error.message} Or set DBA_API_KEY to an API key with ${scope}.`);
-    throw error;
-  }
-}
 
 /** Circles from `--circles "LAT,LON,RADIUS_M; …"`. The server checks the values. */
 export function circlesFrom(text) {
@@ -91,46 +81,18 @@ export function describeNamedList(kind, list) {
   return [`in ${list.tz}:`, ...list.windows.map(w => `${w.days ? w.days.join(',') : 'daily'} ${w.from}-${w.to}`)];
 }
 
-function namedListsCommand(kind) {
-  const k = KINDS[kind];
-  return async (profile, { options, positionals }) => {
-    const [sub = 'list', id] = positionals;
-    const path = id ? `/api/v1/${k.command}/${encodeURIComponent(id)}` : `/api/v1/${k.command}`;
-    const json = value => out(JSON.stringify(value, null, 2));
-    if ((sub === 'show' || sub === 'set' || sub === 'delete') && !id) throw new UsageError(`Usage: ${k.usage}`);
-    if (sub === 'list') {
-      const { items } = await profile.client.request('GET', path, await accountAuth(profile, 'networks:read'));
-      if (options.json) return json({ items });
-      for (const line of formatNamedLists(kind, items)) out(line);
-      return;
-    }
-    if (sub === 'show') {
-      const list = await profile.client.request('GET', path, await accountAuth(profile, 'networks:read'));
-      if (options.json) return json(list);
-      out(`${list.id} "${list.name}" v${list.ver}, used by ${list.used_by.length} live credential${list.used_by.length === 1 ? '' : 's'}`);
-      out(`Name it in grants: "${k.grant}": { ${kind === 'area' ? '"source": "device", ' : ''}"lists": [{ "id": "${list.id}", "uri": "${list.uri}" }] }`);
-      for (const line of describeNamedList(kind, list)) out(line);
-      return;
-    }
-    if (sub === 'create' || sub === 'set') {
-      const fileText = options.file === undefined ? undefined : await readTextFile(options.file) ?? (() => { throw new UsageError(`Cannot read ${options.file}`); })();
-      const fields = namedListBody(kind, options, fileText);
-      if (!fields) throw new UsageError(`Usage: ${k.usage}`);
-      if (sub === 'create' && !options.name) throw new UsageError(`dba ${k.command} create needs --name`);
-      const body = { ...(options.name !== undefined ? { name: options.name } : {}), ...fields };
-      const saved = await profile.client.request(sub === 'create' ? 'POST' : 'PUT', path, { ...await accountAuth(profile, 'networks:write'), body });
-      if (options.json) return json(saved);
-      out(`${sub === 'create' ? 'Created' : 'Replaced'} ${saved.id} "${saved.name}" v${saved.ver} for ${saved.cost_microdollars} µ$; verifiers see it within a minute or so (${saved.uri}).`);
-      return;
-    }
-    if (sub === 'delete') {
-      await profile.client.request('DELETE', path, await accountAuth(profile, 'networks:write'));
-      out(`Deleted ${id}. Grants that name it no longer match through it.`);
-      return;
-    }
-    throw new UsageError(`Unknown ${k.command} command "${sub}". Usage: ${k.usage}`);
-  };
-}
+const namedListsCommand = kind => listsCommand({
+  command: KINDS[kind].command, usage: KINDS[kind].usage,
+  bodyFrom: (options, file) => namedListBody(kind, options, file),
+  format: items => formatNamedLists(kind, items),
+  describe: list => [
+    `${list.id} "${list.name}" v${list.ver}, used by ${list.used_by.length} live credential${list.used_by.length === 1 ? '' : 's'}`,
+    `Name it in grants: "${KINDS[kind].grant}": { ${kind === 'area' ? '"source": "device", ' : ''}"lists": [{ "id": "${list.id}", "uri": "${list.uri}" }] }`,
+    ...describeNamedList(kind, list)
+  ],
+  saved: list => `for ${list.cost_microdollars} µ$`,
+  deleted: 'Grants that name it no longer match through it.'
+});
 
 export const areaListsCommand = namedListsCommand('area');
 export const hoursListsCommand = namedListsCommand('hours');

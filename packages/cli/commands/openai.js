@@ -5,8 +5,6 @@
  * - `dba openai login|status|logout|draft` (OA11 §14.4, D27): Sign in with ChatGPT plan-usage
  *   tokens kept locally in the OS secret store (never sent to devicebasedauth.org).
  */
-import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { rm } from 'node:fs/promises';
 import { UsageError } from '../errors.js';
@@ -19,10 +17,9 @@ import {
   refreshOpenaiPlanToken, saveOpenaiPlanTokens, loadOpenaiPlanTokens, clearOpenaiPlanTokens,
   publicOpenaiPlanStatus, callOpenaiPlanResponses, draftInstructions
 } from '../openai-login.js';
+import { loopback, openBrowser } from './browser-sign-in.js';
 import { openaiVault } from './openai-vault.js';
 import { out, note, usableDevice, readJsonFile, writePrivate, ensureDir } from './profile.js';
-
-const WAIT_MS = 10 * 60 * 1000;
 
 function planStore(profile) {
   const metaPath = join(profile.paths.dir, 'openai-plan.json');
@@ -165,25 +162,4 @@ export async function openaiCommand(profile, { options, positionals }) {
     '  dba openai draft --kind grant|manifest [--model MODEL] "<description>"\n' +
     '  dba openai vault add --vault vault_… [--resource gateway|MCP-URL] [--scope "ACTIONS"] [--print]'
   );
-}
-
-function loopback() {
-  let resolveUrl; let rejectUrl;
-  const received = new Promise((resolve, reject) => { resolveUrl = resolve; rejectUrl = reject; });
-  const server = createServer((req, res) => {
-    const url = new URL(req.url, 'http://127.0.0.1');
-    if (url.pathname !== '/callback') { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end('Done. You can close this tab and return to the terminal.\n');
-    resolveUrl(`http://127.0.0.1${req.url}`);
-  });
-  const timer = setTimeout(() => rejectUrl(new Error('No answer from the browser within 10 minutes')), WAIT_MS);
-  const listening = new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', () => resolve(server.address().port)); });
-  const callback = received.finally(() => clearTimeout(timer));
-  callback.close = () => { clearTimeout(timer); server.close(); };
-  return { listening, callback };
-}
-
-function openBrowser(url) {
-  const [command, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['explorer.exe', [url]] : ['xdg-open', [url]];
-  try { spawn(command, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* printed above */ }
 }

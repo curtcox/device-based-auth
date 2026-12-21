@@ -1,18 +1,8 @@
 /** `dba ca`: the account's own certificate authorities for device client certificates (task B6). */
 import { UsageError } from '../errors.js';
-import { out, readTextFile, usableDevice, writePrivate } from './profile.js';
+import { accountAuth, out, readTextFile, writePrivate } from './profile.js';
 
 const USAGE = 'dba ca list | show ID | create --label LABEL [--cn NAME] [--o ORG] [--audience SITE]... [--out FILE] | upload ID --file CHAIN.pem | delete ID';
-
-/** API key from DBA_API_KEY, else this device's credential (with dba:certificates:*). */
-async function accountAuth(profile, scope) {
-  const apiKey = process.env.DBA_API_KEY?.trim();
-  if (apiKey) return { apiKey };
-  try { return { device: await usableDevice(profile) }; } catch (error) {
-    if (error instanceof UsageError) throw new UsageError(`${error.message} Or set DBA_API_KEY to an API key with ${scope}.`);
-    throw error;
-  }
-}
 
 const day = seconds => new Date(seconds * 1000).toISOString().slice(0, 10);
 

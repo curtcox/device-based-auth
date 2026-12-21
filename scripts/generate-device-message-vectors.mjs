@@ -1,18 +1,13 @@
 // Conformance vectors for device messages (spec/messages.md). The expected answers are written here
 // from the spec, not recorded from the verifier, and the generator refuses to write a file the
 // verifier disagrees with. Signatures are frozen and use only the published TEST-ONLY device key.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { b64u, createMessage, decodeJws, deviceKeyId, exportPublicJwk, generateKeyPair, importJwk, signJws, verifyMessage, MESSAGE_TYP } from '../packages/verify/src/index.js';
+import { writeFileSync } from 'node:fs';
+import { b64u, createMessage, deviceKeyId, exportPublicJwk, generateKeyPair, signJws, verifyMessage, MESSAGE_TYP } from '../packages/verify/src/index.js';
+import { keepFrozen, testDevice } from './vector-fixtures.mjs';
 
 const file = 'spec/vectors/messages.json';
-if (existsSync(file) && !process.argv.includes('--resign')) { console.log(`${file} exists; pass --resign to regenerate`); process.exit(0); }
-const fixture = JSON.parse(readFileSync('spec/vectors/credentials.json', 'utf8'));
-const deviceJwk = fixture.test_only_device_private_jwk;
-const privateKey = await importJwk(deviceJwk, 'sign');
-const jwk = { kty: 'EC', crv: 'P-256', x: deviceJwk.x, y: deviceJwk.y };
-const credentialJws = fixture.credentials.find(c => c.name === 'valid credential').jws;
-const credential = decodeJws(credentialJws).payload;
-const now = credential.iat + 100;
+keepFrozen(file);
+const { privateKey, jwk, credentialJws, credential, now } = await testDevice();
 const me = `device:${deviceKeyId('A'.repeat(43))}`; const role = 'role:role_PortalMonitors1';
 const names = ['portal.example', me, role];
 const base = { act: 'portal:login:request', res: `device:${deviceKeyId(credential.cnf.jkt)}`, to: role, iat: now, exp: now + 600, jti: 'vector-message-0001', body: { browser: 'Firefox' } };

@@ -4,12 +4,9 @@
  * turns the tokens into its vendor's credential, then stores it (or prints it with --print).
  * The vendor's own credentials stay on this machine and never reach DBA.
  */
-import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
 import { mcpTarget, pkcePair, newState, registrationBody, authorizeUrl, callbackCode, tokenRequest } from '../vault.js';
+import { loopback, openBrowser } from './browser-sign-in.js';
 import { out, note } from './profile.js';
-
-const WAIT_MS = 10 * 60 * 1000;
 
 /**
  * Connect a vault to DBA's gateway (or one site's MCP server) and store the result.
@@ -56,27 +53,4 @@ export async function json(pending) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`${new URL(response.url).pathname}: ${body.error_description || body.error?.message || body.error || response.status}`);
   return body;
-}
-
-/** A one-shot server on 127.0.0.1 resolving with the callback URL it receives. */
-function loopback() {
-  let resolveUrl; let rejectUrl;
-  const received = new Promise((resolve, reject) => { resolveUrl = resolve; rejectUrl = reject; });
-  const server = createServer((req, res) => {
-    const url = new URL(req.url, 'http://127.0.0.1');
-    if (url.pathname !== '/callback') { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end('Done. You can close this tab and return to the terminal.\n');
-    resolveUrl(`http://127.0.0.1${req.url}`);
-  });
-  const timer = setTimeout(() => rejectUrl(new Error('No answer from the browser within 10 minutes')), WAIT_MS);
-  const listening = new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', () => resolve(server.address().port)); });
-  const callback = received.finally(() => clearTimeout(timer));
-  callback.close = () => { clearTimeout(timer); server.close(); };
-  return { listening, callback };
-}
-
-/** Best effort: the URL is printed either way. */
-function openBrowser(url) {
-  const [command, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['explorer.exe', [url]] : ['xdg-open', [url]];
-  try { spawn(command, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* printed above */ }
 }
