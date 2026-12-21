@@ -127,6 +127,10 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   `src/utils/limits.js`, rates and prices as below.
 - **Split a file at a concept, not at a size.** When the file-size check fires, move out a whole
   area (its routes, handlers and tests), not the second half of a list.
+- **Functions stay small:** complexity 20, 40 statements, 80 lines, nesting 4, 6 parameters
+  (ESLint, outside tests, test fakes and `src/vendor`). Functions already over are held to
+  `scripts/lint-baseline.json` by how far over they are, so they may shrink but not grow; replace
+  a growing `switch` with a table or route attribute.
 - **Money is integer micro-dollars (µ$).** Rates only in `src/utils/cost-policy.js`, prices only in
   `src/utils/pricing.js`. Reserve the maximum price before doing billable work. A new or changed
   operation updates its counts in `OPERATIONS` and `src/cost-counts.test.js`.

@@ -19,7 +19,24 @@ export const CHECKS = [
     task: '^lint-name-branching',
     matches: m => m.ruleId === 'no-restricted-syntax' && m.message.startsWith('Name-keyed branching'),
   },
+  // Counted by how far each function is over its limit, not by how many functions are, so a
+  // function already over that grows (a switch gaining a case) fails too.
+  ...['complexity', 'max-statements', 'max-lines-per-function', 'max-depth', 'max-params'].map(rule => ({
+    name: rule,
+    task: '^complexity-ratchet',
+    matches: m => m.ruleId === rule,
+    weight: excess,
+  })),
 ];
+
+/**
+ * How far a size or complexity message is over its limit: "... has a complexity of 57. Maximum
+ * allowed is 20." weighs 37. Quoted function names are skipped, so digits in them do not count.
+ */
+export function excess(message) {
+  const numbers = message.message.replace(/'[^']*'/g, '').match(/\d+/g)?.map(Number) ?? [];
+  return numbers.length >= 2 ? Math.max(1, numbers.at(-2) - numbers.at(-1)) : 1;
+}
 
 /** The check a message belongs to, or undefined. */
 export const checkFor = message => CHECKS.find(check => check.matches(message));
@@ -36,7 +53,7 @@ export function countRatcheted(results) {
     for (const message of result.messages) {
       const check = checkFor(message);
       if (!check) { messages.push(message); continue; }
-      counts[check.name][result.filePath] = (counts[check.name][result.filePath] ?? 0) + 1;
+      counts[check.name][result.filePath] = (counts[check.name][result.filePath] ?? 0) + (check.weight?.(message) ?? 1);
     }
     const errorCount = messages.filter(m => m.severity === 2).length;
     return { ...result, messages, errorCount, warningCount: messages.length - errorCount, fatalErrorCount: messages.filter(m => m.fatal).length, fixableErrorCount: 0, fixableWarningCount: 0 };

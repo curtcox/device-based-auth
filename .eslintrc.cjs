@@ -24,6 +24,14 @@ const ACCOUNT_INTERNALS = {
   message: "AccountDO's operation groups are reached through rpc(env.ACCOUNTS, …), or account/shared.js; move a shared constant to src/utils/limits.js.",
 };
 const restrict = (...patterns) => ['error', { patterns }];
+// Per-function size and complexity (^complexity-ratchet). Functions over these when the rules
+// arrived are held to scripts/lint-baseline.json by how far over they are, so they may only shrink.
+const COMPLEXITY = {
+  complexity: ['error', 20], 'max-statements': ['error', 40], 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
+  'max-depth': ['error', 4], 'max-params': ['error', 6],
+};
+// Tests, test fakes and samples are exempt, and so is vendored code (src/vendor is edited in its own repo).
+const NOT_COMPLEXITY = ['**/*.test.js', '**/*.test.mjs', '**/*.spec.js', 'frontend/tests/**', 'test-utils/**', 'docs/samples/**', 'docs/examples/**', 'src/vendor/**'];
 
 module.exports = {
   root: true, env: { es2022: true, browser: true, node: true },
@@ -31,6 +39,7 @@ module.exports = {
   extends: ['eslint:recommended'],
   globals: { crypto: 'readonly', structuredClone: 'readonly', CompressionStream: 'readonly', DecompressionStream: 'readonly' },
   overrides: [
+    { files: ['**/*.js', '**/*.mjs'], excludedFiles: NOT_COMPLEXITY, rules: COMPLEXITY },
     { files: ['src/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-syntax': ['error', ...STDIN_READS, ...NAME_BRANCHES] } },
     { files: ['src/**/*.js'], excludedFiles: ['src/durable-objects/account/**', 'src/durable-objects/account-do.js', '**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS) } },
     { files: ['src/services/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, { group: ['../api/*'], message: 'Services do not import route handlers: move what both need into src/services or src/utils.' }) } },

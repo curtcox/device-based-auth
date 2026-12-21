@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CHECKS, BASELINE_PATH, countRatcheted, compare, tighten, totals } from './lint-ratchet.mjs';
+import { CHECKS, BASELINE_PATH, countRatcheted, compare, tighten, totals, excess } from './lint-ratchet.mjs';
 
 const branch = { ruleId: 'no-restricted-syntax', severity: 2, message: 'Name-keyed branching: give the route an attribute' };
 const stdin = { ruleId: 'no-restricted-syntax', severity: 2, message: 'readFile(0) fails on a piped stdin' };
@@ -27,8 +27,20 @@ describe('lint ratchet', () => {
 
   it('only lowers or drops baseline entries', () => {
     const baseline = { 'name-keyed-branching': { 'src/a.js': 2, 'src/b.js': 1 } };
-    expect(tighten({ 'name-keyed-branching': { 'src/a.js': 5, 'src/c.js': 4 } }, baseline)).toEqual({ 'name-keyed-branching': { 'src/a.js': 2 } });
-    expect(tighten({ 'name-keyed-branching': { 'src/a.js': 1, 'src/b.js': 1 } }, baseline)).toEqual({ 'name-keyed-branching': { 'src/a.js': 1, 'src/b.js': 1 } });
+    expect(tighten({ 'name-keyed-branching': { 'src/a.js': 5, 'src/c.js': 4 } }, baseline)['name-keyed-branching']).toEqual({ 'src/a.js': 2 });
+    expect(tighten({ 'name-keyed-branching': { 'src/a.js': 1, 'src/b.js': 1 } }, baseline)['name-keyed-branching']).toEqual({ 'src/a.js': 1, 'src/b.js': 1 });
+    expect(tighten({}, baseline).complexity).toEqual({});
+  });
+
+  it('weighs a complexity or size message by how far it is over its limit', () => {
+    const fetch = { ruleId: 'complexity', severity: 2, message: "Method 'fetch' has a complexity of 57. Maximum allowed is 20." };
+    const deep = { ruleId: 'max-depth', severity: 2, message: 'Blocks are nested too deeply (5). Maximum allowed is 4.' };
+    const named = { ruleId: 'max-params', severity: 2, message: "Function 'op_v2' has too many parameters (7). Maximum allowed is 6." };
+    expect([fetch, deep, named].map(excess)).toEqual([37, 1, 1]);
+    const { counts } = countRatcheted([{ filePath: 'src/a.js', messages: [fetch, deep, deep] }]);
+    expect([counts.complexity['src/a.js'], counts['max-depth']['src/a.js']]).toEqual([37, 2]);
+    // The same function grown by one decision point fails against the old baseline.
+    expect(compare({ complexity: { 'src/a.js': 38 } }, { complexity: { 'src/a.js': 37 } }).grew).toHaveLength(1);
   });
 
   it('has a baseline entry for every check', () => {
