@@ -22,6 +22,17 @@ async function each(items, limit, run) {
   await Promise.all(workers);
 }
 
+/** Check that every operation that is not public answers a JSON 401 to `authorization` (none by default). */
+async function refusesEveryClosed(ctx, authorization) {
+  const problems = [];
+  const closed = operations(ctx.reference).filter(entry => !OPEN.has(entry.op['x-access']));
+  await each(closed, 8, async entry => {
+    const response = await request(ctx, entry, authorization);
+    if (response.status !== 401 || typeof response.body?.code !== 'string') problems.push(`${entry.method.toUpperCase()} ${entry.path}: ${describe(response)}`);
+  });
+  check(!problems.length, `${problems.length} of ${closed.length} operations did not answer 401:\n    ${problems.slice(0, 20).join('\n    ')}`);
+}
+
 export const cases = [
   {
     id: 'rest.errors.not-found', spec: 'spec/conventions.md (errors)',
@@ -62,26 +73,14 @@ export const cases = [
     id: 'rest.access.anonymous', spec: 'frontend/openapi.json (x-access)',
     title: 'Every operation that is not public refuses a caller without credentials with a JSON 401',
     async run(ctx) {
-      const problems = [];
-      const closed = operations(ctx.reference).filter(entry => !OPEN.has(entry.op['x-access']));
-      await each(closed, 8, async entry => {
-        const response = await request(ctx, entry);
-        if (response.status !== 401 || typeof response.body?.code !== 'string') problems.push(`${entry.method.toUpperCase()} ${entry.path}: ${describe(response)}`);
-      });
-      check(!problems.length, `${problems.length} of ${closed.length} operations did not answer 401:\n    ${problems.slice(0, 20).join('\n    ')}`);
+      await refusesEveryClosed(ctx);
     }
   },
   {
     id: 'rest.access.bad-credential', spec: 'spec/credential.md; frontend/openapi.json (x-access)',
     title: 'Every operation that is not public refuses a credential that does not verify with a JSON 401',
     async run(ctx) {
-      const problems = [];
-      const closed = operations(ctx.reference).filter(entry => !OPEN.has(entry.op['x-access']));
-      await each(closed, 8, async entry => {
-        const response = await request(ctx, entry, 'DBA conformance.not.a-credential');
-        if (response.status !== 401 || typeof response.body?.code !== 'string') problems.push(`${entry.method.toUpperCase()} ${entry.path}: ${describe(response)}`);
-      });
-      check(!problems.length, `${problems.length} of ${closed.length} operations did not answer 401:\n    ${problems.slice(0, 20).join('\n    ')}`);
+      await refusesEveryClosed(ctx, 'DBA conformance.not.a-credential');
     }
   },
   {

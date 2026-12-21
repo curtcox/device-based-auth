@@ -14,7 +14,7 @@
 //
 // The TPM sample runs on a software TPM whose EK certificate comes from a throwaway CA made here;
 // the server trusts that CA through TPM_EK_TEST_CA, which only a local server reads.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { startFakeTally } from './fake-tally-server.mjs';
 import { portTaken, startWorker, waitForHealth } from './local-worker.mjs';
 import { createServer } from 'node:http';
@@ -26,6 +26,7 @@ import { enrollDevice, signedRequest } from '../docs/samples/device.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
 import { addressSamples } from './samples-address.mjs';
 import { createCommandRunner } from './samples-command.mjs';
+import { localApi, withPythonService } from './samples-service.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.DBA_SAMPLES_PORT || 8788);
@@ -196,14 +197,8 @@ const SAMPLES = [
 ];
 
 /** POST/GET the local server as the sample owner. */
+const api = localApi(ORIGIN, OWNER);
 const commands = createCommandRunner({ root: ROOT, timeoutMs: SAMPLE_TIMEOUT_MS, approve: (ticket, extra) => api('POST', '/api/v1/enrollments/approve', { request: ticket, ...extra }) });
-
-async function api(method, path, body, as = OWNER) {
-  const response = await fetch(`${ORIGIN}${path}`, { method, headers: { Authorization: `LocalDev ${as}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
-  const json = await response.json();
-  if (!response.ok) throw new Error(`${method} ${path}: ${json.error} (${json.code})`);
-  return json;
-}
 
 /** What the account owner does on the approval page. */
 const approve = request => api('POST', '/api/v1/enrollments/approve', { request });
@@ -282,18 +277,9 @@ async function gateWebhook() {
  * The Python approval service: started as its own process, which prints its URL and key as one
  * JSON line and answers "later:" resources itself through the callback a second later.
  */
-async function gateWebhookPython() {
-  const child = spawn('python3', ['docs/samples/gate_webhook.py'], { cwd: ROOT, env: { ...process.env, DBA_ORIGIN: ORIGIN }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let output = '';
-  const started = await new Promise(resolve => {
-    const timer = setTimeout(() => resolve(null), 20_000);
-    child.stdout.on('data', data => { output += data; const line = output.split('\n')[0]; if (output.includes('\n')) { clearTimeout(timer); try { resolve(JSON.parse(line)); } catch { resolve(null); } } });
-    child.stderr.on('data', data => { output += data; });
-    child.on('exit', () => { clearTimeout(timer); resolve(null); });
-  });
-  if (!started) { child.kill(); return { code: 1, output: `the service did not start:\n${output}` }; }
-  const result = await checkGateService({ url: started.url, publicJwk: started.public_jwk, pending: [], close: () => child.kill() }, 'Sample Python approval service');
-  return { ...result, output: `${output.split('\n')[0]}\n${result.output}` };
+function gateWebhookPython() {
+  return withPythonService({ file: 'docs/samples/gate_webhook.py', root: ROOT, origin: ORIGIN },
+    service => checkGateService({ ...service, pending: [] }, 'Sample Python approval service'));
 }
 
 /**

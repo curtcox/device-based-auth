@@ -20,6 +20,7 @@ import { exampleDirs, loadExample, buildSite, loadSiblingManifests } from '../pa
 import { runExample } from '../packages/docs-kit/node/harness.mjs';
 import { operationMatcher } from '../packages/docs-kit/src/runner-core.js';
 import { docsConfig } from './docs-config.mjs';
+import { localApi } from './samples-service.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SHOWN = { dba: 'https://devicebasedauth.org', hashbin: 'https://hashbin.org', cronly: 'https://cronly.org', subetha: 'https://subetha.us', tally: 'https://tally.devicebasedauth.org' };
@@ -69,12 +70,7 @@ async function fixVarying(response, keys) {
  */
 export async function runExamples({ sites, select, ownerFor, prepare, write = false, roots = exampleRoots() }) {
   const origin = sites.dba;
-  const api = async (method, path, body, as) => {
-    const response = await fetch(`${origin}${path}`, { method, headers: { Authorization: `LocalDev ${as}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
-    const json = await response.json();
-    if (!response.ok) throw new Error(`${method} ${path}: ${json.error} (${json.code})`);
-    return json;
-  };
+  const api = localApi(origin);
   const config = docsConfig();
   // DBA's operations, and the siblings' from their committed manifests, each at its local origin.
   const siblingOperations = (config.siblingManifests || loadSiblingManifests(join(ROOT, 'docs/sibling-manifests'))).flatMap(part => part.entries || [])

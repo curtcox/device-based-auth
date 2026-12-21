@@ -45,15 +45,21 @@ async function exportAll(ctx, owner, price) {
   return pages;
 }
 
+/** Fund the owner and make them an account:read API key; its answer. */
+async function fundedKey(ctx, owner) {
+  await ctx.fund(owner, 1_000_000);
+  const key = await ctx.call('POST', '/api/v1/keys', { auth: owner.authorization, body: { name: 'conformance export', scopes: ['account:read'] } });
+  check(key.status === 200 && typeof key.body.secret === 'string', `POST /api/v1/keys: ${describe(key)}`);
+  return key;
+}
+
 export const cases = [
   {
     id: 'export.access', spec: 'spec/account-export.md (Calling it)',
     title: 'The export is the owner\'s: an API key and a device without the dashboard grant get 403 insufficient_scope',
     async run(ctx) {
       const owner = await ctx.owner('exportaccess');
-      await ctx.fund(owner, 1_000_000);
-      const key = await ctx.call('POST', '/api/v1/keys', { auth: owner.authorization, body: { name: 'conformance export', scopes: ['account:read'] } });
-      check(key.status === 200 && typeof key.body.secret === 'string', `POST /api/v1/keys: ${describe(key)}`);
+      const key = await fundedKey(ctx, owner);
       checkError(await ctx.call('GET', '/api/v1/export', { auth: `ApiKey ${key.body.secret}` }), 403, 'insufficient_scope', 'GET /api/v1/export with an account:read API key');
       const device = await newDevice();
       await enrollAndApprove(ctx, owner, device, { grants: [{ actions: ['dba:credentials:read'] }] });
@@ -85,9 +91,7 @@ export const cases = [
     title: 'The first page has every whole section as the API lists it; the paged sections, followed to the end, give every record once and no secrets',
     async run(ctx) {
       const owner = await ctx.owner('exportpages');
-      await ctx.fund(owner, 1_000_000);
-      const key = await ctx.call('POST', '/api/v1/keys', { auth: owner.authorization, body: { name: 'conformance export', scopes: ['account:read'] } });
-      check(key.status === 200 && typeof key.body.secret === 'string', `POST /api/v1/keys: ${describe(key)}`);
+      const key = await fundedKey(ctx, owner);
       // One more credential than fits on a page, so every paged section needs a second page.
       const issued = [];
       for (let i = 0; i <= PAGE; i++) {

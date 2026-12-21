@@ -1,7 +1,7 @@
 // The address-webhook samples' checks (task B10 N6/N9), for scripts/run-samples.mjs: the Node and
 // Python address services, each registered as an address gate and asked through /authorize.
-import { spawn } from 'node:child_process';
 import { enrollDevice, signedRequest } from '../docs/samples/device.mjs';
+import { withPythonService } from './samples-service.mjs';
 
 /** { node, python } sample runners, given the harness's ORIGIN, ROOT, api and approve. */
 export function addressSamples({ ORIGIN, ROOT, api, approve }) {
@@ -12,20 +12,10 @@ export function addressSamples({ ORIGIN, ROOT, api, approve }) {
 }
 
 /** The same address service in Python: it prints its URL and key, then {"asked": addr} per check. */
-  async function python() {
-  const child = spawn('python3', ['docs/samples/address_webhook.py'], { cwd: ROOT, env: { ...process.env, DBA_ORIGIN: ORIGIN }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let output = '';
-  const started = await new Promise(resolve => {
-    const timer = setTimeout(() => resolve(null), 20_000);
-    child.stdout.on('data', data => { const first = !output.includes('\n'); output += data; if (first && output.includes('\n')) { clearTimeout(timer); try { resolve(JSON.parse(output.split('\n')[0])); } catch { resolve(null); } } });
-    child.stderr.on('data', data => { output += data; });
-    child.on('exit', () => { clearTimeout(timer); resolve(null); });
+  const python = () => withPythonService({ file: 'docs/samples/address_webhook.py', root: ROOT, origin: ORIGIN }, (service, output) => {
+    const asked = () => output().split('\n').filter(line => line.startsWith('{"asked"')).length;
+    return checkAddressService({ ...service, asked }, 'Sample Python address service');
   });
-  if (!started) { child.kill(); return { code: 1, output: `the service did not start:\n${output}` }; }
-  const asked = () => output.split('\n').filter(line => line.startsWith('{"asked"')).length;
-  const result = await checkAddressService({ url: started.url, publicJwk: started.public_jwk, asked, close: () => child.kill() }, 'Sample Python address service');
-  return { ...result, output: `${output.split('\n')[0]}\n${result.output}` };
-}
 
 /**
  * Register an address service as a webhook gate (purpose address), enroll a device whose grant

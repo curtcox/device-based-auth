@@ -10,13 +10,8 @@
       "packages/docs-kit/node/examples.mjs": 5,
       "packages/docs-kit/src/runner-core.js": 5,
       "packages/office-addin/core.js": 47,
-      "packages/service-conformance/src/export/account-export.js": 10,
-      "packages/service-conformance/src/rest/access.js": 16,
       "packages/spfx/core.js": 27,
-      "packages/verify/src/reliability.js": 8,
-      "scripts/examples-harness.mjs": 5,
-      "scripts/run-samples.mjs": 16,
-      "scripts/samples-address.mjs": 11
+      "packages/verify/src/reliability.js": 8
     },
     "complexity": {
       "frontend/js/authorize.js": 14,
@@ -50,7 +45,7 @@
       "packages/docs-kit/runner/trusted.js": 18,
       "packages/docs-kit/src/example-ui.js": 2,
       "packages/docs-kit/src/markdown.js": 36,
-      "packages/service-conformance/src/export/account-export.js": 3,
+      "packages/service-conformance/src/export/account-export.js": 1,
       "scripts/run-samples.mjs": 20,
       "scripts/sample-vendors.mjs": 6
     },
