@@ -110,5 +110,19 @@ export function tighten(counts, baseline) {
   return next;
 }
 
+/**
+ * The CI step summary: each check's total now against its baseline, so a fall waiting to be locked
+ * in, or a rise, shows on the run page without opening the log.
+ */
+export function summaryTable(counts, baseline) {
+  const sum = files => Object.values(files ?? {}).reduce((a, b) => a + b, 0);
+  const rows = CHECKS.map(({ name }) => {
+    const now = sum(counts[name]); const allowed = sum(baseline[name]);
+    const state = now > allowed ? 'rose' : now < allowed ? 'fell: run npm run lint -- --update-baseline' : now === 0 ? 'clear' : 'held';
+    return `| ${name} | ${now} | ${allowed} | ${state} |`;
+  });
+  return ['### Lint ratchet', '', '| Check | Now | Baseline | |', '|---|---:|---:|---|', ...rows, ''].join('\n') + '\n';
+}
+
 /** Totals per check, for the summary line. */
 export const totals = counts => Object.fromEntries(Object.entries(counts).map(([name, files]) => [name, Object.values(files).reduce((a, b) => a + b, 0)]));

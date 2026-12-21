@@ -44,7 +44,10 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      # The same gate as ci.yml's verify job (scripts/workflow-gates.test.js keeps them in step).
+      - run: npm run check:file-sizes
       - run: npm run lint
+      - run: npm run check:price-ceiling
       - run: npm test
       - run: node scripts/check-deployment-secrets.mjs
       - run: npx wrangler deploy --var GIT_SHA:${{ github.sha }}

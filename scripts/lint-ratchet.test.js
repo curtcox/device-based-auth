@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CHECKS, BASELINE_PATH, countRatcheted, compare, tighten, totals, excess, cloneResults } from './lint-ratchet.mjs';
+import { CHECKS, BASELINE_PATH, countRatcheted, compare, tighten, totals, excess, cloneResults, summaryTable } from './lint-ratchet.mjs';
 
 const branch = { ruleId: 'no-restricted-syntax', severity: 2, message: 'Name-keyed branching: give the route an attribute' };
 const stdin = { ruleId: 'no-restricted-syntax', severity: 2, message: 'readFile(0) fails on a piped stdin' };
@@ -48,6 +48,14 @@ describe('lint ratchet', () => {
     const { counts, results } = countRatcheted(cloneResults(report));
     expect(counts.duplication).toEqual({ 'src/a.js': 28, 'src/b.js': 12 });
     expect(results.every(r => r.messages.length === 0)).toBe(true);
+  });
+
+  it('reports each check against its baseline for the CI summary', () => {
+    const table = summaryTable({ complexity: { 'src/a.js': 5 }, 'max-depth': { 'src/a.js': 3 } }, { complexity: { 'src/a.js': 5 }, 'max-depth': { 'src/a.js': 1 }, 'max-params': { 'src/a.js': 2 } });
+    expect(table).toContain('| complexity | 5 | 5 | held |');
+    expect(table).toContain('| max-depth | 3 | 1 | rose |');
+    expect(table).toMatch(/\| max-params \| 0 \| 2 \| fell/);
+    expect(table).toContain('| name-keyed-branching | 0 | 0 | clear |');
   });
 
   it('has a baseline entry for every check', () => {

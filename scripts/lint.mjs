@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { ESLint } from 'eslint';
-import { BASELINE_PATH, UPDATE_HINT, CHECKS, countRatcheted, compare, tighten, totals, cloneResults, JSCPD_PATHS, JSCPD_IGNORE, JSCPD_MIN_TOKENS } from './lint-ratchet.mjs';
+import { BASELINE_PATH, UPDATE_HINT, CHECKS, countRatcheted, compare, tighten, totals, summaryTable, cloneResults, JSCPD_PATHS, JSCPD_IGNORE, JSCPD_MIN_TOKENS } from './lint-ratchet.mjs';
 
 const PATTERNS = ['src', 'packages', 'scripts', 'spec', 'docs/samples', 'docs/examples', 'frontend/js', 'frontend/tests', 'playwright.config.js', 'test-utils'];
 const root = process.cwd();
@@ -70,7 +70,7 @@ async function main(argv) {
   for (const item of fell) console.error(`✗ ${item.file}: ${item.now} ${item.check} violation(s), baseline ${item.allowed}. Lock in the improvement: ${UPDATE_HINT}`);
   const summary = Object.entries(totals(counts)).map(([name, n]) => `${name}: ${n}`).join(', ');
   console.log(`Lint ratchet: ${summary}`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Lint ratchet\n\n${Object.entries(totals(counts)).map(([name, n]) => `- ${name}: ${n}`).join('\n')}\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryTable(counts, readBaseline()));
 
   const errors = results.reduce((n, r) => n + r.errorCount, 0);
   return errors || grew.length || fell.length ? 1 : 0;
