@@ -311,7 +311,7 @@ the detail.
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
-  - [ ] OAuth grants name the audiences they may change; the consent page picks the sites ^oauth-audience-grants needs:js,docs,tests after:debt-paydown who:claude
+  - [/] OAuth grants name the audiences they may change; the consent page picks the sites ^oauth-audience-grants needs:js,docs,tests after:debt-paydown who:claude
   - [ ] OIDC scopes for name, email and GitHub login: the consent page lists each and the person may decline any ^sign-in-claims-build needs:js,docs,tests after:debt-paydown who:claude
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
