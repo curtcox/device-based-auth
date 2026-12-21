@@ -117,7 +117,7 @@ test('signing in to a site: the consent page explains what is shared, and the ga
   await page.goto(`/authorize.html?${asking}`);
   await expect(page.locator('#share-claims')).toContainText('Your account has none');
   await expectHelp(page);
-  await request.post('/api/v1/dev/identities', { headers: asLocal(owner), data: { provider: 'github', subject: '583231', display: { login: 'octocat' } } });
+  await request.post('/api/v1/dev/identities', { headers: asLocal(owner), data: { provider: 'github', subject: String(Date.now()), display: { login: 'octocat' } } });
   await page.goto(`/authorize.html?${asking}`);
   await expect(page.getByRole('checkbox', { name: 'GitHub: octocat' })).toHaveAccessibleDescription(/this GitHub account is yours/);
   await expectHelp(page);
