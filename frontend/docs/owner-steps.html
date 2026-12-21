@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steps only you can do — devicebasedauth.org</title>
+<meta name="description" content="The devicebasedauth.org steps that stay with a person, why no API or agent can do them, and the exact page for each.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="application/json" id="dba-docs">{"id": "dba:guide/owner-steps", "kind": "guide", "summary": "The steps that stay with a person, why, and the exact page for each.", "links": {"explains": ["dba:concept/gate"], "uses": ["dba:op/post_api_v1_change_requests"]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Steps only you can do</h1>
+<p class="lead">A terminal or an agent can do almost everything on devicebasedauth.org. The steps below stay with you on purpose, so there is no API for them to look for. Each one says why, which page to open, and what comes before and after.</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#steps">The steps</a></li>
+<li><a href="#agents">For agents</a></li>
+</ol></nav>
+<div class="docs-body">
+<section id="steps">
+<h2>The steps</h2>
+<table><thead><tr><th>Step</th><th>Where</th><th>Why it stays with you</th><th>Before</th><th>After</th></tr></thead><tbody>
+<tr id="approve"><td>Approve a device</td><td>The link that <code>dba enroll</code> or the MCP tool <code>request_enrollment</code> prints (<a href="/approve.html">approve.html</a>)</td><td>It is the control. If the asker could approve, a stolen credential could widen itself.</td><td><code>dba enroll --aud SITE …</code></td><td>The command finishes by itself. If it stopped waiting, <code>dba enroll --resume</code></td></tr>
+<tr id="change"><td>Approve a change to your account</td><td><a href="/app.html#approvals">Approvals</a>, or the link the asker shows you</td><td>The same: the device that asked can never approve its own request.</td><td><code>dba gates add</code>, <code>dba workload policies add</code>, <code>dba changes request</code>, or the MCP tool <code>request_change</code></td><td><code>dba changes show ID</code>, or <code>get_change_request</code></td></tr>
+<tr id="passkey"><td>Register a passkey or security key</td><td><a href="/app.html#approvals">Approvals</a> when a tool asked for it, else <a href="/app.html#gates">Gates</a></td><td>Your browser and authenticator make the key, for this site only. No server can make one for you.</td><td><code>dba gates add</code> with kind <code>passkey</code>, or the MCP tool <code>add_gate</code>, prepares it</td><td><code>dba gates list</code>, or <code>get_change_request</code>: the gate is <code>active</code></td></tr>
+<tr id="wait"><td>Wait 72 hours for a first passkey added late</td><td>Nothing to open: every dashboard page shows the time (<a href="/docs/accounts.html#first-passkey">why it waits</a>)</td><td>It gives you time to notice someone else at your browser, and to cancel.</td><td>Adding a first passkey without another way to confirm it is you</td><td><code>dba gates list</code></td></tr>
+<tr id="recovery"><td>Make new recovery codes</td><td><a href="/app.html#gates">Gates</a>, <strong>Make recovery codes</strong></td><td>They get you back into the account. A tool’s answer or a chat transcript must never hold one.</td><td>A passkey or another gate, to confirm it is you</td><td>Keep them away from the browser you sign in with</td></tr>
+<tr id="signin"><td>Change sign-in gates</td><td><a href="/app.html#gates">Gates</a>, under “Sign-in gates”</td><td>They decide who can get into the account, and a mistake can lock you out.</td><td><code>dba gates list</code> shows the gates you can name</td><td>Sign in from a second browser before you close the first</td></tr>
+<tr id="push"><td>Allow notices on a phone or laptop</td><td><a href="/app.html#account">Account</a>, under “Security notices”, on that device</td><td>The browser asks the person holding the device.</td><td>Sign in to the dashboard on it</td><td>The device is listed in the same section</td></tr>
+<tr id="money"><td>Add money</td><td><a href="/app.html#account">Account</a>, under “Add credit”</td><td>A card payment needs the cardholder.</td><td><code>balance</code> over MCP, or <code>dba balances</code>, says what is left</td><td>The same command shows the new balance</td></tr>
+<tr id="terms"><td>Accept a vendor’s, store’s or npm’s terms</td><td>That company’s own page</td><td>Only the account holder can accept them.</td><td>The guide for that vendor says which account it needs</td><td>Go on with the guide</td></tr>
+</tbody></table>
+<p>Everything else that needs your say can be asked for from a terminal or an agent, and approved with a passkey, a code or another device: gates, API keys, <a href="/docs/named-lists.html#manage">named lists</a>, <a href="/docs/github.html#actions">workload trust policies</a>, roles and account events. See <a href="/docs/gates.html">Gates</a>.</p>
+</section>
+<section id="agents">
+<h2>For agents</h2>
+<p>When you reach one of these steps, stop and show the person the link, with the summary of what it approves. Then wait, or come back later with the request's id: approval windows can be as long as 96 hours. Never ask for a recovery code, a password, a card number or an authenticator code in a chat.</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

@@ -353,7 +353,7 @@ owner to approve that one change instead (`POST /api/v1/change-requests`, `dba c
 
 uses: dba:op/get_api_v1_gates, dba:op/post_api_v1_gates, dba:op/get_api_v1_gate_requests
 see also: dba:concept/confirmation, dba:concept/account
-used by: dba:example/device-gate, dba:example/linked-accounts, dba:example/totp-gate, dba:example/webhook-gate
+used by: dba:example/device-gate, dba:example/linked-accounts, dba:example/totp-gate, dba:example/webhook-gate, dba:guide/owner-steps
 
 ### MCP gateway (dba:concept/gateway)
 

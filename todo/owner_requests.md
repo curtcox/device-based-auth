@@ -500,3 +500,5 @@ Document these in one page, linked from the site setup guide and `llms.txt`, so 
 | Accepting npm's, a vendor's or a store's terms | The account holder accepts them. |
 
 For each, give the exact page and the command or tool that comes before and after it.
+
+**Done 2026-12-21:** `frontend/docs/owner-steps.html`, linked from the docs home, the site setup guide, the site map and `llms.txt`.

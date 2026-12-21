@@ -58,6 +58,7 @@
 - dba:guide/mcp: MCP for agents https://devicebasedauth.org/docs/mcp.html
 - dba:guide/named-lists: Named area and hours lists https://devicebasedauth.org/docs/named-lists.html
 - dba:guide/networks: Network rules and address lists https://devicebasedauth.org/docs/networks.html
+- dba:guide/owner-steps: Steps only you can do https://devicebasedauth.org/docs/owner-steps.html
 - dba:guide/site-setup: Register your site https://devicebasedauth.org/docs/site-setup.html
 - dba:guide/staging: Audience files and limited credentials https://devicebasedauth.org/docs/staging.html
 - dba:guide/static-web-apps: Static web apps https://devicebasedauth.org/docs/static-web-apps.html

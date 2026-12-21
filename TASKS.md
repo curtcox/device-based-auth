@@ -334,8 +334,9 @@ the detail.
   - [ ] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops after:npm-trusted-publishing
     The exact settings and the page for each package are in docs/ops/deployment.md §6; the workflow file is publish-npm.yml, the environment npm
   - [ ] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup
-  - [ ] Document the steps only a person can do, why, and the exact page for each ^owner-only-steps needs:docs
+  - [x] Document the steps only a person can do, why, and the exact page for each ^owner-only-steps needs:docs who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
+    frontend/docs/owner-steps.html, linked from the docs home, site setup, the site map and llms.txt; each page and command checked against the dashboard and the CLI
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
