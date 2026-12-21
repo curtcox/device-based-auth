@@ -83,7 +83,7 @@ export class AccountMcpTasks {
       let outcome;
       try {
         if (siteTool) {
-          outcome = { result: await callSiteTool(this.env, account, record, siteTool, args, undefined, options) };
+          outcome = { result: await callSiteTool(this.env, account, record, { tool: siteTool, args }, options) };
         } else if (tool === 'joined_balances') {
           outcome = { result: structuredResult(await joinedBalances(this.env, account, record, balTools, options)) };
         } else {

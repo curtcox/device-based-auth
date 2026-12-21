@@ -5,6 +5,8 @@
 
 const MAX_DEPTH = 16;
 const MAX_ITEMS = 1024;
+/** Major type 7: the simple values read here, by their code. */
+const SIMPLE = { 20: false, 21: true, 22: null };
 
 /** A CBOR tagged item (major type 6), carrying its raw encoded bytes for digest checks (e.g. mdoc tag 24). */
 export class CborTag {
@@ -50,40 +52,37 @@ export function decodeCborPrefix(bytes, { allowTags = false } = {}) {
     }
     return fail('indefinite lengths are not supported');
   };
+  const array = (n, depth) => {
+    if (n > MAX_ITEMS) fail('array too long');
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(item(depth));
+    return out;
+  };
+  const map = (n, depth) => {
+    if (n > MAX_ITEMS) fail('map too long');
+    const out = new Map();
+    for (let i = 0; i < n; i++) {
+      const key = item(depth);
+      if (typeof key !== 'string' && typeof key !== 'number') fail('map keys must be strings or integers');
+      if (out.has(key)) fail('duplicate map key');
+      out.set(key, item(depth));
+    }
+    return out;
+  };
   const item = depth => {
     if (depth > MAX_DEPTH) fail('nested too deeply');
     const start = at;
     const first = take(1)[0];
     const major = first >> 5; const info = first & 0x1f;
-    if (major === 7) {
-      if (info === 20) return false;
-      if (info === 21) return true;
-      if (info === 22) return null;
-      return fail('unsupported simple value');
-    }
+    if (major === 7) return info in SIMPLE ? SIMPLE[info] : fail('unsupported simple value');
     const n = argument(info);
     switch (major) {
       case 0: return n;
       case 1: return -1 - n;
       case 2: return take(n).slice();
       case 3: return new TextDecoder('utf-8', { fatal: true }).decode(take(n));
-      case 4: {
-        if (n > MAX_ITEMS) fail('array too long');
-        const out = [];
-        for (let i = 0; i < n; i++) out.push(item(depth + 1));
-        return out;
-      }
-      case 5: {
-        if (n > MAX_ITEMS) fail('map too long');
-        const out = new Map();
-        for (let i = 0; i < n; i++) {
-          const key = item(depth + 1);
-          if (typeof key !== 'string' && typeof key !== 'number') fail('map keys must be strings or integers');
-          if (out.has(key)) fail('duplicate map key');
-          out.set(key, item(depth + 1));
-        }
-        return out;
-      }
+      case 4: return array(n, depth + 1);
+      case 5: return map(n, depth + 1);
       case 6: {
         if (!allowTags) return fail('tags are not supported');
         const inner = item(depth + 1);

@@ -107,6 +107,44 @@ function unsupportedNameConstraint(cert) {
   return null;
 }
 
+/** Refuse a certificate that may not sign the ones below it, DBA's device certificate included. */
+function checkCaConstraints(cert, i) {
+  let constraints;
+  try { constraints = basicConstraints(cert); } catch (error) { throw invalid('constraints', `certificate ${i}: unreadable basicConstraints (${error.message})`); }
+  if (!constraints?.ca) throw invalid('constraints', `certificate ${i} is not a CA certificate (basicConstraints CA:TRUE)`);
+  // Below certificate i are i CA certificates of this chain, then DBA's device certificate.
+  if (constraints.pathLen !== null && constraints.pathLen < i) throw invalid('constraints', `certificate ${i}'s pathLenConstraint ${constraints.pathLen} does not allow ${i} CA certificate(s) below it`);
+  try {
+    if (!keyCertSign(cert)) throw invalid('constraints', `certificate ${i}'s keyUsage does not allow keyCertSign`);
+    if (!allowsClientAuth(cert)) throw invalid('constraints', `certificate ${i}'s extKeyUsage does not include clientAuth`);
+    const unsupported = unsupportedNameConstraint(cert);
+    if (unsupported) throw invalid('name_constraints', `certificate ${i} has ${unsupported} name constraints, which DBA's device certificates (device id and urn:devicebasedauth: URIs) cannot satisfy`);
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw invalid('constraints', `certificate ${i}: unreadable extension (${error.message})`);
+  }
+}
+
+/** Refuse certificate `i` unless `parent` (the next one, or itself when self-signed) issued it. */
+async function checkSignedBy(cert, i, parent) {
+  if (!equalBytes(cert.issuer, parent.subject)) throw invalid('signature', `certificate ${i}'s issuer is not certificate ${i + 1}'s subject`);
+  let ok = false;
+  try { ok = await signedBy(cert, parent.spki); } catch (error) { throw invalid('signature', `certificate ${i}: ${error.message}`); }
+  if (!ok) throw invalid('signature', `certificate ${i} is not signed by ${parent === cert ? 'its own key' : `certificate ${i + 1}`}`);
+}
+
+/**
+ * The CA certificate's own key identifier, or null. Device certificates name the CA by it (openssl
+ * and most CA tools make it a SHA-1 of the key; a different one in authorityKeyIdentifier fails
+ * chain building).
+ */
+function keyIdentifier(cert) {
+  try {
+    const ski = cert.extensions.get(OID.subjectKeyId);
+    return ski ? expectTag(parseOne(ski), 4, 'SubjectKeyIdentifier').content : null;
+  } catch { throw invalid('constraints', 'certificate 0: unreadable subjectKeyIdentifier'); }
+}
+
 /**
  * Check an uploaded chain for the CA whose key DBA made (done/customer_ca_mtls.md §4): the first
  * certificate is for that key, every certificate may sign the ones below it (with the device
@@ -120,37 +158,16 @@ export async function checkCaChain({ chain, publicJwk, now = Date.now() }) {
   const certs = ders.map((der, i) => { try { return parseCertificate(der); } catch (error) { throw invalid('format', `certificate ${i} is not an X.509 certificate (${error.message})`); } });
   if (!equalBytes(certs[0].spki, spki(publicJwk))) throw invalid('key', 'the first certificate is not for this CA\'s key (sign the CSR DBA gave you)');
   for (const [i, cert] of certs.entries()) {
-    let constraints;
-    try { constraints = basicConstraints(cert); } catch (error) { throw invalid('constraints', `certificate ${i}: unreadable basicConstraints (${error.message})`); }
-    if (!constraints?.ca) throw invalid('constraints', `certificate ${i} is not a CA certificate (basicConstraints CA:TRUE)`);
-    // Below certificate i are i CA certificates of this chain, then DBA's device certificate.
-    if (constraints.pathLen !== null && constraints.pathLen < i) throw invalid('constraints', `certificate ${i}'s pathLenConstraint ${constraints.pathLen} does not allow ${i} CA certificate(s) below it`);
-    try {
-      if (!keyCertSign(cert)) throw invalid('constraints', `certificate ${i}'s keyUsage does not allow keyCertSign`);
-      if (!allowsClientAuth(cert)) throw invalid('constraints', `certificate ${i}'s extKeyUsage does not include clientAuth`);
-      const unsupported = unsupportedNameConstraint(cert);
-      if (unsupported) throw invalid('name_constraints', `certificate ${i} has ${unsupported} name constraints, which DBA's device certificates (device id and urn:devicebasedauth: URIs) cannot satisfy`);
-    } catch (error) {
-      if (error instanceof ApiError) throw error;
-      throw invalid('constraints', `certificate ${i}: unreadable extension (${error.message})`);
-    }
+    checkCaConstraints(cert, i);
     if (cert.notBefore > now + CA_CHAIN.skewMs || cert.notAfter <= now) throw invalid('validity', `certificate ${i} is not valid now (${new Date(cert.notBefore).toISOString()} to ${new Date(cert.notAfter).toISOString()})`);
     const parent = certs[i + 1] ?? (equalBytes(cert.issuer, cert.subject) ? cert : null);
-    if (!parent) continue; // the last given certificate, issued by a trust anchor not uploaded
-    if (!equalBytes(cert.issuer, parent.subject)) throw invalid('signature', `certificate ${i}'s issuer is not certificate ${i + 1}'s subject`);
-    let ok = false;
-    try { ok = await signedBy(cert, parent.spki); } catch (error) { throw invalid('signature', `certificate ${i}: ${error.message}`); }
-    if (!ok) throw invalid('signature', `certificate ${i} is not signed by ${parent === cert ? 'its own key' : `certificate ${i + 1}`}`);
+    if (parent) await checkSignedBy(cert, i, parent); // else the last given certificate, issued by a trust anchor not uploaded
   }
   if (certs[0].notAfter < now + CA_CHAIN.minRemainingMs) throw invalid('validity', 'the CA certificate must be valid for at least another day');
   const summary = await Promise.all(certs.map(async (cert, i) => ({
     subject: nameText(cert.subject), issuer: nameText(cert.issuer), not_after: Math.floor(cert.notAfter / 1000),
     sha256: hex(new Uint8Array(await crypto.subtle.digest('SHA-256', ders[i])))
   })));
-  // Device certificates name the CA by its own key identifier (openssl and most CA tools make it a
-  // SHA-1 of the key; a different one in authorityKeyIdentifier fails chain building).
-  let keyId = null;
-  try { const ski = certs[0].extensions.get(OID.subjectKeyId); if (ski) keyId = expectTag(parseOne(ski), 4, 'SubjectKeyIdentifier').content; } catch { throw invalid('constraints', 'certificate 0: unreadable subjectKeyIdentifier'); }
-  return { certificates: ders, summary, not_after: certs[0].notAfter, subject: certs[0].subject, key_id: keyId };
+  return { certificates: ders, summary, not_after: certs[0].notAfter, subject: certs[0].subject, key_id: keyIdentifier(certs[0]) };
 }
 

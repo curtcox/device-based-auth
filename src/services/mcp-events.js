@@ -8,6 +8,7 @@ import { assert } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { knownClientByCimd } from '../auth/known-clients.js';
 import { newWebhookSecret, signStandardWebhook } from '../../packages/verify/src/standard-webhooks.js';
+import { isPublicHost } from '../utils/public-host.js';
 import { DAY_SECONDS } from '../utils/time.js';
 
 export const MCP_EVENT_MAX_BYTES = 256 * 1024;
@@ -87,25 +88,6 @@ export function checkEventGrants(record, rawTypes) {
   return { ok: true, types };
 }
 
-function isPrivateIpv4(host) {
-  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (!m) return false;
-  const [a, b, c, d] = m.slice(1).map(Number);
-  if ([a, b, c, d].some(n => n > 255)) return true;
-  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0 && (c === 0 || c === 2)) ||
-    (a === 198 && (b === 18 || b === 19)) || a >= 224;
-}
-
-function isBlockedHost(host) {
-  const h = host.toLowerCase().replace(/\.$/, '');
-  if (!h || h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.arpa')) return true;
-  if (h.startsWith('[') && h.endsWith(']')) return true; // Reject IPv6 literal destinations.
-  if (isPrivateIpv4(h)) return true;
-  if (!h.includes('.')) return true;
-  return false;
-}
-
 const isOpenAiHost = host => {
   const h = host.toLowerCase().replace(/\.$/, '');
   return OPENAI_HOSTS.some(domain => h === domain || h.endsWith(`.${domain}`));
@@ -124,7 +106,7 @@ export function cleanEventCallbackUrl(value, { env, clientId } = {}) {
   if (!localLoopback) {
     assert(u.protocol === 'https:', 'invalid_url', 'url must use https');
     assert(!u.port, 'invalid_url', 'url must use the default https port');
-    assert(!isBlockedHost(u.hostname), 'invalid_url', 'url must point to a public hostname');
+    assert(isPublicHost(u.hostname), 'invalid_url', 'url must point to a public hostname');
     if (knownClientByCimd(clientId)?.id === 'chatgpt') {
       assert(isOpenAiHost(u.hostname), 'invalid_url', 'ChatGPT event callbacks must use an openai.com or chatgpt.com host');
     }

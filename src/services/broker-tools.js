@@ -104,6 +104,18 @@ function extractOpenaiTools(body) {
   return [...requested];
 }
 
+/** Gemini's own tools the broker forwards, and the names grants use for them. */
+const GEMINI_BUILTINS = { googleSearch: 'web_search', googleSearchRetrieval: 'web_search', urlContext: 'web_fetch', codeExecution: 'code_execution' };
+
+function checkGeminiToolConfig(toolConfig, functions) {
+  assert(isObject(toolConfig) && Object.keys(toolConfig).every(k => k === 'functionCallingConfig'), 'invalid_tool_choice', 'toolConfig may contain only functionCallingConfig');
+  const cfg = toolConfig.functionCallingConfig;
+  if (cfg === undefined) return;
+  assert(isObject(cfg) && Object.keys(cfg).every(k => k === 'mode' || k === 'allowedFunctionNames'), 'invalid_tool_choice', 'functionCallingConfig may contain only mode and allowedFunctionNames');
+  assert(cfg.mode === undefined || ['AUTO', 'ANY', 'NONE', 'VALIDATED'].includes(cfg.mode), 'invalid_tool_choice', 'functionCallingConfig.mode must be AUTO, ANY, NONE or VALIDATED');
+  assert(cfg.allowedFunctionNames === undefined || (Array.isArray(cfg.allowedFunctionNames) && cfg.allowedFunctionNames.every(n => typeof n === 'string' && functions.has(n))), 'invalid_tool_choice', 'allowedFunctionNames must name declared function declarations');
+}
+
 function extractGeminiTools(body) {
   if (body.tools === undefined) {
     assert(body.toolConfig === undefined, 'invalid_request', 'toolConfig requires tools');
@@ -122,26 +134,13 @@ function extractGeminiTools(body) {
           assert(fnCount <= MAX_TOOLS, 'invalid_tool', `At most ${MAX_TOOLS} function declarations are allowed`);
           functions.add(fn.name); requested.add(`function:${fn.name}`);
         }
-      } else if (key === 'googleSearch' || key === 'googleSearchRetrieval') {
-        requested.add('web_search');
-      } else if (key === 'urlContext') {
-        requested.add('web_fetch');
-      } else if (key === 'codeExecution') {
-        requested.add('code_execution');
       } else {
-        assert(false, 'tools_not_allowed', `The broker does not allow Gemini tool "${key}"`, 400, { tool_type: key });
+        assert(Object.hasOwn(GEMINI_BUILTINS, key), 'tools_not_allowed', `The broker does not allow Gemini tool "${key}"`, 400, { tool_type: key });
+        requested.add(GEMINI_BUILTINS[key]);
       }
     }
   }
-  if (body.toolConfig !== undefined) {
-    assert(isObject(body.toolConfig) && Object.keys(body.toolConfig).every(k => k === 'functionCallingConfig'), 'invalid_tool_choice', 'toolConfig may contain only functionCallingConfig');
-    const cfg = body.toolConfig.functionCallingConfig;
-    if (cfg !== undefined) {
-      assert(isObject(cfg) && Object.keys(cfg).every(k => k === 'mode' || k === 'allowedFunctionNames'), 'invalid_tool_choice', 'functionCallingConfig may contain only mode and allowedFunctionNames');
-      assert(cfg.mode === undefined || ['AUTO', 'ANY', 'NONE', 'VALIDATED'].includes(cfg.mode), 'invalid_tool_choice', 'functionCallingConfig.mode must be AUTO, ANY, NONE or VALIDATED');
-      assert(cfg.allowedFunctionNames === undefined || (Array.isArray(cfg.allowedFunctionNames) && cfg.allowedFunctionNames.every(n => typeof n === 'string' && functions.has(n))), 'invalid_tool_choice', 'allowedFunctionNames must name declared function declarations');
-    }
-  }
+  if (body.toolConfig !== undefined) checkGeminiToolConfig(body.toolConfig, functions);
   return [...requested];
 }
 

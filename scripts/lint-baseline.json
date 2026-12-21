@@ -59,15 +59,7 @@
       "scripts/publish-skills.mjs": 7,
       "scripts/run-samples.mjs": 8,
       "scripts/sample-vendors.mjs": 17,
-      "src/providers/links/google.js": 5,
-      "src/providers/platform/core.js": 6,
-      "src/providers/platform/imports.js": 3,
-      "src/services/broker-tools.js": 1,
-      "src/services/cbor.js": 1,
-      "src/services/credentials.js": 7,
-      "src/services/customer-ca.js": 4,
-      "src/services/google-workspace-addon.js": 5,
-      "src/services/mcp-events.js": 3
+      "src/services/credentials.js": 1
     },
     "max-statements": {
       "frontend/js/tools/builder.js": 23,
@@ -80,8 +72,7 @@
       "packages/service-conformance/src/export/account-export.js": 3,
       "packages/verify/src/qr.js": 31,
       "scripts/run-samples.mjs": 20,
-      "scripts/sample-vendors.mjs": 6,
-      "src/services/entra-mfa.js": 1
+      "scripts/sample-vendors.mjs": 6
     },
     "max-lines-per-function": {
       "frontend/js/approve.js": 21,
@@ -92,17 +83,12 @@
       "packages/docs-kit/src/example-ui.js": 14,
       "packages/verify/src/qr.js": 7,
       "scripts/plugin-builds.mjs": 6,
-      "scripts/sample-vendors.mjs": 25,
-      "src/providers/platform/core.js": 3,
-      "src/services/google-workspace-addon.js": 18
+      "scripts/sample-vendors.mjs": 25
     },
     "max-depth": {},
     "max-params": {
       "frontend/js/dashboard-gate-forms.js": 1,
-      "frontend/js/recover.js": 1,
-      "src/providers/platform/access.js": 1,
-      "src/services/connectors.js": 1,
-      "src/services/gateway.js": 1
+      "frontend/js/recover.js": 1
     }
   }
 }

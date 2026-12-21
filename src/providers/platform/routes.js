@@ -27,6 +27,7 @@ import { requireRecentSignIn } from '../../auth/reverify.js';
 import { withProviderHold } from './hold.js';
 import { signSiteEvent } from '../../../packages/verify/src/site-events.js';
 import { signStandardWebhook } from '../../../packages/verify/src/standard-webhooks.js';
+import { isPublicHost } from '../../utils/public-host.js';
 import { MINUTE } from '../../utils/time.js';
 
 const ROUTE_EVENT_ATTEMPTS = 2;
@@ -42,14 +43,6 @@ const GITHUB_ROUTE_EVENTS = new Set([
 const TOPIC_RE = /^(?:@(?:me|[a-z0-9][a-z0-9_-]{0,31})\/[a-z0-9][a-z0-9._-]{0,63}|t_[0-9a-z]{26})$/i;
 const JOB_ID_RE = /^[a-zA-Z0-9_-]{4,80}$/;
 const SYNC_ID_RE = /^syn_[a-z0-9]{16}$/;
-
-function isPrivateHost(hostname) {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h.endsWith('.local')) return true;
-  if (/^127\.|^10\.|^192\.168\.|^169\.254\.|^0\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
-  if (h === '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:')) return true;
-  return false;
-}
 
 /** A route filter's values as trimmed strings, or undefined when the route has none. */
 function filterValues(filters, name, max, valid, message) {
@@ -69,7 +62,7 @@ function webhookUrl(url, env) {
   let parsed;
   try { parsed = new URL(url); } catch { assert(false, 'invalid_route', 'destination.url must be a valid URL'); }
   const allowLocal = env.ENVIRONMENT === 'local' && parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
-  assert(allowLocal || (parsed.protocol === 'https:' && !isPrivateHost(parsed.hostname)), 'invalid_route', 'destination.url must be a public HTTPS URL');
+  assert(allowLocal || (parsed.protocol === 'https:' && isPublicHost(parsed.hostname)), 'invalid_route', 'destination.url must be a public HTTPS URL');
   return parsed.toString();
 }
 

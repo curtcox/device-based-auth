@@ -61,7 +61,7 @@ function resultData(result) {
  * gateway_call per tool called.
  */
 export async function joinedBalances(env, account, record, tools = balanceTools(record), options) {
-  const answers = await Promise.all(tools.map(t => callSiteTool(env, account, record, t, {}, undefined, options)));
+  const answers = await Promise.all(tools.map(t => callSiteTool(env, account, record, { tool: t, args: {} }, options)));
   const sites = firstPartySiblings(env).map(s => s.name);
   const asked = tools.map((t, i) => ({ site: t.site, ...(answers[i].isError ? { error: resultData(answers[i])?.error ?? 'error' } : { balance: resultData(answers[i]) }) }));
   const why = site => !record.aud.includes(site) ? 'not connected' : !GATEWAY_SITE_TOOLS.some(t => t.site === site && t.tool === 'balance') ? 'the site has no balance tool' : 'balance read not granted';
@@ -187,10 +187,10 @@ const failure = message => ({ content: [{ type: 'text', text: JSON.stringify({ e
  * MCP URL, and the site's result as it came (or an error result the client can show). `meta`
  * goes in the call's `_meta` (the J8 dry run: gateway-quote.js).
  */
-export async function callSiteTool(env, account, record, tool, args, meta, { timeoutMs = SITE_TIMEOUT_MS, signal } = {}) {
+export async function callSiteTool(env, account, record, { tool, args, meta }, { timeoutMs = SITE_TIMEOUT_MS, signal } = {}) {
   const site = FIRST_PARTY.find(s => s.name === tool.site);
   // The gateway already verified any inbound mTLS CA binding; internal gateway -> site calls do not forward client certs.
-  const token = await connectorToken(env, account, record, site.name, Date.now(), GATEWAY_SITE_TOKEN_SECONDS, { bindCa: false });
+  const token = await connectorToken(env, account, record, site.name, { lifetime: GATEWAY_SITE_TOKEN_SECONDS, bindCa: false });
   const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = () => controller.abort();
   if (signal) {

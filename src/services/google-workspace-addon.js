@@ -237,108 +237,57 @@ function parsePreviewUrl(raw) {
   return u;
 }
 
+const text = value => ({ textParagraph: { text: value } });
+const labelled = (topLabel, value) => ({ decoratedText: { topLabel, text: value } });
+/** A row of buttons from [label, URL] pairs. */
+const links = (...pairs) => ({ buttonList: { buttons: pairs.map(([label, url]) => openLinkButton(label, url)) } });
+const widgetCard = (title, subtitle, ...widgets) => cardResponse({ title, subtitle }, [{ widgets }]);
+
+/** An id from an event (bounded), and the query string that hands it to a sibling site. */
+function eventRef(param, ...ids) {
+  const id = ids.find(value => typeof value === 'string')?.slice(0, 128) ?? '';
+  return { id, ref: id ? `?${param}=${encodeURIComponent(id)}` : '' };
+}
+
+function previewCard(url, who) {
+  const site = url.hostname;
+  return widgetCard(site, site === 'hashbin.org' ? 'hashbin content' : 'cronly schedule',
+    labelled('Resource', url.pathname || '/'), labelled('Linked account', who), links([`Open on ${site}`, url.toString()]));
+}
+
+function gmailCard(event) {
+  const { id, ref } = eventRef('gmail_message', event?.gmail?.messageId);
+  return widgetCard('devicebasedauth.org', 'Gmail actions',
+    text(id ? `Message ${id} (body is not read unless you choose to include it).` : 'Choose an action for this message.'),
+    links(['Notify through subetha', `https://subetha.us/${ref}`], ['Follow up with cronly', `https://cronly.org/${ref}`], ['Publish attachment to hashbin', `https://hashbin.org/${ref}`]));
+}
+
+function calendarCard(event) {
+  const { ref } = eventRef('calendar_event', event?.calendar?.id);
+  return widgetCard('devicebasedauth.org', 'Calendar actions',
+    links(['Remind through subetha', `https://subetha.us/${ref}`], ['Schedule a cronly job', `https://cronly.org/${ref}`]));
+}
+
+function driveCard(event, host) {
+  const { id, ref } = eventRef('google_file', event?.drive?.selectedItems?.[0]?.id, event?.docs?.id);
+  return widgetCard('devicebasedauth.org', `${host || 'Workspace'} publish & sync`,
+    text(id ? `File ${id} — imports at its fixed revision with DBA provenance.` : 'Select a file to publish with provenance or keep in sync.'),
+    links(['Publish to hashbin', `https://hashbin.org/${ref}`], ['Keep in sync with cronly', `https://cronly.org/${ref}`]));
+}
+
+const homeCard = ({ origin, account, email }) => widgetCard('devicebasedauth.org', email || 'Linked account',
+  labelled('Connected DBA account', account),
+  links(['Open DBA dashboard', `${origin}/dashboard.html`], ['hashbin.org', 'https://hashbin.org/'], ['cronly.org', 'https://cronly.org/'], ['subetha.us', 'https://subetha.us/']));
+
 /** Build host-specific Card v2 for a linked DBA account (all approvals stay on devicebasedauth.org). */
-function linkedCard(event, { origin, account, email }) {
+function linkedCard(event, who) {
   const host = String(event?.commonEventObject?.hostApp || '').toUpperCase();
   const matchedUrl = parsePreviewUrl(event?.docs?.matchedUrl?.url ?? event?.commonEventObject?.parameters?.url);
-  if (matchedUrl) {
-    const site = matchedUrl.hostname;
-    const label = site === 'hashbin.org' ? 'hashbin content' : 'cronly schedule';
-    return cardResponse(
-      { title: site, subtitle: label },
-      [{
-        widgets: [
-          { decoratedText: { topLabel: 'Resource', text: matchedUrl.pathname || '/' } },
-          { decoratedText: { topLabel: 'Linked account', text: email || account } },
-          { buttonList: { buttons: [openLinkButton(`Open on ${site}`, matchedUrl.toString())] } }
-        ]
-      }]
-    );
-  }
-
-  if (host === 'GMAIL' || event?.gmail) {
-    const msgId = typeof event?.gmail?.messageId === 'string' ? event.gmail.messageId.slice(0, 128) : '';
-    const ref = msgId ? `?gmail_message=${encodeURIComponent(msgId)}` : '';
-    return cardResponse(
-      { title: 'devicebasedauth.org', subtitle: 'Gmail actions' },
-      [{
-        widgets: [
-          { textParagraph: { text: msgId ? `Message ${msgId} (body is not read unless you choose to include it).` : 'Choose an action for this message.' } },
-          {
-            buttonList: {
-              buttons: [
-                openLinkButton('Notify through subetha', `https://subetha.us/${ref}`),
-                openLinkButton('Follow up with cronly', `https://cronly.org/${ref}`),
-                openLinkButton('Publish attachment to hashbin', `https://hashbin.org/${ref}`)
-              ]
-            }
-          }
-        ]
-      }]
-    );
-  }
-
-  if (host === 'CALENDAR' || event?.calendar) {
-    const calId = typeof event?.calendar?.id === 'string' ? event.calendar.id.slice(0, 128) : '';
-    const ref = calId ? `?calendar_event=${encodeURIComponent(calId)}` : '';
-    return cardResponse(
-      { title: 'devicebasedauth.org', subtitle: 'Calendar actions' },
-      [{
-        widgets: [
-          {
-            buttonList: {
-              buttons: [
-                openLinkButton('Remind through subetha', `https://subetha.us/${ref}`),
-                openLinkButton('Schedule a cronly job', `https://cronly.org/${ref}`)
-              ]
-            }
-          }
-        ]
-      }]
-    );
-  }
-
-  if (['DRIVE', 'DOCS', 'SHEETS', 'SLIDES'].includes(host) || event?.drive || event?.docs) {
-    const fileId = typeof event?.drive?.selectedItems?.[0]?.id === 'string'
-      ? event.drive.selectedItems[0].id.slice(0, 128)
-      : (typeof event?.docs?.id === 'string' ? event.docs.id.slice(0, 128) : '');
-    const ref = fileId ? `?google_file=${encodeURIComponent(fileId)}` : '';
-    return cardResponse(
-      { title: 'devicebasedauth.org', subtitle: `${host || 'Workspace'} publish & sync` },
-      [{
-        widgets: [
-          { textParagraph: { text: fileId ? `File ${fileId} — imports at its fixed revision with DBA provenance.` : 'Select a file to publish with provenance or keep in sync.' } },
-          {
-            buttonList: {
-              buttons: [
-                openLinkButton('Publish to hashbin', `https://hashbin.org/${ref}`),
-                openLinkButton('Keep in sync with cronly', `https://cronly.org/${ref}`)
-              ]
-            }
-          }
-        ]
-      }]
-    );
-  }
-
-  return cardResponse(
-    { title: 'devicebasedauth.org', subtitle: email || 'Linked account' },
-    [{
-      widgets: [
-        { decoratedText: { topLabel: 'Connected DBA account', text: account } },
-        {
-          buttonList: {
-            buttons: [
-              openLinkButton('Open DBA dashboard', `${origin}/dashboard.html`),
-              openLinkButton('hashbin.org', 'https://hashbin.org/'),
-              openLinkButton('cronly.org', 'https://cronly.org/'),
-              openLinkButton('subetha.us', 'https://subetha.us/')
-            ]
-          }
-        }
-      ]
-    }]
-  );
+  if (matchedUrl) return previewCard(matchedUrl, who.email || who.account);
+  if (host === 'GMAIL' || event?.gmail) return gmailCard(event);
+  if (host === 'CALENDAR' || event?.calendar) return calendarCard(event);
+  if (['DRIVE', 'DOCS', 'SHEETS', 'SLIDES'].includes(host) || event?.drive || event?.docs) return driveCard(event, host);
+  return homeCard(who);
 }
 
 /**

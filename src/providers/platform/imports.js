@@ -180,6 +180,21 @@ async function githubRelease(ctx, src, install) {
 
 const GIST_RAW = 'gist.githubusercontent.com';
 
+/** A Gist file's bytes: inline in the answer, or from its raw link when GitHub truncated it. */
+async function gistBytes(ctx, file, id) {
+  if (!file.truncated) {
+    assert(typeof file.content === 'string', 'import_failed', 'GitHub did not send the Gist file', 502);
+    return new TextEncoder().encode(file.content);
+  }
+  let raw = null;
+  try { raw = new URL(file.raw_url); } catch { /* refused below */ }
+  const parts = raw?.pathname.split('/') ?? [];
+  // https://gist.githubusercontent.com/<owner>/<gist_id>/raw/<blob sha>/<file>
+  assert(raw?.protocol === 'https:' && raw.hostname === GIST_RAW && !raw.search && parts[2] === id && parts[3] === 'raw' && SHA.test(parts[4] ?? ''),
+    'github_redirect_not_allowed', 'GitHub named an unexpected link for the Gist file', 502);
+  return ctx.plain(raw.href);
+}
+
 /**
  * One file of a Gist at a revision (the current one when none is given), read with the account's
  * GitHub user token as Gist writes are. GitHub inlines files up to 1 MiB; a larger one is read from
@@ -196,19 +211,7 @@ async function githubGist(ctx, src) {
   if (src.file === undefined && files.length !== 1) invalid('This Gist has several files; name one in source.file');
   const file = src.file === undefined ? files[0] : files.find(f => f?.filename === src.file);
   assert(file && typeof file.filename === 'string', 'import_not_a_file', `The Gist has no file named ${src.file}`, 404);
-  let bytes;
-  if (file.truncated) {
-    let raw = null;
-    try { raw = new URL(file.raw_url); } catch { /* refused below */ }
-    const parts = raw?.pathname.split('/') ?? [];
-    // https://gist.githubusercontent.com/<owner>/<gist_id>/raw/<blob sha>/<file>
-    assert(raw?.protocol === 'https:' && raw.hostname === GIST_RAW && !raw.search && parts[2] === id && parts[3] === 'raw' && SHA.test(parts[4] ?? ''),
-      'github_redirect_not_allowed', 'GitHub named an unexpected link for the Gist file', 502);
-    bytes = await ctx.plain(raw.href);
-  } else {
-    assert(typeof file.content === 'string', 'import_failed', 'GitHub did not send the Gist file', 502);
-    bytes = new TextEncoder().encode(file.content);
-  }
+  const bytes = await gistBytes(ctx, file, id);
   const known = typeOf(file.filename);
   return { bytes, media_type: known !== 'application/octet-stream' ? known : String(file.type || known), source: { kind: 'github.gist', gist_id: id, revision, path: file.filename } };
 }

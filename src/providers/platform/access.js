@@ -23,9 +23,7 @@ export function evaluateProviderAccess(adapter, auth, action, resources = [], no
   for (let i = 0; i < payload.grants.length; i++) {
     const grant = payload.grants[i];
     if (!grant.actions.some(p => actionMatches(p, action))) continue;
-    const checks = resources.length ? resources : [undefined];
-    const grantResources = grant.resources || ['*'];
-    if (grantPassForResources(adapter, grant, grantResources, action, checks, auth, now)) matching.push(grant);
+    if (grantPassForResources(adapter, grant, { action, resources, auth, now })) matching.push(grant);
   }
   assert(matching.length > 0, 'forbidden', `This credential is not granted ${action}${resources.length ? ` on ${resources.join(', ')}` : ''}`, 403, { action, resources });
   return { allow: true, grants: matching };
@@ -37,10 +35,11 @@ export function evaluateProviderAccess(adapter, auth, action, resources = [], no
  * kind (fail-closed if the request did not supply that kind); plus the grant must pass
  * time/where/net/attestation via `evaluateGrants`.
  */
-function grantPassForResources(adapter, grant, grantResources, action, extractedResources, auth, now) {
+function grantPassForResources(adapter, grant, { action, resources, auth, now }) {
+  const grantResources = grant.resources || ['*'];
   const ctxBase = { now, action, online: true, location: auth.device?.location, attestation: auth.device?.payload?.device?.attestation };
   if (grantResources.includes('*')) {
-    return evaluateGrants([grant], { ...ctxBase, resource: extractedResources[0] }).allow;
+    return evaluateGrants([grant], { ...ctxBase, resource: resources[0] }).allow;
   }
   const byKind = new Map();
   for (const pattern of grantResources) {
@@ -49,7 +48,7 @@ function grantPassForResources(adapter, grant, grantResources, action, extracted
     if (!byKind.has(kind)) byKind.set(kind, []);
     byKind.get(kind).push(pattern);
   }
-  const extracted = extractedResources.filter(Boolean);
+  const extracted = resources.filter(Boolean);
   for (const [, patterns] of byKind) {
     const synthetic = { ...grant, resources: patterns };
     const matched = extracted.some(res => evaluateGrants([synthetic], { ...ctxBase, resource: res }).allow);

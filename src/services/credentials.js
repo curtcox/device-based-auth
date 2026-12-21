@@ -211,7 +211,28 @@ const issuedFor = ({ watched, requestedBy, app, appBudget, confirm, maxExp, pare
  * With a caller's charge id (Idempotency-Key, an enrollment's id) a retry gets the first
  * credential back; the fingerprint tells a retry from a different request reusing the key.
  */
-const requestFingerprint = request => sha256b64u(JSON.stringify(request));
+const requestFingerprint = ({ jkt, aud, grants, lifetime, device, relay, parentCid = null, observers, app, appBudget }) => sha256b64u(JSON.stringify({
+  jkt, aud, grants, lifetime, device, ...present({ relay }), parentCid, ...present({ observers }), ...(app ? { app, appBudget } : {})
+}));
+
+/**
+ * A confirm block makes every grant need a current confirmation, so verifiers that do not know
+ * confirmations deny the credential instead of ignoring the block (spec/credential.md §3).
+ */
+const needConfirmation = grants => grants.map(g => ({ ...g, require: { ...g.require, confirmation: true } }));
+
+const confirmGates = confirm => (confirm?.gates ?? []).flatMap(e => e.any);
+
+/** The answer to a retry: the credential the first try stored. */
+const replayedIssue = stored => ({ credential: stored.jws, cid: stored.cid, device_id: stored.device_id, payload: inspectCredential(stored.jws).payload, charged: 0, balance_microdollars: stored.balance_microdollars, replay: true });
+
+/**
+ * What issuing charges: the price of `op` (a workload exchange, VX5, has one of its own), and
+ * home_link on top for a link home. Free are a recovery onto a new device (`free`, api/recovery.js),
+ * so an empty balance never locks anyone out, and a sign-in to tally and nothing else
+ * (`freeLedger`, first-party.js; the account bounds how many a day). Linking is paid even then.
+ */
+const issuePrice = ({ free, freeLedger, op, home }) => (free || freeLedger ? 0 : price(op)) + (home ? price('home_link') : 0);
 
 function checkObservers(observers, aud) {
   assert(Array.isArray(observers) && observers.length <= 1 && observers.every(name => ['cronly.org', 'subetha.us'].includes(name)) && new Set([...aud, ...observers]).size <= 8, 'invalid_observer', 'Invalid first-party revocation observer');
@@ -243,23 +264,16 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const relay = cleanRelay(request.relay, validated.grants, { delegated: !!parentGrants, workload: !!workload });
   const device = withAttestation({ ...cleanDevice(request.device), ...(relay ? { relay } : {}) }, attestation, Math.floor(now / 1000));
   checkObservers(observers, aud);
-  // A confirm block makes every grant need a current confirmation, so verifiers that do not know
-  // confirmations deny the credential instead of ignoring the block (spec/credential.md §3).
-  const grants = confirm ? validated.grants.map(g => ({ ...g, require: { ...g.require, confirmation: true } })) : validated.grants;
+  const grants = confirm ? needConfirmation(validated.grants) : validated.grants;
   const asked = requestedSubjects(grants);
   checkDelegation({ aud, grants, asked }, { parentAud, parentGrants });
   assert(!asked.length || !workload, 'invalid_grants', 'Workload credentials cannot carry linked identities');
-  // `free`: a recovery onto a new device (api/recovery.js), so an empty balance never locks anyone out.
-  // `op`: the price issuing charges (a workload exchange, VX5, has a price of its own).
-  // `freeLedger`: the owner approved a sign-in to tally and nothing else (first-party.js). The
-  // account bounds how many a day.
   const jkt = await jwkThumbprint(jwk);
   const dk = await lineageDeviceKeyId(env, jkt, lineage);
   // An optional link to the device's home account (spec/home-links.md), whose rules may refuse.
-  // Linking costs home_link on top, even when the issue itself is free.
   const home = homeLink(lineage, account);
   if (home) await checkHomeRules(env, home, { dk, aud, grants });
-  const amount = (free || freeLedger ? 0 : price(op)) + (home ? price('home_link') : 0);
+  const amount = issuePrice({ free, freeLedger, op, home });
   if (amount) await requireFunds(env, account, amount + (appBudget ? price('app_budget_check') : 0));
   const subjects = asked.length ? await subjectClaimsFor(env, account, asked) : null;
   const status = await allocateStatus(env);
@@ -277,10 +291,10 @@ export async function issueCredential(env, account, request, { source, chargeId,
     cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, dk, ...(home ? { home, issuer_acct: account } : {}), aud, grants, lifetime, device, iat, exp, status, jws: credential, source,
     ...issuedFor({ watched, requestedBy, app, appBudget, confirm, maxExp, parentCid, now }), ...present({ usage_from: parentGrants && sharedUsage(grants, parentGrants), subject_identities: subjects?.ids })
   };
-  const fingerprint = chargeId && await requestFingerprint({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), ...present({ relay }), parentCid: parentCid ?? null, ...present({ observers: watched }), ...(app ? { app, appBudget } : {}) });
-  const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: (confirm?.gates ?? []).flatMap(e => e.any), gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, ...(freeLedger ? { free_ledger: true } : {}), charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, ...(enrollmentToken ? { enrollment_token: enrollmentToken } : {}), now });
+  const fingerprint = chargeId && await requestFingerprint({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), relay, parentCid, observers: watched, app, appBudget });
+  const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: confirmGates(confirm), gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, ...(freeLedger ? { free_ledger: true } : {}), charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, ...(enrollmentToken ? { enrollment_token: enrollmentToken } : {}), now });
   if (home) await recordHeld(env, home, { account, cid: stored.duplicate ? stored.cid : cid, dk, aud, grants, exp });
-  if (stored.duplicate) return { credential: stored.jws, cid: stored.cid, device_id: stored.device_id, payload: inspectCredential(stored.jws).payload, charged: 0, balance_microdollars: stored.balance_microdollars, replay: true };
+  if (stored.duplicate) return replayedIssue(stored);
   return { credential, cid, device_id: deviceId, payload, charged: stored.charged, balance_microdollars: stored.balance_microdollars };
 }
 

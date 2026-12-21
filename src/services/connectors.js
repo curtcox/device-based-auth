@@ -184,7 +184,7 @@ export function connectorMtlsCa(env, clientId) {
  * Sign an hour's token (or `lifetime` seconds') for one site from a live record. The token carries only that site's
  * grant, the record's status entry and the client that holds it.
  */
-export async function connectorToken(env, account, record, siteName, now = Date.now(), lifetime = CONNECTOR_TOKEN_SECONDS, { bindCa = true, unpaid = false } = {}) {
+export async function connectorToken(env, account, record, siteName, { now = Date.now(), lifetime = CONNECTOR_TOKEN_SECONDS, bindCa = true, unpaid = false } = {}) {
   assert(record.kind === 'service' && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(siteName), 'invalid_grant', 'This connection was revoked or has expired', 400);
   const ns = siteNamespace(record, siteName);
   const grants = ns ? record.grants.filter(g => g.actions.every(a => a.startsWith(`${ns}:`))) : [];

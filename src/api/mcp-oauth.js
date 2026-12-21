@@ -337,7 +337,7 @@ async function connectorResponse(env, account, { record, site, refresh, clientId
     return { access_token: token, token_type: 'Bearer', expires_in, refresh_token: refresh, scope: record.grants.flatMap(g => g.actions).join(' ') };
   }
   const lifetime = unpaid ? UNPAID_TOKEN_SECONDS : CONNECTOR_TOKEN_SECONDS;
-  const token = await connectorToken(env, account, record, site, Date.now(), lifetime, { unpaid });
+  const token = await connectorToken(env, account, record, site, { lifetime, unpaid });
   const scope = connectorScope(record, site);
   return { access_token: token, token_type: 'Bearer', expires_in: lifetime, refresh_token: refresh, scope };
 }

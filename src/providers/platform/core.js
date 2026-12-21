@@ -322,6 +322,34 @@ export async function handoutToken(adapter, request, env, auth) {
   });
 }
 
+/** A proxied request's body: its bytes, its parsed JSON (or a multipart upload's metadata part), and its MiB past the first. */
+async function readProxyBody(request, method) {
+  if (['GET', 'HEAD', 'DELETE'].includes(method)) return { rawBody: new Uint8Array(0), parsedBody: null, extraMib: 0 };
+  // Bytes, not text: an upload (a OneDrive file, a Drive revision) may be binary.
+  const rawBody = new Uint8Array(await request.arrayBuffer());
+  const size = rawBody.byteLength;
+  assert(size <= PROXY_MAX_BYTES, 'body_too_large', `Proxy body exceeds ${PROXY_MAX_BYTES / (1024 * 1024)} MiB limit`, 413);
+  const extraMib = size > PROXY_BASE_BYTES ? Math.ceil((size - PROXY_BASE_BYTES) / PROXY_BASE_BYTES) : 0;
+  if (!size) return { rawBody, parsedBody: null, extraMib };
+  // A multipart upload's metadata part (a new Drive file's parents); never a JSON body posing as one.
+  let parsedBody = multipartBody(request.headers.get('Content-Type'), rawBody);
+  if (!parsedBody) try { parsedBody = JSON.parse(new TextDecoder().decode(rawBody)); } catch { parsedBody = null; /* a non-JSON body is allowed if the endpoint accepts it */ }
+  return { rawBody, parsedBody, extraMib };
+}
+
+/** The vendor's refusal in this API's error form (429 says when to try again). */
+function proxyRefusal(adapter, response, text, dbaHeaders) {
+  const headers = { ...dbaHeaders, 'Content-Type': 'application/json' };
+  if (response.status === 429) {
+    const retryAfter = response.headers.get('Retry-After') || '60';
+    return new Response(JSON.stringify({ error: `${adapter.name} rate limit exceeded`, code: `${adapter.id}_throttled`, retry_after_s: Number(retryAfter) || 60 }), { status: 429, headers: { ...headers, 'Retry-After': retryAfter } });
+  }
+  let detail = {};
+  try { detail = JSON.parse(text); } catch { detail = { message: text.slice(0, 500) }; }
+  const error = providerError(adapter.id, response.status, { status: response.status, message: detail.message, documentation_url: detail.documentation_url });
+  return new Response(JSON.stringify(error), { status: response.status, headers });
+}
+
 /**
  * Grant-enforcing proxy (`GET|POST|PUT|PATCH|DELETE /api/v1/<vendor>/proxy/*path`, VX3 / GH §6.2).
  */
@@ -332,20 +360,9 @@ export async function proxyRequest(adapter, route, request, env, auth) {
 
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
-  const hasBody = !['GET', 'HEAD', 'DELETE'].includes(method);
-  // Bytes, not text: an upload (a OneDrive file, a Drive revision) may be binary.
-  const rawBody = hasBody ? new Uint8Array(await request.arrayBuffer()) : new Uint8Array(0);
-  const bodyBytes = rawBody.byteLength;
-  assert(bodyBytes <= PROXY_MAX_BYTES, 'body_too_large', `Proxy body exceeds ${PROXY_MAX_BYTES / (1024 * 1024)} MiB limit`, 413);
-  const extraMib = bodyBytes > PROXY_BASE_BYTES ? Math.ceil((bodyBytes - PROXY_BASE_BYTES) / PROXY_BASE_BYTES) : 0;
+  const { rawBody, parsedBody, extraMib } = await readProxyBody(request, method);
+  const sent = rawBody.byteLength > 0;
   const totalFee = price('provider_proxy') + extraMib * price('provider_proxy_mib');
-
-  let parsedBody = null;
-  if (bodyBytes) {
-    // A multipart upload's metadata part (a new Drive file's parents); never a JSON body posing as one.
-    parsedBody = multipartBody(request.headers.get('Content-Type'), rawBody);
-    if (!parsedBody) try { parsedBody = JSON.parse(new TextDecoder().decode(rawBody)); } catch { /* non-JSON body allowed if endpoint accepts it */ }
-  }
 
   const requestedInstall = request.headers.get('DBA-Installation-Id') || url.searchParams.get('installation_id');
   // Strip DBA-only query parameter before forwarding to the vendor.
@@ -372,7 +389,7 @@ export async function proxyRequest(adapter, route, request, env, auth) {
       Authorization: `Bearer ${vendorToken}`,
       Accept: request.headers.get('Accept') || adapter.defaultAccept || 'application/json',
       'User-Agent': adapter.userAgent,
-      ...(hasBody && bodyBytes ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
+      ...(sent ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
       ...(cached?.etag ? { 'If-None-Match': cached.etag } : {})
     };
 
@@ -382,7 +399,7 @@ export async function proxyRequest(adapter, route, request, env, auth) {
       response = await vendorFetch(env)(matched.upstreamUrl, {
         method, redirect: 'manual', signal: AbortSignal.timeout(30_000),
         headers: upstreamHeaders,
-        ...(hasBody && bodyBytes ? { body: rawBody } : {})
+        ...(sent ? { body: rawBody } : {})
       });
     } catch {
       assert(false, `${adapter.id}_unreachable`, `${adapter.name} could not be reached`, 502);
@@ -403,18 +420,7 @@ export async function proxyRequest(adapter, route, request, env, auth) {
       return new Response(cached.body, { status: cached.status, headers: { ...dbaHeaders, 'Content-Type': cached.content_type || 'application/json', 'DBA-Cache': 'etag-304' } });
     }
     const respText = await response.text();
-    if (response.status === 429) {
-      const retryAfter = response.headers.get('Retry-After') || '60';
-      return new Response(JSON.stringify({ error: `${adapter.name} rate limit exceeded`, code: `${adapter.id}_throttled`, retry_after_s: Number(retryAfter) || 60 }), {
-        status: 429, headers: { ...dbaHeaders, 'Content-Type': 'application/json', 'Retry-After': retryAfter }
-      });
-    }
-    if (!response.ok) {
-      let detail = {};
-      try { detail = JSON.parse(respText); } catch { detail = { message: respText.slice(0, 500) }; }
-      const errBody = providerError(adapter.id, response.status, { status: response.status, message: detail.message, documentation_url: detail.documentation_url });
-      return new Response(JSON.stringify(errBody), { status: response.status, headers: { ...dbaHeaders, 'Content-Type': 'application/json' } });
-    }
+    if (!response.ok) return proxyRefusal(adapter, response, respText, dbaHeaders);
 
     const contentType = response.headers.get('Content-Type') || 'application/json';
     const etag = response.headers.get('ETag');

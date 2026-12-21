@@ -33,6 +33,18 @@ const iamUrl = (account, method) => `https://iamcredentials.googleapis.com/v1/pr
 
 const resourceName = t => `projects/${t.project_number}/locations/global/workloadIdentityPools/${t.pool_id}/providers/${t.provider_id}`;
 
+/** A workspace link's target: the federation part `clean`, with its domains, delegated scopes and Gmail topic. */
+function workspaceTarget(t, clean) {
+  assert(clean.service_account, 'invalid_link', 'A workspace link needs target.service_account, the account the super admin granted domain-wide delegation');
+  const domains = Array.isArray(t.domains) ? [...new Set(t.domains.map(d => String(d).toLowerCase()))] : [];
+  assert(domains.length >= 1 && domains.length <= 10 && domains.every(d => DOMAIN_RE.test(d)), 'invalid_link', 'target.domains must list 1–10 Workspace domains (example.com)');
+  const scopes = Array.isArray(t.delegated_scopes) ? [...new Set(t.delegated_scopes)] : [];
+  assert(scopes.length >= 1 && scopes.every(sc => WORKSPACE_SCOPES.includes(sc)), 'invalid_link', `target.delegated_scopes must list some of ${WORKSPACE_SCOPES.join(', ')}`);
+  // The topic in this project Gmail publishes to (mailbox routes); it needs target.project_id.
+  assert(t.gmail_topic === undefined || (TOPIC_RE.test(String(t.gmail_topic)) && clean.project_id && scopes.some(sc => GMAIL_SCOPES.includes(sc))), 'invalid_link', 'target.gmail_topic must be a Pub/Sub topic id, with target.project_id and a Gmail scope');
+  return { ...clean, domains, delegated_scopes: scopes, ...(t.gmail_topic ? { gmail_topic: String(t.gmail_topic) } : {}) };
+}
+
 export default {
   provider: 'google', alg: 'ES256', kinds: ['vertex', 'pubsub', 'fcm', 'workspace'],
   // Operation → the link kind it needs and the OAuth scope of the token handed out. `internal`
@@ -54,14 +66,7 @@ export default {
       return clean;
     }
     assert(kinds.length === 1, 'invalid_link', 'A workspace link is a link of its own: delegation reaches every user in the domain, so give it its own service account');
-    assert(clean.service_account, 'invalid_link', 'A workspace link needs target.service_account, the account the super admin granted domain-wide delegation');
-    const domains = Array.isArray(t.domains) ? [...new Set(t.domains.map(d => String(d).toLowerCase()))] : [];
-    assert(domains.length >= 1 && domains.length <= 10 && domains.every(d => DOMAIN_RE.test(d)), 'invalid_link', 'target.domains must list 1–10 Workspace domains (example.com)');
-    const scopes = Array.isArray(t.delegated_scopes) ? [...new Set(t.delegated_scopes)] : [];
-    assert(scopes.length >= 1 && scopes.every(sc => WORKSPACE_SCOPES.includes(sc)), 'invalid_link', `target.delegated_scopes must list some of ${WORKSPACE_SCOPES.join(', ')}`);
-    // The topic in this project Gmail publishes to (mailbox routes); it needs target.project_id.
-    assert(t.gmail_topic === undefined || (TOPIC_RE.test(String(t.gmail_topic)) && clean.project_id && scopes.some(sc => GMAIL_SCOPES.includes(sc))), 'invalid_link', 'target.gmail_topic must be a Pub/Sub topic id, with target.project_id and a Gmail scope');
-    return { ...clean, domains, delegated_scopes: scopes, ...(t.gmail_topic ? { gmail_topic: String(t.gmail_topic) } : {}) };
+    return workspaceTarget(t, clean);
   },
 
   /** The provider's default allowed audience (its full resource name as a URL). */

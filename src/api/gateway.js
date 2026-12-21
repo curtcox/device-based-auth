@@ -127,7 +127,7 @@ async function callTool(env, caller, message) {
   if (!siteTool) return COMPOSITES[name]({ env, caller, id, record, args: params.arguments });
   const args = params.arguments ?? {};
   if (typeof args !== 'object' || Array.isArray(args)) return rpcError(id, -32602, 'arguments must be an object');
-  return rpcReply(id, await callSiteTool(env, caller.account, record, siteTool, args));
+  return rpcReply(id, await callSiteTool(env, caller.account, record, { tool: siteTool, args }));
 }
 
 /** GET /api/v1/gateway/policy?host=managed-agents|responses|codex|foundry|adk|agents-api (free). */

@@ -33,7 +33,7 @@ function oauthRefusal(error) {
 
 /** The token response for a connection the account just confirmed (and charged for). */
 async function tokenResponse(env, account, { record, charged }, site) {
-  const token = await connectorToken(env, account, record, site.name, Date.now(), ASSERTION_TOKEN_SECONDS);
+  const token = await connectorToken(env, account, record, site.name, { lifetime: ASSERTION_TOKEN_SECONDS });
   return { access_token: token, issued_token_type: ACCESS_TOKEN_TYPE, token_type: 'Bearer', expires_in: ASSERTION_TOKEN_SECONDS, scope: connectorScope(record, site.name), cost_microdollars: charged };
 }
 

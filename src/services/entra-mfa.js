@@ -136,6 +136,29 @@ async function readAuthParams(request) {
   return Object.fromEntries(new URLSearchParams(text).entries());
 }
 
+/** The user Entra's id_token_hint names, once its tenant issuer, signature and audience check out. */
+async function openIdTokenHint(hintRaw, clientId, env) {
+  let decoded;
+  try { decoded = decodeJws(hintRaw, 16_384); } catch { assert(false, 'invalid_id_token_hint', 'id_token_hint is not a valid JWT'); }
+  const tid = String(decoded.payload.tid || '').toLowerCase();
+  assert(GUID.test(tid), 'invalid_id_token_hint', 'id_token_hint missing valid tid');
+  const iss = String(decoded.payload.iss || '');
+  const validIss = [`https://login.microsoftonline.com/${tid}/v2.0`, `https://login.microsoftonline.us/${tid}/v2.0`];
+  assert(validIss.includes(iss), 'invalid_id_token_hint', 'id_token_hint issuer is not a recognised Microsoft Entra tenant issuer', 401);
+
+  const jwks = await issuerJwks(iss, { fetcher: vendorFetch(env), kid: decoded.header.kid });
+  let claims;
+  try {
+    ({ payload: claims } = await verifyJwt(hintRaw, jwks, { issuer: iss, audience: clientId, algs: ['RS256'], maxLifetime: 2 * HOUR_SECONDS }));
+  } catch (err) {
+    assert(false, 'invalid_id_token_hint', `id_token_hint rejected (${err.code || err.message})`, 401);
+  }
+  const oid = String(claims.oid || '').toLowerCase();
+  const sub = String(claims.sub || '');
+  assert(GUID.test(oid) && sub.length >= 1 && sub.length <= 255, 'invalid_id_token_hint', 'id_token_hint missing oid or sub', 401);
+  return { tid, oid, sub };
+}
+
 /**
  * `GET|POST /entra-mfa/authorize`: verify Entra's `id_token_hint`, look up the linked DBA account
  * for `microsoft|<tid>|<oid>`, and issue a short-lived `emfa_` challenge ticket.
@@ -161,25 +184,7 @@ export async function entraMfaAuthorize(request, env) {
   const hintRaw = String(params.id_token_hint || '').trim();
   assert(hintRaw.length >= 20 && hintRaw.length <= 16_384, 'invalid_request', 'id_token_hint is required');
 
-  let decoded;
-  try { decoded = decodeJws(hintRaw, 16_384); } catch { assert(false, 'invalid_id_token_hint', 'id_token_hint is not a valid JWT'); }
-  const tid = String(decoded.payload.tid || '').toLowerCase();
-  assert(GUID.test(tid), 'invalid_id_token_hint', 'id_token_hint missing valid tid');
-  const iss = String(decoded.payload.iss || '');
-  const validIss = [`https://login.microsoftonline.com/${tid}/v2.0`, `https://login.microsoftonline.us/${tid}/v2.0`];
-  assert(validIss.includes(iss), 'invalid_id_token_hint', 'id_token_hint issuer is not a recognised Microsoft Entra tenant issuer', 401);
-
-  const jwks = await issuerJwks(iss, { fetcher: vendorFetch(env), kid: decoded.header.kid });
-  let claims;
-  try {
-    ({ payload: claims } = await verifyJwt(hintRaw, jwks, { issuer: iss, audience: clientId, algs: ['RS256'], maxLifetime: 2 * HOUR_SECONDS }));
-  } catch (err) {
-    assert(false, 'invalid_id_token_hint', `id_token_hint rejected (${err.code || err.message})`, 401);
-  }
-  const oid = String(claims.oid || '').toLowerCase();
-  const sub = String(claims.sub || '');
-  assert(GUID.test(oid) && sub.length >= 1 && sub.length <= 255, 'invalid_id_token_hint', 'id_token_hint missing oid or sub', 401);
-
+  const { tid, oid, sub } = await openIdTokenHint(hintRaw, clientId, env);
   const key = `microsoft|${tid}|${oid}`;
   const { account } = await rpc(env.REGISTRY, 'global', 'identity-account', { key });
   assert(account, 'identity_not_linked', 'No devicebasedauth.org account is linked to this Microsoft Entra user', 403);
