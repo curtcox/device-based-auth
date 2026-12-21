@@ -19,6 +19,24 @@ import { DAY, MINUTE } from '../../utils/time.js';
 // A confirmed dashboard session stays confirmed this long (Clerk sessions last at most a week).
 const CONFIRMED_SESSION_MS = 7 * DAY;
 
+const signInDenied = (code, message) => ({ status: 'denied', code, message });
+
+/**
+ * The network rule's latency part against what the Worker measured: null once it passes, else the
+ * answer to return (another sample is needed, or the sign-in is refused).
+ */
+function latencyAnswer(latency, rtt, client_id) {
+  if (!latency || rtt?.rtt_ms <= latency.max_rtt_ms) return null;
+  const left = latency.samples - (rtt?.samples ?? 0);
+  if (left > 0) return { status: 'rtt_needed', rtt: { max_rtt_ms: latency.max_rtt_ms, samples_left: left } };
+  return signInDenied('net_not_allowed', `Your devicebasedauth.org account allows signing in to ${client_id} only within ${latency.max_rtt_ms} ms of devicebasedauth.org (best measured: ${rtt?.rtt_ms ?? 'none'} ms)`);
+}
+
+/** The answer to a sign-in whose gates refused it. */
+const gatesRefused = (req, client_id) => req.entries.some(e => e.by === 'by_timeout_refused')
+  ? signInDenied('by_timeout_refused', `Nobody answered in time, and ${client_id} does not accept sign-ins allowed by silence`)
+  : signInDenied('gate_denied', 'The sign-in was not approved');
+
 /**
  * Gated sign-ins and confirmations: sign-in gate settings, Sign in with devicebasedauth.org and its
  * authorization codes, periodic confirmation of credentials, and the dashboard's own sign-in gate
@@ -120,17 +138,12 @@ export class AccountSignIn {
       const entries = settings.audiences?.[client_id] ?? settings.default ?? null;
       // The account's sign-in network rule (B10 N8): checked before any gate is asked.
       const net = signInNet(settings, client_id);
-      if (net?.client.addresses && !await this.signInAddressAllowed(tx, net, addr, dns)) return { status: 'denied', code: 'net_not_allowed', message: `Your devicebasedauth.org account allows signing in to ${client_id} only from the networks you listed` };
+      if (net?.client.addresses && !await this.signInAddressAllowed(tx, net, addr, dns)) return signInDenied('net_not_allowed', `Your devicebasedauth.org account allows signing in to ${client_id} only from the networks you listed`);
       // Latency (done/signin_latency.md): the Worker times the sign-in with RTT nonces; until
       // the rule's samples are taken, ask for another instead of deciding. A gated sign-in is
       // timed once, when its request opens (the page's later polls are not timed again).
       const latency = net?.client.latency;
-      const timing = () => {
-        if (!latency || rtt?.rtt_ms <= latency.max_rtt_ms) return null;
-        const left = latency.samples - (rtt?.samples ?? 0);
-        if (left > 0) return { status: 'rtt_needed', rtt: { max_rtt_ms: latency.max_rtt_ms, samples_left: left } };
-        return { status: 'denied', code: 'net_not_allowed', message: `Your devicebasedauth.org account allows signing in to ${client_id} only within ${latency.max_rtt_ms} ms of devicebasedauth.org (best measured: ${rtt?.rtt_ms ?? 'none'} ms)` };
-      };
+      const timing = () => latencyAnswer(latency, rtt, client_id);
       const dbaNet = rttMs => net ? { ...(net.client.addresses ? { addr_ok: true } : {}), ...(latency ? { rtt_ms: rttMs } : {}) } : null;
       const store = async (claims, rttMs = rtt?.rtt_ms) => {
         await tx.put(`code:${code.id}`, { ...await withSharedClaims(tx, code), ...claims, ...(net ? { dba_net: dbaNet(rttMs) } : {}), amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
@@ -139,14 +152,14 @@ export class AccountSignIn {
         return { status: 'stored' };
       };
       if (!entries) {
-        if (policy?.require) return { status: 'denied', code: 'gate_required', message: `${client_id} requires a sign-in gate; add one for it in your devicebasedauth.org dashboard` };
-        if (!meetsAcr(ACR.session, wanted)) return { status: 'denied', code: 'acr_not_met', message: `${client_id} asked for a gated sign-in (acr_not_met); add a sign-in gate in your devicebasedauth.org dashboard` };
+        if (policy?.require) return signInDenied('gate_required', `${client_id} requires a sign-in gate; add one for it in your devicebasedauth.org dashboard`);
+        if (!meetsAcr(ACR.session, wanted)) return signInDenied('acr_not_met', `${client_id} asked for a gated sign-in (acr_not_met); add a sign-in gate in your devicebasedauth.org dashboard`);
         const timed = timing();
         if (timed) return timed;
         return store({ acr: ACR.session });
       }
       const candidate = { gates: entries, fail_open: policy?.fail_open !== false };
-      if (policy?.require && !meetsPolicy(entries, policy.kinds ?? null, await loadGates(tx, entries.flatMap(e => e.any)))) return { status: 'denied', code: 'gate_required', message: `${client_id} requires sign-in gates of other kinds (${policy.kinds?.join(', ')})` };
+      if (policy?.require && !meetsPolicy(entries, policy.kinds ?? null, await loadGates(tx, entries.flatMap(e => e.any)))) return signInDenied('gate_required', `${client_id} requires sign-in gates of other kinds (${policy.kinds?.join(', ')})`);
       const subject = { purpose: 'sign_in', action: 'sign_in', audience: client_id, requester, signature: gateSignature(candidate) };
       let req = await findRequest(tx, subject, now);
       if (req) await this.refreshed(tx, req, now, asking.byTimeout);
@@ -155,15 +168,12 @@ export class AccountSignIn {
         if (timed) return timed;
         const stamp = latency ? { rtt_ms: rtt.rtt_ms } : null;
         req = await openAsk(this, tx, { cred: { device_id, device: { name: device_name } }, subject, candidate, rateKey: requester, stamp }, asking, now);
-        if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited', message: 'Too many sign-in approvals were asked for; wait and try again' };
+        if (req.rate_limited) return signInDenied('gate_rate_limited', 'Too many sign-in approvals were asked for; wait and try again');
       }
-      if (req.outcome === 'deny') {
-        const refused = req.entries.some(e => e.by === 'by_timeout_refused');
-        return { status: 'denied', code: refused ? 'by_timeout_refused' : 'gate_denied', message: refused ? `Nobody answered in time, and ${client_id} does not accept sign-ins allowed by silence` : 'The sign-in was not approved' };
-      }
+      if (req.outcome === 'deny') return gatesRefused(req, client_id);
       if (req.outcome === 'allow') {
         const claims = signInClaims(howPassed(req), !!req.by_timeout);
-        if (!meetsAcr(claims.acr, wanted)) return { status: 'denied', code: 'acr_not_met', message: `${client_id} asked for a sign-in approved by an answer (acr_not_met), but nobody answered in time` };
+        if (!meetsAcr(claims.acr, wanted)) return signInDenied('acr_not_met', `${client_id} asked for a sign-in approved by an answer (acr_not_met), but nobody answered in time`);
         await tx.delete(requestKey(req.id));
         return store(claims, req.rtt_ms);
       }

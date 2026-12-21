@@ -45,6 +45,18 @@ function publicRoute(row) {
 /** Canonical Durable Object name for one provider installation/tenant. */
 export const providerDoName = (provider, instance, id) => `${provider}:${instance}:${id}`;
 
+/** The live routes an item is for. A Gmail push names its mailbox, which every route watching it shares; others name their watch. */
+const watchedBy = (routes, item) => item?.mailbox
+  ? routes.filter(r => r.watch.source?.kind === 'mailbox' && r.watch.source.id === item.mailbox)
+  : [routes.find(r => r.watch.id === item?.watch_id)];
+
+/**
+ * Does the item prove it comes from this route's watch? A Pub/Sub watch is proven by Google's
+ * signed push token (checked by the Worker), any other by its secret; neither kind of item is ever
+ * accepted for the other kind of watch.
+ */
+const provesWatch = (item, digest, route) => route.watch.pubsub ? item.pubsub === true : !item?.pubsub && sameDigest(digest, route.watch.secret_digest);
+
 export class ProviderDO {
   constructor(ctx, env) { this.ctx = ctx; this.storage = ctx.storage; this.env = env; }
 
@@ -323,39 +335,40 @@ export class ProviderDO {
       const routes = [...(await tx.list({ prefix: 'route:', limit: MAX_ROUTES })).values()].filter(r => r.watch?.status === 'live');
       let accepted = 0; let queued = 0; let wake = null;
       for (const [n, item] of items.entries()) {
-        // A Gmail push names its mailbox, which every route watching it shares; others name their watch.
-        const matched = item?.mailbox ? routes.filter(r => r.watch.source?.kind === 'mailbox' && r.watch.source.id === item.mailbox) : [routes.find(r => r.watch.id === item?.watch_id)];
-        for (const route of matched) {
-          // An Event Grid route's notifications go to Event Grid, never here.
-          // A Pub/Sub watch is proven by Google's signed push token (checked by the Worker), any other by
-          // its secret; neither kind of item is ever accepted for the other kind of watch.
-          const proven = route?.watch.pubsub ? item.pubsub === true : !item?.pubsub && sameDigest(digests[n], route?.watch.secret_digest);
-          if (!route || watchMode(route) === 'none' || !proven) continue;
+        for (const route of watchedBy(routes, item)) {
+          if (!route || watchMode(route) === 'none' || !provesWatch(item, digests[n], route)) continue;
           accepted++;
-          if (item.lifecycle && item.lifecycle !== 'missed') {
-            route.watch = applyLifecycle(route.watch, item.lifecycle, now);
-            await tx.put(`route:${route.id}`, route);
-            wake = Math.min(wake ?? Infinity, route.watch.renew_at);
-            continue;
-          }
-          if (watchMode(route) === 'sync') {
-            // Many notifications for one change coalesce into one catch-up; a new mark restarts it.
-            route.watch = { ...route.watch, sync_due: Math.max(now, (route.watch.sync_due ?? 0) + 1) };
-            await tx.put(`route:${route.id}`, route);
-            wake = Math.min(wake ?? Infinity, now + 50);
-            continue;
-          }
-          if (!item.lifecycle && !route.events.includes('*') && !route.events.includes(item.vendor_event)) continue;
-          if (await seenDelivery(tx, item.delivery_id, now)) continue;
-          if (await queuedCount(tx) >= MAX_EVENT_QUEUE) continue;
-          await queueEvent(tx, route, `${route.provider}.event`, item.vendor_event, { ...item.data, installation_id: route.installation_id, route_id: route.id }, now, item.fetch);
-          queued++;
+          const { at = null, event = false } = await this.receiveWatchItem(tx, route, item, now);
+          if (event) queued++;
+          if (at !== null) wake = Math.min(wake ?? Infinity, at);
         }
       }
-      if (queued) wake = Math.min(wake ?? Infinity, now + 50);
       if (wake !== null) await this.scheduleWake(tx, wake);
       return { accepted, queued };
     });
+  }
+
+  /**
+   * One proven item for one route: adjust the watch, mark the route for catch-up, or queue the
+   * event. Returns when the alarm should act on it (`at`) and whether an `event` was queued.
+   */
+  async receiveWatchItem(tx, route, item, now) {
+    if (item.lifecycle && item.lifecycle !== 'missed') {
+      route.watch = applyLifecycle(route.watch, item.lifecycle, now);
+      await tx.put(`route:${route.id}`, route);
+      return { at: route.watch.renew_at };
+    }
+    if (watchMode(route) === 'sync') {
+      // Many notifications for one change coalesce into one catch-up; a new mark restarts it.
+      route.watch = { ...route.watch, sync_due: Math.max(now, (route.watch.sync_due ?? 0) + 1) };
+      await tx.put(`route:${route.id}`, route);
+      return { at: now + 50 };
+    }
+    if (!item.lifecycle && !route.events.includes('*') && !route.events.includes(item.vendor_event)) return {};
+    if (await seenDelivery(tx, item.delivery_id, now)) return {};
+    if (await queuedCount(tx) >= MAX_EVENT_QUEUE) return {};
+    await queueEvent(tx, route, { type: `${route.provider}.event`, vendor_event: item.vendor_event, data: { ...item.data, installation_id: route.installation_id, route_id: route.id }, fetch: item.fetch }, now);
+    return { at: now + 50, event: true };
   }
 
   /**
@@ -373,7 +386,7 @@ export class ProviderDO {
         if (!route.events.includes('*') && !route.events.includes(vendor_event)) continue;
         if (route.filters?.repository_ids?.length && (!repo_id || !route.filters.repository_ids.includes(String(repo_id)))) continue;
         if (route.filters?.refs?.length && (!ref || !route.filters.refs.some(p => refMatches(p, ref)))) continue;
-        await queueEvent(tx, route, event_type, vendor_event, trimmed_data, now);
+        await queueEvent(tx, route, { type: event_type, vendor_event, data: trimmed_data }, now);
         queued++;
       }
       if (queued > 0) await this.scheduleWake(tx, now + 50);

@@ -18,6 +18,38 @@ function siteLimits(budgets, site, before) {
   return budgets[site] === null ? {} : { limits: { spend_usd_per_month: budgets[site] } };
 }
 
+/** The client's live record (unrevoked, unexpired), or null. */
+async function liveConnector(tx, client, now) {
+  const pointer = await tx.get(`connector:${client}`);
+  const record = pointer ? await tx.get(`cred:${pointer}`) : null;
+  return record && !record.revoked_at && record.exp * 1000 > now ? record : null;
+}
+
+/** A new client's record, granting nothing yet; refused when the account has too many live ones. */
+async function newConnector(tx, { client, client_id, client_name, status }, now) {
+  let count = 0;
+  for (const cid of (await tx.list({ prefix: 'connector:' })).values()) { const r = await tx.get(`cred:${cid}`); if (r && !r.revoked_at && r.exp * 1000 > now) count++; }
+  assert(count < MAX_CONNECTORS, 'too_many_connectors', `At most ${MAX_CONNECTORS} connected AI clients; revoke one in the dashboard`, 409);
+  const cid = randomId('crd');
+  return { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'connector', device_id: randomId('dev'), client, client_id,
+    aud: [], grants: [], status, device: { name: `${client_name} (connector)`, kind: 'connector' }, source: 'connector', created_at: now,
+    events: [{ at: now, type: 'issued', source: 'connector' }] };
+}
+
+/**
+ * The record with one consented { site, actions } added, and whether that `widened` it. `replace`
+ * grants the site exactly these actions; otherwise they are added to what it had.
+ */
+function withSite(record, { site, actions }, { replace, budgets }) {
+  const ns = actions[0].split(':')[0];
+  const before = record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`)));
+  const next = replace ? actions : [...new Set([...(before?.actions || []), ...actions])];
+  const granted = { ...record, aud: [...new Set([...record.aud, site])], grants: [...record.grants.filter(g => g !== before), { actions: next, ...siteLimits(budgets, site, before) }] };
+  // A registered audience's namespace is noted with the record (first-party ones are known).
+  if (!FIRST_PARTY.some(s => s.name === site)) granted.sites = { ...record.sites, [site]: ns };
+  return { record: granted, widened: !before || next.some(a => !before.actions.includes(a)) };
+}
+
 const refreshKey = (cid, site) => `${cid}|${site}`;
 
 /**
@@ -54,34 +86,18 @@ export class AccountConnectors {
    */
   async op_connector_connect({ client, client_id, client_name, site, actions, also = [], budgets = {}, keep = false, exact = false, slot = site, hash, status, price }, now) {
     const outcome = await this.tx(async tx => {
-      const pointer = await tx.get(`connector:${client}`);
-      let record = pointer ? await tx.get(`cred:${pointer}`) : null;
-      if (record && (record.revoked_at || record.exp * 1000 <= now)) record = null;
-      const created = !record;
-      if (created) {
-        if (!status) return { need_status: true };
-        const live = [...(await tx.list({ prefix: 'connector:' })).values()];
-        let count = 0;
-        for (const cid of live) { const r = await tx.get(`cred:${cid}`); if (r && !r.revoked_at && r.exp * 1000 > now) count++; }
-        assert(count < MAX_CONNECTORS, 'too_many_connectors', `At most ${MAX_CONNECTORS} connected AI clients; revoke one in the dashboard`, 409);
-        const cid = randomId('crd');
-        record = { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'connector', device_id: randomId('dev'), client, client_id,
-          aud: [], grants: [], status, device: { name: `${client_name} (connector)`, kind: 'connector' }, source: 'connector', created_at: now,
-          events: [{ at: now, type: 'issued', source: 'connector' }] };
-      }
+      const live = await liveConnector(tx, client, now);
+      const created = !live;
+      if (created && !status) return { need_status: true };
+      let record = live ?? await newConnector(tx, { client, client_id, client_name, status }, now);
       const iat = Math.floor(now / 1000);
-      const grantFor = ns => record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`)));
       let widened = false;
       for (const [i, entry] of [{ site, actions }, ...also].entries()) {
-        const before = grantFor(entry.actions[0].split(':')[0]);
         // The site the client asked for gets exactly what was consented (unless an earlier consent
         // answered for it: `keep`); the others only gain, except on the gateway's consent (`exact`),
         // which names every site's actions.
-        const next = (i === 0 || exact) && !keep ? entry.actions : [...new Set([...(before?.actions || []), ...entry.actions])];
-        widened ||= !before || next.some(a => !before.actions.includes(a));
-        record = { ...record, aud: [...new Set([...record.aud, entry.site])], grants: [...record.grants.filter(g => g !== before), { actions: next, ...siteLimits(budgets, entry.site, before) }] };
-        // A registered audience's namespace is noted with the record (first-party ones are known).
-        if (!FIRST_PARTY.some(s => s.name === entry.site)) record = { ...record, sites: { ...record.sites, [entry.site]: entry.actions[0].split(':')[0] } };
+        const added = withSite(record, entry, { replace: (i === 0 || exact) && !keep, budgets });
+        record = added.record; widened ||= added.widened;
       }
       const sites = [site, ...also.map(a => a.site)];
       record = { ...record, client_name, iat, exp: iat + CONNECTOR_LIFETIME,

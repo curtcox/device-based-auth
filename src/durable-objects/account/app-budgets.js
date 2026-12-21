@@ -5,6 +5,26 @@ import { JOINED_SITES, fetchJoinedSummary } from '../../services/joined.js';
 
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
 
+const nextMonth = now => Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1);
+const sharingChanged = error => error.code === 'sharing_changed';
+
+/** The budget's record after a check: `reading` is { total, spend (by site), errors }. */
+function checkedBudget(budget, { total, spend, errors }, now) {
+  const exceeded = !errors.some(sharingChanged) && total >= budget.limit_microdollars;
+  const state = exceeded ? 'tripped' : errors.length ? 'unavailable' : 'active';
+  return { ...budget, prepaid: false, state, checked_at: now, month: monthOf(now), spent_microdollars: total, spent_by_site: spend, errors,
+    next_check_at: exceeded ? null : now + budget.interval_seconds * 1000, pause_reason: null, ...(exceeded ? { exceeded_month: monthOf(now) } : {}) };
+}
+
+/** What the owner is told when a check changes the budget's state for the worse, or null. */
+function budgetNotice(cred, budget) {
+  if (budget.state === cred.app_budget.state || budget.state === 'active') return null;
+  const at = { path: `#credential/${cred.cid}`, tag: `app-budget-${cred.cid}` };
+  if (budget.state === 'unavailable') return { title: 'App budget check unavailable', body: `${cred.app.name}: some sites did not report current spend. Per-site caps still apply; the combined limit cannot be fully checked.`, ...at };
+  const effect = budget.action === 'revoke' ? 'Its credential was revoked.' : 'Its confirmation is paused until next month; offline confirmations last until expiry.';
+  return { title: 'App budget reached', body: `${cred.app.name} (${cred.app.origin}) reached ${budget.spent_microdollars} µ$ this month. ${effect}`, ...at };
+}
+
 /** Soft combined app budgets; each sibling still enforces its own hard monthly cap. */
 export class AccountAppBudgets {
   async checkAppBudgetConsent(tx, aud, now) {
@@ -77,41 +97,37 @@ export class AccountAppBudgets {
     const spend = Object.fromEntries(results.filter(result => result.joined).map(result => [result.site, result.spent_month_by_credential[cid]]));
     const total = Object.values(spend).reduce((sum, amount) => sum + amount, 0);
     assert(Number.isSafeInteger(total), 'balance_overflow', 'Combined app spend exceeds safe range', 502);
-    let notice = null; let revoked = false;
-    const result = await this.tx(async tx => {
-      const current = await tx.get(`cred:${cid}`);
-      // Never overwrite an owner revocation that landed while reads were in flight.
-      if (!current || current.revoked_at) return { cid, state: 'revoked', cost_microdollars: charged };
-      const joined = await tx.get('joined'); const sharing = await tx.get(`cred:${service.cid}`);
-      if (joined?.cid !== service.cid || !sharing || sharing.revoked_at) errors.push({ site: 'devicebasedauth.org', code: 'sharing_changed' });
-      const exceeded = !errors.some(error => error.code === 'sharing_changed') && total >= current.app_budget.limit_microdollars;
-      const state = exceeded ? 'tripped' : errors.length ? 'unavailable' : 'active';
-      const budget = { ...current.app_budget, prepaid: false, state, checked_at: now, month: monthOf(now), spent_microdollars: total, spent_by_site: spend, errors,
-        next_check_at: exceeded ? null : now + current.app_budget.interval_seconds * 1000, pause_reason: null, ...(exceeded ? { exceeded_month: monthOf(now) } : {}) };
-      const updated = { ...current, app_budget: budget };
-      if (exceeded && budget.action === 'revoke') { await this.revokeOne(tx, updated, now, 'App combined monthly budget reached'); revoked = true; }
-      else {
-        if (exceeded) updated.confirmed_until = Math.min(updated.confirmed_until || 0, now);
-        await tx.put(`cred:${cid}`, updated);
-      }
-      if (exceeded) {
-        const balance = await readBalance(tx, now, { flush: false });
-        // Unconfirmed apps resume checking at the next UTC month; revoked apps stay revoked.
-        const next = budget.action === 'unconfirm' ? Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1) : null;
-        budget.next_check_at = next;
-        await tx.put(`cred:${cid}`, { ...updated, app_budget: budget });
-        await saveBalance(tx, { ...balance, app_budgets: { ...balance.app_budgets, [cid]: next } });
-        if (next) await this.scheduleWake(tx, next);
-      }
-      if (state !== current.app_budget.state && (exceeded || state === 'unavailable')) notice = {
-        title: exceeded ? 'App budget reached' : 'App budget check unavailable',
-        body: exceeded ? `${current.app.name} (${current.app.origin}) reached ${total} µ$ this month. ${budget.action === 'revoke' ? 'Its credential was revoked.' : 'Its confirmation is paused until next month; offline confirmations last until expiry.'}` : `${current.app.name}: some sites did not report current spend. Per-site caps still apply; the combined limit cannot be fully checked.`,
-        path: `#credential/${cid}`, tag: `app-budget-${cid}`
-      };
-      return { cid, ...budget, cost_microdollars: charged };
-    });
+    const { budget, notice = null, revoked = false } = await this.tx(tx => this.recordBudgetCheck(tx, { cid, service, reading: { total, spend, errors } }, now));
     if (revoked) await this.deliverOutbox(now, { send: false });
     if (notice) await this.alert(notice, now);
-    return result;
+    return { cid, ...budget, cost_microdollars: charged };
+  }
+
+  /** Save a check's reading, and pause or revoke the app that reached its limit: { budget, notice, revoked }. */
+  async recordBudgetCheck(tx, { cid, service, reading }, now) {
+    const current = await tx.get(`cred:${cid}`);
+    // Never overwrite an owner revocation that landed while reads were in flight.
+    if (!current || current.revoked_at) return { budget: { state: 'revoked' } };
+    const joined = await tx.get('joined'); const sharing = await tx.get(`cred:${service.cid}`);
+    const unshared = joined?.cid !== service.cid || !sharing || sharing.revoked_at;
+    const errors = unshared ? [...reading.errors, { site: 'devicebasedauth.org', code: 'sharing_changed' }] : reading.errors;
+    const budget = checkedBudget(current.app_budget, { ...reading, errors }, now);
+    const notice = budgetNotice(current, budget);
+    const updated = { ...current, app_budget: budget };
+    if (budget.state !== 'tripped') {
+      await tx.put(`cred:${cid}`, updated);
+      return { budget, notice };
+    }
+    const revoked = budget.action === 'revoke';
+    if (revoked) await this.revokeOne(tx, updated, now, 'App combined monthly budget reached');
+    else updated.confirmed_until = Math.min(updated.confirmed_until || 0, now);
+    const balance = await readBalance(tx, now, { flush: false });
+    // Unconfirmed apps resume checking at the next UTC month; revoked apps stay revoked.
+    const next = budget.action === 'unconfirm' ? nextMonth(now) : null;
+    budget.next_check_at = next;
+    await tx.put(`cred:${cid}`, updated);
+    await saveBalance(tx, { ...balance, app_budgets: { ...balance.app_budgets, [cid]: next } });
+    if (next) await this.scheduleWake(tx, next);
+    return { budget, notice, revoked };
   }
 }

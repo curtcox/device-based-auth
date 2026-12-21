@@ -79,6 +79,21 @@ export function projectDueCircleChange(gate, row, now) {
   return { gate, row: { ...row, status: 'applied', applied_at: now } };
 }
 
+/**
+ * Sign-in gate settings without a deleted circle: removing it after its announced day also removes
+ * its own sign-in bindings. Other factors in an OR entry, and every unrelated entry, remain required.
+ */
+function withoutGate(settings, id) {
+  const kept = entries => (entries || []).map(e => ({ ...e, any: e.any.filter(other => other !== id) })).filter(e => e.any.length);
+  const drop = (lists, names) => {
+    const next = { ...lists };
+    for (const name of names) { next[name] = kept(lists[name]); if (!next[name].length) delete next[name]; }
+    return next;
+  };
+  const next = drop(settings, ['default', 'dashboard'].filter(name => settings[name]));
+  return settings.audiences ? { ...next, audiences: drop(settings.audiences, Object.keys(settings.audiences)) } : next;
+}
+
 /** Also used on authorization reads: a late alarm never leaves an obsolete policy in force. */
 export async function applyDueCircleChange(tx, gate, now) {
   if (gate?.kind !== 'circle' || !gate.pending_change) return gate;
@@ -95,20 +110,7 @@ export async function applyDueCircleChange(tx, gate, now) {
   }
   if (row.change.delete) {
     const settings = await tx.get('signin_gates');
-    if (settings) {
-      // Removing this circle after its announced day also removes its own sign-in bindings.
-      // Other factors in an OR entry, and every unrelated entry, remain required.
-      const without = entries => (entries || []).map(e => ({ ...e, any: e.any.filter(id => id !== gate.id) })).filter(e => e.any.length);
-      for (const name of ['default', 'dashboard']) if (settings[name]) {
-        const entries = without(settings[name]);
-        if (entries.length) settings[name] = entries; else delete settings[name];
-      }
-      for (const [name, entries] of Object.entries(settings.audiences || {})) {
-        const remaining = without(entries);
-        if (remaining.length) settings.audiences[name] = remaining; else delete settings.audiences[name];
-      }
-      await tx.put('signin_gates', settings);
-    }
+    if (settings) await tx.put('signin_gates', withoutGate(settings, gate.id));
   }
   await tx.put(`gate:${gate.id}`, gate); await tx.put(circleChangeKey(row.id), row);
   return gate;

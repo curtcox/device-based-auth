@@ -25,6 +25,29 @@ function stored(state) {
 }
 
 /**
+ * Start a new day and month in the row when theirs are over, writing (with `flush`) the day's
+ * aggregated small charges (reads, decisions, tokens) as one ledger row per kind, and the month's
+ * summary. Returns whether anything was over.
+ */
+async function rollPeriods(tx, row, now, flush) {
+  const over = (summary, period) => Boolean(summary) && summary.period !== period;
+  const dayOver = over(row.day, day(now)); const monthOver = over(row.month, month(now));
+  if (dayOver) {
+    const { period, aggregates } = row.day;
+    const at = Date.parse(`${period}T23:59:59.999Z`);
+    for (const [kind, agg] of Object.entries(aggregates || {})) {
+      const id = `agg-${kind}-${period}`;
+      if (flush && agg.amount > 0) await tx.put(ledgerKey(at, id), { id, kind, amount_microdollars: -agg.amount, count: agg.count, aggregate: true, period, created_at: at });
+    }
+    row.day = null;
+  }
+  if (monthOver) { if (flush) await tx.put(`month:${row.month.period}`, row.month); row.month = null; }
+  row.day ||= { period: day(now), aggregates: {} };
+  row.month ||= { period: month(now), spent_microdollars: 0, by_kind: {}, counts: {} };
+  return dayOver || monthOver;
+}
+
+/**
  * Read the balance row (the account's spend summaries), rolling day and month summaries forward,
  * and add what the meter knows about the account's money:
  * - `balance_microdollars`: the account's DBA allowance in tally as last seen, less what is
@@ -47,17 +70,7 @@ export async function readBalance(tx, now = Date.now(), { flush = 'persist' } = 
   if (Number.isSafeInteger(rolled.balance_microdollars) && rolled.balance_microdollars > 0 && rolled.pre_tally_balance_microdollars === undefined) {
     rolled.pre_tally_balance_microdollars = rolled.balance_microdollars;
   }
-  const stale = (rolled.day && rolled.day.period !== day(now)) || (rolled.month && rolled.month.period !== month(now));
-  if (rolled.day && rolled.day.period !== day(now)) {
-    // Flush yesterday's aggregated small charges (reads, decisions, tokens) as one ledger row.
-    for (const [kind, agg] of Object.entries(rolled.day.aggregates || {})) {
-      if (flush && agg.amount > 0) await tx.put(ledgerKey(Date.parse(`${rolled.day.period}T23:59:59.999Z`), `agg-${kind}-${rolled.day.period}`), { id: `agg-${kind}-${rolled.day.period}`, kind, amount_microdollars: -agg.amount, count: agg.count, aggregate: true, period: rolled.day.period, created_at: Date.parse(`${rolled.day.period}T23:59:59.999Z`) });
-    }
-    rolled.day = null;
-  }
-  if (rolled.month && rolled.month.period !== month(now)) { if (flush) await tx.put(`month:${rolled.month.period}`, rolled.month); rolled.month = null; }
-  rolled.day ||= { period: day(now), aggregates: {} };
-  rolled.month ||= { period: month(now), spent_microdollars: 0, by_kind: {}, counts: {} };
+  const stale = await rollPeriods(tx, rolled, now, flush);
   if (stale && flush === 'persist') await tx.put('balance', stored(rolled));
   const account = await tallyAccount(tx);
   const meter = account ? await localFunds(tx, now).state(account) : null;

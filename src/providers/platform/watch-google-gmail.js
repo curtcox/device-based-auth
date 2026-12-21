@@ -119,9 +119,8 @@ export default {
     try {
       for (let n = 0; n < MAX_PAGES; n++) {
         const data = await googleCall(env, token, `${userPath(watch.source)}/history?startHistoryId=${encodeURIComponent(c.history_id)}&historyTypes=messageAdded&labelId=INBOX&maxResults=${MAX_CHANGES}${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
-        for (const h of list(data.history)) {
-          for (const a of list(h?.messagesAdded)) if (typeof a?.message?.id === 'string' && !added.some(m => m.id === a.message.id)) added.push(a.message);
-        }
+        const messages = list(data.history).flatMap(h => list(h?.messagesAdded)).map(a => a?.message).filter(m => typeof m?.id === 'string');
+        for (const message of messages) if (!added.some(m => m.id === message.id)) added.push(message);
         if (typeof data.historyId === 'string') latest = data.historyId.slice(0, 40);
         page = typeof data.nextPageToken === 'string' ? data.nextPageToken.slice(0, 2048) : null;
         if (!page || added.length >= MAX_CHANGES) break;

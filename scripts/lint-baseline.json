@@ -59,15 +59,6 @@
       "scripts/publish-skills.mjs": 7,
       "scripts/run-samples.mjs": 8,
       "scripts/sample-vendors.mjs": 17,
-      "src/durable-objects/account-do.js": 3,
-      "src/durable-objects/account/app-budgets.js": 4,
-      "src/durable-objects/account/authorize.js": 1,
-      "src/durable-objects/account/connectors.js": 4,
-      "src/durable-objects/account/gate-delivery.js": 5,
-      "src/durable-objects/account/sign-in.js": 2,
-      "src/durable-objects/ledger.js": 6,
-      "src/durable-objects/provider-do.js": 3,
-      "src/durable-objects/roster-do.js": 5,
       "src/providers/links/google.js": 5,
       "src/providers/platform/core.js": 6,
       "src/providers/platform/imports.js": 3,
@@ -105,17 +96,11 @@
       "src/providers/platform/core.js": 3,
       "src/services/google-workspace-addon.js": 18
     },
-    "max-depth": {
-      "src/durable-objects/account/gates.js": 1,
-      "src/durable-objects/circle-policy.js": 1,
-      "src/providers/platform/watch-google-gmail.js": 1,
-      "src/providers/platform/watch-sync.js": 1
-    },
+    "max-depth": {},
     "max-params": {
       "frontend/js/dashboard-gate-forms.js": 1,
       "frontend/js/recover.js": 1,
       "src/providers/platform/access.js": 1,
-      "src/providers/platform/route-queue.js": 1,
       "src/services/connectors.js": 1,
       "src/services/gateway.js": 1
     }

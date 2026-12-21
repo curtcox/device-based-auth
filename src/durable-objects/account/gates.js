@@ -7,6 +7,12 @@ import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateK
 import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, liveRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
 
+/** A request the balance could not pay for: its gates are never contacted. */
+function markUnpaid(req) {
+  for (const g of req.entries.flatMap(e => e.gates)) if (g.state === 'sent' || g.state === 'failed') g.state = 'unpaid';
+  req.unpaid = true;
+}
+
 /**
  * Gates (task B7): the gate registry, and the gate requests every gated operation opens, reads
  * and answers (online decisions, sign-ins, confirmations, settings changes). Mixed into AccountDO
@@ -62,8 +68,7 @@ export class AccountGates {
       try { await charge(tx, { kind: 'gate', amount, aggregate: true }, now); }
       catch (error) {
         if (!this.softRefusal(error)) throw error;
-        for (const entry of req.entries) for (const g of entry.gates) if (g.state === 'sent' || g.state === 'failed') g.state = 'unpaid';
-        req.unpaid = true;
+        markUnpaid(req);
       }
     }
     await tx.put(requestKey(req.id), req);

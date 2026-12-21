@@ -33,12 +33,12 @@ export async function queuedCount(store) {
  * Queue one trimmed event for a route's destination (delivered by the alarm). `fetch` asks the
  * alarm to read the changed item through the vendor first (watch routes, `watch-sync.js`).
  */
-export async function queueEvent(store, route, eventType, vendorEvent, data, now, fetch) {
+export async function queueEvent(store, route, { type, vendor_event, data, fetch }, now) {
   const jti = randomId('evt', 16);
   await store.put(`evq:${jti}`, {
     jti, route_id: route.id, provider: route.provider, instance: route.instance,
     installation_id: route.installation_id, account: route.account,
-    event_type: eventType, vendor_event: vendorEvent, destination: route.destination,
+    event_type: type, vendor_event, destination: route.destination,
     data, created_at: now, next_at: now, attempts: 0, charged: false, ...(fetch ? { fetch } : {}),
     // A watch route's delivery also reads the changed item: its own price (watch-sync.js).
     ...(route.watch ? { charge_kind: 'provider_watch_event' } : {})

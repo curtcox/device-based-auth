@@ -5,6 +5,21 @@ import { groupTargets } from './group-invites.js';
 import { answerRequest, callbackUrl, liveRequest, requestKey, vendorTargets, visibleRequest, webhookTargets } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
 
+/** The pushes still waiting for an answer in unsettled requests, each inside its own polling window. */
+function* waitingPushes(requests, now) {
+  for (const req of requests) {
+    if (req.outcome) continue;
+    for (const [entry, e] of req.entries.entries()) {
+      if (e.answer || e.outcome || now >= e.deadline) continue;
+      for (const g of e.gates) {
+        if (!g.push || g.state !== 'sent') continue;
+        const window = g.push.started_at + MAX_POLLS * POLL_INTERVAL_MS;
+        if (now <= window) yield { id: req.id, entry, gate: g.id, push: g.push, until: Math.min(window, e.deadline) };
+      }
+    }
+  }
+}
+
 /**
  * Reaching gates over the network: Duo and Okta Verify pushes (started, then polled from the
  * alarm), webhook gates' signed requests, and their late answers. Mixed into AccountDO
@@ -57,45 +72,41 @@ export class AccountGateDelivery {
     const fetcher = this.env.VENDOR_FETCH || fetch;
     const account = (await this.storage.get('profile'))?.account;
     let next = null;
+    const wakeBy = at => { next = Math.min(next ?? Infinity, at); };
     const answers = [];
-    for (const req of (await this.storage.list({ prefix: 'gatereq:' })).values()) {
-      if (req.outcome) continue;
-      for (const [i, e] of req.entries.entries()) {
-        if (e.answer || e.outcome || now >= e.deadline) continue;
-        for (const g of e.gates) {
-          if (!g.push || g.state !== 'sent') continue;
-          const window = g.push.started_at + MAX_POLLS * POLL_INTERVAL_MS;
-          const key = `${req.id}:${i}:${g.id}`;
-          if (now > window) continue;
-          if ((this.vendorPolls.get(key) ?? 0) + POLL_INTERVAL_MS > now) { next = Math.min(next ?? Infinity, (this.vendorPolls.get(key) ?? 0) + POLL_INTERVAL_MS); continue; }
-          this.vendorPolls.set(key, now);
-          const gate = await this.storage.get(gateKey(g.id));
-          if (!gate || !account) continue;
-          const secret = new TextDecoder().decode(await unseal(this.env, { account, gateId: g.id }, gate.secret));
-          const decision = await pollPush(gate, secret, g.push, { fetcher, now });
-          if (decision) answers.push({ id: req.id, entry: i, gate: g.id, decision });
-          else if (now + POLL_INTERVAL_MS <= Math.min(window, e.deadline)) next = Math.min(next ?? Infinity, now + POLL_INTERVAL_MS);
-        }
-      }
+    for (const { id, entry, gate: gateId, push, until } of waitingPushes((await this.storage.list({ prefix: 'gatereq:' })).values(), now)) {
+      const key = `${id}:${entry}:${gateId}`;
+      const due = (this.vendorPolls.get(key) ?? 0) + POLL_INTERVAL_MS;
+      if (due > now) { wakeBy(due); continue; }
+      this.vendorPolls.set(key, now);
+      const gate = await this.storage.get(gateKey(gateId));
+      if (!gate || !account) continue;
+      const secret = new TextDecoder().decode(await unseal(this.env, { account, gateId }, gate.secret));
+      const decision = await pollPush(gate, secret, push, { fetcher, now });
+      if (decision) answers.push({ id, entry, gate: gateId, decision });
+      else if (now + POLL_INTERVAL_MS <= until) wakeBy(now + POLL_INTERVAL_MS);
     }
     for (const [key, at] of this.vendorPolls) if (at < now - HOUR) this.vendorPolls.delete(key);
-    if (answers.length) {
-      const byTimeout = [];
-      await this.tx(async tx => {
-        byTimeout.length = 0;
-        for (const a of answers) {
-          const req = await tx.get(requestKey(a.id));
-          if (!req) continue;
-          try {
-            await answerRequest(tx, req, { entry: a.entry, gate: a.gate, decision: a.decision, answerer: { kind: 'vendor', gate: a.gate } }, now);
-            await this.audit(tx, now, a.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id: a.id, gate: a.gate, cid: req.cid, action: req.action, audience: req.audience, by: 'vendor' });
-            if (req.outcome === 'allow' && req.by_timeout) await this.auditSettled(tx, req, now, byTimeout);
-          } catch { /* settled meanwhile */ }
-        }
-      });
-      this.announceTimeouts(byTimeout, now);
-    }
-    return next === Infinity ? null : next;
+    if (answers.length) await this.recordPushAnswers(answers, now);
+    return next;
+  }
+
+  /** Settle the requests that vendors answered; one settled meanwhile keeps its outcome. */
+  async recordPushAnswers(answers, now) {
+    const byTimeout = [];
+    await this.tx(async tx => {
+      byTimeout.length = 0;
+      for (const a of answers) {
+        const req = await tx.get(requestKey(a.id));
+        if (!req) continue;
+        try {
+          await answerRequest(tx, req, { entry: a.entry, gate: a.gate, decision: a.decision, answerer: { kind: 'vendor', gate: a.gate } }, now);
+          await this.audit(tx, now, a.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id: a.id, gate: a.gate, cid: req.cid, action: req.action, audience: req.audience, by: 'vendor' });
+          if (req.outcome === 'allow' && req.by_timeout) await this.auditSettled(tx, req, now, byTimeout);
+        } catch { /* settled meanwhile */ }
+      }
+    });
+    this.announceTimeouts(byTimeout, now);
   }
 
   /**

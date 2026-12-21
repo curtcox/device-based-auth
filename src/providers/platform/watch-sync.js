@@ -47,30 +47,29 @@ export async function syncWatchWork(env, storage, now) {
 async function fetchQueued(env, storage, install, usable, tokenFor) {
   for (const [key, item] of await storage.list({ prefix: 'evq:', limit: MAX_EVENT_QUEUE })) {
     if (!item.fetch) continue;
-    const { fetch, ...rest } = item;
-    let data = item.data;
+    const { fetch: _fetch, ...rest } = item;
     const route = await storage.get(`route:${item.route_id}`);
-    if (usable(route)) {
-      const watchAdapter = WATCHES[route.provider];
-      let token = null;
-      try {
-        token = await tokenFor(route);
-        const found = await watchAdapter.fetchItem(env, token, route.watch, fetch);
-        if (found) data = { ...data, item: found };
-      } catch (err) {
-        data = { ...data, item_unavailable: String(err.code || 'error').slice(0, 64) };
-      }
-      if (token && watchAdapter.applyRoster) {
-        try {
-          const roster = await watchAdapter.applyRoster(env, token, route.watch, { ...rest, data }, install);
-          if (roster) data = { ...data, roster };
-        } catch (err) {
-          data = { ...data, roster_unavailable: String(err.code || 'error').slice(0, 64) };
-        }
-      }
-    }
+    const data = usable(route) ? await fetchedData(env, route, item, { install, tokenFor }) : item.data;
     await storage.put(key, { ...rest, data });
   }
+}
+
+/** A queued event's data with the changed item (and the roster change it means), or why each is missing. */
+async function fetchedData(env, route, { fetch, ...event }, { install, tokenFor }) {
+  const adapter = WATCHES[route.provider];
+  const reason = err => String(err.code || 'error').slice(0, 64);
+  let data = event.data;
+  let token = null;
+  try {
+    token = await tokenFor(route);
+    const found = await adapter.fetchItem(env, token, route.watch, fetch);
+    if (found) data = { ...data, item: found };
+  } catch (err) { data = { ...data, item_unavailable: reason(err) }; }
+  if (!token || !adapter.applyRoster) return data;
+  try {
+    const roster = await adapter.applyRoster(env, token, route.watch, { ...event, data }, install);
+    return roster ? { ...data, roster } : data;
+  } catch (err) { return { ...data, roster_unavailable: reason(err) }; }
 }
 
 async function catchUp(env, storage, now, usable, tokenFor) {
@@ -92,7 +91,7 @@ async function catchUp(env, storage, now, usable, tokenFor) {
       if (!route.events.includes('*') && !route.events.includes(change.vendor_event)) continue;
       if (await queuedCount(storage) >= MAX_EVENT_QUEUE) { complete = false; break; }
       if (await seenDelivery(storage, change.delivery_id, now)) continue;
-      await queueEvent(storage, route, `${route.provider}.event`, change.vendor_event, { ...change.data, installation_id: route.installation_id, route_id: route.id }, now);
+      await queueEvent(storage, route, { type: `${route.provider}.event`, vendor_event: change.vendor_event, data: { ...change.data, installation_id: route.installation_id, route_id: route.id } }, now);
     }
     if (!complete) {
       next = Math.min(next ?? Infinity, now + RETRY_MS);

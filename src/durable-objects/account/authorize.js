@@ -155,15 +155,7 @@ export class AccountAuthorize {
     const subject = { cid, action, resource, audience, ...(http ? { http } : {}) };
     const attempt = { tx, cred, request, subject, after, now };
 
-    const reasons = []; let chosen = null; let needed = null; let denied = null;
-    for (const candidate of candidates) {
-      const tried = await this.tryCandidate(attempt, candidate);
-      if (!tried.reason) { chosen = tried; break; }
-      reasons.push(tried.reason);
-      if (tried.waiting) needed ||= tried;
-      if (tried.denied) denied ||= tried;
-    }
-
+    const { chosen, needed, denied, reasons } = await this.tryCandidates(attempt, candidates);
     let decision;
     if (chosen) decision = allow(chosen);
     else if (needed) decision = await this.askForGates(attempt, needed, reasons, account);
@@ -176,6 +168,19 @@ export class AccountAuthorize {
       decision.circle_policy = circle.policy; decision.circle_binding = visibleServiceCircle(circle.row);
     }
     return decision;
+  }
+
+  /** The first candidate that passes (`chosen`), else the first waiting for gates and the first denied, with every reason. */
+  async tryCandidates(attempt, candidates) {
+    const reasons = []; let needed = null; let denied = null;
+    for (const candidate of candidates) {
+      const tried = await this.tryCandidate(attempt, candidate);
+      if (!tried.reason) return { chosen: tried, needed, denied, reasons };
+      reasons.push(tried.reason);
+      if (tried.waiting) needed ||= tried;
+      if (tried.denied) denied ||= tried;
+    }
+    return { chosen: null, needed, denied, reasons };
   }
 
   /**

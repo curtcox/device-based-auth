@@ -342,44 +342,36 @@ export class AccountDO {
     if (!alarm || alarm > at) await tx.setAlarm(at);
   }
 
+  /** Run every kind of due work, then wake again for the earliest that is left. */
   async alarm() {
     const now = Date.now();
-    const pollAt = await this.pollPushes(now);
-    const compactAt = await this.compact(now);
-    const { next_at: outboxAt } = await this.deliverOutbox(now);
-    const mailAt = await this.deliverEmail(now);
-    const listsAt = await this.publishDueLists(now);
-    const namedListsAt = await this.publishDueNamedLists(now);
-    const joinedAt = await this.renewJoined(now);
-    const joinedAlertsAt = await this.alertJoinedBalances(now);
-    const eventsAt = await this.renewJoinedEvents(now);
-    const consentAt = await this.deliverConsent(now);
-    const accountEventsAt = await this.deliverAccountEvents(now);
-    const appBudgetsAt = await this.checkAppBudgets(now);
-    const linksAt = await this.probeDueLinks(now);
-    const linkedBillingAt = await this.checkDueLinkedBilling(now);
-    const linkEventsAt = await this.deliverLinkEvents(now);
-    const holdsAt = await this.settleDueHolds(now);
-    const circlesAt = await this.deliverCircleChanges(now);
-    const casAt = await this.purgeCas(now);
-    const dormantAt = await this.checkDormancy(now);
-    const firstPasskeyAt = await this.startDueFirstPasskey(now);
-    const takeoversAt = await this.checkTakeovers(now);
-    // Settle what this account spent with tally (batched; failures keep their own backoff).
-    const { next_at: settleAt } = await this.meter().flush();
-    let more = false;
-    // Prune expired decisions, usage windows, step-ups and authorization codes.
+    const due = [];
+    for (const work of ALARM_WORK) due.push(await work(this, now));
+    const next = due.filter(t => t !== null && t !== undefined);
+    // Other requests may queue work while an alarm awaits the network. Preserve their earlier
+    // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
+    if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
+  }
+
+  /**
+   * Delete rows that are useless once their time is over (gate requests, authorization codes, …).
+   * Returns when the first one still live ends, so none outlives it for long on an account that
+   * has nothing else to do.
+   */
+  async pruneShortLived(now) {
+    let first = null;
+    for (const [prefix, until] of Object.entries(SHORT_LIVED)) for (const [key, value] of await this.storage.list({ prefix })) {
+      const at = until(value);
+      if (at <= now) await this.storage.delete(key);
+      else first = Math.min(first ?? Infinity, at);
+    }
+    return first === null ? null : Math.max(first, now + MINUTE);
+  }
+
+  /** Prune old decisions and usage windows: soon again when more are left, else daily while there is work. */
+  async pruneRecords(now) {
     for (const [key, value] of await this.storage.list({ prefix: 'decision:', limit: 500 })) {
       if (value.at < now - DECISION_RETENTION_MS) await this.storage.delete(key);
-    }
-    // Gate requests and authorization codes are useless once their time is over; the next wake-up
-    // is set for the first one still live, so none outlives it for long on an account that has
-    // nothing else to do.
-    let shortLived = null;
-    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'dashnet:', 'emailrec:', 'wljti:', 'jagjti:', 'mcpsub:', 'mcptask:', 'clinkstate:']) for (const [key, value] of await this.storage.list({ prefix })) {
-      const until = prefix === 'gatereq:' ? requestUntil(value) : prefix === 'dashsess:' || prefix === 'dashnet:' || prefix === 'emailrec:' ? value.until : value.expires_at;
-      if (until <= now) await this.storage.delete(key);
-      else shortLived = Math.min(shortLived ?? Infinity, until);
     }
     const usage = await this.storage.list({ prefix: 'usage:', limit: 1000 });
     for (const key of usage.keys()) {
@@ -387,15 +379,48 @@ export class AccountDO {
       const cred = await this.storage.get(`cred:${cid}`);
       if (!cred || (cred.exp * 1000 < now) || (Number(start) > 0 && Number(start) * 1000 < now - 31 * DAY)) await this.storage.delete(key);
     }
-    more = usage.size === 1000;
+    if (usage.size === 1000) return now + MINUTE;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
-    // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? MINUTE : DAY) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + MINUTE), pollAt, listsAt, namedListsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, accountEventsAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, firstPasskeyAt, takeoversAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
-    // Other requests may queue work while an alarm awaits the network. Preserve their earlier
-    // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
-    if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
+    return hasWork ? now + DAY : null;
   }
 }
+
+const expiresAt = row => row.expires_at;
+const heldUntil = row => row.until;
+/** Rows kept only until a time, by key prefix, and where each keeps it. */
+const SHORT_LIVED = {
+  'gatereq:': requestUntil, 'code:': expiresAt, 'dashsess:': heldUntil, 'dashnet:': heldUntil, 'emailrec:': heldUntil,
+  'wljti:': expiresAt, 'jagjti:': expiresAt, 'mcpsub:': expiresAt, 'mcptask:': expiresAt, 'clinkstate:': expiresAt
+};
+
+/** The alarm's work, in order: each returns when it is next due (ms), or null. */
+const ALARM_WORK = [
+  (account, now) => account.pollPushes(now),
+  (account, now) => account.compact(now),
+  async (account, now) => (await account.deliverOutbox(now)).next_at,
+  (account, now) => account.deliverEmail(now),
+  (account, now) => account.publishDueLists(now),
+  (account, now) => account.publishDueNamedLists(now),
+  (account, now) => account.renewJoined(now),
+  (account, now) => account.alertJoinedBalances(now),
+  (account, now) => account.renewJoinedEvents(now),
+  (account, now) => account.deliverConsent(now),
+  (account, now) => account.deliverAccountEvents(now),
+  (account, now) => account.checkAppBudgets(now),
+  (account, now) => account.probeDueLinks(now),
+  (account, now) => account.checkDueLinkedBilling(now),
+  (account, now) => account.deliverLinkEvents(now),
+  (account, now) => account.settleDueHolds(now),
+  (account, now) => account.deliverCircleChanges(now),
+  (account, now) => account.purgeCas(now),
+  (account, now) => account.checkDormancy(now),
+  (account, now) => account.startDueFirstPasskey(now),
+  (account, now) => account.checkTakeovers(now),
+  // Settle what this account spent with tally (batched; failures keep their own backoff).
+  async (account, now) => { const { next_at: at } = await account.meter().flush(); return at === null ? null : Math.max(at, now + 1000); },
+  (account, now) => account.pruneShortLived(now),
+  (account, now) => account.pruneRecords(now)
+];
 
 /**
  * The account's operations by area (./account/). Each group is a class whose methods run with
