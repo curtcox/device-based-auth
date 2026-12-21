@@ -54,23 +54,34 @@ export function createRedactor(origins = {}, literals = {}) {
   const walk = (value, key) => {
     if (Array.isArray(value)) return value.map(item => walk(item));
     if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([name, inner]) => [text(name), walk(inner, name)]));
-    // A credential's status-list position depends on what else the server issued.
-    if (typeof value === 'number' && (key === 'idx' || key === 'shard')) return 0;
-    if (typeof value === 'number' && key && TIME_KEYS.test(key) && value > 1e9 && value < 1e11) return FIXED_TIME;
-    if (typeof value === 'number' && key && TIME_KEYS.test(key) && value > 1e12 && value < 1e14) return FIXED_TIME * 1000;
-    // Calendar periods (a month "2026-12", a day "2026-12-04") change with the day CI runs.
-    if (typeof value === 'string' && /^\d{4}-\d{2}(-\d{2})?$/.test(value)) return FIXED_DATE.slice(0, value.length);
-    // ISO date-times (as_of, checked_at): the same fixed moment, keeping the value's precision.
-    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/.test(value)) return FIXED_ISO.slice(0, value.length - 1) + 'Z';
-    // JSON inside a string (an MCP tool result's text) is redacted as JSON, so its times are fixed too.
-    if (typeof value === 'string' && /^\s*[{[]/.test(value)) {
-      let inner; try { inner = JSON.parse(value); } catch { inner = undefined; }
-      if (inner !== undefined && typeof inner === 'object' && inner !== null) return JSON.stringify(walk(inner));
-    }
-    if (typeof value === 'string') return text(value);
+    if (typeof value === 'number') return fixedNumber(value, key);
+    if (typeof value === 'string') return fixedString(value, { walk, text });
     return value;
   };
   return { text, value: walk };
+}
+
+/** A number that changes from run to run: a status-list position, or a time in seconds or milliseconds. */
+function fixedNumber(value, key) {
+  // A credential's status-list position depends on what else the server issued.
+  if (key === 'idx' || key === 'shard') return 0;
+  if (key && TIME_KEYS.test(key) && value > 1e9 && value < 1e11) return FIXED_TIME;
+  if (key && TIME_KEYS.test(key) && value > 1e12 && value < 1e14) return FIXED_TIME * 1000;
+  return value;
+}
+
+/** A string with dates fixed, JSON inside it redacted as JSON, and the rest redacted as text. */
+function fixedString(value, { walk, text }) {
+  // Calendar periods (a month "2026-12", a day "2026-12-04") change with the day CI runs.
+  if (/^\d{4}-\d{2}(-\d{2})?$/.test(value)) return FIXED_DATE.slice(0, value.length);
+  // ISO date-times (as_of, checked_at): the same fixed moment, keeping the value's precision.
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/.test(value)) return FIXED_ISO.slice(0, value.length - 1) + 'Z';
+  // JSON inside a string (an MCP tool result's text) is redacted as JSON, so its times are fixed too.
+  if (/^\s*[{[]/.test(value)) {
+    let inner; try { inner = JSON.parse(value); } catch { inner = undefined; }
+    if (inner !== undefined && typeof inner === 'object' && inner !== null) return JSON.stringify(walk(inner));
+  }
+  return text(value);
 }
 
 /**

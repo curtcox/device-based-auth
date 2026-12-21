@@ -10,6 +10,22 @@
  * Numbers, true/false and null are typed; everything else is a string. Anything else is an error.
  */
 
+/** An inline list: [a, "b, c", 'd'], each item a scalar; commas inside quotes do not split. */
+function listScalar(value, where) {
+  if (!value.endsWith(']')) throw new Error(`${where}: unclosed list`);
+  const inner = value.slice(1, -1).trim();
+  if (!inner) return [];
+  const items = []; let current = ''; let quote = null;
+  for (const char of inner) {
+    if (quote) { current += char; if (char === quote) quote = null; continue; }
+    if (char === '"' || char === "'") { quote = char; current += char; continue; }
+    if (char === ',') { items.push(scalar(current, where)); current = ''; continue; }
+    current += char;
+  }
+  items.push(scalar(current, where));
+  return items;
+}
+
 function scalar(raw, where) {
   const value = raw.trim();
   if (value === '') return '';
@@ -20,20 +36,7 @@ function scalar(raw, where) {
     if (!value.endsWith("'") || value.length < 2) throw new Error(`${where}: bad quoted string`);
     return value.slice(1, -1).replace(/''/g, "'");
   }
-  if (value.startsWith('[')) {
-    if (!value.endsWith(']')) throw new Error(`${where}: unclosed list`);
-    const inner = value.slice(1, -1).trim();
-    if (!inner) return [];
-    const items = []; let current = ''; let quote = null;
-    for (const char of inner) {
-      if (quote) { current += char; if (char === quote) quote = null; continue; }
-      if (char === '"' || char === "'") { quote = char; current += char; continue; }
-      if (char === ',') { items.push(scalar(current, where)); current = ''; continue; }
-      current += char;
-    }
-    items.push(scalar(current, where));
-    return items;
-  }
+  if (value.startsWith('[')) return listScalar(value, where);
   if (value === 'true') return true;
   if (value === 'false') return false;
   if (value === 'null' || value === '~') return null;

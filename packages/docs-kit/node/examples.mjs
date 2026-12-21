@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { makeId, parseId } from '../src/ids.js';
 import { escapeHtml, safeHref } from '../src/escape.js';
 import { relatedHtml } from './pages.mjs';
+import { parseHttp } from '../src/runner-core.js';
 
 const REQUIRED = ['title', 'summary', 'sites', 'uses', 'cost', 'creates', 'languages', 'status'];
 const REQUIRE = /^(account|balance):(dba|hashbin|cronly|subetha)$|^(provider_link|vendor_account):[a-z0-9-]+$|^(gate|device):[a-z0-9_-]+$/;
@@ -20,24 +21,11 @@ export function stepWhy(source, language) {
 }
 
 /**
- * Parse an HTTP cell: request line, headers, blank line, body. `#` lines are comments.
- * @param {string} source
+ * Parse an HTTP cell: request line, headers, blank line, body. `#` lines are comments. The runner's
+ * parser, shared; a bad cell throws its RunStopped, an Error.
  * @returns {{ method: string, url: string, headers: Record<string, string>, body: string | null }}
  */
-export function parseHttpCell(source) {
-  const lines = source.replace(/\r\n/g, '\n').split('\n').filter(line => !line.trim().startsWith('#'));
-  while (lines.length && !lines[0].trim()) lines.shift();
-  const request = /^([A-Z]+)\s+(\S+)$/.exec((lines.shift() || '').trim());
-  if (!request) throw new Error('an HTTP cell starts with "METHOD URL"');
-  const headers = {};
-  while (lines.length && lines[0].trim()) {
-    const header = /^([A-Za-z0-9-]+):\s*(.*)$/.exec(lines.shift().trim());
-    if (!header) throw new Error('bad header line in an HTTP cell');
-    headers[header[1]] = header[2];
-  }
-  const body = lines.join('\n').trim();
-  return { method: request[1], url: request[2], headers, body: body || null };
-}
+export const parseHttpCell = parseHttp;
 
 const FIELD_VALUE = value => typeof value === 'string' || typeof value === 'boolean' || (Array.isArray(value) && value.every(item => typeof item === 'string'));
 
@@ -73,23 +61,8 @@ export function handoffProblems(slug, handoffs, stepCount) {
 export function loadExample(dir, site) {
   const slug = dir.split('/').pop();
   const meta = JSON.parse(readFileSync(join(dir, 'example.json'), 'utf8'));
-  const problems = [];
-  for (const field of REQUIRED) if (meta[field] === undefined) problems.push(`${slug}: example.json needs ${field}`);
-  const parsed = parseId(meta.id);
-  if (!parsed || parsed.kind !== 'example' || parsed.slug !== slug || (parsed.site !== site && parsed.site !== 'x')) problems.push(`${slug}: id must be ${site}:example/${slug}${site === 'dba' ? ` or x:example/${slug}` : ''}`);
-  for (const requirement of meta.requires || []) if (!REQUIRE.test(requirement)) problems.push(`${slug}: unknown requirement ${requirement}`);
-  if (!Number.isInteger(meta.cost) || meta.cost < 0) problems.push(`${slug}: cost is an integer number of µ$`);
-  const stepsDir = join(dir, 'steps');
-  const names = existsSync(stepsDir) ? readdirSync(stepsDir).sort() : [];
-  const steps = names.map(name => {
-    const match = STEP.exec(name);
-    if (!match) { problems.push(`${slug}: step ${name} must be NN-<name>.js or .http`); return null; }
-    const source = readFileSync(join(stepsDir, name), 'utf8');
-    const language = match[3] === 'js' ? 'javascript' : 'http';
-    if (language === 'http') { try { parseHttpCell(source); } catch (error) { problems.push(`${slug}/${name}: ${error.message}`); } }
-    else if (!/export\s+async\s+function\s+run\s*\(\s*ctx\s*\)/.test(source)) problems.push(`${slug}/${name}: a JS step exports async function run(ctx)`);
-    return { name: match[2], file: name, language, source, why: stepWhy(source, language) };
-  }).filter(Boolean);
+  const problems = metaProblems(meta, slug, site);
+  const steps = loadSteps(join(dir, 'steps'), slug, problems);
   if (!steps.length) problems.push(`${slug}: no steps`);
   problems.push(...handoffProblems(slug, meta.handoffs, steps.length));
   const cleanup = existsSync(join(dir, 'cleanup.js')) ? readFileSync(join(dir, 'cleanup.js'), 'utf8') : null;
@@ -100,6 +73,31 @@ export function loadExample(dir, site) {
   const transcript = existsSync(transcriptPath) ? JSON.parse(readFileSync(transcriptPath, 'utf8')) : null;
   if (problems.length) throw new Error(problems.join('\n'));
   return { slug, meta, steps, cleanup, readonly, transcript };
+}
+
+/** What is wrong with an example.json: missing fields, an id for another site or slug, unknown requirements, a bad cost. */
+function metaProblems(meta, slug, site) {
+  const problems = [];
+  for (const field of REQUIRED) if (meta[field] === undefined) problems.push(`${slug}: example.json needs ${field}`);
+  const parsed = parseId(meta.id);
+  if (!parsed || parsed.kind !== 'example' || parsed.slug !== slug || (parsed.site !== site && parsed.site !== 'x')) problems.push(`${slug}: id must be ${site}:example/${slug}${site === 'dba' ? ` or x:example/${slug}` : ''}`);
+  for (const requirement of meta.requires || []) if (!REQUIRE.test(requirement)) problems.push(`${slug}: unknown requirement ${requirement}`);
+  if (!Number.isInteger(meta.cost) || meta.cost < 0) problems.push(`${slug}: cost is an integer number of µ$`);
+  return problems;
+}
+
+/** The example's steps, in file order; what is wrong with any of them is added to `problems`. */
+function loadSteps(stepsDir, slug, problems) {
+  const names = existsSync(stepsDir) ? readdirSync(stepsDir).sort() : [];
+  return names.map(name => {
+    const match = STEP.exec(name);
+    if (!match) { problems.push(`${slug}: step ${name} must be NN-<name>.js or .http`); return null; }
+    const source = readFileSync(join(stepsDir, name), 'utf8');
+    const language = match[3] === 'js' ? 'javascript' : 'http';
+    if (language === 'http') { try { parseHttpCell(source); } catch (error) { problems.push(`${slug}/${name}: ${error.message}`); } }
+    else if (!/export\s+async\s+function\s+run\s*\(\s*ctx\s*\)/.test(source)) problems.push(`${slug}/${name}: a JS step exports async function run(ctx)`);
+    return { name: match[2], file: name, language, source, why: stepWhy(source, language) };
+  }).filter(Boolean);
 }
 
 /** Every example directory under dir. */
@@ -154,26 +152,15 @@ const REQUIREMENT_TEXT = {
  */
 export function examplePage(entry, context) {
   const { example } = entry._render;
-  const { meta } = example;
   const parts = [`<h1>${escapeHtml(entry.title)}</h1>`, `<p class="lead">${escapeHtml(entry.summary)}</p>`];
   if (entry.status === 'not_live') parts.push('<p class="notice">This feature has not passed its live check on production yet; the transcript is from CI.</p>');
-  const facts = [`<dt>Sites</dt><dd>${meta.sites.map(escapeHtml).join(', ')}</dd>`, `<dt>Costs at most</dt><dd>${meta.cost} µ$ ($${(meta.cost / 1e6).toFixed(6)})${meta.cost ? '. Reads are charged as they run; every other paid call shows its price and asks you first' : ''}</dd>`];
-  if (meta.requires?.length) facts.push(`<dt>You need</dt><dd><ul>${meta.requires.map(requirement => { const [kind, what] = requirement.split(':'); return `<li>${escapeHtml(REQUIREMENT_TEXT[kind]?.(what) || requirement)}</li>`; }).join('')}</ul></dd>`);
-  facts.push(`<dt>Leaves behind</dt><dd>${meta.creates.length ? meta.creates.map(kind => `<code>${escapeHtml(kind)}</code>`).join(', ') : 'Nothing'}${meta.cleanup_note ? `. ${escapeHtml(meta.cleanup_note)}` : ''}</dd>`);
-  if (meta.handoffs?.length) facts.push(`<dt>Dashboard steps</dt><dd>${meta.handoffs.map(handoff => escapeHtml(handoff.title || handoff.step)).join('; ')} (you confirm these on the dashboard)</dd>`);
-  parts.push(`<dl class="docs-facts">${facts.join('')}</dl>`);
+  parts.push(`<dl class="docs-facts">${exampleFacts(example.meta).join('')}</dl>`);
   parts.push(`<div class="docs-runner" data-example="${escapeHtml(entry.id)}" data-bundle="${escapeHtml(entry.url.replace(/\.html$/, '.json'))}">`);
   example.steps.forEach((step, index) => {
     parts.push(`<section class="docs-cell" data-cell="${index}"><h2>${index + 1}. ${escapeHtml(step.name.replace(/-/g, ' '))}</h2>${step.why ? `<p class="docs-why">${escapeHtml(step.why)}</p>` : ''}<pre data-language="${step.language}"><code>${escapeHtml(step.source)}</code></pre></section>`);
   });
   parts.push('</div>');
-  if (example.transcript) {
-    parts.push('<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">');
-    for (const call of example.transcript.calls || []) parts.push(`<li><code>${escapeHtml(call.method)} ${escapeHtml(String(call.url || '').replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, ''))}</code> → ${escapeHtml(call.status)}${call.operation ? ` <a href="${escapeHtml(safeHref(context.url(call.operation) || '#'))}" data-ref="${escapeHtml(call.operation)}">reference</a>` : ''}${call.charged ? ` <span class="muted">(${call.charged} µ$)</span>` : ''}</li>`);
-    for (const handoff of example.transcript.handoffs || []) parts.push(`<li>On the dashboard: ${escapeHtml(handoff.title)} <span class="muted">(after step ${handoff.after + 1}; CI made <code>${escapeHtml(handoff.method)} ${escapeHtml(handoff.path)}</code> as the owner)</span></li>`);
-    parts.push('</ol>');
-    if (example.transcript.output?.length) parts.push(`<pre class="docs-output"><code>${escapeHtml(example.transcript.output.join('\n'))}</code></pre>`);
-  }
+  if (example.transcript) parts.push(...transcriptParts(example.transcript, context));
   if (example.readonly.length) {
     parts.push('<h2>In other languages</h2><p>Tested in CI; run them on your own machine.</p><ul>');
     for (const item of example.readonly) parts.push(`<li><a href="${escapeHtml(safeHref(context.sourceUrl ? context.sourceUrl(item.file) : item.file))}">${escapeHtml(item.file.split('/').pop())}</a> (${escapeHtml(item.language)})${item.run ? `: <code>${escapeHtml(item.run)}</code>` : ''}</li>`);
@@ -181,4 +168,23 @@ export function examplePage(entry, context) {
   }
   parts.push(relatedHtml(entry, context));
   return parts.join('\n');
+}
+
+/** What an example needs, costs and leaves behind, as dt/dd pairs. */
+function exampleFacts(meta) {
+  const facts = [`<dt>Sites</dt><dd>${meta.sites.map(escapeHtml).join(', ')}</dd>`, `<dt>Costs at most</dt><dd>${meta.cost} µ$ ($${(meta.cost / 1e6).toFixed(6)})${meta.cost ? '. Reads are charged as they run; every other paid call shows its price and asks you first' : ''}</dd>`];
+  if (meta.requires?.length) facts.push(`<dt>You need</dt><dd><ul>${meta.requires.map(requirement => { const [kind, what] = requirement.split(':'); return `<li>${escapeHtml(REQUIREMENT_TEXT[kind]?.(what) || requirement)}</li>`; }).join('')}</ul></dd>`);
+  facts.push(`<dt>Leaves behind</dt><dd>${meta.creates.length ? meta.creates.map(kind => `<code>${escapeHtml(kind)}</code>`).join(', ') : 'Nothing'}${meta.cleanup_note ? `. ${escapeHtml(meta.cleanup_note)}` : ''}</dd>`);
+  if (meta.handoffs?.length) facts.push(`<dt>Dashboard steps</dt><dd>${meta.handoffs.map(handoff => escapeHtml(handoff.title || handoff.step)).join('; ')} (you confirm these on the dashboard)</dd>`);
+  return facts;
+}
+
+/** What CI saw: each call and dashboard step, then the output. */
+function transcriptParts(transcript, context) {
+  const parts = ['<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">'];
+  for (const call of transcript.calls || []) parts.push(`<li><code>${escapeHtml(call.method)} ${escapeHtml(String(call.url || '').replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, ''))}</code> → ${escapeHtml(call.status)}${call.operation ? ` <a href="${escapeHtml(safeHref(context.url(call.operation) || '#'))}" data-ref="${escapeHtml(call.operation)}">reference</a>` : ''}${call.charged ? ` <span class="muted">(${call.charged} µ$)</span>` : ''}</li>`);
+  for (const handoff of transcript.handoffs || []) parts.push(`<li>On the dashboard: ${escapeHtml(handoff.title)} <span class="muted">(after step ${handoff.after + 1}; CI made <code>${escapeHtml(handoff.method)} ${escapeHtml(handoff.path)}</code> as the owner)</span></li>`);
+  parts.push('</ol>');
+  if (transcript.output?.length) parts.push(`<pre class="docs-output"><code>${escapeHtml(transcript.output.join('\n'))}</code></pre>`);
+  return parts;
 }

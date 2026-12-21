@@ -57,7 +57,7 @@ export function fillTemplate(template, scope) {
 }
 
 /**
- * Parse an HTTP cell (the browser copy of node/examples.mjs parseHttpCell).
+ * Parse an HTTP cell (also node/examples.mjs parseHttpCell).
  * @param {string} source
  */
 export function parseHttp(source) {

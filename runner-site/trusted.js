@@ -221,66 +221,12 @@ async function startRun(mode, example) {
   try {
     const ops = await operations();
     const sites = mode === 'preview' ? config.preview_sites : config.sites;
-    let fetcher; let dbaView;
-    if (mode === 'preview') {
-      if (!example.transcript) throw new RunStopped('This example has no recorded run to preview.', 'no_transcript');
-      append('<p class="muted">Preview: every request is answered from the run CI recorded. Nothing is sent and nothing is charged.</p>');
-      const recorded = transcriptFetch(example.transcript);
-      fetcher = async (url, init) => { const response = await recorded(url, init); run.calls.push({ method: (init.method || 'GET').toUpperCase(), url, status: response.status, charged: 0, operation: example.transcript.calls[run.calls.length]?.operation }); append(callHtml(run.calls.at(-1), ops)); return response; };
-      dbaView = example.transcript.dba;
-    } else {
-      const needed = actionsOf(example.grants);
-      const missing = missingActions(dba, needed);
-      const needsSiblings = example.sites.some(site => site !== 'dba') && (!siblings.credential || siblings.expiresIn() <= 0);
-      if ((missing.length || needsSiblings) && !(await connectPanel(example, missing, needsSiblings))) throw new RunStopped('Not connected.', 'not_connected');
-      render(h`<h2>${example.title}</h2>`);
-      append(h`<p class="muted">Live run on production with your account. Reads are charged as they run, with the cost beside each; every other paid call shows its price and waits for you. Limit ${RUN_MS / 1000} s and 100 requests.</p>`);
-      append('<p><button type="button" class="secondary" data-act="stop">Stop</button> <button type="button" class="secondary" data-act="extend">Give it another minute</button></p>');
-      const audienceOf = url => Object.entries(config.sites).find(([, origin]) => origin === new URL(url).origin)?.[0] || 'dba';
-      const priced = createPricedFetch({
-        origins: [...Object.values(config.sites), ...(config.extra_origins || [])], send: request => fetch(request),
-        authorize: async (method, url, { nonce } = {}) => {
-          const device = audienceOf(url) === 'dba' ? dba : siblings;
-          if (!device.credential) throw new RunStopped(`No credential for ${new URL(url).origin}`, 'not_connected');
-          if (nonce) device.nonces.set(new URL(url).origin, nonce);
-          return device.headers(method, url);
-        },
-        operationFor: (method, url) => {
-          const op = operationMatcher(ops)(method, url);
-          if (!op) throw new RunStopped(`Refused: ${method} ${new URL(url).pathname} is not a documented operation of ${new URL(url).origin}`, 'undocumented_operation');
-          return op;
-        },
-        allowance: 0, requestLimit: 100,
-        confirm: async quote => {
-          if (run.allowance >= quote.price_microdollars) { run.allowance -= quote.price_microdollars; return true; }
-          return confirmPanel(quote);
-        },
-        record: entry => {
-          run.calls.push(entry); append(callHtml(entry, ops));
-          const kind = CREATING[entry.operation];
-          if (kind && entry.status < 300) entry.response?.clone().json().then(body => { run.created.push({ kind, id: body.cid || body.id || body.name || '?' }); }).catch(() => {});
-          // The runner's own credential renewed by a step: keep the new version, or the runner's
-          // next renewal would be refused as superseded.
-          if (entry.status === 200 && entry.method === 'POST' && new URL(entry.url).pathname === `/api/v1/credentials/${dba.payload?.cid}/renew`) {
-            entry.response?.clone().json().then(async body => { if (body.credential && !body.rotated) { dba.state = { ...dba.state, credential: body.credential }; await dba.save(); } }).catch(() => {});
-          }
-        }
-      });
-      fetcher = priced.fetch; run.priced = priced;
-      dbaView = { thumbprint: dba.state?.publicJwk ? await thumbprint(dba.state.publicJwk) : null, publicJwk: dba.state?.publicJwk || null, credential: dba.credential, payload: dba.payload };
-    }
-    const guarded = async (url, init) => {
-      // Rotation would bind the runner's credential to a key the edited code made and holds.
-      if (/\/api\/v1\/credentials\/[^/]+\/renew$/.test(new URL(url).pathname) && String(init?.body || '').includes('new_key_proof')) throw new RunStopped('Refused: the runner keeps its own key, so a step may renew its credential but not rotate it.', 'rotation_refused');
-      if (Date.now() > run.deadline) throw new RunStopped('Out of time: the run passed its limit.', 'time_limit'); if (run.stopped) throw new RunStopped(run.stopped, 'stopped'); return fetcher(url, init); };
+    const { fetcher, dbaView } = mode === 'preview' ? previewFetcher(example, ops) : await liveFetcher(example, ops);
+    const guarded = guardedFetch(fetcher);
     run.frame = example.steps.some(step => step.language === 'javascript') ? await codeFrame() : null;
     for (const [index, step] of example.steps.entries()) {
       failure.step = index;
-      append(h`<h3>${index + 1}. ${step.name.replace(/-/g, ' ')}</h3>`);
-      const work = step.language === 'http'
-        ? runHttpCell(step.source, { state, sites, dba: dbaView }, guarded).then(result => { state[step.name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())] = result.body; append(showHtml('json', result.body)); })
-        : runCell(run.frame, step.source, { state, sites, dba: dbaView }, guarded).then(next => Object.assign(state, next));
-      await Promise.race([work, new Promise((_, reject) => { run.reject = reject; const tick = setInterval(() => { if (Date.now() > run.deadline) { clearInterval(tick); reject(new RunStopped('Out of time: the run passed its limit.', 'time_limit')); } }, 500); work.finally(() => clearInterval(tick)); })]);
+      await runStep(step, index, { state, sites, dba: dbaView }, guarded);
       for (const handoff of (example.handoffs || []).filter(item => item.after === index)) {
         if (mode === 'live') await handoffPanel(handoff, { state, sites, dba: dbaView });
         else append(h`<div class="card"><p><strong>${handoff.title}</strong></p><p class="muted">On the dashboard: in a live run you make this change there yourself, and the recording continues from what CI made as the owner.</p></div>`);
@@ -294,19 +240,98 @@ async function startRun(mode, example) {
     append(h`<p class="error">${caught.message}</p>`);
     if (caught.deposit_url) append(`<p><a href="${escapeHtml(safeHref(caught.deposit_url))}" target="_blank" rel="noopener">Add credit</a></p>`);
   } finally {
-    run.frame?.remove();
-    const spent = run.calls.reduce((sum, call) => sum + (call.charged || 0) + (call.quote_cost || 0), 0);
-    const bySite = run.priced ? run.priced.totals().spent : {};
-    append(`<div class="totals"><strong>Spent this run:</strong> ${h`${spent} µ$ (${usd(spent)})`}${Object.keys(bySite).length ? ` — ${Object.entries(bySite).map(([site, amount]) => h`${new URL(site).host} ${amount} µ$`).join(', ')}` : ''}</div>`);
-    if (run.created.length) append(`<div class="card"><p><strong>Created by this run</strong></p><ul>${run.created.map(item => h`<li>${item.kind}: ${item.id}</li>`).join('')}</ul>${example.cleanup_note ? h`<p>${example.cleanup_note}</p>` : ''}<p class="muted">They stay until you remove them on the dashboard.</p></div>`);
-    if (!ok && mode === 'live') append('<p><button type="button" class="secondary" id="report">Report a problem</button></p>');
-    document.getElementById('report')?.addEventListener('click', () => reportPanel(example, failure));
-    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-    history.unshift({ at: Date.now(), id: example.id, title: example.title, mode, ok, spent });
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
-    post({ type: 'done', ok, error });
-    run = null;
+    finishRun(example, { mode, ok, error, failure });
   }
+}
+
+/** A preview: every request is answered from the run CI recorded. */
+function previewFetcher(example, ops) {
+  if (!example.transcript) throw new RunStopped('This example has no recorded run to preview.', 'no_transcript');
+  append('<p class="muted">Preview: every request is answered from the run CI recorded. Nothing is sent and nothing is charged.</p>');
+  const recorded = transcriptFetch(example.transcript);
+  const fetcher = async (url, init) => { const response = await recorded(url, init); run.calls.push({ method: (init.method || 'GET').toUpperCase(), url, status: response.status, charged: 0, operation: example.transcript.calls[run.calls.length]?.operation }); append(callHtml(run.calls.at(-1), ops)); return response; };
+  return { fetcher, dbaView: example.transcript.dba };
+}
+
+/** A live run: connect if the example needs more, then send each request priced, signed by the right device. */
+async function liveFetcher(example, ops) {
+  const needed = actionsOf(example.grants);
+  const missing = missingActions(dba, needed);
+  const needsSiblings = example.sites.some(site => site !== 'dba') && (!siblings.credential || siblings.expiresIn() <= 0);
+  if ((missing.length || needsSiblings) && !(await connectPanel(example, missing, needsSiblings))) throw new RunStopped('Not connected.', 'not_connected');
+  render(h`<h2>${example.title}</h2>`);
+  append(h`<p class="muted">Live run on production with your account. Reads are charged as they run, with the cost beside each; every other paid call shows its price and waits for you. Limit ${RUN_MS / 1000} s and 100 requests.</p>`);
+  append('<p><button type="button" class="secondary" data-act="stop">Stop</button> <button type="button" class="secondary" data-act="extend">Give it another minute</button></p>');
+  const audienceOf = url => Object.entries(config.sites).find(([, origin]) => origin === new URL(url).origin)?.[0] || 'dba';
+  const priced = createPricedFetch({
+    origins: [...Object.values(config.sites), ...(config.extra_origins || [])], send: request => fetch(request),
+    authorize: async (method, url, { nonce } = {}) => {
+      const device = audienceOf(url) === 'dba' ? dba : siblings;
+      if (!device.credential) throw new RunStopped(`No credential for ${new URL(url).origin}`, 'not_connected');
+      if (nonce) device.nonces.set(new URL(url).origin, nonce);
+      return device.headers(method, url);
+    },
+    operationFor: (method, url) => {
+      const op = operationMatcher(ops)(method, url);
+      if (!op) throw new RunStopped(`Refused: ${method} ${new URL(url).pathname} is not a documented operation of ${new URL(url).origin}`, 'undocumented_operation');
+      return op;
+    },
+    allowance: 0, requestLimit: 100,
+    confirm: async quote => {
+      if (run.allowance >= quote.price_microdollars) { run.allowance -= quote.price_microdollars; return true; }
+      return confirmPanel(quote);
+    },
+    record: entry => recordCall(entry, ops)
+  });
+  run.priced = priced;
+  const dbaView = { thumbprint: dba.state?.publicJwk ? await thumbprint(dba.state.publicJwk) : null, publicJwk: dba.state?.publicJwk || null, credential: dba.credential, payload: dba.payload };
+  return { fetcher: priced.fetch, dbaView };
+}
+
+/** Show a live call, note what it created, and keep the runner's credential when a step renews it. */
+function recordCall(entry, ops) {
+  run.calls.push(entry); append(callHtml(entry, ops));
+  const kind = CREATING[entry.operation];
+  if (kind && entry.status < 300) entry.response?.clone().json().then(body => { run.created.push({ kind, id: body.cid || body.id || body.name || '?' }); }).catch(() => {});
+  // The runner's own credential renewed by a step: keep the new version, or the runner's
+  // next renewal would be refused as superseded.
+  if (entry.status === 200 && entry.method === 'POST' && new URL(entry.url).pathname === `/api/v1/credentials/${dba.payload?.cid}/renew`) {
+    entry.response?.clone().json().then(async body => { if (body.credential && !body.rotated) { dba.state = { ...dba.state, credential: body.credential }; await dba.save(); } }).catch(() => {});
+  }
+}
+
+/** The fetch a step gets: no key rotation, and nothing after the run's time is up or it was stopped. */
+function guardedFetch(fetcher) {
+  return async (url, init) => {
+    // Rotation would bind the runner's credential to a key the edited code made and holds.
+    if (/\/api\/v1\/credentials\/[^/]+\/renew$/.test(new URL(url).pathname) && String(init?.body || '').includes('new_key_proof')) throw new RunStopped('Refused: the runner keeps its own key, so a step may renew its credential but not rotate it.', 'rotation_refused');
+    if (Date.now() > run.deadline) throw new RunStopped('Out of time: the run passed its limit.', 'time_limit'); if (run.stopped) throw new RunStopped(run.stopped, 'stopped'); return fetcher(url, init); };
+}
+
+/** Run one step (an HTTP cell here, JS in the code frame) until it ends, the run is stopped, or time is up. */
+async function runStep(step, index, scope, guarded) {
+  const { state } = scope;
+  append(h`<h3>${index + 1}. ${step.name.replace(/-/g, ' ')}</h3>`);
+  const work = step.language === 'http'
+    ? runHttpCell(step.source, scope, guarded).then(result => { state[step.name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())] = result.body; append(showHtml('json', result.body)); })
+    : runCell(run.frame, step.source, scope, guarded).then(next => Object.assign(state, next));
+  await Promise.race([work, new Promise((_, reject) => { run.reject = reject; const tick = setInterval(() => { if (Date.now() > run.deadline) { clearInterval(tick); reject(new RunStopped('Out of time: the run passed its limit.', 'time_limit')); } }, 500); work.finally(() => clearInterval(tick)); })]);
+}
+
+/** After a run: what it spent and created, a way to report a failure, the history entry, and the done message. */
+function finishRun(example, { mode, ok, error, failure }) {
+  run.frame?.remove();
+  const spent = run.calls.reduce((sum, call) => sum + (call.charged || 0) + (call.quote_cost || 0), 0);
+  const bySite = run.priced ? run.priced.totals().spent : {};
+  append(`<div class="totals"><strong>Spent this run:</strong> ${h`${spent} µ$ (${usd(spent)})`}${Object.keys(bySite).length ? ` — ${Object.entries(bySite).map(([site, amount]) => h`${new URL(site).host} ${amount} µ$`).join(', ')}` : ''}</div>`);
+  if (run.created.length) append(`<div class="card"><p><strong>Created by this run</strong></p><ul>${run.created.map(item => h`<li>${item.kind}: ${item.id}</li>`).join('')}</ul>${example.cleanup_note ? h`<p>${example.cleanup_note}</p>` : ''}<p class="muted">They stay until you remove them on the dashboard.</p></div>`);
+  if (!ok && mode === 'live') append('<p><button type="button" class="secondary" id="report">Report a problem</button></p>');
+  document.getElementById('report')?.addEventListener('click', () => reportPanel(example, failure));
+  const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+  history.unshift({ at: Date.now(), id: example.id, title: example.title, mode, ok, spent });
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
+  post({ type: 'done', ok, error });
+  run = null;
 }
 
 async function thumbprint(jwk) {

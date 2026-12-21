@@ -34,16 +34,9 @@ export async function runnerOrigin(fetcher = fetch, where = location) {
 const storageKey = id => `dba-docs-edits:${id}`;
 function savedEdits(id) { try { return JSON.parse(localStorage.getItem(storageKey(id)) || '{}'); } catch { return {}; } }
 
-/**
- * Mount the example UI.
- * @param {HTMLElement} host the .docs-runner element (data-bundle: the example's JSON bundle)
- */
-export async function mountExample(host) {
-  const bundle = await (await fetch(host.dataset.bundle)).json();
-  const origin = await runnerOrigin();
-  const edits = savedEdits(bundle.id);
+/** Replace each cell's code with an editor (keeping this browser's saved edits); HTTP cells also show curl and fetch forms. */
+function mountEditors(host, bundle, edits) {
   const editors = [];
-  host.classList.add('docs-example-ui');
   for (const section of host.querySelectorAll('.docs-cell')) {
     const index = Number(section.dataset.cell);
     const step = bundle.steps[index];
@@ -55,14 +48,44 @@ export async function mountExample(host) {
       onChange: value => { const all = savedEdits(bundle.id); if (value === step.source) delete all[index]; else all[index] = value; localStorage.setItem(storageKey(bundle.id), JSON.stringify(all)); }
     });
     editors[index] = editor;
-    if (step.language === 'http') {
-      const forms = document.createElement('details');
-      forms.innerHTML = '<summary>As <code>dba curl</code> and <code>fetch</code></summary><pre data-language="sh"><code></code></pre><pre data-language="javascript"><code></code></pre>';
-      const refresh = () => { try { const f = httpForms(editor.getValue()); const [a, b] = forms.querySelectorAll('code'); a.textContent = f.curl; b.textContent = f.fetch; forms.querySelectorAll('pre').forEach(p => delete p.dataset.highlighted); highlightAll(forms); } catch { /* shown once valid */ } };
-      forms.addEventListener('toggle', refresh);
-      holder.after(forms);
-    }
+    if (step.language === 'http') holder.after(httpFormsDetails(editor));
   }
+  return editors;
+}
+
+/** An HTTP cell as `dba curl` and `fetch`, refreshed from the editor each time it is opened. */
+function httpFormsDetails(editor) {
+  const forms = document.createElement('details');
+  forms.innerHTML = '<summary>As <code>dba curl</code> and <code>fetch</code></summary><pre data-language="sh"><code></code></pre><pre data-language="javascript"><code></code></pre>';
+  const refresh = () => { try { const f = httpForms(editor.getValue()); const [a, b] = forms.querySelectorAll('code'); a.textContent = f.curl; b.textContent = f.fetch; forms.querySelectorAll('pre').forEach(p => delete p.dataset.highlighted); highlightAll(forms); } catch { /* shown once valid */ } };
+  forms.addEventListener('toggle', refresh);
+  return forms;
+}
+
+/** A shared link: show what changed, load it only on request, then run only on another click. */
+async function showSharedEdits(host, bundle, editors) {
+  const fragment = /^#edits=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (!fragment) return;
+  const shared = await decodeShare(fragment[1], bundle.id);
+  const banner = document.createElement('div');
+  banner.className = 'docs-banner';
+  if (!shared) banner.textContent = 'This link carries code edits that could not be read; the published code is shown.';
+  else {
+    banner.innerHTML = `<p><strong>Someone else changed this code.</strong> Read the changes before you load or run them.</p>${Object.entries(shared).map(([index, source]) => `<p>Step ${Number(index) + 1}</p><pre class="docs-diff">${diffHtml(bundle.steps[index]?.source ?? '', source)}</pre>`).join('')}<button type="button">Load these changes into the editor</button>`;
+    banner.querySelector('button').addEventListener('click', () => { for (const [index, source] of Object.entries(shared)) editors[index]?.setValue(source); banner.querySelector('button').remove(); banner.append('Loaded. Nothing has run; press Run or Preview when you are ready.'); });
+  }
+  host.before(banner);
+}
+
+/**
+ * Mount the example UI.
+ * @param {HTMLElement} host the .docs-runner element (data-bundle: the example's JSON bundle)
+ */
+export async function mountExample(host) {
+  const bundle = await (await fetch(host.dataset.bundle)).json();
+  const origin = await runnerOrigin();
+  host.classList.add('docs-example-ui');
+  const editors = mountEditors(host, bundle, savedEdits(bundle.id));
   const toolbar = document.createElement('div');
   toolbar.className = 'docs-toolbar';
   toolbar.innerHTML = `<button type="button" data-act="run"${origin ? '' : ' disabled'}>Run on production</button><button type="button" class="secondary" data-act="preview"${origin ? '' : ' disabled'}>Preview</button><button type="button" class="secondary" data-act="reset">Reset</button><button type="button" class="secondary" data-act="diff">Diff</button><button type="button" class="secondary" data-act="share">Share</button><span class="muted docs-toolbar-status" aria-live="polite"></span>`;
@@ -72,19 +95,7 @@ export async function mountExample(host) {
   if (!origin) status.textContent = 'The runner is not available here yet: read the cells and what CI saw below.';
   const sources = () => bundle.steps.map((step, index) => editors[index]?.getValue() ?? step.source);
 
-  // A shared link: show what changed, load it only on request, then run only on another click.
-  const fragment = /^#edits=([A-Za-z0-9_-]+)$/.exec(location.hash);
-  if (fragment) {
-    const shared = await decodeShare(fragment[1], bundle.id);
-    const banner = document.createElement('div');
-    banner.className = 'docs-banner';
-    if (!shared) banner.textContent = 'This link carries code edits that could not be read; the published code is shown.';
-    else {
-      banner.innerHTML = `<p><strong>Someone else changed this code.</strong> Read the changes before you load or run them.</p>${Object.entries(shared).map(([index, source]) => `<p>Step ${Number(index) + 1}</p><pre class="docs-diff">${diffHtml(bundle.steps[index]?.source ?? '', source)}</pre>`).join('')}<button type="button">Load these changes into the editor</button>`;
-      banner.querySelector('button').addEventListener('click', () => { for (const [index, source] of Object.entries(shared)) editors[index]?.setValue(source); banner.querySelector('button').remove(); banner.append('Loaded. Nothing has run; press Run or Preview when you are ready.'); });
-    }
-    host.before(banner);
-  }
+  await showSharedEdits(host, bundle, editors);
 
   let frame = null; let ready = null; let running = false;
   const ensureFrame = () => ready ||= new Promise((resolve, reject) => {

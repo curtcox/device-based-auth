@@ -16,7 +16,7 @@ import { escapeHtml } from '../src/escape.js';
 import { llmsDocs, llmsDocsIndex } from './llms.mjs';
 import { coverageReport, coverageBody } from './coverage.mjs';
 
-export const KIT_VERSION = '1.0.12';
+export const KIT_VERSION = '1.0.13';
 export { shard, SHARD_BYTES };
 const LIST_PAGES = { error: ['errors', 'Error codes', 'Every error code the API returns, its HTTP status and what to do.'], price: ['prices', 'Prices', 'Every priced operation, in integer micro-dollars (µ$).'], tool: ['tools', 'MCP tools', 'Every tool on the MCP server.'], cli: ['cli', 'CLI commands', 'Every command of the CLI.'], vendor: ['vendors', 'Vendors', 'Each vendor and what of it the site uses.'] };
 
@@ -82,7 +82,6 @@ export function loadSiblingManifests(dir) {
  */
 export function buildSite(config) {
   const root = config.root;
-  const outDir = config.outDir;
   const files = new Map();
   const problems = [];
   const concepts = config.conceptsDir ? loadConcepts(join(root, config.conceptsDir), config.site) : [];
@@ -99,78 +98,111 @@ export function buildSite(config) {
     return siblings.url(id, config.origin);
   };
   const context = { resolve, url, tryIt: config.tryIt, errorsFor: config.errorsFor, specUrl: config.specUrl, sourceUrl: config.sourceUrl, rewriteHref: config.rewriteHref };
-  const layout = (path, page) => config.layout({ ...page, path });
+  const site = { config, files, context, outDir: config.outDir, layout: (path, page) => config.layout({ ...page, path }) };
+  // The reference comes first: packing it into pages moves its entries' urls, which later pages link to.
+  referencePages(site, entries);
+  const conceptSections = conceptPages(site, concepts);
+  examplePages(site, examples);
+  problems.push(...indexFiles(site, entries, conceptSections));
+  siteFiles(site, entries, url);
+  problems.push(...checkLinks(entries, pages, resolve, config));
+  return { files, manifest: site.manifest, entries, problems };
+}
 
-  // API reference and list pages: render each section, then pack a group's sections into pages
-  // under the size limit, and point each entry at the page it landed on.
-  const referenceIndex = [];
-  const packed = (name, meta, sections, anchorOf, tocOf) => {
-    const packs = []; let current = []; let bytes = 0;
-    for (const section of sections) {
-      const size = Buffer.byteLength(section.html) + 200;
-      if (current.length && bytes + size > SHARD_BYTES - 8 * 1024) { packs.push(current); current = []; bytes = 0; }
-      current.push(section); bytes += size;
-    }
-    if (current.length) packs.push(current);
-    const pageName = index => (index === 0 ? name : `${name}-${index + 1}`);
-    packs.forEach((pack, index) => {
-      for (const { entry } of pack) entry.url = `/docs/api/${pageName(index)}.html#${anchorOf(entry)}`;
-      const title = packs.length > 1 ? `${meta.title} (${index + 1} of ${packs.length})` : meta.title;
-      const others = packs.length > 1 ? `<p>Parts: ${packs.map((_, i) => (i === index ? `<strong>${i + 1}</strong>` : `<a href="${pageName(i)}.html">${i + 1}</a>`)).join(' ')}</p>\n` : '';
-      files.set(`${outDir}/api/${pageName(index)}.html`, layout(`/docs/api/${pageName(index)}.html`, { title: `${title} — API reference`, description: meta.summary, body: `<h1>${escapeHtml(title)}</h1>\n<p class="lead">${escapeHtml(meta.summary)}</p>\n${others}${tocOf(pack.map(section => section.entry))}\n${pack.map(section => section.html).join('\n')}`, kind: 'reference' }));
-      referenceIndex.push({ name: pageName(index), title, summary: meta.summary, count: pack.length });
-    });
-  };
+/**
+ * Pack a group's rendered sections into pages under the size limit, point each entry at the page
+ * it landed on, and list the pages in `index`.
+ */
+function packPages(site, { name, meta, sections, anchorOf, tocOf }, index) {
+  const packs = []; let current = []; let bytes = 0;
+  for (const section of sections) {
+    const size = Buffer.byteLength(section.html) + 200;
+    if (current.length && bytes + size > SHARD_BYTES - 8 * 1024) { packs.push(current); current = []; bytes = 0; }
+    current.push(section); bytes += size;
+  }
+  if (current.length) packs.push(current);
+  const pageName = i => (i === 0 ? name : `${name}-${i + 1}`);
+  packs.forEach((pack, i) => {
+    for (const { entry } of pack) entry.url = `/docs/api/${pageName(i)}.html#${anchorOf(entry)}`;
+    const title = packs.length > 1 ? `${meta.title} (${i + 1} of ${packs.length})` : meta.title;
+    const others = packs.length > 1 ? `<p>Parts: ${packs.map((_, j) => (j === i ? `<strong>${j + 1}</strong>` : `<a href="${pageName(j)}.html">${j + 1}</a>`)).join(' ')}</p>\n` : '';
+    site.files.set(`${site.outDir}/api/${pageName(i)}.html`, site.layout(`/docs/api/${pageName(i)}.html`, { title: `${title} — API reference`, description: meta.summary, body: `<h1>${escapeHtml(title)}</h1>\n<p class="lead">${escapeHtml(meta.summary)}</p>\n${others}${tocOf(pack.map(section => section.entry))}\n${pack.map(section => section.html).join('\n')}`, kind: 'reference' }));
+    index.push({ name: pageName(i), title, summary: meta.summary, count: pack.length });
+  });
+}
+
+const opToc = list => `<nav class="docs-toc" aria-label="Operations"><ul>${list.map(entry => `<li><a href="#${escapeHtml(entry._render.op.operationId)}"><code>${escapeHtml(entry.title)}</code></a></li>`).join('')}</ul></nav>`;
+
+/** API reference and list pages: render each section, then pack a group's sections into pages. */
+function referencePages(site, entries) {
+  const { config, context } = site;
+  const index = [];
   const groups = new Map();
   for (const entry of entries.filter(entry => entry.kind === 'operation' && entry._render)) {
     if (!groups.has(entry._render.group)) groups.set(entry._render.group, []);
     groups.get(entry._render.group).push({ entry, html: renderOperation(config.openapi, entry, context) });
   }
-  const opToc = list => `<nav class="docs-toc" aria-label="Operations"><ul>${list.map(entry => `<li><a href="#${escapeHtml(entry._render.op.operationId)}"><code>${escapeHtml(entry.title)}</code></a></li>`).join('')}</ul></nav>`;
-  for (const [group, sections] of groups) packed(group, config.referenceGroups?.[group] || { title: group, summary: `Operations under ${group}.` }, sections, entry => entry._render.op.operationId, opToc);
+  for (const [group, sections] of groups) packPages(site, { name: group, meta: config.referenceGroups?.[group] || { title: group, summary: `Operations under ${group}.` }, sections, anchorOf: entry => entry._render.op.operationId, tocOf: opToc }, index);
   for (const [kind, [name, title, summary]] of Object.entries(LIST_PAGES)) {
     const list = entries.filter(entry => entry.kind === kind && entry.url.startsWith(`/docs/api/${name}.html`));
-    if (list.length) packed(name, { title, summary }, list.map(entry => ({ entry, html: listSection(entry, context) })), entry => slugOf(entry.id), listToc);
+    if (list.length) packPages(site, { name, meta: { title, summary }, sections: list.map(entry => ({ entry, html: listSection(entry, context) })), anchorOf: entry => slugOf(entry.id), tocOf: listToc }, index);
   }
-  if (referenceIndex.length) {
-    referenceIndex.sort((a, b) => a.title.localeCompare(b.title));
-    files.set(`${outDir}/api/index.html`, layout('/docs/api/index.html', { title: 'API reference', description: 'Every operation, error code, price, MCP tool and CLI command, generated from the source.', body: `<h1>API reference</h1>\n<p class="lead">Generated from the route table, the OpenAPI document, the prices and the tool catalog, so it cannot list something that does not exist.</p>\n<ul class="docs-cards">${referenceIndex.map(page => `<li><a href="${page.name}.html">${escapeHtml(page.title)}</a> <span class="muted">(${page.count})</span><br>${escapeHtml(page.summary)}</li>`).join('')}</ul>`, kind: 'reference' }));
-  }
+  if (!index.length) return;
+  index.sort((a, b) => a.title.localeCompare(b.title));
+  site.files.set(`${site.outDir}/api/index.html`, site.layout('/docs/api/index.html', { title: 'API reference', description: 'Every operation, error code, price, MCP tool and CLI command, generated from the source.', body: `<h1>API reference</h1>\n<p class="lead">Generated from the route table, the OpenAPI document, the prices and the tool catalog, so it cannot list something that does not exist.</p>\n<ul class="docs-cards">${index.map(page => `<li><a href="${page.name}.html">${escapeHtml(page.title)}</a> <span class="muted">(${page.count})</span><br>${escapeHtml(page.summary)}</li>`).join('')}</ul>`, kind: 'reference' }));
+}
 
-  // Concept pages.
-  const conceptSections = new Map();
+/** Concept pages and their index; returns each concept's headings, for the search index. */
+function conceptPages(site, concepts) {
+  const { files, outDir, layout, context } = site;
+  const sections = new Map();
   for (const entry of concepts) {
     const page = conceptPage(entry, context);
-    conceptSections.set(entry.id, page.headings);
+    sections.set(entry.id, page.headings);
     files.set(`${outDir}/concepts/${slugOf(entry.id)}.html`, layout(entry.url, { title: entry.title, description: entry.summary, body: `<h1>${escapeHtml(entry.title)}</h1>\n${page.body}`, kind: 'concept', id: entry.id }));
   }
   if (concepts.length) {
     const sorted = [...concepts].sort((a, b) => a.title.localeCompare(b.title));
     files.set(`${outDir}/concepts/index.html`, layout('/docs/concepts/index.html', { title: 'Concepts', description: 'Each idea, explained once.', body: `<h1>Concepts</h1>\n<p class="lead">Each idea, explained once, with its rules, limits and the examples that use it.</p>\n<ul class="docs-cards">${sorted.map(entry => `<li><a href="${escapeHtml(entry.url.split('/').pop())}">${escapeHtml(entry.title)}</a><br>${escapeHtml(entry.summary)}</li>`).join('')}</ul>`, kind: 'concept' }));
   }
+  return sections;
+}
 
-  // Example pages.
+/** Example pages, the JSON bundles the runner loads, and their index. */
+function examplePages(site, examples) {
+  const { files, outDir, layout, context } = site;
   for (const entry of examples) {
     const slug = slugOf(entry.id);
     files.set(`${outDir}/examples/${slug}.html`, layout(entry.url, { title: entry.title, description: entry.summary, body: examplePage(entry, context), kind: 'example', id: entry.id }));
     files.set(`${outDir}/examples/${slug}.json`, `${JSON.stringify(exampleBundle(entry))}\n`);
   }
   if (examples.length) files.set(`${outDir}/examples/index.html`, layout('/docs/examples/index.html', { title: 'Examples', description: 'Runnable examples.', body: `<h1>Examples</h1>\n<p class="lead">Every example runs in CI before it is published. Read what it does, preview it from its recorded run, or run it on production with your own account: reads are charged as they run, and every other paid call shows its price and waits for your confirmation.</p>\n<ul class="docs-cards">${examples.map(entry => `<li><a href="${escapeHtml(entry.url.split('/').pop())}">${escapeHtml(entry.title)}</a>${entry.status === 'not_live' ? ' <span class="muted">(not live)</span>' : ''}<br>${escapeHtml(entry.summary)}</li>`).join('')}</ul>`, kind: 'example' }));
+}
 
-  // Manifest (sharded by kind, then by size) and the search index: one record per entry and per
-  // page section.
+/**
+ * The manifest (sharded by kind, then by size) and the search index: one record per entry and per
+ * page section. Keeps the manifest on `site`; returns its problems.
+ */
+function indexFiles(site, entries, conceptSections) {
+  const { config, files, outDir } = site;
   const manifest = manifestFiles({ site: config.site, origin: config.origin, generatedBy: `docs-kit ${KIT_VERSION}` }, entries);
-  problems.push(...manifest.problems);
+  site.manifest = manifest.manifest;
   for (const [name, content] of manifest.files) files.set(`${outDir}/${name}`, content);
   const records = entries.flatMap(entry => entryRecords(entry, entry._render?.page ? { page: entry._render.page } : entry.kind === 'concept' ? { headings: (conceptSections.get(entry.id) || []).map(h => h.text), body: entry._render.body.replace(/[#`*_>|-]+/g, ' ').replace(/\s+/g, ' ') } : {}));
   for (const [name, content] of searchIndexFiles({ site: config.site, origin: config.origin, siblings: config.siblingOrigins || [], synonyms: config.synonyms || {} }, records)) files.set(`${outDir}/${name}`, content);
+  return manifest.problems;
+}
 
-  // The kit's runtime configuration: sibling origins for search and the runner's origin.
-  // The coverage report (DX11): what no example calls and no page uses yet.
+/**
+ * The coverage report (DX11: what no example calls and no page uses yet), the docs as one
+ * plain-text file for agents (DX10) where the site wants it, and the kit's runtime configuration:
+ * sibling origins for search and the runner's origin.
+ */
+function siteFiles(site, entries, url) {
+  const { config, files, outDir, layout } = site;
   const coverage = coverageReport(entries, { site: config.site, kit: KIT_VERSION, hinted: config.errorHinted });
   files.set(`${outDir}/coverage.json`, `${JSON.stringify(coverage, null, 1)}\n`);
   files.set(`${outDir}/coverage.html`, layout('/docs/coverage.html', { title: 'Docs coverage', description: 'What the docs explain and show so far.', body: coverageBody(coverage, id => { try { return url(id); } catch { return null; } }), kind: 'reference' }));
-  // The docs as one plain-text file for agents (DX10), where the site wants it.
   // `index: { path, url }` moves the index of every entry into a file of its own.
   if (config.llmsDocs) {
     const { name, intro, index } = config.llmsDocs;
@@ -178,8 +210,6 @@ export function buildSite(config) {
     if (index) files.set(index.path, llmsDocsIndex({ name, origin: config.origin, entries }));
   }
   files.set(`${outDir}/kit-config.json`, `${JSON.stringify({ format: 'dba-docs-kit-config/1', kit: KIT_VERSION, site: config.site, origin: config.origin, siblings: config.siblingOrigins || [], runner: config.runner || null })}\n`);
-  problems.push(...checkLinks(entries, pages, resolve, config));
-  return { files, manifest: manifest.manifest, entries, problems };
 }
 
 /**

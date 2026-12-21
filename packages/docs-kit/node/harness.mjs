@@ -63,23 +63,8 @@ export async function runExample(example, options) {
   for (const [index, cell] of example.steps.entries()) {
     step = cell.file;
     try {
-      if (cell.language === 'http') {
-        const result = await runHttpCell(cell.source, { state, sites: ctx.sites, dba: ctx.dba }, priced.fetch);
-        state[stateKey(cell.name)] = result.body;
-        output.push(`${cell.file}: ${result.status}`);
-      } else {
-        const module = await import(`${pathToFileURL(join(options.dir, 'steps', cell.file)).href}?run=${Date.now()}`);
-        await module.run(ctx);
-      }
-      for (const handoff of (example.meta.handoffs || []).filter(item => item.after === index)) {
-        if (!options.completeHandoff) throw new Error(`the handoff "${handoff.title}" needs an owner to complete it`);
-        const scope = { state, sites: ctx.sites, dba: ctx.dba };
-        const call = { method: handoff.api.method, path: fillTemplate(handoff.api.path, scope), body: fillTemplate(handoff.api.body ?? null, scope) };
-        fillTemplate(handoff.fields, scope); // every prefilled field must resolve, as in the runner
-        const result = await options.completeHandoff(call);
-        if (result.status >= 300) throw new Error(`the handoff "${handoff.title}" (${call.method} ${call.path}) answered ${result.status}`);
-        handoffs.push({ after: index, title: handoff.title, method: call.method, path: redactor.text(call.path), status: result.status });
-      }
+      await runCell(cell, { ctx, state, fetch: priced.fetch, output, dir: options.dir });
+      for (const handoff of (example.meta.handoffs || []).filter(item => item.after === index)) handoffs.push(await completeHandoff(handoff, index, { scope: { state, sites: ctx.sites, dba: ctx.dba }, options, redactor }));
     } catch (error) {
       failed = `${cell.file}: ${error.message}`;
       break;
@@ -87,7 +72,43 @@ export async function runExample(example, options) {
   }
   await Promise.all(pending);
   if (failed) problems.push(`${example.slug} failed at ${failed}`);
-  // What it did, against what it says it does.
+  const { observed, spent } = auditCalls(example, calls, options, problems);
+  const transcript = {
+    format: TRANSCRIPT_FORMAT, example: example.meta.id, recorded_on: 'local stack', dba: redactor.value({ thumbprint: options.dba.thumbprint, credential: options.dba.credential, payload: options.dba.payload }),
+    calls: calls.map(({ quote_cost, ...call }) => ({ ...call, ...(quote_cost ? { quote_cost } : {}) })), ...(handoffs.length ? { handoffs } : {}), output, spent_microdollars: spent
+  };
+  const leaked = secretShaped(JSON.stringify(transcript));
+  if (leaked) problems.push(`${example.slug}: the transcript still holds something secret-shaped: ${leaked.slice(0, 40)}`);
+  return { transcript, problems, observed, spent };
+}
+
+/** Run one cell: an HTTP cell through the priced fetch (its body kept in state), or a JS step's run(ctx). */
+async function runCell(cell, { ctx, state, fetch, output, dir }) {
+  if (cell.language === 'http') {
+    const result = await runHttpCell(cell.source, { state, sites: ctx.sites, dba: ctx.dba }, fetch);
+    state[stateKey(cell.name)] = result.body;
+    output.push(`${cell.file}: ${result.status}`);
+    return;
+  }
+  const module = await import(`${pathToFileURL(join(dir, 'steps', cell.file)).href}?run=${Date.now()}`);
+  await module.run(ctx);
+}
+
+/** Make a handoff's API call as the owner, where the reader would submit the dashboard form; what it did, for the transcript. */
+async function completeHandoff(handoff, index, { scope, options, redactor }) {
+  if (!options.completeHandoff) throw new Error(`the handoff "${handoff.title}" needs an owner to complete it`);
+  const call = { method: handoff.api.method, path: fillTemplate(handoff.api.path, scope), body: fillTemplate(handoff.api.body ?? null, scope) };
+  fillTemplate(handoff.fields, scope); // every prefilled field must resolve, as in the runner
+  const result = await options.completeHandoff(call);
+  if (result.status >= 300) throw new Error(`the handoff "${handoff.title}" (${call.method} ${call.path}) answered ${result.status}`);
+  return { after: index, title: handoff.title, method: call.method, path: redactor.text(call.path), status: result.status };
+}
+
+/**
+ * What the example did, against what it says it does: the operations it used, what it spent, what
+ * it was quoted, and what it created. Adds what disagrees to `problems`.
+ */
+function auditCalls(example, calls, options, problems) {
   const observed = [...new Set(calls.map(call => call.operation).filter(Boolean))].sort();
   const declared = example.meta.uses.filter(id => /:op\//.test(id)).sort();
   if (JSON.stringify(observed) !== JSON.stringify(declared)) problems.push(`${example.slug}: uses lists operations ${declared.join(', ') || '(none)'} but the run called ${observed.join(', ') || '(none)'}`);
@@ -99,11 +120,5 @@ export async function runExample(example, options) {
     const kind = (options.creating || CREATING)[call.operation];
     if (kind && call.status < 300 && !example.meta.creates.includes(kind)) problems.push(`${example.slug}: it creates ${kind} (${call.operation}) but creates does not list it`);
   }
-  const transcript = {
-    format: TRANSCRIPT_FORMAT, example: example.meta.id, recorded_on: 'local stack', dba: redactor.value({ thumbprint: options.dba.thumbprint, credential: options.dba.credential, payload: options.dba.payload }),
-    calls: calls.map(({ quote_cost, ...call }) => ({ ...call, ...(quote_cost ? { quote_cost } : {}) })), ...(handoffs.length ? { handoffs } : {}), output, spent_microdollars: spent
-  };
-  const leaked = secretShaped(JSON.stringify(transcript));
-  if (leaked) problems.push(`${example.slug}: the transcript still holds something secret-shaped: ${leaked.slice(0, 40)}`);
-  return { transcript, problems, observed, spent };
+  return { observed, spent };
 }

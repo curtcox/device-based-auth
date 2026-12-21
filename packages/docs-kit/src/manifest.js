@@ -21,33 +21,55 @@ const type = value => Array.isArray(value) ? 'array' : value === null ? 'null' :
  * @returns {string[]}
  */
 export function entryProblems(entry, site) {
-  const problems = [];
   if (type(entry) !== 'object') return ['entry is not an object'];
   const id = entry.id;
   const parsed = parseId(id);
   const at = typeof id === 'string' ? id : '(no id)';
   if (!parsed) return [`${at}: malformed id`];
-  if (publisherOf(id) !== site) problems.push(`${at}: published by ${site}, but its id belongs to ${publisherOf(id)}`);
+  return [...identityProblems(entry, site, parsed, at), ...textProblems(entry, at), ...linkProblems(entry, at),
+    ...Object.entries(KIND_FIELDS[parsed.kind] || {}).filter(([field, kind]) => type(entry[field]) !== kind).map(([field, kind]) => `${at}: ${field} (${kind}) is required for a ${parsed.kind}`),
+    ...facetProblems(entry, at)];
+}
+
+/** Publisher, kind and site must agree with the id. */
+function identityProblems(entry, site, parsed, at) {
+  const problems = [];
+  if (publisherOf(entry.id) !== site) problems.push(`${at}: published by ${site}, but its id belongs to ${publisherOf(entry.id)}`);
   if (entry.kind !== parsed.kind) problems.push(`${at}: kind ${entry.kind} does not match its id (${parsed.kind})`);
   if (entry.site !== parsed.site) problems.push(`${at}: site ${entry.site} does not match its id (${parsed.site})`);
+  return problems;
+}
+
+/** Title, summary and url are required; summary is short and url a path or https; status is known. */
+function textProblems(entry, at) {
+  const problems = [];
   for (const field of ['title', 'summary', 'url']) if (typeof entry[field] !== 'string' || !entry[field].trim()) problems.push(`${at}: ${field} is required`);
   if (typeof entry.summary === 'string' && entry.summary.length > 300) problems.push(`${at}: summary is longer than 300 characters`);
   if (typeof entry.url === 'string' && !/^(\/|https:\/\/)/.test(entry.url)) problems.push(`${at}: url must be a path or an https URL`);
   if (!STATUSES.includes(entry.status)) problems.push(`${at}: status must be one of ${STATUSES.join(', ')}`);
-  if (entry.links !== undefined) {
-    if (type(entry.links) !== 'object') problems.push(`${at}: links must be an object`);
-    else for (const [name, targets] of Object.entries(entry.links)) {
-      if (!LINK_TYPES.includes(name) && name !== 'used_by') problems.push(`${at}: unknown link type ${name}`);
-      else if (!Array.isArray(targets) || targets.some(target => !parseId(target))) problems.push(`${at}: links.${name} must be a list of ids`);
-    }
+  return problems;
+}
+
+/** Links, when given: an object of known link types, each a list of ids. */
+function linkProblems(entry, at) {
+  if (entry.links === undefined) return [];
+  if (type(entry.links) !== 'object') return [`${at}: links must be an object`];
+  const problems = [];
+  for (const [name, targets] of Object.entries(entry.links)) {
+    if (!LINK_TYPES.includes(name) && name !== 'used_by') problems.push(`${at}: unknown link type ${name}`);
+    else if (!Array.isArray(targets) || targets.some(target => !parseId(target))) problems.push(`${at}: links.${name} must be a list of ids`);
   }
-  for (const [field, kind] of Object.entries(KIND_FIELDS[parsed.kind] || {})) if (type(entry[field]) !== kind) problems.push(`${at}: ${field} (${kind}) is required for a ${parsed.kind}`);
-  if (entry.facets !== undefined) {
-    if (type(entry.facets) !== 'object') problems.push(`${at}: facets must be an object`);
-    else for (const [name, value] of Object.entries(entry.facets)) {
-      if (!FACETS[name]) problems.push(`${at}: unknown facet ${name}`);
-      else if (type(value) !== FACETS[name]) problems.push(`${at}: facet ${name} must be ${FACETS[name]}`);
-    }
+  return problems;
+}
+
+/** Facets, when given: an object of known facets, each of its type. */
+function facetProblems(entry, at) {
+  if (entry.facets === undefined) return [];
+  if (type(entry.facets) !== 'object') return [`${at}: facets must be an object`];
+  const problems = [];
+  for (const [name, value] of Object.entries(entry.facets)) {
+    if (!FACETS[name]) problems.push(`${at}: unknown facet ${name}`);
+    else if (type(value) !== FACETS[name]) problems.push(`${at}: facet ${name} must be ${FACETS[name]}`);
   }
   return problems;
 }

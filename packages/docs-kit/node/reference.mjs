@@ -85,27 +85,11 @@ export function renderOperation(spec, entry, context) {
   parts.push(`<h2><span class="docs-method docs-method-${entry.method.toLowerCase()}">${entry.method}</span> <code>${escapeHtml(entry.path)}</code></h2>`);
   parts.push(`<p>${escapeHtml(op.summary || '')}</p>`);
   if (op.description) parts.push(`<p>${escapeHtml(op.description).replace(/`([^`]+)`/g, '<code>$1</code>')}</p>`);
-  const facts = [];
-  facts.push(`<dt>Access</dt><dd>${escapeHtml(ACCESS[entry.access] || `Scope ${entry.access} (API key), a session, or a device credential with dba:${entry.access}.`)}</dd>`);
-  if (price) facts.push(`<dt>Price</dt><dd><a href="${escapeHtml(safeHref(context.url(price.id) || '#'))}">${price.microdollars} µ$</a> (<code>${escapeHtml(slugOf(price.id))}</code>); <code>?dry_run=1</code> quotes it free</dd>`);
-  else facts.push('<dt>Price</dt><dd>Free</dd>');
-  facts.push(`<dt>ID</dt><dd><code>${escapeHtml(op.operationId)}</code></dd>`);
-  parts.push(`<dl class="docs-facts">${facts.join('')}</dl>`);
-  const params = (op.parameters || []).map(param => resolveRef(spec, param)).filter(Boolean);
-  if (params.length) {
-    parts.push('<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>');
-    for (const param of params) parts.push(`<tr><td><code>${escapeHtml(param.name)}</code></td><td>${escapeHtml(param.in)}</td><td>${param.required ? 'yes' : 'no'}</td><td>${escapeHtml(param.description || (param.schema?.enum ? `One of ${param.schema.enum.join(', ')}` : param.schema?.type || ''))}</td></tr>`);
-    parts.push('</tbody></table>');
-  }
+  parts.push(`<dl class="docs-facts">${operationFacts(entry, op, price, context).join('')}</dl>`);
+  parts.push(...parameterParts(spec, op));
   const body = op.requestBody?.content?.['application/json']?.schema;
   if (body) parts.push(`<h3>Request body</h3><pre data-language="json"><code>${escapeHtml(schemaText(spec, body))}</code></pre>`);
-  const errors = context.errorsFor?.(entry) || [];
-  const statuses = Object.keys(op.responses || {}).filter(status => status !== '200');
-  if (statuses.length || errors.length) {
-    parts.push('<h3>Errors</h3>');
-    if (statuses.length) parts.push(`<p>HTTP ${statuses.map(escapeHtml).join(', ')}, each with a JSON body <code>{ error, code }</code>.</p>`);
-    if (errors.length) parts.push(`<ul class="docs-errors">${errors.map(error => `<li><a href="${escapeHtml(safeHref(context.url(error.id) || '#'))}" data-ref="${escapeHtml(error.id)}"><code>${escapeHtml(slugOf(error.id))}</code></a> ${escapeHtml(error.http_status)}: ${escapeHtml(error.summary)}</li>`).join('')}</ul>`);
-  }
+  parts.push(...errorParts(entry, op, context));
   const examples = (entry.links?.used_by || []).filter(id => id.includes(':example/'));
   parts.push('<h3>Examples using this</h3>');
   parts.push(examples.length ? `<ul>${examples.map(id => linkItem(id, context)).join('')}</ul>` : '<p class="muted">None yet.</p>');
@@ -113,6 +97,35 @@ export function renderOperation(spec, entry, context) {
   if (tryIt) parts.push(`<p><a class="button secondary small" href="${escapeHtml(safeHref(tryIt))}">Try it</a></p>`);
   parts.push('</section>');
   return parts.join('\n');
+}
+
+/** Who may call an operation, what it costs, and its id, as dt/dd pairs. */
+function operationFacts(entry, op, price, context) {
+  const facts = [`<dt>Access</dt><dd>${escapeHtml(ACCESS[entry.access] || `Scope ${entry.access} (API key), a session, or a device credential with dba:${entry.access}.`)}</dd>`];
+  if (price) facts.push(`<dt>Price</dt><dd><a href="${escapeHtml(safeHref(context.url(price.id) || '#'))}">${price.microdollars} µ$</a> (<code>${escapeHtml(slugOf(price.id))}</code>); <code>?dry_run=1</code> quotes it free</dd>`);
+  else facts.push('<dt>Price</dt><dd>Free</dd>');
+  facts.push(`<dt>ID</dt><dd><code>${escapeHtml(op.operationId)}</code></dd>`);
+  return facts;
+}
+
+/** The operation's parameters as a table, or nothing. */
+function parameterParts(spec, op) {
+  const params = (op.parameters || []).map(param => resolveRef(spec, param)).filter(Boolean);
+  if (!params.length) return [];
+  return ['<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>',
+    ...params.map(param => `<tr><td><code>${escapeHtml(param.name)}</code></td><td>${escapeHtml(param.in)}</td><td>${param.required ? 'yes' : 'no'}</td><td>${escapeHtml(param.description || (param.schema?.enum ? `One of ${param.schema.enum.join(', ')}` : param.schema?.type || ''))}</td></tr>`),
+    '</tbody></table>'];
+}
+
+/** The operation's error statuses and the documented errors it may give, or nothing. */
+function errorParts(entry, op, context) {
+  const errors = context.errorsFor?.(entry) || [];
+  const statuses = Object.keys(op.responses || {}).filter(status => status !== '200');
+  if (!statuses.length && !errors.length) return [];
+  const parts = ['<h3>Errors</h3>'];
+  if (statuses.length) parts.push(`<p>HTTP ${statuses.map(escapeHtml).join(', ')}, each with a JSON body <code>{ error, code }</code>.</p>`);
+  if (errors.length) parts.push(`<ul class="docs-errors">${errors.map(error => `<li><a href="${escapeHtml(safeHref(context.url(error.id) || '#'))}" data-ref="${escapeHtml(error.id)}"><code>${escapeHtml(slugOf(error.id))}</code></a> ${escapeHtml(error.http_status)}: ${escapeHtml(error.summary)}</li>`).join('')}</ul>`);
+  return parts;
 }
 
 /** A list item linking an entry by id. */

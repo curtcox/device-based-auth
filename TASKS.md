@@ -428,5 +428,6 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   scripts, Apps Script, Looker Studio and the conformance export have no function over a limit. Old and new deploymentProblems agree on 20,000 random environments; plugin builds are byte-identical; samples 27 passed. Baseline: complexity 152 to 87, statements 126 to 99, lines 65 to 34. Left: frame and docs-kit (each needs a release), the extension/add-in/spfx copies
 - [x] Offer subetha:tokens:write (gated, never fail-open) in the subetha catalog, as subetha.us's setup file has since 2026-12-21 (the deploy check fails without it) ^subetha-tokens-scope needs:js done:2026-12-21
   Seed v30. Found uncommitted in the working tree; matches subetha.us's live setup file exactly, gates included
-- [/] Sixth paydown of the lint baseline: the embeddable frame and the docs kit, each with a new release ^frame-docs-kit-release needs:js,tests who:claude
+- [x] Sixth paydown of the lint baseline: the embeddable frame and the docs kit, each with a new release ^frame-docs-kit-release needs:js,tests who:claude done:2026-12-21
   Frame 1.8 released (behaves as 1.7); fuzzed old vs new policy on 100,000 inputs with no difference. Docs kit next
+  Frame 1.8 (6befb138) and docs kit 1.0.13: complexity, statements, lines, depth and params all at 0 in the lint baseline; fuzzed old vs new (markdown 50k docs, manifest/front matter/transcript 110k cases, 0 differences); generated docs identical apart from the kit version
