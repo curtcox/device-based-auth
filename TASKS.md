@@ -320,7 +320,7 @@ the detail.
   - [x] Turn on linked sites' events by change request, from the CLI and MCP ^site-events-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
     Change kind joined_events_enable (topic, sources and budget approved together; carried out once); GET/DELETE /api/v1/joined/events with joined:write and no approval; dba site-events show|share|stop; MCP site_events, share_site_events, stop_site_events
-  - [ ] Make enrollment tokens by change request, from the CLI and MCP ^enrollment-token-requests needs:js,docs,tests
+  - [/] Make enrollment tokens by change request, from the CLI and MCP ^enrollment-token-requests needs:js,docs,tests who:claude
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
   - [ ] Hand a phone's location samples to the CLI, sealed to its key ^location-sample-handoff needs:js,docs,tests
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
