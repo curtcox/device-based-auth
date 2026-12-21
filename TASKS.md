@@ -317,7 +317,7 @@ the detail.
   - [ ] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops
     The exact settings and the page for each package are in docs/ops/deployment.md §6; the workflow file is publish-npm.yml, the environment npm
   - [ ] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup
-  - [ ] Turn on linked sites' events by change request, from the CLI and MCP ^site-events-requests needs:js,docs,tests
+  - [/] Turn on linked sites' events by change request, from the CLI and MCP ^site-events-requests needs:js,docs,tests who:claude
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
   - [ ] Make enrollment tokens by change request, from the CLI and MCP ^enrollment-token-requests needs:js,docs,tests
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
