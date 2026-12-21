@@ -10,7 +10,7 @@ import { PROVIDERS } from '../providers/registry.js';
  */
 export const DBA_SCOPES = Object.freeze({
   'joined:read': 'Read balances across the sites joined to this DBA account.',
-  'joined:write': 'Stop sharing linked balances and set low-balance alerts, and share them (needs a recent sign-in or the owner\'s approval).',
+  'joined:write': 'Stop sharing linked balances, set low-balance alerts, see and stop the events linked sites publish to your subetha topic, and share balances or turn those events on (needs a recent sign-in or the owner\'s approval).',
   'events:issue': 'Get short-lived subetha publish tokens for site events of accounts that consented to them, for first-party sites whose audience you own (paid from the balance).',
   'account:read': 'Read the account balance and monthly spend.',
   'transactions:read': 'Read the account ledger and audit trail.',
@@ -47,7 +47,8 @@ export const DBA_SCOPES = Object.freeze({
 
 const SERVICE_ACTIONS = new Set(['hashbin:balance:read', 'hashbin:transactions:read', 'cronly:account:read', 'subetha:account:read']);
 const GATED_ACTIONS = Object.freeze({
-  'subetha:tokens:write': { require: true, fail_open: false }
+  'subetha:tokens:write': { require: true, fail_open: false },
+  'subetha:account:link': { require: true, fail_open: false }
 });
 const catalog = (ns, entries) => Object.entries(entries).map(([action, description]) => ({
   action: `${ns}:${action}`,
@@ -110,6 +111,7 @@ export const FIRST_PARTY = Object.freeze([
     catalog: catalog('subetha', {
       session: 'Sign in to subetha.us.',
       'account:read': 'Read balance, reservations, caps, account status and usage totals.',
+      'account:link': 'Link this devicebasedauth.org account to a SubEtha account (new or via a one-time link code) from a terminal, with your gate approval each time.',
       publish: 'Publish messages to topics (resources: topic names or "@handle/*"), paid from your subetha balance.',
       subscribe: 'Receive messages from topics (resources: topic names or "@handle/*").',
       notify: 'Register Web Push endpoints owned by this device and subscribe them to topics (resources: topic names or patterns such as "@me/pages_*", as for subetha:subscribe; each topic must pass both). Deleted when the device\'s credential is revoked.',

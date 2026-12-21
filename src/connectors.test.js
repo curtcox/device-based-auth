@@ -249,4 +249,30 @@ describe('connector records', () => {
     expect((await form({ grant_type: 'refresh_token', refresh_token: first.body.refresh_token, client_id: CLAUDE })).status).toBe(200);
     within('token', m.read());
   });
+
+  it('online /api/v1/authorize accepts connector tokens (including CA-bound) and checks grants and revocation', async () => {
+    await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'operator', body: { amount_microdollars: 1_000_000 } });
+    const key = await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'subetha-online', scopes: ['authorize'] } });
+    const tokens = await connect('https://subetha.us/mcp', 'subetha:routing:write subetha:tokens:write');
+    expect(tokens.status).toBe(200);
+    const bodyHash = await sha256b64u('{"kind":"webhook"}');
+    const ask = (credential, action) => call(env, 'POST', '/api/v1/authorize', {
+      auth: `ApiKey ${key.body.secret}`,
+      body: { credential, audience: 'subetha.us', action, request: { method: 'POST', url: 'https://subetha.us/mcp', body_sha256: bodyHash } }
+    });
+    expect((await ask(tokens.body.access_token, 'subetha:routing:write')).body).toMatchObject({ allow: true, code: 'ok', account: 'alice' });
+    expect((await ask(tokens.body.access_token, 'subetha:publish')).body).toMatchObject({ allow: false, code: 'forbidden' });
+    // Catalog-gated action without a gate on the connector grant still fails closed with gate_required.
+    expect((await ask(tokens.body.access_token, 'subetha:tokens:write')).body).toMatchObject({ allow: false, reasons: ['gate_required'] });
+    // CA-bound connector token (cnf.ca, no cnf.jkt) is also accepted without a DPoP proof.
+    env.PROVIDER_FLAGS = '{"chatgpt_mtls":true}';
+    env.CHATGPT_MTLS_CA = 'CN=ChatGPT Connector CA';
+    const chatgptTokens = await connect('https://subetha.us/mcp', 'subetha:routing:write', CHATGPT, CHATGPT_CB);
+    expect(decodeJws(chatgptTokens.body.access_token).payload.cnf).toEqual({ ca: 'CN=ChatGPT Connector CA' });
+    expect((await ask(chatgptTokens.body.access_token, 'subetha:routing:write')).body).toMatchObject({ allow: true, code: 'ok', account: 'alice' });
+    // Revoking the connector record immediately denies online checks.
+    const { cid } = decodeJws(tokens.body.access_token).payload;
+    await call(env, 'DELETE', `/api/v1/credentials/${cid}`, { auth: 'alice' });
+    expect((await ask(tokens.body.access_token, 'subetha:routing:write')).body).toMatchObject({ allow: false, code: 'revoked' });
+  });
 });

@@ -192,6 +192,14 @@
          "service": true
         },
         {
+         "action": "subetha:account:link",
+         "description": "Link this devicebasedauth.org account to a SubEtha account (new or via a one-time link code) from a terminal, with your gate approval each time.",
+         "gates": {
+          "require": true,
+          "fail_open": false
+         }
+        },
+        {
          "action": "subetha:publish",
          "description": "Publish messages to topics (resources: topic names or \"@handle/*\"), paid from your subetha balance."
         },

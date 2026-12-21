@@ -1,7 +1,7 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
-import { verifyCredential, verifyProof, VerificationError } from '../../packages/verify/src/credential.js';
+import { verifyCredential, verifyProof, VerificationError, CONNECTOR_TYP } from '../../packages/verify/src/credential.js';
 import { evaluateGrants, actionNamespace, orgRequirements, grantCaveats } from '../../packages/verify/src/grants.js';
 import { jwks, issuerName } from '../services/issuer.js';
 import { decodeJws } from '../../packages/verify/src/jose.js';
@@ -75,9 +75,9 @@ function checkDecisionRequest(env, body, binding) {
 
 /** Why the audience does not take this (valid) credential, as [code, message], or null. */
 function audienceRefusal(body, payload, registered) {
-  if (body.service_circle && !payload.cnf) return ['proof_required', 'Service circle decisions require a device-bound credential'];
+  if (body.service_circle && !payload.cnf?.jkt) return ['proof_required', 'Service circle decisions require a device-bound credential'];
   // An audience that turned access tokens off refuses the ones issued before it did.
-  if (!payload.cnf && registered.accept_access_tokens === false) return ['access_tokens_refused', `${body.audience} does not accept access tokens`];
+  if (payload.svc !== 'connector' && !payload.cnf && registered.accept_access_tokens === false) return ['access_tokens_refused', `${body.audience} does not accept access tokens`];
   // Credentials from accounts the audience's owner does not accept (grantable_by), including
   // ones issued before the owner limited it.
   if (!acceptsGrantor(registered, payload.acct)) return ['grantor_not_accepted', `${body.audience} accepts credentials only from accounts its owner chose`];
@@ -99,16 +99,25 @@ async function messagePossession(body, payload, now) {
 /** How the caller's device showed it holds the credential's key: { proof_jti, proof_memory, loc? } or { refusal }. */
 async function possession(body, payload, now) {
   if (body.message !== undefined) return messagePossession(body, payload, now);
-  if (!payload.cnf) return { proof_jti: null, proof_memory: PROOF_MEMORY_S };
+  if (!payload.cnf?.jkt) return { proof_jti: null, proof_memory: PROOF_MEMORY_S };
   assert(typeof body.proof === 'string' && body.request?.method && body.request?.url, 'proof_required', 'A device credential needs proof, request.method and request.url');
   const proof = await verifyProof(body.proof, { method: body.request.method, url: body.request.url, credential: body.credential, jkt: payload.cnf.jkt, now });
   return { proof_jti: `${proof.jkt}:${proof.jti}`, proof_memory: PROOF_MEMORY_S, loc: proof.loc };
 }
 
+/** True when `jws` is a DBA connector token (typ "at+jwt", svc "connector"). */
+function isConnectorJwt(jws) {
+  try {
+    const { header, payload } = decodeJws(jws);
+    return header.typ === CONNECTOR_TYP && payload.svc === 'connector';
+  } catch { return false; }
+}
+
 /** Verify the credential and what the device sent with it: { payload, held } or { refusal: [code, message] }. */
 async function verifyCaller(env, body, registered, now) {
   try {
-    const { payload } = await verifyCredential(body.credential, { jwks: jwks(env), issuer: issuerName(env), audience: body.audience, typ: 'any', now });
+    const typ = isConnectorJwt(body.credential) ? 'connector' : 'any';
+    const { payload } = await verifyCredential(body.credential, { jwks: jwks(env), issuer: issuerName(env), audience: body.audience, typ, now });
     const refusal = audienceRefusal(body, payload, registered);
     if (refusal) return { refusal };
     const held = await possession(body, payload, now);
@@ -193,6 +202,6 @@ export async function decideGrants(env, { payload, registered, action, resource,
   if (Object.keys(address_webhook).length) evaluation = evaluateGrants(payload.grants, { ...context, address_webhook });
   // Gates (step-up is the owner gate) are decided by the account's gate engine.
   const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
-  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti, proof_exp: now + proof_memory, proof_memory, candidates, action, resource, audience: registered.name, http, caller, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null, ...(sign_in ? { sign_in } : {}) });
+  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti, proof_exp: now + proof_memory, proof_memory, candidates, action, resource, audience: registered.name, http, caller, country: coarseCountry(location), token_namespace: payload.cnf?.jkt ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null, ...(sign_in ? { sign_in } : {}) });
   return { decision, evaluation };
 }
