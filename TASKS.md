@@ -328,9 +328,11 @@ the detail.
     todo/owner_requests.md, "Owner steps that still need the dashboard"
   - [ ] Take over a site from another account by domain proof, a waiting period and notices ^audience-reclaim needs:js,docs,tests
     todo/owner_requests.md, "Owner steps that still need the dashboard"
-  - [ ] Publish the npm packages from GitHub Actions with trusted publishing ^npm-trusted-publishing needs:js,tests
+  - [x] Publish the npm packages from GitHub Actions with trusted publishing ^npm-trusted-publishing needs:js,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
+    publish-npm.yml and scripts/npm-release.mjs (check in CI, pack with an install test); versions are now verify 0.3.0 and CLI 0.2.0, tried against npm with a dry pack, not published
   - [ ] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops after:npm-trusted-publishing
+    The exact settings and the page for each package are in docs/ops/deployment.md §6; the workflow file is publish-npm.yml, the environment npm
   - [ ] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup
   - [ ] Document the steps only a person can do, why, and the exact page for each ^owner-only-steps needs:docs
     todo/owner_requests.md, "Owner steps that still need the dashboard"

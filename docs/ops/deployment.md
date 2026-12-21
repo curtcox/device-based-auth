@@ -220,11 +220,20 @@ their next request (task D15).
 ## 6. Publish the packages
 
 Both packages are on npm since 2026-12-16 (0.1.0, task L14), under the `devicebasedauth` npm
-organization. For a release, bump the version in the manifest (a published version can never be
-reused; the CLI pins an exact `@devicebasedauth/verify`, so bump that too), then run
-`npm publish -w packages/verify`, then `npm publish -w packages/cli`, in a terminal: npm asks the
-owner to approve in the browser (two-factor authentication). For a few minutes the registry may
-answer with an empty `0.0.0-stage` placeholder; check the install after that.
+organization. A published version can never be reused, so CI (`node scripts/npm-release.mjs check`)
+fails when a package's files differ from the release npm holds under the same version: bump it, and
+the CLI's exact `@devicebasedauth/verify` pin with the verifier's.
+
+Once per package, the owner sets up trusted publishing on npmjs.com (task `^npm-publisher-setup`):
+the package's **Settings**, **Trusted Publisher**, GitHub Actions, with organization or user
+`curtcox`, repository `device-based-auth`, workflow `publish-npm.yml` and environment `npm`. The pages
+are <https://www.npmjs.com/package/@devicebasedauth/verify/access> and
+<https://www.npmjs.com/package/@devicebasedauth/cli/access>. No npm token is made or stored.
+
+To release, run **Publish npm packages** on `main` (`gh workflow run publish-npm.yml`). It tests, packs
+each version npm lacks, installs those packages in an empty folder and runs the CLI from there, then
+publishes the verifier before the CLI, with provenance. For a few minutes the registry may answer with
+an empty `0.0.0-stage` placeholder; check the install after that.
 
 For `devicebasedauth-verify`, configure PyPI Trusted Publishing for `curtcox/device-based-auth`,
 workflow `publish-python.yml`, environment `pypi`. Bump the version in

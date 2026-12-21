@@ -1,0 +1,49 @@
+# Publishes @devicebasedauth/verify and @devicebasedauth/cli with npm trusted publishing: npm checks
+# this workflow's own OIDC token, so there is no npm token to keep (docs/ops/deployment.md §6).
+name: Publish npm packages
+on: workflow_dispatch
+permissions: {}
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/npm-release.mjs check --strict
+      - run: node scripts/npm-release.mjs pack dist-npm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-packages
+          path: dist-npm/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: npm-packages
+          path: dist-npm/
+      # Trusted publishing needs npm 11.5.1 or later, which Node 24 brings.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - run: |
+          while read -r tarball; do
+            npm publish "./dist-npm/$tarball" --access public --provenance
+          done < dist-npm/order.txt

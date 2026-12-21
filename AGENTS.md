@@ -83,6 +83,7 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `node scripts/build-sdk.mjs --release` | Cut an immutable `frontend/sdk/vX.Y.Z/` release (bump `VERSION` in `packages/browser-sdk/dba.js` first). |
 | `node scripts/build-frame.mjs --release` | Release the embeddable frame to an immutable `frontend/frame/v<release>/` (bump `RELEASE` in `packages/browser-sdk/frame/main.js` first; a test fails when the frame's sources changed since their release). |
 | `node scripts/release-docs-kit.mjs` | Release the docs kit's browser modules to an immutable `frontend/docs-kit/vX.Y.Z/` pinned in `releases.json` (bump `KIT_VERSION` in `packages/docs-kit/node/build.mjs` first; a test fails when the kit's sources changed since their release). Siblings vendor it with `scripts/sync-docs-kit.mjs`. |
+| `node scripts/npm-release.mjs check` | Compares the npm packages with their published versions; CI fails when sources changed without a new version. Releases run from GitHub (`docs/ops/deployment.md` §6). |
 | `node scripts/sibling.mjs clone\|push\|pin\|pins` | Change a sibling repository from a fresh GitHub clone, push only your commits, then move CI's pin (`docs/ops/joined-local.md#changing-a-sibling`). |
 | `node scripts/sync-docs-manifests.mjs` | Copy the sibling sites' `dba-docs/1` manifests into `docs/sibling-manifests/` (`--root ..` reads checkouts; `--check` only reports differences). |
 | `npm run vectors:generate` | Rewrite evaluation vectors (signature vectors only with `--resign`). |
