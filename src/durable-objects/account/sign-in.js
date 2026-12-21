@@ -42,47 +42,13 @@ export class AccountSignIn {
     const next = await this.tx(async tx => {
       asking = newAsking();
       const current = (await tx.get('signin_gates')) || { default: null, audiences: {}, dashboard: null };
-      const merged = { ...current, ...settings, audiences: settings.audiences ?? current.audiences ?? {} };
-      // Each net key replaces its own rule; one left out keeps it.
-      if (settings.net) merged.net = { default: null, audiences: {}, dashboard: null, ...current.net, ...settings.net };
-      const changed = [...looseningEntries(current, merged), ...netLoosening(current, merged)].filter((e, i, all) => all.findIndex(x => JSON.stringify(x) === JSON.stringify(e)) === i);
-      // An entry none of whose gates can answer any more could never approve, so it does not hold
-      // the change up: a removed circle (which no longer gates sign-in either), or a gate deleted
-      // before deleting a named gate was refused (^deleted-gate-lockout).
-      const usable = await loadGates(tx, changed.flatMap(e => e.any));
-      const loosening = changed.filter(e => e.any.some(id => gateActive(usable.get(id)))).slice(0, 3);
-      if (loosening.length) {
-        const candidate = { gates: loosening, fail_open: false };
-        const subject = { purpose: 'settings', action: 'sign_in_gates', audience: 'devicebasedauth.org', requester: `settings:${change}`, signature: gateSignature(candidate) };
-        const req = await askGates(this, tx, { cred: { device_id: null, device: { name: 'Change to sign-in gates' } }, subject, candidate, rateKey: 'settings' }, asking, now);
-        if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-        if (req.outcome === 'deny') return { status: 'denied', code: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : 'gate_denied' };
-        if (req.outcome !== 'allow') return waitingFor(this.env, account, tx, req, now);
-        await tx.delete(requestKey(req.id));
-      }
-      // A rule may name only the account's own live address lists.
-      for (const rule of [merged.net?.default, merged.net?.dashboard, ...Object.values(merged.net?.audiences || {})]) {
-        for (const l of rule?.client.addresses?.lists || []) { const meta = await tx.get(`adl:${l.id}`); assert(meta && !meta.deleted_at, 'unknown_address_list', `Address list ${l.id} is not one of this account's lists`, 400); }
-      }
-      const lists = [merged.default, merged.dashboard, ...Object.values(merged.audiences)].filter(Boolean);
-      const gates = await loadGates(tx, lists.flatMap(entries => entries.flatMap(e => e.any)));
-      // Each gate the change adds must be live; one the settings already named may have gone since,
-      // and keeping it is no reason to refuse an unrelated change (it still approves nothing).
-      const before = new Set(signInGateLists(current).flatMap(([, entries]) => entries.flatMap(e => e.any)));
-      for (const id of new Set(lists.flatMap(entries => entries.flatMap(e => e.any)))) assert(before.has(id) || gateActive(gates.get(id)), 'unknown_gate', `Gate ${id} does not exist or is not set up yet`, 400);
-      // A group gate in the dashboard's own gate would lock the owner out when the team is away
-      // (todo/group_gate.md decision 6).
-      assert(!merged.dashboard?.some(e => e.any.some(id => gates.get(id)?.kind === 'group')), 'invalid_gates', 'A group gate cannot guard your own dashboard sign-in', 400);
-      // A dashboard gate that denies on timeout could lock the owner out (a lost phone): it needs
-      // recovery codes first (plan §5.2).
-      // The dashboard's network rule (done/dashboard_net_rule.md §5): recovery codes are the way
-      // back in from elsewhere, and a rule that shuts out this very request must be confirmed.
-      const dashNet = merged.net?.dashboard ?? null;
-      if (dashNet) assert(((await tx.get('recovery'))?.hashes?.length ?? 0) > 0, 'recovery_codes_required', 'Make recovery codes first (POST /api/v1/settings/recovery-codes): they are how you get into your dashboard from outside its networks', 409);
-      if (dashNet && JSON.stringify(dashNet) !== JSON.stringify(current.net?.dashboard ?? null) && !confirm_excludes_me && !await this.dashboardAddrAllowed(tx, dashNet, addr)) {
-        assert(false, 'net_rule_excludes_you', `This rule does not include the address you are using now (${addr ?? 'unknown'}): your next dashboard request would be refused. Send it again with confirm_excludes_me: true if that is what you want.`, 409, { address: addr });
-      }
-      if (merged.dashboard?.some(e => e.on_timeout !== 'allow')) assert(((await tx.get('recovery'))?.hashes?.length ?? 0) > 0, 'recovery_codes_required', 'Make recovery codes first (POST /api/v1/settings/recovery-codes): a dashboard gate that denies on timeout could otherwise lock you out', 409);
+      const merged = mergedSettings(current, settings);
+      const loosening = await heldLoosening(tx, current, merged);
+      const held = loosening.length ? await this.approveLoosening(tx, { account, change, loosening }, asking, now) : null;
+      if (held) return held;
+      await requireLiveLists(tx, merged);
+      await requireUsableGates(tx, current, merged);
+      await this.requireWayBackIn(tx, current, merged, { addr, confirm_excludes_me });
       await tx.put('signin_gates', merged);
       await this.audit(tx, now, 'sign_in_gates.changed', { before: current, after: merged, ...(loosening.length ? { approved_by_gates: true } : {}) });
       return merged;
@@ -91,6 +57,36 @@ export class AccountSignIn {
     if (next.status) return next;
     await this.alert({ title: 'Sign-in gates changed', body: 'The gates that confirm sign-ins to your account were changed. If that was not you, sign in and check your account.', path: '#gates', tag: 'sign-in-gates' }, now);
     return next;
+  }
+
+  /** Ask the gates a change loosens to approve it: null once they have, else the answer to return. */
+  async approveLoosening(tx, { account, change, loosening }, asking, now) {
+    const candidate = { gates: loosening, fail_open: false };
+    const subject = { purpose: 'settings', action: 'sign_in_gates', audience: 'devicebasedauth.org', requester: `settings:${change}`, signature: gateSignature(candidate) };
+    const req = await askGates(this, tx, { cred: { device_id: null, device: { name: 'Change to sign-in gates' } }, subject, candidate, rateKey: 'settings' }, asking, now);
+    if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
+    if (req.outcome === 'deny') return { status: 'denied', code: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : 'gate_denied' };
+    if (req.outcome !== 'allow') return waitingFor(this.env, account, tx, req, now);
+    await tx.delete(requestKey(req.id));
+    return null;
+  }
+
+  /**
+   * Settings that could lock the owner out of the dashboard need recovery codes first (plan §5.2):
+   * its network rule (done/dashboard_net_rule.md §5), or a gate that denies on timeout (a lost
+   * phone). A rule that shuts out this very request must be confirmed too.
+   */
+  async requireWayBackIn(tx, current, merged, { addr, confirm_excludes_me }) {
+    const rule = merged.net?.dashboard ?? null;
+    const deniesOnTimeout = Boolean(merged.dashboard?.some(e => e.on_timeout !== 'allow'));
+    if (!rule && !deniesOnTimeout) return;
+    const hasCodes = ((await tx.get('recovery'))?.hashes?.length ?? 0) > 0;
+    if (rule) assert(hasCodes, 'recovery_codes_required', 'Make recovery codes first (POST /api/v1/settings/recovery-codes): they are how you get into your dashboard from outside its networks', 409);
+    const changed = rule && JSON.stringify(rule) !== JSON.stringify(current.net?.dashboard ?? null);
+    if (changed && !confirm_excludes_me && !await this.dashboardAddrAllowed(tx, rule, addr)) {
+      assert(false, 'net_rule_excludes_you', `This rule does not include the address you are using now (${addr ?? 'unknown'}): your next dashboard request would be refused. Send it again with confirm_excludes_me: true if that is what you want.`, 409, { address: addr });
+    }
+    if (deniesOnTimeout) assert(hasCodes, 'recovery_codes_required', 'Make recovery codes first (POST /api/v1/settings/recovery-codes): a dashboard gate that denies on timeout could otherwise lock you out', 409);
   }
 
   /**
@@ -341,6 +337,46 @@ export class AccountSignIn {
 export async function recoveryHash(code) {
   const normalized = String(code ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
   return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`dba-recovery\n${normalized}`))));
+}
+
+/** The settings after a change; each net key replaces its own rule, and one left out keeps it. */
+function mergedSettings(current, settings) {
+  const merged = { ...current, ...settings, audiences: settings.audiences ?? current.audiences ?? {} };
+  if (settings.net) merged.net = { default: null, audiences: {}, dashboard: null, ...current.net, ...settings.net };
+  return merged;
+}
+
+/**
+ * The entries a change loosens that must approve it, at most three. An entry none of whose gates
+ * can answer any more could never approve, so it does not hold the change up: a removed circle
+ * (which no longer gates sign-in either), or a gate deleted before deleting a named gate was
+ * refused (^deleted-gate-lockout).
+ */
+async function heldLoosening(tx, current, merged) {
+  const changed = [...looseningEntries(current, merged), ...netLoosening(current, merged)].filter((e, i, all) => all.findIndex(x => JSON.stringify(x) === JSON.stringify(e)) === i);
+  const usable = await loadGates(tx, changed.flatMap(e => e.any));
+  return changed.filter(e => e.any.some(id => gateActive(usable.get(id)))).slice(0, 3);
+}
+
+/** A rule may name only the account's own live address lists. */
+async function requireLiveLists(tx, { net }) {
+  const rules = [net?.default, net?.dashboard, ...Object.values(net?.audiences || {})];
+  for (const l of rules.flatMap(rule => rule?.client.addresses?.lists || [])) {
+    const meta = await tx.get(`adl:${l.id}`);
+    assert(meta && !meta.deleted_at, 'unknown_address_list', `Address list ${l.id} is not one of this account's lists`, 400);
+  }
+}
+
+async function requireUsableGates(tx, current, merged) {
+  const named = [merged.default, merged.dashboard, ...Object.values(merged.audiences)].filter(Boolean).flatMap(entries => entries.flatMap(e => e.any));
+  const gates = await loadGates(tx, named);
+  // Each gate the change adds must be live; one the settings already named may have gone since,
+  // and keeping it is no reason to refuse an unrelated change (it still approves nothing).
+  const before = new Set(signInGateLists(current).flatMap(([, entries]) => entries.flatMap(e => e.any)));
+  for (const id of new Set(named)) assert(before.has(id) || gateActive(gates.get(id)), 'unknown_gate', `Gate ${id} does not exist or is not set up yet`, 400);
+  // A group gate in the dashboard's own gate would lock the owner out when the team is away
+  // (todo/group_gate.md decision 6).
+  assert(!merged.dashboard?.some(e => e.any.some(id => gates.get(id)?.kind === 'group')), 'invalid_gates', 'A group gate cannot guard your own dashboard sign-in', 400);
 }
 
 /** The sign-in network rule for a site: its own, else the default (null when neither is set). */

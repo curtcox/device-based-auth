@@ -26,7 +26,7 @@ import { AUDIENCE_ROUTES, AUDIENCE_HANDLERS } from './api/audience-routes.js';
 import { SIGN_UP_ROUTES } from './api/sign-up-routes.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
-import { CIRCLE_ROUTES, circles, circleReadBudget, serviceCircleBind, serviceCircleStatusRoute } from './api/circles.js';
+import { CIRCLE_ROUTES, CIRCLE_HANDLERS, circleReadBudget } from './api/circles.js';
 import { CA_ROUTES, certificateAuthorities } from './api/certificate-authorities.js';
 import { CHANGE_REQUEST_ROUTES, changeRequests } from './api/change-requests.js';
 import { DEVICE_LINK_ROUTES, deviceLinks } from './api/device-links.js';
@@ -256,9 +256,7 @@ const CORE_HANDLERS = {
   'net-test': (route, request, env, auth) => netTest(request, env, auth),
   rtt: (route, request, env) => rttSample(request, env),
   gates,
-  circles,
-  'service-circle-bind': serviceCircleBind,
-  'service-circle-status': serviceCircleStatusRoute,
+  ...CIRCLE_HANDLERS,
   'gate-requests': gateRequests,
   'gate-links': (route, request, env) => gateLinks(route, request, env),
   'sign-in-gates': signInGates,

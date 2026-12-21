@@ -426,6 +426,69 @@ export async function proxyRequest(adapter, route, request, env, auth) {
 }
 
 
+const idOf = object => object?.id ? String(object.id) : null;
+
+/**
+ * Org and team membership updates (GH7 / VX7) → RosterDO and offboarding: which organisation, team
+ * and user an event is about, or null when it is not one. Facts live 3 days, as the daily
+ * reconcile's (directory-github.js) that repairs missed deliveries.
+ */
+function membershipFact(event, payload) {
+  const org = idOf(payload.organization);
+  if (event === 'organization' && ['member_added', 'member_removed'].includes(payload.action)) {
+    const user = idOf(payload.membership?.user);
+    const role = payload.membership?.role === 'admin' ? { role: 'admin' } : {};
+    return org && user ? { ids: { org_id: org, user_id: user }, user, fact: { org, ...role, member: payload.action === 'member_added' } } : null;
+  }
+  if (event === 'membership' && ['added', 'removed'].includes(payload.action)) {
+    const team = idOf(payload.team); const user = idOf(payload.member);
+    return org && team && user ? { ids: { org_id: org, team_id: team, user_id: user }, user, fact: { org, group: team, member: payload.action === 'added' } } : null;
+  }
+  return null;
+}
+
+/** An installation deleted, suspended or restored: its handed-out tokens go when it does. */
+async function installationChanged(adapter, env, { doId, instId, payload }) {
+  const { action } = payload;
+  const { found } = await rpc(env.PROVIDERS_DO, doId, 'set-status', { action });
+  if (action !== 'unsuspend') {
+    const { tokens } = await rpc(env.PROVIDERS_DO, doId, 'take-handed-tokens', { provider: adapter.id, instance: adapter.defaultInstance, id: instId });
+    await Promise.all(tokens.map(t => adapter.revokeInstallationToken(env, t.token)));
+  }
+  return { action, installation_id: instId, found };
+}
+
+async function repositoriesChanged(adapter, env, { doId, instId, payload }) {
+  const owner = idOf(payload.installation?.account) ?? undefined;
+  const added = (payload.repositories_added || []).map(r => ({ id: String(r.id), full_name: r.full_name, private: Boolean(r.private), owner_id: owner }));
+  const removed = (payload.repositories_removed || []).map(r => ({ id: String(r.id) }));
+  const { updated } = await rpc(env.PROVIDERS_DO, doId, 'update-repos', { added, removed });
+  return { installation_id: instId, updated };
+}
+
+async function authorizationRevoked(adapter, env, { doId, instId }) {
+  const { found } = await rpc(env.PROVIDERS_DO, doId, 'set-status', { action: 'revoked' });
+  return { action: 'revoked', installation_id: instId, found };
+}
+
+/** VX4(a) event routes: dedupe by X-GitHub-Delivery, trim to <= 2 KiB, enqueue for alarm delivery. */
+async function enqueueForRoutes(adapter, env, { doId, instId, payload, event, deliveryId }) {
+  const trimmed = trimGithubEvent(event, deliveryId, instId, payload);
+  const enqueued = await rpc(env.PROVIDERS_DO, doId, 'route-enqueue', {
+    delivery_id: deliveryId, event_type: 'github.event', vendor_event: event,
+    repo_id: trimmed.repoId, ref: trimmed.ref, trimmed_data: trimmed.data
+  });
+  return { installation_id: instId, ...enqueued };
+}
+
+/** What an installation's event changes here; the rest go to the account's event routes. */
+function installationHandler(event, action) {
+  if (event === 'installation' && ['deleted', 'suspend', 'unsuspend'].includes(action)) return installationChanged;
+  if (event === 'installation_repositories') return repositoriesChanged;
+  if (event === 'github_app_authorization' && action === 'revoked') return authorizationRevoked;
+  return enqueueForRoutes;
+}
+
 /**
  * Receive and process a GitHub App lifecycle, membership (GH7/VX7) and routed (GH4/VX4(a))
  * webhook (`POST /api/v1/github/webhook`, PUBLIC). Verified by HMAC-SHA256 before any state change.
@@ -433,72 +496,23 @@ export async function proxyRequest(adapter, route, request, env, auth) {
 export async function receiveGithubWebhook(adapter, request, env) {
   requireAdapterEnabled(adapter, env);
   const rawBody = await request.text();
-  const sig = request.headers.get('X-Hub-Signature-256');
-  const valid = await adapter.verifyWebhookSignature(env, rawBody, sig);
+  const valid = await adapter.verifyWebhookSignature(env, rawBody, request.headers.get('X-Hub-Signature-256'));
   assert(valid, 'invalid_signature', 'Webhook signature did not verify', 401);
   const event = request.headers.get('X-GitHub-Event') || '';
   const deliveryId = request.headers.get('X-GitHub-Delivery') || null;
   let payload;
   try { payload = JSON.parse(rawBody); } catch { assert(false, 'invalid_json', 'Webhook body is not valid JSON'); }
 
-  // GH7 / VX7 membership webhook adapter (org and team membership updates -> RosterDO + offboarding).
-  // Facts live 3 days, as the daily reconcile's (directory-github.js) that repairs missed deliveries.
-  if (event === 'organization' && ['member_added', 'member_removed'].includes(payload.action)) {
-    const orgId = payload.organization?.id ? String(payload.organization.id) : null;
-    const userId = payload.membership?.user?.id ? String(payload.membership.user.id) : null;
-    if (orgId && userId) {
-      const role = payload.membership?.role === 'admin' ? 'admin' : undefined;
-      const membership = await recordMembership(env, { provider: 'github', subject: userId }, {
-        provider: 'github', org: orgId, ...(role ? { role } : {}),
-        member: payload.action === 'member_added', ttl_s: FACT_TTL_S, source: 'github.webhook'
-      });
-      return { received: true, event, action: payload.action, org_id: orgId, user_id: userId, membership };
-    }
+  const about = membershipFact(event, payload);
+  if (about) {
+    const membership = await recordMembership(env, { provider: 'github', subject: about.user }, { provider: 'github', ...about.fact, ttl_s: FACT_TTL_S, source: 'github.webhook' });
+    return { received: true, event, action: payload.action, ...about.ids, membership };
   }
-  if (event === 'membership' && ['added', 'removed'].includes(payload.action)) {
-    const orgId = payload.organization?.id ? String(payload.organization.id) : null;
-    const teamId = payload.team?.id ? String(payload.team.id) : null;
-    const userId = payload.member?.id ? String(payload.member.id) : null;
-    if (orgId && teamId && userId) {
-      const membership = await recordMembership(env, { provider: 'github', subject: userId }, {
-        provider: 'github', org: orgId, group: teamId,
-        member: payload.action === 'added', ttl_s: FACT_TTL_S, source: 'github.webhook'
-      });
-      return { received: true, event, action: payload.action, org_id: orgId, team_id: teamId, user_id: userId, membership };
-    }
-  }
-
-  const instId = payload.installation?.id ? String(payload.installation.id) : null;
-  const instance = adapter.defaultInstance;
+  const instId = idOf(payload.installation);
   if (!instId) return { received: true, event, ignored: true };
-  const doId = providerDoName(adapter.id, instance, instId);
-
-  if (event === 'installation' && ['deleted', 'suspend', 'unsuspend'].includes(payload.action)) {
-    const result = await rpc(env.PROVIDERS_DO, doId, 'set-status', { action: payload.action });
-    if (payload.action === 'deleted' || payload.action === 'suspend') {
-      const { tokens } = await rpc(env.PROVIDERS_DO, doId, 'take-handed-tokens', { provider: adapter.id, instance, id: instId });
-      await Promise.all(tokens.map(t => adapter.revokeInstallationToken(env, t.token)));
-    }
-    return { received: true, event, action: payload.action, installation_id: instId, found: result.found };
-  }
-  if (event === 'installation_repositories') {
-    const added = (payload.repositories_added || []).map(r => ({ id: String(r.id), full_name: r.full_name, private: Boolean(r.private), owner_id: payload.installation?.account?.id ? String(payload.installation.account.id) : undefined }));
-    const removed = (payload.repositories_removed || []).map(r => ({ id: String(r.id) }));
-    const result = await rpc(env.PROVIDERS_DO, doId, 'update-repos', { added, removed });
-    return { received: true, event, installation_id: instId, updated: result.updated };
-  }
-  if (event === 'github_app_authorization' && payload.action === 'revoked') {
-    const result = await rpc(env.PROVIDERS_DO, doId, 'set-status', { action: 'revoked' });
-    return { received: true, event, action: 'revoked', installation_id: instId, found: result.found };
-  }
-
-  // VX4(a) event routes: dedupe by X-GitHub-Delivery, trim to <= 2 KiB, enqueue for alarm delivery.
-  const trimmed = trimGithubEvent(event, deliveryId, instId, payload);
-  const enqueued = await rpc(env.PROVIDERS_DO, doId, 'route-enqueue', {
-    delivery_id: deliveryId, event_type: 'github.event', vendor_event: event,
-    repo_id: trimmed.repoId, ref: trimmed.ref, trimmed_data: trimmed.data
-  });
-  return { received: true, event, installation_id: instId, ...enqueued };
+  const doId = providerDoName(adapter.id, adapter.defaultInstance, instId);
+  const handle = installationHandler(event, payload.action);
+  return { received: true, event, ...await handle(adapter, env, { doId, instId, payload, event, deliveryId }) };
 }
 
 /**

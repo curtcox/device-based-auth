@@ -5,8 +5,8 @@
  * for every vendor source (GH5, AN11, OA11, MS13, GO12), checked the same way by the JS, Python
  * and Go verifiers (spec/vectors/provenance.json).
  */
-import { decodeJws, verifyJws } from './jose.js';
-import { VerificationError, DEFAULT_ISSUER } from './credential.js';
+import { DEFAULT_ISSUER } from './credential.js';
+import { fail, verifyIssued } from './issued.js';
 import { isObject } from './shapes.js';
 
 export const PROVENANCE_TYP = 'dba-provenance+jwt';
@@ -94,8 +94,6 @@ export function validateProvenancePayload(p) {
 /** What made the content, for "Made with …" ("Claude", "Microsoft 365", …), or null. */
 export const provenanceMadeWith = payload => PROVENANCE_KINDS[payload?.source?.kind]?.made ?? null;
 
-const fail = (code, message) => { throw new VerificationError(code, message); };
-
 /**
  * Verify a provenance statement: issuer signature (a kid from `jwks`), typ, issuer, claims, and,
  * when given, the site (`audience`) and the content hash (`sha256`). Returns { header, payload }.
@@ -104,14 +102,7 @@ const fail = (code, message) => { throw new VerificationError(code, message); };
  * once when the content is published and keep the result, since issuer keys leave the JWKS.
  */
 export async function verifyProvenance(jws, { jwks, issuer = DEFAULT_ISSUER, audience, sha256 } = {}) {
-  let decoded;
-  try { decoded = decodeJws(jws); } catch { fail('invalid_format', 'Provenance statement is not a compact JWS'); }
-  const { header, payload } = decoded;
-  if (header.typ !== PROVENANCE_TYP) fail('wrong_type', `Expected typ ${PROVENANCE_TYP}`);
-  const jwk = jwks?.keys?.find(k => k.kid === header.kid);
-  if (!jwk) fail('unknown_kid', `Unknown signing key ${header.kid}`);
-  if (!await verifyJws(jws, jwk)) fail('invalid_signature', 'Provenance signature does not verify');
-  if (payload.iss !== issuer) fail('wrong_issuer', `Issuer is not ${issuer}`);
+  const { header, payload } = await verifyIssued(jws, { jwks, issuer, typs: [PROVENANCE_TYP], name: 'Provenance' });
   const problems = validateProvenancePayload(payload);
   if (problems.length) fail('invalid_claims', problems.join('; '));
   if (audience !== undefined && payload.aud !== audience) fail('wrong_audience', `Statement is for ${payload.aud}, not ${audience}`);
