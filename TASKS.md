@@ -313,7 +313,7 @@ the detail.
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
   - [x] OAuth grants name the audiences they may change; the consent page picks the sites ^oauth-audience-grants needs:js,docs,tests after:debt-paydown who:claude done:2026-12-20
     Consent page names the sites and a monthly limit; src/oauth-audience-grants.test.js
-  - [ ] OIDC scopes for name, email and GitHub login: the consent page lists each and the person may decline any ^sign-in-claims-build needs:js,docs,tests after:debt-paydown who:claude
+  - [/] OIDC scopes for name, email and GitHub login: the consent page lists each and the person may decline any ^sign-in-claims-build needs:js,docs,tests after:debt-paydown who:claude
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
