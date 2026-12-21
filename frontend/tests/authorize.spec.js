@@ -30,6 +30,39 @@ test('the consent page names the site and returns a code or an error', async ({ 
   expect(back.searchParams.get('state')).toBe('st-123');
 });
 
+test('a site that asks for a name and a GitHub login gets only what the person chooses (^sign-in-claims-build)', async ({ page }) => {
+  const owner = uniqueName('claims');
+  await page.route('https://cronly.org/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at cronly' }));
+  await page.request.post('/api/v1/dev/identities', { headers: asLocal(owner), data: { provider: 'github', subject: String(Date.now()), display: { login: 'octocat' } } });
+  await signIn(page, owner);
+  const asking = new URLSearchParams(query); asking.set('scope', 'openid profile email github');
+  const open = () => page.goto(`/authorize.html?${asking}`);
+  /** Press Sign in; what the page sent. */
+  const allow = async () => {
+    const [sent] = await Promise.all([page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/oauth/authorize')), page.getByRole('button', { name: 'Sign in to cronly.org' }).click()]);
+    await page.waitForURL(url => url.hostname === 'cronly.org');
+    expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+    return sent.postDataJSON().share;
+  };
+  await open();
+  const github = page.getByRole('checkbox', { name: 'GitHub: octocat' });
+  await expect(github).not.toBeChecked();
+  await expect(page.getByLabel('Name to share')).toHaveValue('');
+  await expect(page.locator('#share-claims')).toContainText('verified email address. Your account has none');
+  // Nothing chosen: nothing sent, and the sign-in still works.
+  expect(await allow()).toBeUndefined();
+  await open();
+  await github.check();
+  await page.getByLabel('Name to share').fill('Ada L.');
+  expect(await allow()).toEqual({ github: 'octocat', name: 'Ada L.' });
+  // This browser remembers the choice, and it can be taken back.
+  await open();
+  await expect(github).toBeChecked();
+  await expect(page.getByLabel('Name to share')).toHaveValue('Ada L.');
+  await github.uncheck();
+  expect(await allow()).toEqual({ name: 'Ada L.' });
+});
+
 test('a sign-in latency rule times the consent page, and refuses it when too slow (done/signin_latency.md)', async ({ page }) => {
   const owner = uniqueName('oidc-rtt');
   const rule = latency => page.request.put('/api/v1/settings/sign-in-gates', { headers: asLocal(owner), data: { net: { audiences: { 'cronly.org': { client: { latency } } } } } });

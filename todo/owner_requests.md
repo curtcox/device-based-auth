@@ -393,7 +393,7 @@ words, **Sign in again**, or linking. Stub Clerk's browser script in Playwright,
 confirming, linking and recovery once for each kind of account. A test also fails if a page offers a way to sign in
 that the production configuration does not have.
 
-### `^sign-in-claims`: what a site learns about the person (owner decides)
+### `^sign-in-claims`: what a site learns about the person (approved, built 2026-12-20 as `^sign-in-claims-build`)
 
 Sign in with devicebasedauth.org gives a site only the account id (`sub`, `acct`), with `dev`, `cid` and
 `device_name` for a device. A site that moves from Google or GitHub sign-in often needs a verified email address, a

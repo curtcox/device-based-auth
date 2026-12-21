@@ -19,26 +19,28 @@ import { TOKEN_EXCHANGE, assertionsEnabled } from '../auth/assertions.js';
 import { exchangeAssertion, exchangeIdJag } from './assertion-exchange.js';
 import { JWT_BEARER } from '../auth/id-jag.js';
 import { checkSignInRtt, issueSignInRtt, rttChallenge, RTT_KEY } from '../auth/dba-net.js';
+import { PERSONAL_SCOPES, agreedClaims, grantedScopes } from './sign-in-claims.js';
 import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 
 export const CODE_SECONDS = 60;
 const TOKEN_SECONDS = 600;
-export const SCOPES = ['openid', 'profile', 'device'];
+export const SCOPES = ['openid', 'profile', 'device', ...PERSONAL_SCOPES];
 
 /**
  * OpenID Connect discovery, also served as OAuth authorization-server metadata (RFC 8414) for MCP
  * clients. Sign-in clients are registered audiences (client_id is the audience name); MCP clients
- * register at /oauth/register and ask for devicebasedauth.org's own API scopes.
+ * register at /oauth/register and ask for devicebasedauth.org's own API scopes. Their copy (`mcp`)
+ * leaves out the scopes about the person: some ask for every scope listed, and no app gets those.
  */
-export function oidcConfiguration(env) {
+export function oidcConfiguration(env, { mcp = false } = {}) {
   return new Response(JSON.stringify({
     issuer: issuerName(env), authorization_endpoint: `${env.APP_ORIGIN}/oauth/authorize`, token_endpoint: `${env.APP_ORIGIN}/oauth/token`,
     userinfo_endpoint: `${env.APP_ORIGIN}/oauth/userinfo`, jwks_uri: `${env.APP_ORIGIN}/.well-known/jwks.json`, registration_endpoint: `${env.APP_ORIGIN}/oauth/register`,
     response_types_supported: ['code'], response_modes_supported: ['query'], grant_types_supported: ['authorization_code', 'refresh_token', JWT_BEARER, ...(assertionsEnabled(env) ? [TOKEN_EXCHANGE] : [])],
     subject_types_supported: ['public', 'pairwise'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
-    token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES, 'offline_access', ...KEY_SCOPES, EMA_SCOPE], authorization_response_iss_parameter_supported: true,
+    token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES.filter(s => !mcp || !PERSONAL_SCOPES.includes(s)), 'offline_access', ...KEY_SCOPES, EMA_SCOPE], authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true, ema_setup_endpoint: `${env.APP_ORIGIN}/api/v1/ema/issuer`,
-    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'acct', 'dev', 'cid', 'device_name', 'home'],
+    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'],
     acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: false
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
@@ -147,13 +149,14 @@ async function signInRtt(env, auth, body, bind) {
 async function signInTo({ env, auth, request, body, redirect, scopes, site }) {
   const id = randomId('code', 12);
   const now = Date.now();
+  const share = agreedClaims(body.share, scopes);
   const { amr, claims, ...device } = signInDevice(auth);
   const bind = { key: RTT_KEY.test(body.rtt_key ?? '') ? body.rtt_key : '', peer: networkLocation(request)?.ip ?? null };
   const rtt = await signInRtt(env, auth, body, bind);
   const signIn = await rpc(env.ACCOUNTS, auth.account, 'sign-in', {
     account: auth.account, client_id: site.clientId, addr: bind.peer, rtt: rtt ? { rtt_ms: rtt.rtt_ms, samples: rtt.samples } : null, policy: site.gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
     ...device,
-    code: { id, client_id: site.clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(site.owner ? { owner: site.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: scopes.join(' '), auth_time: Math.floor(now / 1000), amr, ...claims, expires_at: now + CODE_SECONDS * 1000 }
+    code: { id, client_id: site.clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(site.owner ? { owner: site.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: grantedScopes(scopes, share).join(' '), share, auth_time: Math.floor(now / 1000), amr, ...claims, expires_at: now + CODE_SECONDS * 1000 }
   });
   if (signIn.status === 'pending') return { pending: true, gate_request: signIn.gate_request };
   if (signIn.status === 'rtt_needed') return askForRtt(env, auth, signIn.rtt, rtt, bind);
@@ -262,7 +265,7 @@ async function signInTokens(env, account, code) {
   // `sub` is the account, or the device's own id at a site that signs devices in; `acct` is always
   // the account (there, the one that issued the credential).
   const shared = { iss: issuerName(env), sub: code.subject ?? account, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS };
-  const identity = { acct: account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}), ...(code.home ? { home: code.home } : {}) };
+  const identity = { acct: account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}), ...(code.home ? { home: code.home } : {}), ...code.shared };
   const { auth_time, amr } = code;
   const optional = Object.fromEntries(['acr', 'dba_gates', 'dba_net', 'nonce'].filter(name => code[name]).map(name => [name, code[name]]));
   const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { ...shared, auth_time, amr, ...optional, ...identity }, signer.key);
@@ -304,10 +307,12 @@ async function signInAccess(env, token) {
   return payload.key_id !== undefined || payload.svc !== undefined || payload.aud === mcpResource(env) ? null : payload;
 }
 
+const USERINFO_CLAIMS = ['sub', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'];
+
 export async function oidcUserinfo(request, env) {
   const header = request.headers.get('Authorization') || '';
   const payload = await signInAccess(env, header.startsWith('Bearer ') ? header.slice(7) : '');
   if (!payload) return oauthError('invalid_token', 'Access token is invalid or expired', 401);
-  const { sub, acct, dev, cid, device_name, home } = payload;
-  return new Response(JSON.stringify({ sub, acct, ...(dev ? { dev, cid, device_name } : {}), ...(home ? { home } : {}) }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
+  const identity = Object.fromEntries(USERINFO_CLAIMS.filter(name => payload[name] !== undefined).map(name => [name, payload[name]]));
+  return new Response(JSON.stringify(identity), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
 }

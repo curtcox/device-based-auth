@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { testEnv, call, newDevice, enroll, meter, ORIGIN, runAlarms, settleTally } from '../test-utils/env.js';
 import { inspectCredential, createProof, signJws, sha256b64u, b64u } from '../packages/verify/src/index.js';
 import { OPERATIONS } from './utils/cost-policy.js';
+import { rpc } from './utils/rpc.js';
 import { joinedSummary } from '../test-utils/joined.js';
 import { hotp } from './services/totp.js';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
@@ -346,8 +347,11 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     const verifier = b64u(crypto.getRandomValues(new Uint8Array(32)));
     const challenge = await sha256b64u(verifier);
     const redirect_uri = 'https://cronly.org/auth/dba/callback';
+    // At its most: every optional claim shared, from an account with as many linked identities as it may have.
+    for (let i = 1; i <= 20; i++) await call(env, 'POST', '/api/v1/dev/identities', { auth: 'alice', body: { provider: 'github', subject: String(i), display: { login: `alice-${i}` } } });
+    await rpc(env.ACCOUNTS, 'alice', 'init', { account: 'alice', email: 'alice@example.org' });
     within('login', await measured(async () => {
-      const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: 'cronly.org', redirect_uri, response_type: 'code', scope: 'openid', code_challenge: challenge, code_challenge_method: 'S256', approve: true } });
+      const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: 'cronly.org', redirect_uri, response_type: 'code', scope: 'openid profile email github', share: { name: 'Alice', email: 'alice@example.org', github: 'alice-20' }, code_challenge: challenge, code_challenge_method: 'S256', approve: true } });
       const form = new URLSearchParams({ grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
       return call(env, 'POST', '/oauth/token', { body: form.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
     }), later(1, 1));

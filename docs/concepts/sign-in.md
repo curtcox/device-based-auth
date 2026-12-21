@@ -13,6 +13,19 @@ account id (with `dev` and `cid` when a device signed in), valid for 10 minutes.
 price is charged to the site's owner, never to the person signing in. Owner-registered
 confidential clients (Firebase, for example) may use a client secret instead of PKCE.
 
+**Name, email and GitHub login.** A site may add the scopes `profile`, `email` and `github`. The consent page
+shows the exact values and sends only those the person ticks or types; signing in works without any, and the token response's `scope` leaves out `email` and `github`
+when they were declined. In the ID token and from `/oauth/userinfo`:
+
+| Scope | Claims |
+|---|---|
+| `email` | `email`, `email_verified` (always `true`) and `email_verified_by`: `devicebasedauth.org`, or `clerk` for the address of a Google or GitHub sign-in |
+| `github` | `github`: `id`, `login`, `verified_by` and `verified_at`. Match people by `id`; a login can change hands |
+| `profile` | `name`, which the person typed and nobody checked (`name_verified: false`) |
+
+Keep identifying the account by `sub`. A site that does not ask learns only the account id, and the device when
+one signed in.
+
 A site can sign **devices** in instead, each as its own user (`sign_in_subject: "device"`): only a device
 whose grants allow `<namespace>:sign-in` gets in, whoever owns it, and `sub` names the device at that site
 alone. Guide: [Let devices sign in to your site](https://devicebasedauth.org/docs/device-to-device.html#sign-in).

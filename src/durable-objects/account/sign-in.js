@@ -1,5 +1,6 @@
 import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
+import { withSharedClaims } from './shared-claims.js';
 import { b64u } from '../../../packages/verify/src/jose.js';
 import { ipInCidr } from '../../../packages/verify/src/ip.js';
 import { checkNetClient } from '../../../packages/verify/src/net.js';
@@ -145,7 +146,7 @@ export class AccountSignIn {
       };
       const dbaNet = rttMs => net ? { ...(net.client.addresses ? { addr_ok: true } : {}), ...(latency ? { rtt_ms: rttMs } : {}) } : null;
       const store = async (claims, rttMs = rtt?.rtt_ms) => {
-        await tx.put(`code:${code.id}`, { ...code, ...claims, ...(net ? { dba_net: dbaNet(rttMs) } : {}), amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
+        await tx.put(`code:${code.id}`, { ...await withSharedClaims(tx, code), ...claims, ...(net ? { dba_net: dbaNet(rttMs) } : {}), amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
         const alarm = await tx.getAlarm();
         if (!alarm || alarm > now + 10 * MINUTE) await tx.setAlarm(now + 10 * MINUTE);
         return { status: 'stored' };

@@ -201,7 +201,13 @@
       "dev",
       "cid",
       "device_name",
-      "home"
+      "home",
+      "name",
+      "name_verified",
+      "email",
+      "email_verified",
+      "email_verified_by",
+      "github"
      ],
      "acr_values_supported": [
       "urn:devicebasedauth.org:acr:gated",

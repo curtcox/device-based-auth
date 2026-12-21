@@ -29,7 +29,9 @@ describe('Client ID Metadata Documents', () => {
     const server = (await call(env, 'GET', '/.well-known/oauth-authorization-server')).body;
     expect(server).toMatchObject({ client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true, token_endpoint_auth_methods_supported: ['none', 'client_secret_post', 'client_secret_basic'] });
     expect(server.scopes_supported).toContain('offline_access');
+    // Some MCP clients ask for every scope listed (todo/openai_integration.md); sites that sign people in may ask for it.
     expect(server.scopes_supported).not.toContain('email');
+    expect((await call(env, 'GET', '/.well-known/openid-configuration')).body.scopes_supported).toEqual(expect.arrayContaining(['email', 'github']));
   });
 
   it('Claude connects with its CIMD client id; the token endpoint makes no fetch', async () => {

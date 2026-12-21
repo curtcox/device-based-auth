@@ -14,6 +14,7 @@ import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 import { credentialDeviceKeyId } from '../../packages/verify/src/device-key.js';
 import { networkLocation } from '../../packages/verify/src/verifier.js';
 import { decideGrants } from './authorize.js';
+import { grantedScopes } from './sign-in-claims.js';
 import { CODE_SECONDS, SCOPES, redirectAllowed } from './oidc.js';
 
 /** The action a device's grants must allow to sign in to a site with this namespace. */
@@ -44,7 +45,7 @@ export async function deviceSignIn(request, env, auth) {
   if (!acceptsGrantor(audience, payload.acct)) return deny('grantor_not_accepted', `${audience.name} accepts credentials only from accounts its owner chose`);
   const now = Math.floor(Date.now() / 1000); const id = randomId('code', 12);
   const code = {
-    id, client_id: audience.name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: scopes.join(' '),
+    id, client_id: audience.name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: grantedScopes(scopes, null).join(' '),
     subject: sub, auth_time: now, amr: ['dba_device'], dev: payload.sub, cid: payload.cid, device_name: payload.device?.name, ...(payload.home ? { home: payload.home.acct } : {}), expires_at: (now + CODE_SECONDS) * 1000
   };
   // The proof was this request's own, checked and remembered when it authenticated.

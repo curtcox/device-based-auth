@@ -32,6 +32,8 @@
 <li><strong>Billing:</strong> your charges here. Your balance and payments are kept by tally, the prepaid ledger shared by devicebasedauth.org, hashbin.org, cronly.org and subetha.us, which receives your account id and what each service charges. Card details are handled by tally's payment processor (Stripe); neither service receives card numbers. Stripe receives your account id with each payment, and whatever you enter on its checkout page (such as the email address for the receipt). [LEGAL REVIEW]</li>
 <li><strong>Operations:</strong> rate-limit counters and aggregate cost measurements. [LEGAL REVIEW: request logs, retention and subprocessors (Cloudflare, Clerk, Stripe, Amazon SES).]</li>
 </ul>
+<h2>What a site you sign in to learns</h2>
+<p>Your account id, and which device you used when you signed in with one. A site may ask for a name, your verified email address or your GitHub login too: the sign-in page shows each, and we send only what you choose. We do not keep the name you type or a record of what you chose; your browser remembers it for that site. [LEGAL REVIEW]</p>
 <h2>What credentials reveal</h2>
 <p>A credential is readable by anyone it is shown to. Every site a device presents it to can see the device name, your account id, the sites it is valid for, and its grants — including any places and time windows. Choose generic device names and coarse places when that matters. Status lists reveal only which numbered entries are revoked.</p>
 <h2>What we do not do</h2>

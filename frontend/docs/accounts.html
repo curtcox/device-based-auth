@@ -44,7 +44,7 @@
 <tr><td>What you depend on</td><td>Keeping the Google or GitHub account. If you lose it, the ways in the next column still work, if you set them up.</td><td>Setting up a passkey and recovery codes at the start. Without them, losing the device loses the account.</td></tr>
 <tr><td>Balance, credentials, devices, audiences, gates, API keys, Sign in with devicebasedauth.org</td><td colspan="2">The same. The account's id is opaque either way.</td></tr>
 </tbody></table>
-<p>Google and GitHub sign-in runs through Clerk, a sign-in service, so parts of the API say <code>clerk</code>. There is no DBA password, and no sign-in by email address. Sites you use see your DBA account id and not your Google or GitHub name or email address.</p>
+<p>Google and GitHub sign-in runs through Clerk, a sign-in service, so parts of the API say <code>clerk</code>. There is no DBA password, and no sign-in by email address. Sites you use see your DBA account id. A site may also ask for a name, your verified email address or your GitHub login; the sign-in page shows each one, and the site receives only what you choose to send.</p>
 </section>
 <section id="create">
 <h2>Create an account</h2>

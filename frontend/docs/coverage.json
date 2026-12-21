@@ -328,8 +328,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 439,
-  "covered": 188,
+  "total": 441,
+  "covered": 190,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",

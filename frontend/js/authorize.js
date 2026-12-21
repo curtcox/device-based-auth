@@ -13,13 +13,16 @@ import { reverifyNotice } from './dashboard-reverify.js';
 import { errorNotice } from './errors.js';
 import { deviceConsent } from './authorize-device.js';
 import { sitePicker } from './authorize-audiences.js';
+import { claimPicker } from './authorize-claims.js';
 import { watchReadiness, confirmationStep, confirmedText, stepsPanel } from './readiness.js';
 
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values'];
 const MCP_PREFIX = 'dbamcp_';
 const SCOPE_TEXT = {
   openid: 'Your devicebasedauth.org account id',
-  profile: 'Your account id as your profile (no name or email is shared)',
+  profile: 'A name, if you give one below',
+  email: 'Your verified email address, if you allow it below',
+  github: 'Your GitHub login, if you allow it below',
   device: 'Which device you signed in with (device id, credential id and device name), when you use one'
 };
 const root = $('#authorize-root');
@@ -296,11 +299,12 @@ function appButtons(client, site, decide, cost) {
   return buttons;
 }
 
-function signInConsent(client, me, scopes) {
+async function signInConsent(client, me, scopes) {
   const shared = [['Account id', h('span', { class: 'mono', id: 'shared-account' }, me.account)]];
   if (me.kind === 'device') shared.push(['Device', [h('span', { class: 'mono', id: 'shared-device' }, me.device_id), h('span', { class: 'muted small' }, ` (credential ${me.cid})`)]]);
+  const claims = await claimPicker(client.name, scopes);
   const out = h('div', {});
-  const decide = decider(out);
+  const decide = decider(out, claims.read);
   replace(root,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.name, client.first_party ? [' ', badge('active', 'first party')] : null),
@@ -309,10 +313,11 @@ function signInConsent(client, me, scopes) {
       h('h3', {}, 'It will receive'),
       dl(shared),
       h('ul', { class: 'small' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${SCOPE_TEXT[s] || 'unknown scope (the request will be refused)'}`))),
+      claims.el,
       h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), authMode() === 'device' ? '. Because you are using a device credential, the site learns which device you used.' : '.'),
       h('p', { class: 'small muted' }, 'You will return to ', h('span', { class: 'mono' }, new URL(request.redirect_uri).origin), '.'),
       choice(h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Sign in to ${client.name}`),
-        `Sends you back to ${client.name} signed in, giving it what is listed above. What it receives cannot be taken back from here. The site pays for the sign-in, not you. If your account requires an approval for signing in, you are asked for it first.`,
+        `Sends you back to ${client.name} signed in, giving it your account id and only the optional details you chose above. What it receives cannot be taken back from here. The site pays for the sign-in, not you. If your account requires an approval for signing in, you are asked for it first.`,
         h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'),
         `Sends you back to ${client.name} without signing in or sharing anything; it is told you declined. Cancel if you did not just try to sign in there.`)),
     out);
@@ -327,7 +332,7 @@ async function consent() {
   ]);
   if (client.error) { replace(root, notice('error', `Unknown site “${request.client_id}”. It has to register as an audience before it can use Sign in with devicebasedauth.org.`)); return; }
   if (!client.redirect_uris?.includes(request.redirect_uri)) { replace(root, notice('error', `The return address ${request.redirect_uri} is not registered for ${client.name}. For your safety you will not be sent there.`)); return; }
-  signInConsent(client, me, (request.scope || 'openid').split(' ').filter(Boolean));
+  await signInConsent(client, me, (request.scope || 'openid').split(' ').filter(Boolean));
 }
 
 /** A site that signs devices in needs no account here: the browser itself asks. True when it is one. */
