@@ -13,6 +13,14 @@ const RECEIPT_WINDOW_S = 660;
 const MAX_RECEIPTS = 32;
 const live = (record, now) => record && !record.revoked_at && record.exp * 1000 > now;
 
+/** What an approved change already made, when it is tried again: the consent it stored, unchanged. */
+async function madeBy(tx, change_id) {
+  const state = await tx.get('events');
+  if (state?.change_id !== change_id) return null;
+  const record = await tx.get(`cred:${state.cid}`);
+  return { state: 'active', cid: record.cid, topic: record.topic, sources: record.sources, budget_microdollars_per_month: record.budget, expires_at: record.exp, cost_microdollars: price('issue'), repeated: true };
+}
+
 /** Site events through subetha (task B11 J7): explicit consent and publish tokens. Mixed into AccountDO. */
 export class AccountJoinedEvents {
   /** Owner view of the consent; no secrets, no tokens. */
@@ -28,11 +36,13 @@ export class AccountJoinedEvents {
    * Store the consent atomically with its issue charge and the previous version's revocation.
    * The caller checked the recent sign-in, funds, the joined view and subetha's opt-in.
    */
-  async op_joined_events_enable({ consent, status }, now) {
+  async op_joined_events_enable({ consent, status, change_id }, now) {
     // Internal RPC is trusted, but the record must never widen even through another caller.
     const { topic, sources, budget } = eventConsent({ topic: consent?.topic, sources: consent?.sources, budget_microdollars_per_month: consent?.budget });
     const cid = randomId('crd');
     const result = await this.tx(async tx => {
+      const made = change_id ? await madeBy(tx, change_id) : null;
+      if (made) return made;
       await requireIssueAllowance(this, tx, now);
       // Every source must be a site whose link the owner already sees in the joined view.
       const joined = await tx.get('joined');
@@ -54,13 +64,14 @@ export class AccountJoinedEvents {
         device: { name: 'devicebasedauth.org site events', kind: 'service' }, source: 'joined-events', created_at: now,
         events: [{ at: now, type: 'issued', source: 'joined-events' }] };
       await tx.put(`cred:${cid}`, record);
-      await tx.put('events', { cid, created_at: now, last_token_at: null });
+      await tx.put('events', { cid, created_at: now, last_token_at: null, ...(change_id ? { change_id } : {}) });
       await this.queueConsent(tx, now, previous?.cid ? (await tx.get(`cred:${previous.cid}`))?.sources : null, sources);
       await this.audit(tx, now, 'joined.events_enabled', { cid, topic: target, sources: Object.keys(sources) });
       await scheduleCompaction(tx, now);
       await this.scheduleWake(tx, now + EVENTS_LIFETIME * 1000 * 2 / 3);
       return { state: 'active', cid, topic: target, sources, budget_microdollars_per_month: budget, expires_at: record.exp, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
     });
+    if (result.repeated) return result;
     await this.deliverOutbox(now, { send: false });
     await this.alert({ title: 'Site events enabled', body: `${Object.keys(sources).join(', ')} may now publish events to ${result.topic} on subetha.us (up to $${(budget / 1e6).toFixed(2)} a month). Stop them on Sites.`, path: '#sites', tag: `events-${cid}` }, now);
     return result;

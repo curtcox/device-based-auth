@@ -1,5 +1,3 @@
-import { SESSION } from '../auth/scopes.js';
-
 const V1 = '/api/v1';
 
 /**
@@ -13,9 +11,9 @@ export const JOINED_ROUTES = [
   { method: 'DELETE', path: `${V1}/joined`, access: 'joined:write', handler: 'joined' },
   // Site events through subetha (J7): owner consent; sites trade their key for publish tokens and
   // show DBA the account events they published (receipts), which mark its cached summary stale.
-  { method: 'GET', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events' },
-  { method: 'POST', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events', billable: 'issue' },
-  { method: 'DELETE', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events' },
+  { method: 'GET', path: `${V1}/joined/events`, access: 'joined:write', handler: 'joined-events' },
+  { method: 'POST', path: `${V1}/joined/events`, access: 'joined:write', handler: 'joined-events', billable: 'issue' },
+  { method: 'DELETE', path: `${V1}/joined/events`, access: 'joined:write', handler: 'joined-events' },
   { method: 'POST', path: `${V1}/joined/event-token`, access: 'events:issue', handler: 'joined-event-token', billable: 'event_token' },
   { method: 'POST', path: `${V1}/joined/event-receipt`, access: 'events:issue', handler: 'joined-event-receipt', billable: 'event_receipt' },
 ];

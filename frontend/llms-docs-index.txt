@@ -995,7 +995,10 @@
 - dba:tool/set_balance_alerts: Set low-balance alerts https://devicebasedauth.org/docs/api/tools.html#set_balance_alerts
 - dba:tool/setup_audience: Set up an audience from its site https://devicebasedauth.org/docs/api/tools.html#setup_audience
 - dba:tool/share_balances: Ask to share linked balances https://devicebasedauth.org/docs/api/tools.html#share_balances
+- dba:tool/share_site_events: Ask to turn on site events https://devicebasedauth.org/docs/api/tools.html#share_site_events
+- dba:tool/site_events: Show site events https://devicebasedauth.org/docs/api/tools.html#site_events
 - dba:tool/stop_sharing_balances: Stop sharing linked balances https://devicebasedauth.org/docs/api/tools.html#stop_sharing_balances
+- dba:tool/stop_site_events: Stop site events https://devicebasedauth.org/docs/api/tools.html#stop_site_events
 - dba:tool/take_over_audience: Take over a site https://devicebasedauth.org/docs/api/tools.html#take_over_audience
 - dba:tool/test_gate: Test a webhook gate https://devicebasedauth.org/docs/api/tools.html#test_gate
 - dba:tool/verify_audience_domain_proof: Verify audience domain proof https://devicebasedauth.org/docs/api/tools.html#verify_audience_domain_proof
@@ -1038,6 +1041,7 @@
 - dba:cli/sign: dba sign https://devicebasedauth.org/docs/api/cli.html#sign
 - dba:cli/sign-in: dba sign-in https://devicebasedauth.org/docs/api/cli.html#sign-in
 - dba:cli/signup: dba signup https://devicebasedauth.org/docs/api/cli.html#signup
+- dba:cli/site-events: dba site-events https://devicebasedauth.org/docs/api/cli.html#site-events
 - dba:cli/statement: dba statement https://devicebasedauth.org/docs/api/cli.html#statement
 - dba:cli/status: dba status https://devicebasedauth.org/docs/api/cli.html#status
 - dba:cli/token: dba token https://devicebasedauth.org/docs/api/cli.html#token

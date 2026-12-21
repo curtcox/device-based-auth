@@ -6,17 +6,28 @@ import { ACCOUNT_ID, EVENTS_AUDIENCE, eventConsent, eventSource, verifyReceipt }
 import { allocateStatus, requireFunds } from '../services/credentials.js';
 import { price } from '../utils/pricing.js';
 
+/** subetha must accept keyless event tokens (no synthetic device or rent) before one is issued. */
+export function requireEventsService(env) {
+  return requireServiceOptIn(env, JOINED_SITES.find(s => s.name === EVENTS_AUDIENCE), AbortSignal.timeout(3000), { service: 'events' });
+}
+
+/**
+ * Turn site events on, or change them: `consent` is { topic, sources, budget }, already canonical.
+ * `change_id`: the approved change this carries out, once however often it is tried.
+ */
+export async function enableEvents(env, account, consent, change_id) {
+  await requireFunds(env, account, price('issue'));
+  await requireEventsService(env);
+  const status = await allocateStatus(env);
+  return rpc(env.ACCOUNTS, account, 'joined-events-enable', { consent, status, change_id });
+}
+
 /** Owner consent for site events (task B11 J7): read, enable (paid like an issue), stop. */
 export async function joinedEvents(request, env, auth) {
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'joined-events-get', {});
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'joined-events-disable', {});
-  requireRecentSignIn(auth, 'let sites publish events to your subetha topic');
-  const { topic, sources, budget } = eventConsent(await readJson(request, 4096));
-  await requireFunds(env, auth.account, price('issue'));
-  // subetha must accept keyless event tokens (no synthetic device or rent) before one is issued.
-  await requireServiceOptIn(env, JOINED_SITES.find(s => s.name === EVENTS_AUDIENCE), AbortSignal.timeout(3000), { service: 'events' });
-  const status = await allocateStatus(env);
-  return rpc(env.ACCOUNTS, auth.account, 'joined-events-enable', { consent: { topic, sources, budget }, status });
+  requireRecentSignIn(auth, 'let sites publish events to your subetha topic', 'joined_events_enable');
+  return enableEvents(env, auth.account, eventConsent(await readJson(request, 4096)));
 }
 
 /**

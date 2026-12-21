@@ -1160,6 +1160,113 @@
       "invoked": "Alerts saved"
     },
     {
+      "name": "site_events",
+      "title": "Show site events",
+      "description": "Which linked sites may publish which events to the owner's subetha topic, the topic and monthly budget (state off, active or paused), and available: every event type each site can send.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "joined:write"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "share_site_events",
+      "title": "Ask to turn on site events",
+      "description": "Ask the account owner to let linked sites publish their events to one subetha topic. topic: @me/<name>, @<handle>/<name> or a t_… topic. sources maps each site to the event types it may send, from site_events available, such as { \"cronly.org\": [\"run.failed\"] }. budget_microdollars_per_month: whole cents, $0.01 to $100, the most those messages may cost on the owner's subetha balance. It replaces what is on now. Each source site, and subetha.us, must be linked and shared (joined_balances), or applying fails. Nothing changes until the owner approves: show summary and approve_url, then poll get_change_request. Charged change_request, and issue when it is approved.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "budget_microdollars_per_month": {
+            "type": "integer"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "topic",
+          "sources",
+          "budget_microdollars_per_month"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "joined:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Events requested"
+    },
+    {
+      "name": "stop_site_events",
+      "title": "Stop site events",
+      "description": "Take back every site's permission to publish to the owner's subetha topic, at once and without asking the owner; publish tokens already given stop working too. Turning events on again needs the owner's approval and costs issue again.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "joined:write"
+          ]
+        }
+      ],
+      "third_party_content": [],
+      "invoking": "Stopping…",
+      "invoked": "Events stopped"
+    },
+    {
       "name": "list_audience_takeovers",
       "title": "List site takeovers",
       "description": "Requests to take over a site: those this account made, and those other accounts made for its sites. state is waiting, ready (the wait is over), refused, withdrawn or expired.",

@@ -532,7 +532,7 @@ browser only to approve, or not at all where a gate on another device can approv
 | Enroll a headless machine, such as a server with a TPM | `dba enroll` waits on an approval link, which is session only; enrollment tokens are made only in the dashboard or with `curl` and an API key | `^enrollment-token-requests` |
 | Bring location samples from a phone to the CLI | The phone page keeps samples in its own storage; the owner downloads a file and moves it to the computer that runs `dba location report` | `^location-sample-handoff` |
 
-### `^site-events-requests`: site events by approval
+### `^site-events-requests`: site events by approval (built 2026-12-21: change kind `joined_events_enable`; `dba site-events`; MCP `site_events`, `share_site_events`, `stop_site_events`)
 
 - A change kind for `POST /api/v1/joined/events` with the exact topic, sources and budget. The approval names
   each source site and the topic, and the digest covers all three, so a different topic needs a new approval.

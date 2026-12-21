@@ -13,6 +13,7 @@ import { enroll, importCredential, renew, revoke } from './commands/enroll.js';
 import { status, inspect, headers, sign, curl, token, statement, certificate, list } from './commands/credential.js';
 import { confirm, gatesCommand, approvals } from './commands/gates.js';
 import { balances } from './commands/balances.js';
+import { siteEvents } from './commands/site-events.js';
 import { signup, recover } from './commands/account.js';
 import { workloadCommand } from './commands/workload.js';
 import { claude } from './commands/claude.js';
@@ -55,6 +56,7 @@ const COMMANDS = {
   renew: { booleans: ['rotate', 'if-due'] },
   revoke: {},
   balances: { values: ['wait'], booleans: ['json', 'fresh'] },
+  'site-events': { values: ['topic', 'budget', 'wait'], booleans: ['json'] },
   list: { values: ['status', 'audience', 'device'], booleans: ['all', 'json'] },
   confirm: { values: ['wait'] },
   approvals: { values: ['entry', 'number'], booleans: ['watch', 'json'] },
@@ -82,7 +84,7 @@ const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] }
 // `dba status | head -2` closes the pipe early; that is the reader's choice, not an error.
 process.stdout.on('error', error => { if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0); else throw error; });
 
-const HANDLERS = { relay, changes: changesCommand, message: messageCommand, peer: peerCommand, 'sign-in': signInCommand, roles: rolesCommand, 'who-can': whoCanCommand, keys: keysCommand, 'address-lists': addressListsCommand, 'area-lists': areaListsCommand, 'hours-lists': hoursListsCommand, ca: caCommand, net: netCommand, location: locationCommand, audiences: audiencesCommand, balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, statement, certificate, renew, revoke, workload: workloadCommand, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
+const HANDLERS = { relay, changes: changesCommand, message: messageCommand, peer: peerCommand, 'sign-in': signInCommand, roles: rolesCommand, 'who-can': whoCanCommand, keys: keysCommand, 'address-lists': addressListsCommand, 'area-lists': areaListsCommand, 'hours-lists': hoursListsCommand, ca: caCommand, net: netCommand, location: locationCommand, audiences: audiencesCommand, balances, 'site-events': siteEvents, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, statement, certificate, renew, revoke, workload: workloadCommand, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
 
 async function main(argv) {
   const { globals, command, rest } = splitCommand(argv);
