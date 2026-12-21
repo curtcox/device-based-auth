@@ -441,3 +441,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Seed v27
 - [x] Third paydown of the lint baseline: the Worker (src/) to zero first, then packages/verify and the CLI ^debt-paydown-3 needs:js,tests who:claude done:2026-12-21
   Baseline: complexity over the limit 353 to 194, statements 195 to 149, lines 170 to 142, duplicated lines 260 to 150; depth 4 to 0, parameters 9 to 2. src/, packages/verify and packages/cli have no function over a limit. Left on purpose: frame and docs-kit (each needs a release), extension/add-in/spfx copies, frontend pages, sample-vendors, and the reliability limits copied in dashboard-net.js
+- [/] Pay down the lint baseline in the frontend pages: split the functions over the limits, share copied code ^debt-paydown-4 needs:js,tests who:claude
