@@ -6,8 +6,8 @@ import { MCP_TOOLS } from './api/mcp.js';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 describe('finding what DBA can do', () => {
-  it('the docs home names every MCP tool', () => {
-    const section = read('frontend/docs/index.html').match(/<section id="mcp">[\s\S]*?<\/section>/)[0];
+  it('the MCP page names every MCP tool', () => {
+    const section = read('frontend/docs/mcp.html').match(/<section id="tools">[\s\S]*?<\/section>/)[0];
     expect(MCP_TOOLS.map(tool => tool.name).filter(name => !section.includes(`<code>${name}</code>`))).toEqual([]);
   });
 

@@ -9,6 +9,7 @@ import { cleanGateInput } from '../durable-objects/gates.js';
 import { updateAudience } from './audiences.js';
 import { cleanKeyInput, makeKey } from './keys.js';
 import { LIST_CHANGES } from './list-changes.js';
+import { TRUST_CHANGES } from './trust-changes.js';
 import { exactly, namedBy } from './change-text.js';
 import { DEVICE_KEY_ID } from '../../packages/verify/src/device-key.js';
 import { checkSealingKey, sealTo } from '../../packages/cli/sealed.js';
@@ -21,7 +22,7 @@ const access = AUTHENTICATED; const handler = 'change-requests';
  * for a device credential or API key that may make it but cannot show a recent sign-in.
  */
 export const CHANGE_REQUEST_ROUTES = [
-  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) gate_remove { gate } (both need gates:write), role_member_add { role, device } (needs roles:write), list_replace { list, name?, and the whole new areas, tz and windows, or cidrs } and list_delete { list } (both need networks:write, for that list if the grant names lists) and key_create { name, scopes, seal_to } (needs keys:write; seal_to is the public P-256 JWK its secret is sealed to). For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
+  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) gate_remove { gate } (both need gates:write), role_member_add { role, device } (needs roles:write), list_replace { list, name?, and the whole new areas, tz and windows, or cidrs } and list_delete { list } (both need networks:write, for that list if the grant names lists), trust_policy_add (as POST /api/v1/workload/trust-policies) and trust_policy_remove { policy } (both need workload:write) and key_create { name, scopes, seal_to } (needs keys:write; seal_to is the public P-256 JWK its secret is sealed to). For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
   { method: 'GET', path: `${V1}/change-requests`, access, handler, summary: 'Changes asked for: all of the account\'s from a dashboard session, otherwise only those this credential asked for. Kept 30 days after they expire.' },
   { method: 'GET', path: `${V1}/change-requests/:id`, access, handler, summary: 'One change you asked for: status pending, approved, applying, applied (with result), denied, failed (with error) or expired. Poll it, or stop and come back.' },
   { method: 'POST', path: `${V1}/change-requests/:id/collect`, access, handler, noStore: true, summary: 'Collect the secret a key_create change made, once, with the device credential that asked: { sealed_secret }, a compact JWE (ECDH-ES, A256GCM) sealed to the seal_to key. It is deleted as it is answered.' },
@@ -54,6 +55,7 @@ async function findGate(env, account, id) {
  */
 const CHANGE_KINDS = Object.freeze({
   ...LIST_CHANGES,
+  ...TRUST_CHANGES,
   account_events_on: {
     scope: 'audiences:write', resource: params => params?.audience, spend: 'dba:audiences:write',
     async prepare(env, account, params) {
@@ -193,6 +195,7 @@ async function ask(request, env, auth) {
   const wait = body.wait_seconds ?? CHANGE_LIMITS.defaultWait;
   assert(Number.isSafeInteger(wait) && wait >= CHANGE_LIMITS.minWait && wait <= CHANGE_LIMITS.maxWait, 'invalid_change', `wait_seconds must be ${CHANGE_LIMITS.minWait} to ${CHANGE_LIMITS.maxWait}`);
   const change = { kind: body.kind, ...await kind.prepare(env, auth.account, body.params, auth) };
+  assert(new TextEncoder().encode(JSON.stringify(change)).length <= CHANGE_LIMITS.bytes, 'change_too_large', `A change request holds at most ${CHANGE_LIMITS.bytes / 1024} KiB: the owner makes a longer change in the dashboard`, 413);
   const digest = await changeDigest(auth.account, requester, change);
   const spend_cap = kind.spend ? grantSpendCap(auth, kind.spend, resource) : undefined;
   const { charged, ...made } = await rpc(env.ACCOUNTS, auth.account, 'change-request', { change: { ...change, digest }, requester, wait_seconds: wait, price: price('change_request'), spend_cap, dashboard_only: needsDashboard(change), account: auth.account });

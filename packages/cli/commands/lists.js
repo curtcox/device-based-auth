@@ -1,8 +1,7 @@
 /** What `dba address-lists`, `area-lists` and `hours-lists` have in common: list, show, create, set and delete. */
-import { UsageError, ApiError } from '../errors.js';
-import { secondsOption } from '../args.js';
+import { UsageError } from '../errors.js';
 import { accountAuth, out, readTextFile } from './profile.js';
-import { requestChange, reportChange } from './changes.js';
+import { changeOrAsk } from './changes.js';
 
 /** The text of --file, or undefined without one. */
 async function fileText({ file }) {
@@ -10,20 +9,6 @@ async function fileText({ file }) {
   const text = await readTextFile(file);
   if (text === null || text === undefined) throw new UsageError(`Cannot read ${file}`);
   return text;
-}
-
-/**
- * Make a change to a list, or, when it is the owner's to approve, ask for exactly it and wait
- * (^list-change-requests). `done` prints a change made at once; the exit status is as `dba changes`.
- */
-async function changeOrAsk({ request, ask, options }, { method, kind, list, body }, done) {
-  let changed;
-  try { changed = await request(method, 'networks:write', body); } catch (error) {
-    if (!(error instanceof ApiError) || error.code !== 'reverification_required' || !error.body?.change_request) throw error;
-    return reportChange(await ask({ kind, params: { list, ...body }, waitSeconds: secondsOption(options.wait, 'wait') }), options);
-  }
-  done(changed);
-  return 0;
 }
 
 /**
@@ -55,8 +40,15 @@ export function listsCommand({ command, usage, bodyFrom, format, describe, saved
       if (!options.name) throw new UsageError(`dba ${command} create needs --name`);
       print(await request('POST', 'networks:write', body), options, said('Created'));
     },
-    set: async (request, options, list, ask) => changeOrAsk({ request, ask, options }, { method: 'PUT', kind: 'list_replace', list, body: await readBody(options) }, made => print(made, options, said('Replaced'))),
-    delete: (request, options, list, ask) => changeOrAsk({ request, ask, options }, { method: 'DELETE', kind: 'list_delete', list }, () => out(`Deleted ${list}. ${deleted}`))
+    set: async (_request, options, list, change) => {
+      const body = await readBody(options);
+      const made = await change({ method: 'PUT', body, kind: 'list_replace', params: { list, ...body } });
+      return typeof made === 'number' ? made : print(made, options, said('Replaced'));
+    },
+    async delete(_request, _options, list, change) {
+      const made = await change({ method: 'DELETE', kind: 'list_delete', params: { list } });
+      return typeof made === 'number' ? made : out(`Deleted ${list}. ${deleted}`);
+    }
   };
 
   return async (profile, { options, positionals }) => {
@@ -65,7 +57,7 @@ export function listsCommand({ command, usage, bodyFrom, format, describe, saved
     if (['show', 'set', 'delete'].includes(sub) && !id) throw usageError();
     const path = `/api/v1/${command}${id ? `/${encodeURIComponent(id)}` : ''}`;
     const request = async (method, scope, body) => profile.client.request(method, path, { ...await accountAuth(profile, scope), ...(body ? { body } : {}) });
-    const ask = async change => requestChange(profile, await accountAuth(profile, 'networks:write'), change);
-    return await actions[sub](request, options, id, ask) ?? 0;
+    const change = async what => changeOrAsk(profile, await accountAuth(profile, 'networks:write'), options, { path, ...what });
+    return await actions[sub](request, options, id, change) ?? 0;
   };
 }

@@ -17,9 +17,9 @@ export const DAILY_CRON_UTC_HOUR = 2;
 
 /**
  * Change requests: pending per credential, per hour, the approval wait in seconds (min, default,
- * max), and the bytes of a named list's new entries one may hold: change_request prepays keeping them.
+ * max), and the bytes one may hold (its params and summary): change_request prepays keeping them.
  */
-export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 4 * DAY_SECONDS, listBytes: 10 * 1024 });
+export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 4 * DAY_SECONDS, bytes: 10 * 1024 });
 
 /** Home rules an account may keep, and the devices and actions one rule may name. */
 export const HOME_RULE_LIMITS = Object.freeze({ rules: 50, devices: 50, actions: 20 });

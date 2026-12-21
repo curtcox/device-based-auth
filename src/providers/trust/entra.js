@@ -47,6 +47,11 @@ export default {
     assert(flagEnabled(env, 'entra_workloads'), 'provider_not_available', 'Entra workload policies await the operator Entra app registration; use GitHub or Google workload policies instead', 503);
   },
 
+  /** The workloads a policy trusts, in words. */
+  sourceText(match) {
+    return `Entra principal ${match.object_id} in tenant ${match.tenant_id} with the role ${match.role}${match.azp ? `, through application ${match.azp}` : ''}${match.xms_act_fct ? `, acting as ${match.xms_act_fct}` : ''}`;
+  },
+
   /** Per-tenant Entra v2.0 issuer; checked before fetching any signing key. */
   issuers(match) { return [`https://login.microsoftonline.com/${match.tenant_id}/v2.0`]; },
 

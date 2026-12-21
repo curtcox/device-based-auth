@@ -1,18 +1,18 @@
-/** `dba workload token`: a workload credential for CI and cloud jobs, with no stored secret (task B17 VX5). */
+/** `dba workload`: `policies` (trust-policies.js), and `token`: a workload credential for CI and cloud jobs, with no stored secret (task B17 VX5). */
 import { inspectCredential } from '@devicebasedauth/verify';
 import { secondsOption } from '../args.js';
 import { newDeviceKey, saveDeviceKey } from '../device-key.js';
 import { describeCredential } from '../credentials.js';
 import { tokenSource, workloadOidcToken, workloadExchangeBody } from '../workload.js';
 import { out, note, writePrivate, ensureDir } from './profile.js';
+import { trustPoliciesCommand } from './trust-policies.js';
 
 /**
  * Exchange this environment's OIDC token for a credential bound to a fresh key, kept in the
  * profile (key in a 0600 file: a CI runner has no keychain, and the key dies with the runner).
  * Later steps use it like any device: `dba curl`, `dba token --aud …`, `dba headers`.
  */
-export async function workloadToken(profile, { options, positionals }) {
-  if (positionals[0] !== 'token') { note('Usage: dba workload token --policy wtp_… [--source github|google|env] [--lifetime SECONDS] [--bearer [--audience SITE]]'); process.exitCode = 1; return; }
+async function workloadToken(profile, { options }) {
   const source = tokenSource(options.source, process.env);
   const subjectToken = await workloadOidcToken(source, { audience: new URL(profile.origin).origin, env: process.env, fetch: globalThis.fetch });
   if (options.bearer) {
@@ -34,4 +34,11 @@ export async function workloadToken(profile, { options, positionals }) {
   for (const line of describeCredential(inspectCredential(result.credential).payload)) note(line);
   note(`Workload credential saved in ${profile.paths.dir} (cost ${result.cost_microdollars} µ$, charged to the policy owner).`);
   if (options.print) out(result.credential);
+}
+
+export async function workloadCommand(profile, { options, positionals: [sub, ...rest] }) {
+  if (sub === 'policies') return trustPoliciesCommand(profile, { options, positionals: rest });
+  if (sub === 'token') return workloadToken(profile, { options });
+  note('Usage: dba workload token --policy wtp_… [--source github|google|env] [--lifetime SECONDS] [--bearer [--audience SITE]], or dba workload policies [list|show|add|remove]');
+  return 1;
 }

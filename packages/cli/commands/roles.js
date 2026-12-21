@@ -1,8 +1,7 @@
 /** `dba roles` and `dba who-can` (spec/roles.md): named sets of devices, and who can do what. */
-import { UsageError, ApiError } from '../errors.js';
-import { secondsOption } from '../args.js';
+import { UsageError } from '../errors.js';
 import { out, accountAuth } from './profile.js';
-import { requestChange, reportChange } from './changes.js';
+import { changeOrAsk } from './changes.js';
 
 const USAGE = 'dba roles list | show ROLE | create --name NAME [--max N] [--devices dk_…,dk_…] | add ROLE DEVICE [--wait SECONDS] | remove ROLE DEVICE | delete ROLE';
 const DEVICE = /^dk_[A-Za-z0-9_-]{43}$/;
@@ -64,12 +63,7 @@ export async function rolesCommand(profile, { options, positionals }) {
     const r = await profile.client.request('DELETE', pathOf(role, 'members', device), auth);
     return print(r, `${device} no longer holds role:${role}; verifiers see it within a minute or so.`);
   }
-  try {
-    const r = await profile.client.request('PUT', pathOf(role, 'members', device), auth);
-    return print(r, `${device} now holds role:${role}; verifiers see it within a minute or so.`);
-  } catch (error) {
-    // Adding a device is the owner's decision: ask for exactly this one.
-    if (!(error instanceof ApiError) || error.code !== 'reverification_required' || !error.body?.change_request) throw error;
-    return reportChange(await requestChange(profile, auth, { kind: 'role_member_add', params: { role, device }, waitSeconds: secondsOption(options.wait, 'wait') }), options);
-  }
+  // Adding a device is the owner's decision: a device asks for exactly this one.
+  const added = await changeOrAsk(profile, auth, options, { method: 'PUT', path: pathOf(role, 'members', device), kind: 'role_member_add', params: { role, device } });
+  return typeof added === 'number' ? added : print(added, `${device} now holds role:${role}; verifiers see it within a minute or so.`);
 }

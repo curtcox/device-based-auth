@@ -1,6 +1,7 @@
 // Replacing and deleting named lists by the owner's approval (todo/owner_requests.md, ^list-change-requests).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { testEnv, call, enroll, newDevice, setFunds } from '../test-utils/env.js';
+import { testEnv, call, newDevice, setFunds } from '../test-utils/env.js';
+import { deviceOf } from '../test-utils/change-requests.js';
 import { price } from './utils/pricing.js';
 import { rpc } from './utils/rpc.js';
 
@@ -13,16 +14,7 @@ beforeEach(async () => { t = Date.UTC(2026, 11, 21, 12); Date.now = () => t; env
 afterEach(() => { Date.now = realNow; });
 
 const owner = (method, path, body) => call(env, method, path, { auth: 'alice', body });
-async function deviceWith(actions, extra = {}) {
-  const device = await newDevice();
-  const credential = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions, ...extra }], name: 'CI job' })).approve.body.credential;
-  const as = async (method, path, body) => call(env, method, path, { headers: await device.headers(method, path.split('?')[0], credential), body });
-  const tool = async (name, args) => {
-    const { body } = await as('POST', '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
-    return JSON.parse(body.result.content[0].text);
-  };
-  return { as, tool };
-}
+const deviceWith = (actions, extra = {}) => deviceOf(env, [{ actions, ...extra }]);
 const writer = () => deviceWith(['dba:networks:write', 'dba:networks:read']);
 const make = async (path, body) => (await owner('POST', `/api/v1/${path}`, body)).body;
 const areas = (entries = [OFFICE]) => make('area-lists', { name: 'Offices', areas: entries });

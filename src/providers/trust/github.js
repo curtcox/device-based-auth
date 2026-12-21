@@ -36,6 +36,20 @@ export default {
     return { repository_id: String(m.repository_id), repository_owner_id: String(m.repository_owner_id), ref: m.ref, ...(m.issuer ? { issuer: m.issuer } : {}), ...Object.fromEntries(['environment', 'workflow_ref', 'job_workflow_ref', 'event_name', 'runner_environment'].filter(k => m[k] !== undefined).map(k => [k, m[k]])) };
   },
 
+  /** The workloads a policy trusts, in words: every condition it sets. */
+  sourceText(match) {
+    const conditions = [
+      `on ${match.ref.join(' or ')}`,
+      ...(match.workflow_ref ? [`from the workflow ${match.workflow_ref}`] : []),
+      ...(match.job_workflow_ref ? [`through the reusable workflow ${match.job_workflow_ref}`] : []),
+      ...(match.environment ? [`in the environment “${match.environment}”`] : []),
+      ...(match.event_name ? [`for the events ${match.event_name.join(', ')}`] : []),
+      ...(match.runner_environment ? [`on ${match.runner_environment} runners`] : []),
+      ...(match.issuer ? [`with tokens from ${match.issuer}`] : [])
+    ];
+    return `GitHub Actions in repository ${match.repository_id} of owner ${match.repository_owner_id} (named at https://api.github.com/repositories/${match.repository_id}), ${conditions.join(', ')},`;
+  },
+
   /** The issuers this policy trusts (checked before any key is fetched). */
   issuers(match) { return [match.issuer ?? GITHUB_ISSUER]; },
 

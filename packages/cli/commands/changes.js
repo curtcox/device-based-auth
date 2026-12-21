@@ -39,6 +39,20 @@ export function reportChange(change, { json } = {}) {
   return change.status === 'applied' ? 0 : WAITING.includes(change.status) ? 3 : 1;
 }
 
+/**
+ * Make a change, or, when this credential may not make it alone, ask the owner to approve exactly
+ * that and wait. Answers the change's own result, or the exit status once the owner was asked.
+ * `direct: false` always asks; `onAnswer` sees how an asked-for change stands before it is printed.
+ */
+export async function changeOrAsk(profile, auth, options, { method, path, body, kind, params = body, direct = true, onAnswer }) {
+  if (direct) try { return await profile.client.request(method, path, { ...auth, ...(body ? { body } : {}) }); } catch (error) {
+    if (error.code !== 'reverification_required' || error.body?.change_request?.kind !== kind) throw error;
+  }
+  const change = await requestChange(profile, auth, { kind, params, waitSeconds: secondsOption(options.wait, 'wait') });
+  onAnswer?.(change);
+  return reportChange(change, options);
+}
+
 export async function changesCommand(profile, { options, positionals }) {
   const [sub = 'list', arg] = positionals;
   if (sub === 'request') {

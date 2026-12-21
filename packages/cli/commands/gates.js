@@ -5,7 +5,7 @@ import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { relativeTime, autoRenewEnabled } from '../credentials.js';
 import { needsConfirmation, currentConfirmation, waitForConfirmation, formatGateList, formatGateUses, gateInputFromOptions, describeGateRequest, answerFor } from '../gates.js';
-import { requestChange, reportChange } from './changes.js';
+import { changeOrAsk } from './changes.js';
 import { out, note, readTextFile, writePrivate, usableDevice, accountAuth } from './profile.js';
 
 /**
@@ -54,20 +54,6 @@ export async function confirm(profile, { options }) {
   out(`Saved ${profile.paths.confirmation}; \`dba headers\` and \`dba curl\` send it as DBA-Confirmation.`);
 }
 
-/**
- * Make a gate change, or, when this credential may not make it alone, ask the owner to approve
- * exactly that and wait. Answers the change's result, or the exit status once the owner was asked.
- */
-async function changeOrAsk(profile, auth, options, { method, path, body, kind, params = body }) {
-  // A passkey is registered in the owner's browser, so there is nothing to do directly.
-  if (params?.kind !== 'webauthn') try { return await profile.client.request(method, path, { ...auth, ...(body ? { body } : {}) }); } catch (error) {
-    if (error.code !== 'reverification_required' || error.body?.change_request?.kind !== kind) throw error;
-  }
-  const change = await requestChange(profile, auth, { kind, params, waitSeconds: secondsOption(options.wait, 'wait') });
-  if (change.status === 'applied' && change.result?.state === 'pending') note('Approved. The gate is active once its passkey is registered in that browser.');
-  return reportChange(change, options);
-}
-
 const json = (value, indent = 2) => out(JSON.stringify(value, null, indent));
 
 async function listGates(profile, { options }) {
@@ -79,7 +65,12 @@ async function listGates(profile, { options }) {
 async function addGate(profile, { options }) {
   const body = gateInputFromOptions(options);
   const auth = await accountAuth(profile, 'gates:write');
-  const created = await changeOrAsk(profile, auth, options, { method: 'POST', path: '/api/v1/gates', body, kind: 'gate_add' });
+  const created = await changeOrAsk(profile, auth, options, {
+    method: 'POST', path: '/api/v1/gates', body, kind: 'gate_add',
+    // A passkey is registered in the owner's browser, so there is nothing to do directly.
+    direct: body.kind !== 'webauthn',
+    onAnswer: change => { if (change.status === 'applied' && change.result?.state === 'pending') note('Approved. The gate is active once its passkey is registered in that browser.'); }
+  });
   if (typeof created === 'number') return created;
   if (options.json) return json(created);
   out(`Added gate ${created.id} (${created.kind}, ${created.state ?? 'active'}). Name it in grants: "require": { "gates": [{ "any": ["${created.id}"] }] }`);

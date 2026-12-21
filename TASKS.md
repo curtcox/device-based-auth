@@ -319,8 +319,9 @@ the detail.
   - [x] Change named area, hours and address lists by change request, with MCP tools for the lists ^list-change-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
     Kinds list_replace and list_delete, five MCP tools, --wait on set and delete, the whole new list on the Approvals page; src/list-changes.test.js, packages/cli/list-changes.test.js, frontend/tests/changes.spec.js. A request holds up to 10 KiB of a list, which the 72 µ$ price covers
-  - [/] Add and remove workload trust policies by change request, from the CLI and MCP ^trust-policy-requests needs:js,docs,tests who:claude
+  - [x] Add and remove workload trust policies by change request, from the CLI and MCP ^trust-policy-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard"
+    Kinds trust_policy_add and trust_policy_remove, dba workload policies list|show|add|remove, three MCP tools; src/trust-changes.test.js and packages/cli/trust-policies.test.js. gates, roles, lists and policies now share one changeOrAsk in the CLI
   - [ ] Share linked sites' balances by change request; thresholds and turning it off by scope ^joined-share-requests needs:js,docs,tests
     todo/owner_requests.md, "Owner steps that still need the dashboard"
   - [ ] An enrollment request may propose periodic confirmation, filled in on the approval page ^enroll-confirm-proposal needs:js,docs,tests

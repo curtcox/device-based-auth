@@ -803,7 +803,7 @@
     {
       "name": "change_named_list",
       "title": "Change a named list",
-      "description": "Replace a named list's entries (send all of them) and its name, if given. area: areas, [{ lat, lon, radius_m }] or [{ polygon: [{ lat, lon }, …] }]; hours: tz (an IANA zone) and windows [{ days?, from, to }]; address: cidrs. An area or hours change that only removes entries is made at once: outcome changed. Any other asks the account owner: outcome asked, with the summary of what is added and removed; show it with approve_url, then poll get_change_request. Nothing changes until they approve, and change_outdated means the list changed meanwhile. Up to 10 KiB. Charged change_request when it asks, and address_list when it changes.",
+      "description": "Replace a named list's entries (send all of them) and its name, if given. area: areas, [{ lat, lon, radius_m }] or [{ polygon: [{ lat, lon }, …] }]; hours: tz (an IANA zone) and windows [{ days?, from, to }]; address: cidrs. An area or hours change that only removes entries is made at once: outcome changed. Any other asks the account owner: outcome asked, with the summary of what is added and removed; show it with approve_url, then poll get_change_request. Nothing changes until they approve, and change_outdated means the list changed meanwhile. Up to about 10 KiB. Charged change_request when it asks, and address_list when it changes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -911,6 +911,145 @@
       ],
       "invoking": "Asking the owner…",
       "invoked": "Deletion requested"
+    },
+    {
+      "name": "list_trust_policies",
+      "title": "List workload trust policies",
+      "description": "Which workloads (GitHub Actions, Google and Entra identities) may exchange their own OIDC tokens for short-lived credentials on this account: what each must match, its sites, grants and lifetime, and when it was last used.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "workload:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "items[].name"
+      ]
+    },
+    {
+      "name": "add_trust_policy",
+      "title": "Ask to add a trust policy",
+      "description": "Ask the account owner to let a CI job or cloud workload get credentials without a stored secret. kind github: match { repository_id, repository_owner_id (numeric ids, never names), ref: [\"refs/heads/main\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment? }; google: match { service_account_id }; aud: the sites; grants: as narrow as the job needs, never dba: actions; token_lifetime_s: 300 to 3600, default 900; bearer_allowed only for steps that cannot run dba. Nothing is added until the owner approves: show summary and approve_url, then poll get_change_request; result.policy is the id for dba workload token --policy. Charged change_request, and trust_change when it is added.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "github",
+              "google",
+              "entra"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "match": {
+            "type": "object"
+          },
+          "aud": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "token_lifetime_s": {
+            "type": "integer"
+          },
+          "bearer_allowed": {
+            "type": "boolean"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "match",
+          "aud",
+          "grants"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "workload:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Policy requested"
+    },
+    {
+      "name": "remove_trust_policy",
+      "title": "Ask to remove a trust policy",
+      "description": "Ask the account owner to approve removing a trust policy (wtp_…). Its workloads then get no more credentials; its bearer tokens stop at once, and credentials already issued run out within the hour. Nothing changes until the owner approves: show approve_url, then poll get_change_request. Charged change_request.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "policy": {
+            "type": "string"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "policy"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "workload:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Removal requested"
     },
     {
       "name": "list_api_keys",

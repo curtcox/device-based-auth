@@ -138,6 +138,9 @@ Use the credential:
                                             a short-lived credential under a trust policy; then dba
     [--bearer [--audience SITE]]            curl / token as usual. --bearer: five-minute bearer token
                                             for one site instead (bearer_allowed; nothing saved).
+  dba workload policies [list|show POLICY]  Which CI jobs and cloud workloads may do that. add --file F
+                                            (JSON: kind, name, match, aud, grants) and remove POLICY
+                                            ask the owner from a device, and wait ([--wait SECONDS]).
   dba claude vault add --vault vlt_…       Connect a Claude Managed Agents vault: approve in the
     [--resource gateway|MCP-URL]            browser, then the tokens go into the vault as an
     [--scope "ACTIONS"] [--print]           mcp_oauth credential Anthropic refreshes (needs

@@ -35,7 +35,7 @@ export const DBA_SCOPES = Object.freeze({
   'provenance:sign': 'Get signed provenance statements for content you publish (where it came from, as you say); each is paid from the balance.',
   'models:invoke': 'Call AI models (Claude) through a live provider link, which pays the vendor; the broker fee is paid from the balance. A device grant\'s resources name the models, e.g. claude/claude-haiku-*.',
   'workload:read': 'List and read workload trust policies (GitHub Actions, Google service accounts).',
-  'workload:write': 'Add and remove workload trust policies (needs a recent sign-in).',
+  'workload:write': 'Add and remove workload trust policies (needs a recent sign-in or the owner\'s approval).',
   'identity:read': 'List the vendor accounts (GitHub, Microsoft, Google, Claude, OpenAI) linked to this account, by their immutable ids.',
   'identity:write': 'Unlink vendor accounts from this account (needs a recent sign-in).',
   'gates:read': 'List the account\'s gates (devices and services that approve requests).',

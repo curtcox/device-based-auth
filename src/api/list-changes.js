@@ -4,7 +4,6 @@ import { ADDRESS_LIST_ID } from '../../packages/verify/src/net.js';
 import { NAMED_LIST_KINDS, cleanNamedListInput, isNarrowingChange, namedListKind } from '../services/named-lists.js';
 import { cleanAddressListInput } from '../services/address-lists.js';
 import { replaceAddressList, deleteAddressList } from './address-lists.js';
-import { CHANGE_LIMITS } from '../utils/limits.js';
 import { exactly, namedBy, plural, some } from './change-text.js';
 
 /**
@@ -106,7 +105,6 @@ export const LIST_CHANGES = {
       const type = listOf(id);
       const { list: _list, ...body } = params;
       const input = type.clean(type.kind, body);
-      assert(new TextEncoder().encode(JSON.stringify(input)).length <= CHANGE_LIMITS.listBytes, 'change_too_large', `A change request holds at most ${CHANGE_LIMITS.listBytes / 1024} KiB of a list: the owner replaces a longer one in the dashboard`, 413);
       const before = await type.read(env, account, type.kind, id);
       const differences = differenceText(type, before, input);
       assert(differences.length, 'already_done', `This ${type.label(type.kind)} already is as asked`, 409);

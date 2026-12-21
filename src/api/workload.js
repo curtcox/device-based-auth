@@ -32,23 +32,34 @@ export async function trustPolicies(route, request, env, auth) {
   assert(id === undefined || POLICY_ID.test(id), 'not_found', 'Trust policy not found', 404);
   if (request.method === 'GET') return id ? rpc(env.ACCOUNTS, auth.account, 'get-trust-policy', { id }) : rpc(env.ACCOUNTS, auth.account, 'list-trust-policies');
   if (request.method === 'DELETE') {
-    requireRecentSignIn(auth, 'remove a trust policy');
-    const result = await rpc(env.ACCOUNTS, auth.account, 'delete-trust-policy', { id });
-    await rpc(env.REGISTRY, 'global', 'trust-policy-unindex', { id, account: auth.account });
-    return result;
+    requireRecentSignIn(auth, 'remove a trust policy', 'trust_policy_remove');
+    return removePolicy(env, auth.account, id);
   }
-  requireRecentSignIn(auth, 'add a trust policy');
-  const input = await cleanPolicy(env, await readJson(request, 64 * 1024), auth.account);
-  const policyId = randomId('wtp');
+  requireRecentSignIn(auth, 'add a trust policy', 'trust_policy_add');
+  return createPolicy(env, auth.account, await cleanPolicy(env, await readJson(request, 64 * 1024), auth.account));
+}
+
+/** Add a cleaned policy. An id already used is that policy, made by an attempt that stopped part way. */
+export async function createPolicy(env, account, input, policyId = randomId('wtp')) {
   // A policy that allows the bearer form gets one service record with a status bit: its tokens
   // carry that record's cid, so deleting the policy (or revoking the record) ends them all.
   const status = input.bearer_allowed ? await allocateStatus(env) : null;
-  await rpc(env.REGISTRY, 'global', 'trust-policy-index', { id: policyId, account: auth.account });
-  try { return await rpc(env.ACCOUNTS, auth.account, 'create-trust-policy', { input, id: policyId, status, price: price('trust_change') }); }
-  catch (error) { await rpc(env.REGISTRY, 'global', 'trust-policy-unindex', { id: policyId, account: auth.account }); throw error; }
+  await rpc(env.REGISTRY, 'global', 'trust-policy-index', { id: policyId, account });
+  try { return await rpc(env.ACCOUNTS, account, 'create-trust-policy', { input, id: policyId, status, price: price('trust_change') }); }
+  catch (error) { await rpc(env.REGISTRY, 'global', 'trust-policy-unindex', { id: policyId, account }); throw error; }
 }
 
-async function cleanPolicy(env, body, account) {
+/** Remove a policy and its place in the registry; `gone` when only the second is left to do. */
+export async function removePolicy(env, account, id, { gone = false } = {}) {
+  const result = gone ? { deleted: true, id } : await rpc(env.ACCOUNTS, account, 'delete-trust-policy', { id });
+  await rpc(env.REGISTRY, 'global', 'trust-policy-unindex', { id, account });
+  return result;
+}
+
+export const POLICY_FIELDS = Object.freeze(['kind', 'name', 'match', 'aud', 'grants', 'token_lifetime_s', 'bearer_allowed']);
+
+/** Check a policy as asked for and answer it as it would be stored. */
+export async function cleanPolicy(env, body, account) {
   const adapter = trustAdapter(body.kind);
   assert(adapter, 'invalid_policy', `kind must be one of ${Object.keys(TRUST_ADAPTERS).join(', ')}`);
   const name = String(body.name ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 100);

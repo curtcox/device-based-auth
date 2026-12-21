@@ -441,6 +441,9 @@ that only removes ranges, as the direct `PUT` does. A grant's `resources` may na
   provider, repository or project, branch or environment, sites, grants, lifetime, and whether the bearer form is allowed.
 - `dba workload policies list|add|remove`, and MCP tools for the same.
 
+**Done 2026-12-21** (`src/api/trust-changes.js`): the summary names every condition, site and grant in full. GitHub
+policies hold numeric ids only, so it links the GitHub API address that shows the repository's name.
+
 ### `^joined-share-requests`: share balances by approval
 
 - A change kind for `POST /api/v1/joined` with the exact sites. Turning it off, and alert thresholds, narrow or only

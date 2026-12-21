@@ -44,8 +44,8 @@ enrolled device is enough, with no API key: see
 In CI and cloud jobs, `dba workload token --policy wtp_…` needs no stored secret: it exchanges the
 job's own OIDC token (GitHub Actions with `permissions: id-token: write`, a Google Cloud metadata
 server with `--source google`, or `DBA_SUBJECT_TOKEN`) for a short-lived credential bound to a key
-made in the job, under a trust policy the account owner created (`POST
-/api/v1/workload/trust-policies`). Later steps use `dba curl` and `dba token` as on any device.
+made in the job, under a trust policy the account owner created or approved
+(`dba workload policies add --file policy.json` asks for one). Later steps use `dba curl` and `dba token` as on any device.
 For a step that only runs `curl`, a policy with `bearer_allowed: true` also answers
 `dba workload token --policy wtp_… --bearer [--audience SITE]`, which prints a five-minute bearer
 token for one site and saves nothing.

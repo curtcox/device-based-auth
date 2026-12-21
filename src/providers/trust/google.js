@@ -44,6 +44,14 @@ export default {
     return { service_account_id: String(m.service_account_id), ...(m.email ? { email: m.email } : {}) };
   },
 
+  /** The workloads a policy trusts, in words. */
+  sourceText(match) {
+    if (match.apps_script_client_id) return `Apps Script ${match.apps_script_client_id} as Google user ${match.subject}`;
+    if (match.spiffe_id) return `Google agent ${match.spiffe_id}${match.issuer ? ` with tokens from ${match.issuer}` : ''}`;
+    // The email is the asker's label for the account; only the id is matched.
+    return `Google service account ${match.service_account_id}${match.email ? ` (said to be ${match.email})` : ''}`;
+  },
+
   issuers(match) { return match.issuer ? [match.issuer] : [GOOGLE_ISSUER, 'accounts.google.com']; },
 
   assertAvailable(match, env) {

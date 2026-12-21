@@ -37,6 +37,7 @@
   match: { repository_id: process.env.GITHUB_REPOSITORY_ID, repository_owner_id: process.env.GITHUB_REPOSITORY_OWNER_ID, ref: [&#x27;refs/heads/main&#x27;] },
   aud: [&#x27;hashbin.org&#x27;], grants: [{ actions: [&#x27;hashbin:content:write&#x27;] }], token_lifetime_s: 900
 });</code></pre>
+<p>From a terminal or an agent, put the same JSON in a file and run <code>dba workload policies add --file policy.json</code>, or call the MCP tool <code>add_trust_policy</code>. A device cannot add a policy alone: the owner reads every condition, site and grant in it, approves it with a passkey, code or another device, or on the dashboard, and the command then prints the policy's id. <code>dba workload policies list</code>, <code>show</code> and <code>remove</code> do the rest; removing one asks the owner too. Over the API these are <a href="/docs/gates.html">change requests</a> of kind <code>trust_policy_add</code> and <code>trust_policy_remove</code>.</p>
 <p>Then use <a href="https://github.com/curtcox/dba-actions"><code>setup-dba</code></a> in the workflow. Pin it by commit SHA:</p>
 <pre class="code"><code>permissions:
   id-token: write   # lets the job ask GitHub for its OIDC token

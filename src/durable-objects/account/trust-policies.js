@@ -1,6 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { scheduleCompaction } from './shared.js';
+import { trustAdapter } from '../../providers/trust/index.js';
 import { randomId } from '../../utils/ids.js';
 import { MINUTE, DAY_SECONDS } from '../../utils/time.js';
 
@@ -31,8 +32,13 @@ export class AccountTrustPolicies {
     return this.visiblePolicy(policy);
   }
 
-  /** Create a policy (cleaned and validated by api/workload.js), charging `price` (trust_change). */
+  /**
+   * Create a policy (cleaned and validated by api/workload.js), charging `price` (trust_change).
+   * The id of an approved change makes its policy once: asked again, it answers the one it made.
+   */
   async op_create_trust_policy({ input, id, status, price }, now) {
+    const made = await this.storage.get(policyKey(id));
+    if (made) return { ...this.visiblePolicy(made), cost_microdollars: 0 };
     const policy = { id, ...input, created_at: now };
     const paid = await this.tx(async tx => {
       assert((await tx.list({ prefix: 'wtp:' })).size < MAX_TRUST_POLICIES, 'too_many_policies', `An account can have at most ${MAX_TRUST_POLICIES} trust policies`, 409);
@@ -52,16 +58,7 @@ export class AccountTrustPolicies {
       return paid;
     });
     // Takeover-sensitive: a new policy lets code outside this account act for it.
-    const source = policy.kind === 'github'
-      ? `GitHub Actions in repository ${policy.match.repository_id}`
-      : policy.kind === 'entra'
-        ? `Entra principal ${policy.match.object_id} in tenant ${policy.match.tenant_id}`
-        : policy.match.apps_script_client_id
-          ? `Apps Script ${policy.match.apps_script_client_id} as Google user ${policy.match.subject}`
-          : policy.match.spiffe_id
-            ? `Google agent ${policy.match.spiffe_id}`
-            : `Google service account ${policy.match.service_account_id}`;
-    await this.alert({ title: 'Workload trust policy added', body: `"${policy.name}" lets ${source} get credentials for ${policy.aud.join(', ')}.`, path: '#workload', tag: `wtp-${id}` }, now);
+    await this.alert({ title: 'Workload trust policy added', body: `"${policy.name}" lets ${trustAdapter(policy.kind).sourceText(policy.match)} get credentials for ${policy.aud.join(', ')}.`, path: '#workload', tag: `wtp-${id}` }, now);
     return { ...this.visiblePolicy(policy), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
   }
 

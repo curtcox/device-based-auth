@@ -60,7 +60,8 @@ dba gates add --kind webhook --label TEXT --url https://… --public-jwk JSON
 dba gates add --kind passkey --label TEXT [--wait SECONDS]
 dba gates test GATE
 dba gates remove GATE [--wait SECONDS]</code></pre></section>
-<section id="workload" data-ref="dba:cli/workload"><h2><code>workload</code></h2><p>In CI or a cloud job: exchange the job&#39;s own OIDC token</p><pre data-language="sh"><code>dba workload token --policy wtp_…</code></pre></section>
+<section id="workload" data-ref="dba:cli/workload"><h2><code>workload</code></h2><p>In CI or a cloud job: exchange the job&#39;s own OIDC token</p><pre data-language="sh"><code>dba workload token --policy wtp_…
+dba workload policies [list|show POLICY]  Which CI jobs and cloud workloads may do that. add --file F</code></pre></section>
 <section id="claude" data-ref="dba:cli/claude"><h2><code>claude</code></h2><p>Connect a Claude Managed Agents vault: approve in the</p><pre data-language="sh"><code>dba claude vault add --vault vlt_…</code></pre></section>
 <section id="mcp" data-ref="dba:cli/mcp"><h2><code>mcp</code></h2><p>Stdio MCP bridge for desktop hosts (Claude Desktop</p><pre data-language="sh"><code>dba mcp [--site dba|hashbin|cronly|subetha|URL]</code></pre></section>
 <section id="openai" data-ref="dba:cli/openai"><h2><code>openai</code></h2><p>Fetch OpenAI org Costs &amp; Completions Usage locally with</p><pre data-language="sh"><code>dba openai usage [--month YYYY-MM]

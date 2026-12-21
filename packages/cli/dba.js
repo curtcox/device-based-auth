@@ -14,7 +14,7 @@ import { status, inspect, headers, sign, curl, token, statement, certificate, li
 import { confirm, gatesCommand, approvals } from './commands/gates.js';
 import { balances } from './commands/balances.js';
 import { signup, recover } from './commands/account.js';
-import { workloadToken } from './commands/workload.js';
+import { workloadCommand } from './commands/workload.js';
 import { claude } from './commands/claude.js';
 import { enhanceCheck } from './commands/enhance.js';
 import { mcpCommand } from './commands/mcp.js';
@@ -59,7 +59,7 @@ const COMMANDS = {
   confirm: { values: ['wait'] },
   approvals: { values: ['entry', 'number'], booleans: ['watch', 'json'] },
   gates: { values: ['kind', 'label', 'device', 'url', 'public-jwk', 'purpose', 'wait'], booleans: ['json'] },
-  workload: { values: ['policy', 'source', 'lifetime', 'audience'], booleans: ['print', 'bearer'] },
+  workload: { values: ['policy', 'source', 'lifetime', 'audience', 'file', 'wait'], booleans: ['print', 'bearer', 'json'] },
   claude: { values: ['vault', 'resource', 'scope'], booleans: ['print', 'json'] },
   mcp: { values: ['site'], booleans: ['windows-manifest'] },
   openai: { values: ['month', 'project', 'openai-origin', 'auth-origin', 'client-id', 'scope', 'key-store', 'kind', 'model'], booleans: ['openai-only', 'json'] },
@@ -82,7 +82,7 @@ const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] }
 // `dba status | head -2` closes the pipe early; that is the reader's choice, not an error.
 process.stdout.on('error', error => { if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0); else throw error; });
 
-const HANDLERS = { relay, changes: changesCommand, message: messageCommand, peer: peerCommand, 'sign-in': signInCommand, roles: rolesCommand, 'who-can': whoCanCommand, keys: keysCommand, 'address-lists': addressListsCommand, 'area-lists': areaListsCommand, 'hours-lists': hoursListsCommand, ca: caCommand, net: netCommand, location: locationCommand, audiences: audiencesCommand, balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, statement, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
+const HANDLERS = { relay, changes: changesCommand, message: messageCommand, peer: peerCommand, 'sign-in': signInCommand, roles: rolesCommand, 'who-can': whoCanCommand, keys: keysCommand, 'address-lists': addressListsCommand, 'area-lists': areaListsCommand, 'hours-lists': hoursListsCommand, ca: caCommand, net: netCommand, location: locationCommand, audiences: audiencesCommand, balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, statement, certificate, renew, revoke, workload: workloadCommand, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
 
 async function main(argv) {
   const { globals, command, rest } = splitCommand(argv);
