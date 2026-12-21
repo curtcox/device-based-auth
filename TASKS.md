@@ -350,7 +350,7 @@ the detail.
   - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt
 - [x] Architecture hygiene ([plan](done/architecture_hygiene.md)) ^arch-hygiene needs:js,tests done:2026-12-20
   Finished parts: [done/tasks_notes_2.md](done/tasks_notes_2.md)
-- [ ] Pay down the lint baseline, largest first (functions over the limits, copied code) ^debt-paydown needs:js,tests who:claude
+- [x] Pay down the lint baseline, largest first (functions over the limits, copied code) ^debt-paydown needs:js,tests who:claude done:2026-12-20
   - [x] Model-broker routes share one paid vendor call, answer and input checks (about 400 copied lines) ^debt-broker needs:js,tests who:claude done:2026-12-20
     src/api/broker-link.js and services/broker-input.js; duplication 1360 to 978 lines
   - [x] RegistryDO operations in a table by area, not one 140-line switch ^debt-registry needs:js,tests who:claude done:2026-12-20
@@ -367,7 +367,9 @@ the detail.
     Worker fetch in steps; gateway and MCP methods in tables; gateway-rpc.js shares the gateway's replies and refusals
   - [x] Vendor matchRequest methods as route tables: GitHub, Microsoft, Google (complexity 57, 42) ^debt-platform-match needs:js,tests who:claude done:2026-12-20
     Rule tables with one matcher (proxy-path.js matchRule); 600,000 random requests answered as before
-  - [/] Attestation and Sigstore verifiers split into steps (complexity 58, 52) ^debt-attestation needs:js,tests who:claude
+  - [x] Attestation and Sigstore verifiers split into steps (complexity 58, 52) ^debt-attestation needs:js,tests who:claude done:2026-12-20
+    Sigstore, mdoc, Android, Apple, TPM and EK verifiers in steps; 95,251 valid and corrupted attestations answered as before
+  All parts done; the lint baseline holds what is left
 
 
 ## Ecosystem principles

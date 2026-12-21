@@ -177,6 +177,26 @@ export async function signedBy(cert, issuerSpki) {
   return crypto.subtle.verify(algorithm.name === 'ECDSA' ? { name: 'ECDSA', hash: algorithm.hash } : algorithm.name, key, signature, cert.tbs);
 }
 
+/**
+ * Check that each certificate is signed by the next and the last by one of `roots`
+ * (SubjectPublicKeyInfo DERs). `reject(message)` makes the error to throw; `unsigned(i)` and
+ * `unrooted` are its messages for a certificate the next did not sign and for another root.
+ */
+export async function requireRootedChain(certs, roots, { reject, unsigned, unrooted }) {
+  let problem = null;
+  try {
+    for (let i = 0; i < certs.length - 1 && !problem; i++) if (!await signedBy(certs[i], certs[i + 1].spki)) problem = unsigned(i);
+    if (!problem && !await signedByAny(certs.at(-1), roots)) problem = unrooted;
+  } catch (error) { problem = `unverifiable signature (${error.message})`; }
+  if (problem) throw reject(problem);
+}
+
+/** True when one of `roots` signed `cert`; a root whose key cannot have is passed over. */
+export async function signedByAny(cert, roots) {
+  for (const root of roots) if (await signedBy(cert, root).catch(() => false)) return true;
+  return false;
+}
+
 const sha256b64 = async bytes => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))));
 
 /** AuthorizationList (SEQUENCE of [tag] EXPLICIT values) as a Map from tag number to element. */
@@ -232,6 +252,50 @@ export async function androidRevokedSerials(fetcher = fetch, now = Date.now()) {
 }
 export function resetRevocationCache() { revocationCache = null; }
 
+/** Check an Android chain: each certificate signed by the next, current, unrevoked, up to a pinned root. */
+async function checkAndroidChain(certs, { roots, revoked, now }) {
+  if (!roots.includes(await sha256b64(certs.at(-1).spki))) throw invalid('the chain does not end at a Google attestation root');
+  requireCaChain(certs);
+  for (const [i, cert] of certs.entries()) {
+    const issuer = certs[Math.min(i + 1, certs.length - 1)];
+    let ok;
+    try { ok = await signedBy(cert, issuer.spki); } catch (error) { throw invalid(`certificate ${i}: ${error.message}`); }
+    if (!ok) throw invalid(`certificate ${i} is not signed by the next one`);
+    // Device clocks set the leaf's notBefore, so only its expiry is checked.
+    if ((i > 0 && cert.notBefore > now + SKEW_MS) || cert.notAfter < now - SKEW_MS) throw invalid(`certificate ${i} is outside its validity period`);
+    if (revoked.has(cert.serial)) throw invalid(`certificate ${i} is revoked by Google`);
+    if (i > 0 && cert.extensions.has(KEY_DESCRIPTION_OID)) throw invalid('only the leaf certificate may carry a key description');
+  }
+}
+
+/** The leaf's key description, when the leaf is for the enrolled key. */
+function keyDescriptionOf(leaf, jwk) {
+  if (!equalBytes(leaf.spki, jwkSpki(jwk))) throw invalid('the attested key is not the enrolled key');
+  const extension = leaf.extensions.get(KEY_DESCRIPTION_OID);
+  if (!extension) throw invalid('the leaf certificate has no key description');
+  try { return parseKeyDescription(extension); } catch (error) { throw invalid(`unreadable key description (${error.message})`); }
+}
+
+/** The key must be a P-256 signing key generated in the secure hardware. */
+function checkHardwareKey(hw) {
+  const int = tag => { const e = hw.get(tag); return e ? decodeSmallInt(e) : undefined; };
+  if (int(TAG.origin) !== 0) throw invalid('the key was not generated on the device (origin must be GENERATED)');
+  if (int(TAG.algorithm) !== 3) throw invalid('the key is not an EC key');
+  if (int(TAG.ecCurve) !== undefined && int(TAG.ecCurve) !== 1) throw invalid('the key is not P-256');
+  const purposes = hw.get(TAG.purpose) ? children(expectTag(hw.get(TAG.purpose), 17, 'purpose SET')).map(decodeSmallInt) : [];
+  if (!purposes.includes(2)) throw invalid('the key is not a signing key');
+}
+
+/** Whether the device was locked and how it booted, as its root of trust says (nothing without one). */
+function bootClaims(root) {
+  if (!root) return {};
+  const [, locked, state] = children(expectTag(root, 16, 'RootOfTrust'));
+  return {
+    device_locked: expectTag(locked, 1, 'deviceLocked').content[0] !== 0,
+    verified_boot: BOOT_STATES[decodeSmallInt(state)] ?? 'unknown'
+  };
+}
+
 /**
  * Verify an Android Key Attestation chain for `jwk`.
  * options: { x5c: base64 DER certificates, leaf first; jwk; challenge: bytes the device passed to
@@ -243,47 +307,18 @@ export async function verifyAndroidAttestation({ x5c, jwk, challenge, now = Date
   let certs;
   try { certs = x5c.map(c => parseCertificate(Uint8Array.from(atob(c), ch => ch.charCodeAt(0)))); }
   catch (error) { throw invalid(`unreadable certificate (${error.message})`); }
+  await checkAndroidChain(certs, { roots, revoked, now });
 
-  if (!roots.includes(await sha256b64(certs.at(-1).spki))) throw invalid('the chain does not end at a Google attestation root');
-  requireCaChain(certs);
-  for (let i = 0; i < certs.length; i++) {
-    const issuer = certs[Math.min(i + 1, certs.length - 1)];
-    let ok;
-    try { ok = await signedBy(certs[i], issuer.spki); } catch (error) { throw invalid(`certificate ${i}: ${error.message}`); }
-    if (!ok) throw invalid(`certificate ${i} is not signed by the next one`);
-    // Device clocks set the leaf's notBefore, so only its expiry is checked.
-    if ((i > 0 && certs[i].notBefore > now + SKEW_MS) || certs[i].notAfter < now - SKEW_MS) throw invalid(`certificate ${i} is outside its validity period`);
-    if (revoked.has(certs[i].serial)) throw invalid(`certificate ${i} is revoked by Google`);
-    if (i > 0 && certs[i].extensions.has(KEY_DESCRIPTION_OID)) throw invalid('only the leaf certificate may carry a key description');
-  }
-
-  const leaf = certs[0];
-  if (!equalBytes(leaf.spki, jwkSpki(jwk))) throw invalid('the attested key is not the enrolled key');
-  const extension = leaf.extensions.get(KEY_DESCRIPTION_OID);
-  if (!extension) throw invalid('the leaf certificate has no key description');
-  let description;
-  try { description = parseKeyDescription(extension); } catch (error) { throw invalid(`unreadable key description (${error.message})`); }
+  const description = keyDescriptionOf(certs[0], jwk);
   const level = SECURITY_LEVELS[description.attestationSecurityLevel];
   if (!level || description.keymasterSecurityLevel !== description.attestationSecurityLevel) throw invalid('the key is not in a TEE or StrongBox');
   if (!equalBytes(description.challenge, challenge)) throw invalid('the attestation challenge does not match');
-  const hw = description.hardwareEnforced;
-  const int = (tag, list = hw) => { const e = list.get(tag); return e ? decodeSmallInt(e) : undefined; };
-  if (int(TAG.origin) !== 0) throw invalid('the key was not generated on the device (origin must be GENERATED)');
-  if (int(TAG.algorithm) !== 3) throw invalid('the key is not an EC key');
-  if (int(TAG.ecCurve) !== undefined && int(TAG.ecCurve) !== 1) throw invalid('the key is not P-256');
-  const purposes = hw.get(TAG.purpose) ? children(expectTag(hw.get(TAG.purpose), 17, 'purpose SET')).map(decodeSmallInt) : [];
-  if (!purposes.includes(2)) throw invalid('the key is not a signing key');
+  const { hardwareEnforced: hw, softwareEnforced: sw } = description;
+  checkHardwareKey(hw);
 
-  const claim = { format: 'android-key', security_level: level, attestation_version: description.attestationVersion };
-  const root = hw.get(TAG.rootOfTrust);
-  if (root) {
-    const [, locked, state] = children(expectTag(root, 16, 'RootOfTrust'));
-    claim.device_locked = expectTag(locked, 1, 'deviceLocked').content[0] !== 0;
-    claim.verified_boot = BOOT_STATES[decodeSmallInt(state)] ?? 'unknown';
-  }
-  const appId = androidAppId(description.softwareEnforced.get(TAG.attestationApplicationId) ?? hw.get(TAG.attestationApplicationId));
-  if (appId) claim.app_id = appId;
-  return claim;
+  const boot = bootClaims(hw.get(TAG.rootOfTrust));
+  const appId = androidAppId(sw.get(TAG.attestationApplicationId) ?? hw.get(TAG.attestationApplicationId));
+  return { format: 'android-key', security_level: level, attestation_version: description.attestationVersion, ...boot, ...(appId ? { app_id: appId } : {}) };
 }
 
 // ---- Challenges ----

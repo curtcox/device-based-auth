@@ -26,7 +26,7 @@ import { ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, decodeOid, concat, seq, oid, tlv, bits } from './der.js';
 import { b64u, jwkThumbprint } from '../../packages/verify/src/jose.js';
 import { parseCertificate, signedBy, basicConstraints } from './attestation.js';
-import { reader, parseTpmPublic, parseCertInfo, tpmManufacturer, tpmObjectName, REQUIRED_ATTRIBUTES, parseTpmCrl } from './tpm-attestation.js';
+import { reader, parseTpmPublic, parseCertInfo, tpmManufacturer, tpmObjectName, REQUIRED_ATTRIBUTES, requireTpmBound, parseTpmCrl } from './tpm-attestation.js';
 import { TPM_EK_ANCHORS } from './tpm-ek-anchors.js';
 import { HOUR, HOUR_SECONDS } from '../utils/time.js';
 
@@ -275,6 +275,24 @@ async function checkEkRevocation(path, { fetcher = fetch, now = Date.now() } = {
 
 // ---- The two steps ----
 
+/** The AK: generated in this TPM, kept there, and restricted, so it signs only TPM-made structures. */
+async function checkAttestationKey(ak, signature, certInfo) {
+  for (const [label, bit] of Object.entries({ ...REQUIRED_ATTRIBUTES, restricted: RESTRICTED })) {
+    if (!(ak.attributes & bit)) throw invalid(`the attestation key lacks the ${label} attribute`);
+  }
+  if (ak.attributes & DECRYPT) throw invalid('the attestation key must not be a decryption key');
+  let signed;
+  try { signed = await verifyTpmSignature(ak, signature, certInfo); } catch (error) { throw invalid(`unverifiable certify signature (${error.message})`); }
+  if (!signed) throw invalid('the attestation key did not sign cert_info');
+}
+
+/** The certified key as a JWK: a P-256 signing key that cannot leave the TPM. */
+function deviceKeyJwk(key) {
+  if (key.type !== 'ecc' || key.curve !== 0x0003) throw invalid('the device key must be P-256');
+  requireTpmBound(key.attributes);
+  try { return { kty: 'EC', crv: 'P-256', x: b64u(fixed(key.x, 32)), y: b64u(fixed(key.y, 32)) }; } catch { throw invalid('the device key is not a P-256 point'); }
+}
+
 /**
  * Step 1: check the EK certificate, the AK, and its certify of the device key; wrap a new secret
  * for the TPM. options: { ekCertificate, ekChain, akPubArea, pubArea, certInfo, sig (base64),
@@ -293,25 +311,13 @@ export async function startTpmActivation({ ekCertificate, ekChain = [], akPubAre
   try { key = parseTpmPublic(keyBytes); } catch (error) { throw invalid(`unreadable pub_area (${error.message})`); }
   try { info = parseCertInfo(infoBytes); } catch (error) { throw invalid(`unreadable cert_info (${error.message})`); }
 
-  // The AK: generated in this TPM, kept there, and restricted, so it signs only TPM-made structures.
-  for (const [label, bit] of Object.entries({ ...REQUIRED_ATTRIBUTES, restricted: RESTRICTED })) {
-    if (!(ak.attributes & bit)) throw invalid(`the attestation key lacks the ${label} attribute`);
-  }
-  if (ak.attributes & DECRYPT) throw invalid('the attestation key must not be a decryption key');
-  let signed;
-  try { signed = await verifyTpmSignature(ak, signature, infoBytes); } catch (error) { throw invalid(`unverifiable certify signature (${error.message})`); }
-  if (!signed) throw invalid('the attestation key did not sign cert_info');
+  await checkAttestationKey(ak, signature, infoBytes);
 
   // The certified key: exactly pub_area, a P-256 signing key that cannot leave the TPM.
   let akName; let keyName;
   try { akName = await tpmObjectName(akBytes, ak.nameAlg); keyName = await tpmObjectName(keyBytes, key.nameAlg); } catch (error) { throw invalid(error.message); }
   if (!equalBytes(info.name, keyName)) throw invalid('cert_info does not name the key in pub_area');
-  if (key.type !== 'ecc' || key.curve !== 0x0003) throw invalid('the device key must be P-256');
-  for (const [label, bit] of Object.entries(REQUIRED_ATTRIBUTES)) {
-    if (!(key.attributes & bit)) throw invalid(`the key lacks the ${label} attribute (it must be generated in the TPM, unable to leave it, and a signing key)`);
-  }
-  let jwk;
-  try { jwk = { kty: 'EC', crv: 'P-256', x: b64u(fixed(key.x, 32)), y: b64u(fixed(key.y, 32)) }; } catch { throw invalid('the device key is not a P-256 point'); }
+  const jwk = deviceKeyJwk(key);
 
   // Last, so a request that fails the checks above costs no fetch.
   await checkEkRevocation(path, { fetcher, now });

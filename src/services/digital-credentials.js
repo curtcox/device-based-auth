@@ -233,12 +233,8 @@ function unwrapVpToken(proof) {
   return bytes;
 }
 
-/**
- * Verify an ISO 18013-5 mdoc presentation for a `digital_credential` gate request.
- * Returns ONLY `{ issuer: { id, name }, doctype }` — never any claim values or document bytes.
- */
-export async function verifyDigitalCredential(proof, { gate, requestId, entry, decision, salt, origin, env, now }) {
-  const raw = unwrapVpToken(proof);
+/** The document of the gate's doctype in a DeviceResponse: its issuer-signed and device-signed halves. */
+function presentedDocument(raw, doctype) {
   let response;
   try { response = decodeCbor(raw, { allowTags: true }); } catch (e) { fail(`vp_token is not valid CBOR: ${e.message}`); }
   if (!(response instanceof Map)) fail('DeviceResponse must be a CBOR map');
@@ -247,99 +243,125 @@ export async function verifyDigitalCredential(proof, { gate, requestId, entry, d
   if (status !== undefined && status !== 0) fail(`DeviceResponse.status indicates failure (${status})`);
   const docs = response.get('documents');
   if (!Array.isArray(docs) || docs.length === 0) fail('DeviceResponse has no documents');
-  const doc = docs.find(d => d instanceof Map && d.get('docType') === gate.doctype);
-  if (!doc) fail(`DeviceResponse does not contain a ${gate.doctype} document`);
-
+  const doc = docs.find(d => d instanceof Map && d.get('docType') === doctype);
+  if (!doc) fail(`DeviceResponse does not contain a ${doctype} document`);
   const issuerSigned = doc.get('issuerSigned');
   const deviceSigned = doc.get('deviceSigned');
   if (!(issuerSigned instanceof Map) || !(deviceSigned instanceof Map)) fail('document must include issuerSigned and deviceSigned');
+  return { issuerSigned, deviceSigned };
+}
 
+const isEncodedCbor = value => value instanceof CborTag && value.tag === 24 && value.value instanceof Uint8Array;
+
+/** The Mobile Security Object a pinned issuer signed for this doctype, and that issuer. */
+async function issuedSecurityObject(issuerAuth, { gate, env, now }) {
   const roots = await loadTrustRoots(env);
-  let verifiedIssuer;
-  const { payload: msoRaw } = await verifyCoseSign1(issuerSigned.get('issuerAuth'), {
+  let issuer;
+  const { payload } = await verifyCoseSign1(issuerAuth, {
     label: 'issuerAuth',
     keyFor: async ({ protectedMap, unprotected, coseAlg }) => {
-      const chain = extractX5Chain(protectedMap, unprotected);
-      const { leaf, issuer } = await verifyIssuerChain(chain, { roots, allowedIssuers: gate.issuers, now });
-      verifiedIssuer = issuer;
-      return importLeafEcSpki(leaf.spki, coseAlg);
+      const chain = await verifyIssuerChain(extractX5Chain(protectedMap, unprotected), { roots, allowedIssuers: gate.issuers, now });
+      issuer = chain.issuer;
+      return importLeafEcSpki(chain.leaf.spki, coseAlg);
     }
   });
-
-  // Unwrap MSO (ISO 18013-5 wraps MobileSecurityObject inside CBOR tag 24 bstr).
   let mso;
   try {
-    const outer = decodeCbor(msoRaw, { allowTags: true });
-    mso = outer instanceof CborTag && outer.tag === 24 && outer.value instanceof Uint8Array
-      ? decodeCbor(outer.value, { allowTags: true })
-      : outer;
+    // ISO 18013-5 wraps the MobileSecurityObject inside CBOR tag 24 bstr.
+    const outer = decodeCbor(payload, { allowTags: true });
+    mso = isEncodedCbor(outer) ? decodeCbor(outer.value, { allowTags: true }) : outer;
   } catch (e) { fail(`MSO is not valid CBOR: ${e.message}`); }
   if (!(mso instanceof Map)) fail('MSO must be a CBOR map');
   if (mso.get('docType') !== gate.doctype) fail('MSO docType does not match gate doctype');
+  return { mso, issuer };
+}
 
+function requireCurrent(mso, now) {
   const validity = mso.get('validityInfo');
   if (!(validity instanceof Map)) fail('MSO is missing validityInfo');
   const validFrom = decodeMsoTime(validity.get('validFrom'), 'validFrom');
   const validUntil = decodeMsoTime(validity.get('validUntil'), 'validUntil');
   if (now + SKEW_MS < validFrom || now - SKEW_MS > validUntil) fail('credential is expired or not yet valid');
+}
 
-  const digestAlg = mso.get('digestAlgorithm');
-  if (!DIGEST_ALGS.has(digestAlg)) fail(`unsupported MSO digestAlgorithm ${digestAlg}`);
-  const valueDigests = mso.get('valueDigests');
-  const nsDigests = valueDigests instanceof Map ? valueDigests.get(gate.namespace) : null;
-  if (!(nsDigests instanceof Map)) fail(`MSO has no valueDigests for ${gate.namespace}`);
+/** The digests the MSO holds for a namespace's items, and their algorithm. */
+function namespaceDigests(mso, namespace) {
+  const algorithm = mso.get('digestAlgorithm');
+  if (!DIGEST_ALGS.has(algorithm)) fail(`unsupported MSO digestAlgorithm ${algorithm}`);
+  const all = mso.get('valueDigests');
+  const digests = all instanceof Map ? all.get(namespace) : null;
+  if (!(digests instanceof Map)) fail(`MSO has no valueDigests for ${namespace}`);
+  return { algorithm, digests };
+}
 
-  // Verify holder DeviceAuthentication bound to this exact gate request's origin and nonce.
+/** Verify holder DeviceAuthentication bound to this exact gate request's origin and nonce. */
+async function verifyHolder(mso, deviceSigned, { gate, origin, ...request }) {
   const deviceKey = mso.get('deviceKeyInfo') instanceof Map ? mso.get('deviceKeyInfo').get('deviceKey') : null;
   const deviceAuth = deviceSigned.get('deviceAuth');
   const deviceSignature = deviceAuth instanceof Map ? deviceAuth.get('deviceSignature') : null;
   if (!deviceSignature) fail('deviceSigned.deviceAuth.deviceSignature is required');
-  const nonce = await answerChallenge({ requestId, entry, decision, salt });
+  const nonce = await answerChallenge(request);
   const handover = ['OpenID4VPDCAPIHandover', await sha('SHA-256', encodeCbor([origin, nonce]))];
   const sessionTranscript = [null, null, handover];
-  const rawDevNs = deviceSigned.get('nameSpaces');
-  const devNsBytes = rawDevNs instanceof CborTag && rawDevNs.tag === 24 && rawDevNs.value instanceof Uint8Array
-    ? rawDevNs : new CborTag(24, rawDevNs instanceof Uint8Array ? rawDevNs : encodeCbor(new Map()));
-  const deviceAuthPayload = encodeCbor(new CborTag(24, encodeCbor(['DeviceAuthentication', sessionTranscript, gate.doctype, devNsBytes])));
+  const sent = deviceSigned.get('nameSpaces');
+  const nameSpaces = isEncodedCbor(sent) ? sent : new CborTag(24, sent instanceof Uint8Array ? sent : encodeCbor(new Map()));
   await verifyCoseSign1(deviceSignature, {
     label: 'deviceSignature',
-    detachedPayload: deviceAuthPayload,
+    detachedPayload: encodeCbor(new CborTag(24, encodeCbor(['DeviceAuthentication', sessionTranscript, gate.doctype, nameSpaces]))),
     keyFor: async ({ coseAlg }) => importCoseEcKey(deviceKey, coseAlg)
   });
+}
 
-  // Verify disclosed IssuerSignedItem digests against MSO and check required claims (values stay ephemeral).
+/** One disclosed IssuerSignedItem, once its bytes match the digest the issuer signed. */
+async function checkedItem(item, { algorithm, digests }) {
+  if (!isEncodedCbor(item) || !item.raw) fail('each IssuerSignedItem must be CBOR tag 24 encoded bytes');
+  let decoded;
+  try { decoded = decodeCbor(item.value, { allowTags: true }); } catch { fail('malformed IssuerSignedItem CBOR'); }
+  if (!(decoded instanceof Map)) fail('IssuerSignedItem must be a map');
+  const digestId = decoded.get('digestID');
+  const expected = digests.get(digestId);
+  if (!(expected instanceof Uint8Array)) fail(`MSO has no digest for digestID ${digestId}`);
+  if (!equalBytes(await sha(algorithm, item.raw), expected)) fail(`IssuerSignedItem digest mismatch for digestID ${digestId}`);
+  return decoded;
+}
+
+async function disclosedClaims(issuerSigned, namespace, signed) {
   const nsMap = issuerSigned.get('nameSpaces');
-  const items = nsMap instanceof Map ? nsMap.get(gate.namespace) : null;
-  if (!Array.isArray(items) || items.length === 0) fail(`credential disclosed no items in ${gate.namespace}`);
+  const items = nsMap instanceof Map ? nsMap.get(namespace) : null;
+  if (!Array.isArray(items) || items.length === 0) fail(`credential disclosed no items in ${namespace}`);
   const disclosed = new Map();
   for (const item of items) {
-    if (!(item instanceof CborTag) || item.tag !== 24 || !(item.value instanceof Uint8Array) || !item.raw) {
-      fail('each IssuerSignedItem must be CBOR tag 24 encoded bytes');
-    }
-    let decoded;
-    try { decoded = decodeCbor(item.value, { allowTags: true }); } catch { fail('malformed IssuerSignedItem CBOR'); }
-    if (!(decoded instanceof Map)) fail('IssuerSignedItem must be a map');
-    const digestId = decoded.get('digestID');
-    const expectedDigest = nsDigests.get(digestId);
-    if (!(expectedDigest instanceof Uint8Array)) fail(`MSO has no digest for digestID ${digestId}`);
-    const actualDigest = await sha(digestAlg, item.raw);
-    if (!equalBytes(actualDigest, expectedDigest)) fail(`IssuerSignedItem digest mismatch for digestID ${digestId}`);
+    const decoded = await checkedItem(item, signed);
     const id = decoded.get('elementIdentifier');
     if (typeof id === 'string') disclosed.set(id, decoded.get('elementValue'));
   }
+  return disclosed;
+}
 
-  for (const claim of gate.claims) {
-    if (!disclosed.has(claim.name)) fail(`required claim ${claim.name} was not disclosed`);
-    const value = disclosed.get(claim.name);
-    if (claim.equals !== undefined) {
-      if (value !== claim.equals) fail(`claim ${claim.name} did not match required value`);
-    } else if (claim.name.startsWith('age_over_')) {
-      if (value !== true) fail(`claim ${claim.name} must be true`);
-    } else if (value === null || value === undefined || value === '') {
-      fail(`claim ${claim.name} is empty`);
-    }
+function requireClaim({ name, equals }, disclosed) {
+  if (!disclosed.has(name)) fail(`required claim ${name} was not disclosed`);
+  const value = disclosed.get(name);
+  if (equals !== undefined) {
+    if (value !== equals) fail(`claim ${name} did not match required value`);
+  } else if (name.startsWith('age_over_')) {
+    if (value !== true) fail(`claim ${name} must be true`);
+  } else if (value === null || value === undefined || value === '') {
+    fail(`claim ${name} is empty`);
   }
+}
 
-  // Keep ONLY the verified issuer and doctype — never any claim values or document bytes.
-  return { issuer: verifiedIssuer, doctype: gate.doctype };
+/**
+ * Verify an ISO 18013-5 mdoc presentation for a `digital_credential` gate request.
+ * Returns ONLY `{ issuer: { id, name }, doctype }` — never any claim values or document bytes.
+ */
+export async function verifyDigitalCredential(proof, { gate, requestId, entry, decision, salt, origin, env, now }) {
+  const { issuerSigned, deviceSigned } = presentedDocument(unwrapVpToken(proof), gate.doctype);
+  const { mso, issuer } = await issuedSecurityObject(issuerSigned.get('issuerAuth'), { gate, env, now });
+  requireCurrent(mso, now);
+  const signed = namespaceDigests(mso, gate.namespace);
+  await verifyHolder(mso, deviceSigned, { gate, origin, requestId, entry, decision, salt });
+  // The values stay in this function: only the verified issuer and doctype are kept.
+  const disclosed = await disclosedClaims(issuerSigned, gate.namespace, signed);
+  for (const claim of gate.claims) requireClaim(claim, disclosed);
+  return { issuer, doctype: gate.doctype };
 }

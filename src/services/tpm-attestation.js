@@ -16,7 +16,7 @@
 import { ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, decodeOid, concat, integerHex, decodeTime } from './der.js';
 import { unb64u } from '../../packages/verify/src/jose.js';
-import { parseCertificate, signedBy, basicConstraints, requireCaChain } from './attestation.js';
+import { parseCertificate, basicConstraints, requireCaChain, requireRootedChain, signedByAny } from './attestation.js';
 import { DAY, HOUR, MINUTE, HOUR_SECONDS } from '../utils/time.js';
 
 /**
@@ -161,6 +161,69 @@ function checkAikCertificate(aik) {
 }
 
 /**
+ * Step 1, the chain: each certificate signed by the next, the last by a pinned root, and everything
+ * above the attestation key a CA (one real attestation key could otherwise sign a certificate
+ * for a software key, since a restricted TPM key signs any data not starting TPM_GENERATED).
+ * Returns the TPM manufacturer.
+ */
+async function checkAikChain(certs, { roots, revokedSerials, now }) {
+  requireCaChain(certs);
+  await requireRootedChain(certs, roots, {
+    reject: invalid,
+    unsigned: i => `certificate ${i} is not signed by the next one`,
+    unrooted: 'the chain does not end at the Microsoft TPM Root Certificate Authority'
+  });
+  for (const [i, cert] of certs.entries()) {
+    if (cert.notBefore > now + SKEW_MS || cert.notAfter < now - SKEW_MS) throw invalid(`certificate ${i} is outside its validity period`);
+  }
+  // The root's CRL covers what the root signed: the last certificate. (AIK certificates themselves
+  // carry no revocation pointer.)
+  if ((await revokedSerials()).has(certs.at(-1).serial)) throw invalid('the attestation key\'s CA is revoked by Microsoft');
+  try { return checkAikCertificate(certs[0]); } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw invalid(`unreadable attestation key certificate (${error.message})`);
+  }
+}
+
+/** Step 2: the AIK signed certInfo. */
+async function checkCertInfoSignature(aik, hash, signature, certInfo) {
+  let signed;
+  try {
+    const key = await crypto.subtle.importKey('spki', aik.spki, { name: 'RSASSA-PKCS1-v1_5', hash }, false, ['verify']);
+    signed = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, certInfo);
+  } catch (error) { throw invalid(`unverifiable certInfo signature (${error.message})`); }
+  if (!signed) throw invalid('the attestation key did not sign certInfo');
+}
+
+/** Step 3: certInfo certifies exactly pubArea, for our challenge and key. Returns the parsed pubArea. */
+async function certifiedKey(certInfo, pubArea, extraData) {
+  let info; let pub;
+  try { info = parseCertInfo(certInfo); } catch (error) { throw invalid(`unreadable certInfo (${error.message})`); }
+  try { pub = parsePubArea(pubArea); } catch (error) { throw invalid(`unreadable pubArea (${error.message})`); }
+  if (!equalBytes(info.extraData, extraData)) throw invalid('the qualifying data does not match (wrong challenge or key)');
+  const nameHash = NAME_ALGS[pub.nameAlg];
+  if (!nameHash) throw invalid('the key name must use SHA-256, SHA-384 or SHA-512');
+  const name = concat(Uint8Array.of(pub.nameAlg >> 8, pub.nameAlg & 255), await digest(nameHash, pubArea));
+  if (!equalBytes(info.name, name)) throw invalid('certInfo does not name the key in pubArea');
+  return pub;
+}
+
+/** The key must be generated inside this TPM, unable to leave it, and a signing key. */
+export function requireTpmBound(attributes) {
+  for (const [label, bit] of Object.entries(REQUIRED_ATTRIBUTES)) {
+    if (!(attributes & bit)) throw invalid(`the key lacks the ${label} attribute (it must be generated in the TPM, unable to leave it, and a signing key)`);
+  }
+}
+
+/** Step 4: pubArea is the enrolled key, bound to the TPM. */
+function checkEnrolledKey(pub, jwk) {
+  if (pub.curve !== ECC_NIST_P256) throw invalid('the key is not P-256');
+  const pad = b => { const out = new Uint8Array(32); out.set(b.subarray(Math.max(0, b.length - 32)), 32 - Math.min(32, b.length)); return out; };
+  if (pub.x.length > 32 || pub.y.length > 32 || !equalBytes(pad(pub.x), unb64u(jwk.x)) || !equalBytes(pad(pub.y), unb64u(jwk.y))) throw invalid('the attested key is not the enrolled key');
+  requireTpmBound(pub.attributes);
+}
+
+/**
  * Verify a TPM 2.0 key attestation.
  * options: { alg: COSE algorithm of the AIK signature (-257 RS256 or -65535 RS1); x5c: base64
  * certificates, AIK first, root left out; sig, certInfo, pubArea: base64; jwk: the enrolled P-256
@@ -180,56 +243,9 @@ export async function verifyTpmAttestation({ alg, x5c, sig, certInfo, pubArea, j
   let certs;
   try { certs = x5c.map(c => parseCertificate(fromBase64(c))); } catch (error) { throw invalid(`unreadable certificate (${error.message})`); }
 
-  // 1. The chain: each certificate signed by the next, the last by a pinned root, and everything
-  // above the attestation key a CA (one real attestation key could otherwise sign a certificate
-  // for a software key, since a restricted TPM key signs any data not starting TPM_GENERATED).
-  requireCaChain(certs);
-  try {
-    for (let i = 0; i < certs.length - 1; i++) if (!await signedBy(certs[i], certs[i + 1].spki)) throw invalid(`certificate ${i} is not signed by the next one`);
-    let rooted = false;
-    for (const root of roots) rooted = rooted || await signedBy(certs.at(-1), root).catch(() => false);
-    if (!rooted) throw invalid('the chain does not end at the Microsoft TPM Root Certificate Authority');
-  } catch (error) {
-    if (error instanceof ApiError) throw error;
-    throw invalid(`unverifiable signature (${error.message})`);
-  }
-  for (const [i, cert] of certs.entries()) {
-    if (cert.notBefore > now + SKEW_MS || cert.notAfter < now - SKEW_MS) throw invalid(`certificate ${i} is outside its validity period`);
-  }
-  // The root's CRL covers what the root signed: the last certificate. (AIK certificates themselves
-  // carry no revocation pointer.)
-  if ((await revokedSerials()).has(certs.at(-1).serial)) throw invalid('the attestation key\'s CA is revoked by Microsoft');
-  let manufacturer;
-  try { manufacturer = checkAikCertificate(certs[0]); } catch (error) {
-    if (error instanceof ApiError) throw error;
-    throw invalid(`unreadable attestation key certificate (${error.message})`);
-  }
-
-  // 2. The AIK signed certInfo.
-  let signed;
-  try {
-    const key = await crypto.subtle.importKey('spki', certs[0].spki, { name: 'RSASSA-PKCS1-v1_5', hash }, false, ['verify']);
-    signed = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, certInfoBytes);
-  } catch (error) { throw invalid(`unverifiable certInfo signature (${error.message})`); }
-  if (!signed) throw invalid('the attestation key did not sign certInfo');
-
-  // 3. certInfo certifies exactly pubArea, for our challenge and key.
-  let info; let pub;
-  try { info = parseCertInfo(certInfoBytes); } catch (error) { throw invalid(`unreadable certInfo (${error.message})`); }
-  try { pub = parsePubArea(pubAreaBytes); } catch (error) { throw invalid(`unreadable pubArea (${error.message})`); }
-  if (!equalBytes(info.extraData, extraData)) throw invalid('the qualifying data does not match (wrong challenge or key)');
-  const nameHash = NAME_ALGS[pub.nameAlg];
-  if (!nameHash) throw invalid('the key name must use SHA-256, SHA-384 or SHA-512');
-  const name = concat(Uint8Array.of(pub.nameAlg >> 8, pub.nameAlg & 255), await digest(nameHash, pubAreaBytes));
-  if (!equalBytes(info.name, name)) throw invalid('certInfo does not name the key in pubArea');
-
-  // 4. pubArea is the enrolled key, generated inside this TPM and unable to leave it.
-  if (pub.curve !== ECC_NIST_P256) throw invalid('the key is not P-256');
-  const pad = b => { const out = new Uint8Array(32); out.set(b.subarray(Math.max(0, b.length - 32)), 32 - Math.min(32, b.length)); return out; };
-  if (pub.x.length > 32 || pub.y.length > 32 || !equalBytes(pad(pub.x), unb64u(jwk.x)) || !equalBytes(pad(pub.y), unb64u(jwk.y))) throw invalid('the attested key is not the enrolled key');
-  for (const [label, bit] of Object.entries(REQUIRED_ATTRIBUTES)) {
-    if (!(pub.attributes & bit)) throw invalid(`the key lacks the ${label} attribute (it must be generated in the TPM, unable to leave it, and a signing key)`);
-  }
+  const manufacturer = await checkAikChain(certs, { roots, revokedSerials, now });
+  await checkCertInfoSignature(certs[0], hash, signature, certInfoBytes);
+  checkEnrolledKey(await certifiedKey(certInfoBytes, pubAreaBytes, extraData), jwk);
   return { format: 'tpm', security_level: 'tpm', tpm_manufacturer: manufacturer };
 }
 
@@ -250,9 +266,7 @@ export async function parseTpmCrl(der, roots, now = Date.now()) {
   }
   const bitsValue = expectTag(sigValue, 3, 'BIT STRING').content;
   const crl = { tbs: tbs.raw, signatureAlgorithm: decodeOid(children(sigAlg)[0]), signature: bitsValue.subarray(1) };
-  let signed = false;
-  for (const root of roots) signed = signed || await signedBy(crl, root).catch(() => false);
-  if (!signed) throw new Error('CRL is not signed by a trusted root');
+  if (!await signedByAny(crl, roots)) throw new Error('CRL is not signed by a trusted root');
   if (nextUpdate === null || nextUpdate + CRL_GRACE_MS < now) throw new Error('CRL is out of date');
   return serials;
 }

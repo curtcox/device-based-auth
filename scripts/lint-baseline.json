@@ -134,19 +134,14 @@
       "src/providers/platform/entra-watch-roster.js": 20,
       "src/providers/platform/imports.js": 3,
       "src/providers/platform/routes.js": 13,
-      "src/services/apple-attestation.js": 18,
-      "src/services/attestation.js": 12,
       "src/services/broker-tools.js": 1,
       "src/services/cbor.js": 1,
       "src/services/credentials.js": 32,
       "src/services/customer-ca.js": 4,
-      "src/services/digital-credentials.js": 32,
       "src/services/google-workspace-addon.js": 25,
       "src/services/mcp-events.js": 3,
-      "src/services/sigstore.js": 38,
       "src/services/ssf.js": 11,
-      "src/services/tool-catalog.js": 22,
-      "src/services/tpm-attestation.js": 15
+      "src/services/tool-catalog.js": 22
     },
     "max-statements": {
       "frontend/js/tools/builder.js": 23,
@@ -171,13 +166,7 @@
       "src/providers/platform/core.js": 6,
       "src/providers/platform/directory-sync.js": 5,
       "src/providers/platform/entra-watch-roster.js": 18,
-      "src/services/apple-attestation.js": 12,
-      "src/services/attestation.js": 4,
-      "src/services/digital-credentials.js": 34,
-      "src/services/entra-mfa.js": 1,
-      "src/services/sigstore.js": 35,
-      "src/services/tpm-activation.js": 4,
-      "src/services/tpm-attestation.js": 13
+      "src/services/entra-mfa.js": 1
     },
     "max-lines-per-function": {
       "frontend/js/approve.js": 23,
@@ -191,9 +180,7 @@
       "scripts/sample-vendors.mjs": 25,
       "src/providers/platform/core.js": 3,
       "src/providers/platform/entra-watch-roster.js": 13,
-      "src/services/digital-credentials.js": 13,
-      "src/services/google-workspace-addon.js": 40,
-      "src/services/sigstore.js": 9
+      "src/services/google-workspace-addon.js": 40
     },
     "max-depth": {
       "src/durable-objects/account/gates.js": 1,

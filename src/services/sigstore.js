@@ -170,114 +170,136 @@ function bundleTimestampMs(bundle, now) {
   return now;
 }
 
+/** Why a bundle does not verify: `code` for the caller to store, the message for people. */
+class BundleRefusal extends Error {
+  constructor(code, message) { super(message); this.code = code; }
+}
+const refuse = (code, message) => { throw new BundleRefusal(code, message); };
+/** What `read` returns, or a refusal with `code` when it throws. */
+const orRefuse = (code, read, prefix = '') => { try { return read(); } catch (error) { return refuse(code, `${prefix}${error.message}`); } };
+
+async function eachSignedByNext(chain) {
+  for (let i = 0; i < chain.length - 1; i++) if (!await signedBy(chain[i], chain[i + 1].spki)) return false;
+  return true;
+}
+
+/** The pinned Fulcio / GitHub trust root the certificate chain ends at. */
+async function trustedRootOf(certs, roots) {
+  for (const root of roots) {
+    const chain = [...certs, root.cert];
+    try {
+      requireCaChain(chain);
+      if (await eachSignedByNext(chain)) return root;
+    } catch { /* try next root */ }
+  }
+  return refuse('untrusted_certificate', 'Signing certificate does not chain to any trusted Sigstore root');
+}
+
+/** The DSSE envelope's payload, once the leaf certificate's key is known to have signed it. */
+async function signedPayload(dsse, leaf) {
+  if (!dsse || dsse.payloadType !== DSSE_PAYLOAD_TYPE || typeof dsse.payload !== 'string' || !Array.isArray(dsse.signatures) || !dsse.signatures.length) {
+    refuse('invalid_dsse', 'Bundle missing valid in-toto DSSE envelope');
+  }
+  const [payload, signature] = orRefuse('invalid_dsse', () => [fromBase64(dsse.payload), fromBase64(dsse.signatures[0].sig)], 'Unreadable DSSE encoding: ');
+  let valid = false;
+  try { valid = await verifyDsseSignature(leaf.spki, dssePae(dsse.payloadType, payload), signature); }
+  catch (err) { refuse('invalid_signature', err.message); }
+  if (!valid) refuse('invalid_signature', 'DSSE signature does not verify against the signing certificate');
+  return payload;
+}
+
+/** The in-toto v1 / SLSA Provenance v1 statement in a payload, which must name the content. */
+function provenanceStatement(payload, sha256) {
+  let statement;
+  try { statement = JSON.parse(dec.decode(payload)); } catch { refuse('invalid_statement', 'DSSE payload is not valid JSON'); }
+  if (statement._type !== IN_TOTO_TYPE) refuse('invalid_statement', `Unsupported statement _type: ${statement._type}`);
+  if (statement.predicateType !== SLSA_V1) refuse('invalid_statement', `Unsupported predicateType: ${statement.predicateType}`);
+  const subjects = Array.isArray(statement.subject) ? statement.subject : [];
+  if (!subjects.some(s => s?.digest?.sha256 === sha256)) refuse('digest_mismatch', `Attestation subjects do not include sha256:${sha256}`);
+  return statement;
+}
+
+/** The source repository, on which the certificate and the SLSA predicate must agree. */
+function sourceRepository(fulcio, workflow, expected) {
+  const certRepo = repoFromUri(fulcio.source_repo_uri);
+  const predRepo = repoFromUri(workflow.repository);
+  if (certRepo && predRepo && certRepo.toLowerCase() !== predRepo.toLowerCase()) {
+    refuse('provenance_mismatch', `Certificate repository (${certRepo}) does not match SLSA predicate (${predRepo})`);
+  }
+  const repository = certRepo || predRepo;
+  if (!repository) refuse('missing_repository', 'Attestation does not identify a source repository');
+  if (expected && repository.toLowerCase() !== String(expected).toLowerCase()) {
+    refuse('repository_mismatch', `Attestation is for ${repository}, expected ${expected}`);
+  }
+  return repository;
+}
+
+/** The source commit (null when unnamed), on which the two must agree as well. */
+function sourceCommit(fulcio, build) {
+  const deps = Array.isArray(build?.resolvedDependencies) ? build.resolvedDependencies : [];
+  const predCommit = deps.find(d => typeof d?.digest?.gitCommit === 'string')?.digest?.gitCommit || null;
+  if (fulcio.source_repo_digest && predCommit && fulcio.source_repo_digest !== predCommit) {
+    refuse('provenance_mismatch', 'Certificate commit digest does not match SLSA predicate gitCommit');
+  }
+  return fulcio.source_repo_digest || predCommit;
+}
+
+/** Cross-check the certificate's Fulcio GitHub Actions identity with the SLSA provenance claims. */
+function buildClaims(leaf, { predicate }, { repository: expected, expectedIssuer }) {
+  const fulcio = extractFulcioClaims(leaf);
+  if (fulcio.issuer !== expectedIssuer) {
+    refuse('wrong_issuer', `Signing certificate OIDC issuer is ${fulcio.issuer || 'missing'}, expected ${expectedIssuer}`);
+  }
+  const build = predicate?.buildDefinition;
+  const workflow = build?.externalParameters?.workflow || {};
+  const repository = sourceRepository(fulcio, workflow, expected);
+  const sha = sourceCommit(fulcio, build);
+  const workflowRef = fulcio.build_config_uri || fulcio.san_uris[0] || workflow.path || null;
+  return {
+    repository,
+    repository_id: fulcio.source_repo_id || null,
+    sha,
+    ref: fulcio.source_repo_ref || workflow.ref || null,
+    workflow: shortWorkflow(workflow.path || workflowRef),
+    workflow_ref: workflowRef,
+    run_url: fulcio.run_invocation_uri || predicate?.runDetails?.metadata?.invocationId || null
+  };
+}
+
+async function verifiedBuild(bundle, { sha256, trustedRoots, now, ...expected }) {
+  if (!bundle || typeof bundle !== 'object') refuse('invalid_bundle', 'Sigstore bundle must be a JSON object');
+  if (typeof sha256 !== 'string' || !SHA256_RE.test(sha256)) refuse('invalid_sha256', 'sha256 must be 64 lower-case hex digits');
+  if (!ALLOWED_MEDIA_TYPES.has(bundle.mediaType)) refuse('unsupported_bundle', `Unsupported Sigstore bundle mediaType: ${bundle.mediaType || 'missing'}`);
+  const roots = orRefuse('no_trust_root', () => parseTrustedRoots(trustedRoots));
+  const certs = orRefuse('invalid_certificate', () => extractBundleCerts(bundle));
+  const [leaf] = certs;
+  const root = await trustedRootOf(certs, roots);
+
+  const checkTime = bundleTimestampMs(bundle, now);
+  if (checkTime < leaf.notBefore || checkTime > leaf.notAfter) refuse('certificate_expired', 'Signing certificate was not valid at the bundle timestamp');
+
+  const statement = provenanceStatement(await signedPayload(bundle.dsseEnvelope, leaf), sha256);
+  const claims = buildClaims(leaf, statement, expected);
+  const { repository, workflow, sha } = claims;
+  return {
+    verified: true,
+    trust_root: root.name,
+    sha256,
+    ...claims,
+    integrated_time: new Date(checkTime).toISOString(),
+    summary: `built by ${repository}${workflow ? `, workflow ${workflow}` : ''}${sha ? `, commit ${sha.slice(0, 7)}` : ''}`
+  };
+}
+
 /**
  * Verify a Sigstore build-provenance bundle against a content SHA-256 and trusted Fulcio CA roots.
  * Returns `{ verified: true, ... }` or `{ verified: false, code, error }` (never hides failures).
  */
 export async function verifySigstoreBundle(bundle, { sha256, trustedRoots, repository, expectedIssuer = GITHUB_OIDC_ISSUER, now = Date.now() } = {}) {
-  const fail = (code, error) => ({ verified: false, code, error });
-  if (!bundle || typeof bundle !== 'object') return fail('invalid_bundle', 'Sigstore bundle must be a JSON object');
-  if (typeof sha256 !== 'string' || !SHA256_RE.test(sha256)) return fail('invalid_sha256', 'sha256 must be 64 lower-case hex digits');
-  if (!ALLOWED_MEDIA_TYPES.has(bundle.mediaType)) return fail('unsupported_bundle', `Unsupported Sigstore bundle mediaType: ${bundle.mediaType || 'missing'}`);
-
-  let roots;
-  try { roots = parseTrustedRoots(trustedRoots); } catch (err) { return fail('no_trust_root', err.message); }
-
-  let certs;
-  try { certs = extractBundleCerts(bundle); } catch (err) { return fail('invalid_certificate', err.message); }
-  const leaf = certs[0];
-
-  // 1. Verify certificate chain up to one of the pinned Fulcio / GitHub trust roots.
-  let matchedRoot = null;
-  for (const root of roots) {
-    const fullChain = [...certs, root.cert];
-    try {
-      requireCaChain(fullChain);
-      let ok = true;
-      for (let i = 0; i < fullChain.length - 1; i++) {
-        if (!await signedBy(fullChain[i], fullChain[i + 1].spki)) { ok = false; break; }
-      }
-      if (ok) { matchedRoot = root; break; }
-    } catch { /* try next root */ }
+  try { return await verifiedBuild(bundle, { sha256, trustedRoots, repository, expectedIssuer, now }); } catch (error) {
+    if (error instanceof BundleRefusal) return { verified: false, code: error.code, error: error.message };
+    throw error;
   }
-  if (!matchedRoot) return fail('untrusted_certificate', 'Signing certificate does not chain to any trusted Sigstore root');
-
-  const checkTime = bundleTimestampMs(bundle, now);
-  if (checkTime < leaf.notBefore || checkTime > leaf.notAfter) {
-    return fail('certificate_expired', 'Signing certificate was not valid at the bundle timestamp');
-  }
-
-  // 2. Verify DSSE envelope signature with leaf certificate SPKI.
-  const dsse = bundle.dsseEnvelope;
-  if (!dsse || dsse.payloadType !== DSSE_PAYLOAD_TYPE || typeof dsse.payload !== 'string' || !Array.isArray(dsse.signatures) || !dsse.signatures.length) {
-    return fail('invalid_dsse', 'Bundle missing valid in-toto DSSE envelope');
-  }
-  let payloadBytes;
-  let sigBytes;
-  try {
-    payloadBytes = fromBase64(dsse.payload);
-    sigBytes = fromBase64(dsse.signatures[0].sig);
-  } catch (err) { return fail('invalid_dsse', `Unreadable DSSE encoding: ${err.message}`); }
-
-  let sigValid = false;
-  try { sigValid = await verifyDsseSignature(leaf.spki, dssePae(dsse.payloadType, payloadBytes), sigBytes); }
-  catch (err) { return fail('invalid_signature', err.message); }
-  if (!sigValid) return fail('invalid_signature', 'DSSE signature does not verify against the signing certificate');
-
-  // 3. Parse and validate the in-toto v1 / SLSA Provenance v1 statement.
-  let statement;
-  try { statement = JSON.parse(dec.decode(payloadBytes)); } catch { return fail('invalid_statement', 'DSSE payload is not valid JSON'); }
-  if (statement._type !== IN_TOTO_TYPE) return fail('invalid_statement', `Unsupported statement _type: ${statement._type}`);
-  if (statement.predicateType !== SLSA_V1) return fail('invalid_statement', `Unsupported predicateType: ${statement.predicateType}`);
-
-  const subjects = Array.isArray(statement.subject) ? statement.subject : [];
-  if (!subjects.some(s => s?.digest?.sha256 === sha256)) {
-    return fail('digest_mismatch', `Attestation subjects do not include sha256:${sha256}`);
-  }
-
-  // 4. Verify Fulcio GitHub Actions identity extensions and cross-check SLSA provenance claims.
-  const fulcio = extractFulcioClaims(leaf);
-  if (fulcio.issuer !== expectedIssuer) {
-    return fail('wrong_issuer', `Signing certificate OIDC issuer is ${fulcio.issuer || 'missing'}, expected ${expectedIssuer}`);
-  }
-
-  const wfParams = statement.predicate?.buildDefinition?.externalParameters?.workflow || {};
-  const deps = Array.isArray(statement.predicate?.buildDefinition?.resolvedDependencies) ? statement.predicate.buildDefinition.resolvedDependencies : [];
-  const certRepo = repoFromUri(fulcio.source_repo_uri);
-  const predRepo = repoFromUri(wfParams.repository);
-  if (certRepo && predRepo && certRepo.toLowerCase() !== predRepo.toLowerCase()) {
-    return fail('provenance_mismatch', `Certificate repository (${certRepo}) does not match SLSA predicate (${predRepo})`);
-  }
-  const resolvedRepo = certRepo || predRepo;
-  if (!resolvedRepo) return fail('missing_repository', 'Attestation does not identify a source repository');
-  if (repository && resolvedRepo.toLowerCase() !== String(repository).toLowerCase()) {
-    return fail('repository_mismatch', `Attestation is for ${resolvedRepo}, expected ${repository}`);
-  }
-
-  const predCommit = deps.find(d => typeof d?.digest?.gitCommit === 'string')?.digest?.gitCommit || null;
-  if (fulcio.source_repo_digest && predCommit && fulcio.source_repo_digest !== predCommit) {
-    return fail('provenance_mismatch', 'Certificate commit digest does not match SLSA predicate gitCommit');
-  }
-  const commit = fulcio.source_repo_digest || predCommit;
-  const ref = fulcio.source_repo_ref || wfParams.ref || null;
-  const workflowRef = fulcio.build_config_uri || fulcio.san_uris[0] || wfParams.path || null;
-  const workflowFile = shortWorkflow(wfParams.path || workflowRef);
-  const shortSha = commit ? commit.slice(0, 7) : 'unknown';
-
-  return {
-    verified: true,
-    trust_root: matchedRoot.name,
-    sha256,
-    repository: resolvedRepo,
-    repository_id: fulcio.source_repo_id || null,
-    sha: commit,
-    ref,
-    workflow: workflowFile,
-    workflow_ref: workflowRef,
-    run_url: fulcio.run_invocation_uri || statement.predicate?.runDetails?.metadata?.invocationId || null,
-    integrated_time: new Date(checkTime).toISOString(),
-    summary: `built by ${resolvedRepo}${workflowFile ? `, workflow ${workflowFile}` : ''}${commit ? `, commit ${shortSha}` : ''}`
-  };
 }
 
 /** Configured Sigstore roots from env.SIGSTORE_TRUSTED_ROOTS (JSON [{ name, der }]). */
