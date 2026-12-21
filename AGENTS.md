@@ -111,6 +111,22 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
 - **Every API route declares its access** in `API_ROUTES` (`src/index.js`): `PUBLIC`, `SESSION`,
   `DEVICE`, `AUTHENTICATED`, or scopes; billable routes also declare `billable` (which gives them
   `?dry_run=1`). A test fails for any undeclared route.
+- **Per-route behaviour is a route attribute** (listed above `API_ROUTES`: `dashboard`, `quote`,
+  `query`, `readBudget`, …). Never branch on a handler name or a path outside the route table;
+  look a handler name up in a map instead. Each area exports its handler map beside its routes.
+  Checked by ESLint (`NAME_BRANCHES` in `.eslintrc.cjs`, baseline zero) and `src/index.test.js`
+  (every route resolves, every handler is used, attribute values are known).
+- **AccountDO operations are declared** in `src/durable-objects/account/operations.js`, by owning
+  group; reach them only through `rpc(env.ACCOUNTS, id, op)`. `account-do.js` refuses to load on a
+  mismatch, `src/account-operations.test.js` checks every call's name, and ESLint keeps other code
+  out of `account/` internals.
+- **Module boundaries** (ESLint `no-restricted-imports`): services do not import route handlers,
+  utils import nothing of the Worker's, and packages never import `src/`.
+- **Constants live in the policy and time modules:** durations from `src/utils/time.js` (never
+  `24 * 60 * 60 * 1000`; `src/utils/time.test.js` refuses them), request and change limits in
+  `src/utils/limits.js`, rates and prices as below.
+- **Split a file at a concept, not at a size.** When the file-size check fires, move out a whole
+  area (its routes, handlers and tests), not the second half of a list.
 - **Money is integer micro-dollars (µ$).** Rates only in `src/utils/cost-policy.js`, prices only in
   `src/utils/pricing.js`. Reserve the maximum price before doing billable work. A new or changed
   operation updates its counts in `OPERATIONS` and `src/cost-counts.test.js`.

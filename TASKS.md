@@ -402,7 +402,7 @@ the detail.
   - [x] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes who:claude done:2026-12-20
   - [x] A4 Time units and limits in one place ^policy-constants needs:js,tests who:claude done:2026-12-20
   - [x] A5 Declared AccountDO operations ^account-ops needs:js,tests who:claude done:2026-12-20
-  - [ ] A6 Rules in AGENTS.md ^arch-rules needs:docs
+  - [x] A6 Rules in AGENTS.md ^arch-rules needs:docs done:2026-12-20
   - [x] B1 Survey checking tools ^arch-tools-survey needs:js who:claude done:2026-12-20
   - [x] B2 Lint name branching ^lint-name-branching needs:js,tests after:arch-tools-survey who:claude done:2026-12-20
   - [ ] B3 Magic numbers, duplication ^lint-constants needs:js,tests after:arch-tools-survey
