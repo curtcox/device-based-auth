@@ -91,7 +91,7 @@ jobs:
     with:
       hashbin_ref: d2977670923dce3c069582dc1dbeb515ea0e3374
       cronly_ref: 0846be43b819e49eb54b968691a875928d141448
-      subetha_ref: cf1704193189b1cc3380f1d7de7e1ddda35b8535
+      subetha_ref: de4efc56a1b32ba30fa57c2a0108eb254a56e80d
       check_pins: true
   ios-sample:
     # The iOS sample (Swift, CryptoKit, DeviceCheck) needs Apple's SDKs: build it, type-check it for
