@@ -108,3 +108,21 @@ Moved from TASKS.md to keep it under its size limit; earlier ones are in [tasks_
 ## Test runners report child processes left running after a test or sample, and fail in CI ^leftover-procs who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
 
 - test-utils/leftover-processes.js fails a test file leaving children (caught esbuild in build-sdk.test.js)
+
+## Architecture hygiene ^arch-hygiene done:2026-12-20
+
+[Plan](architecture_hygiene.md). Its parts, moved from TASKS.md:
+
+- [x] A1 Routes carry their handler ^route-handlers needs:js,tests who:claude done:2026-12-20
+- [x] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers who:claude done:2026-12-20
+- [x] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes who:claude done:2026-12-20
+- [x] A4 Time units and limits in one place ^policy-constants needs:js,tests who:claude done:2026-12-20
+- [x] A5 Declared AccountDO operations ^account-ops needs:js,tests who:claude done:2026-12-20
+- [x] A6 Rules in AGENTS.md ^arch-rules needs:docs done:2026-12-20
+- [x] B1 Survey checking tools ^arch-tools-survey needs:js who:claude done:2026-12-20
+- [x] B2 Lint name branching ^lint-name-branching needs:js,tests who:claude done:2026-12-20
+- [x] B3 Magic numbers, duplication ^lint-constants needs:js,tests done:2026-12-20
+- [x] B4 Module boundaries ^module-boundaries needs:js,tests who:claude done:2026-12-20
+- [x] B5 Complexity ratchet ^complexity-ratchet needs:js,tests who:claude done:2026-12-20
+- [x] B6 Checks in the release gate ^arch-release-gate needs:js,ops after:arch-tools-survey who:claude done:2026-12-20
+- [x] Remove exports nothing imports (knip: 218 in src/) ^unused-exports needs:js,tests after:arch-tools-survey who:claude done:2026-12-20

@@ -7,6 +7,7 @@
 import { validateAreas, areaMatches } from './places.js';
 import { validTimeZone, validateWindows, localTime, inWindow } from './windows.js';
 import { createPublishedListResolver } from './address-lists.js';
+import { isObject } from './shapes.js';
 
 export const AREA_LIST_ID = /^arl_[A-Za-z0-9]{8,64}$/;
 export const HOURS_LIST_ID = /^hrl_[A-Za-z0-9]{8,64}$/;
@@ -16,7 +17,6 @@ export const HOURS_LIST_TYP = 'dba-hours+jwt';
 export const NAMED_LIST_LIMITS = Object.freeze({ refs: 8, areas: 256, listCorners: 2048, windows: 64, uriLength: 512 });
 const LIST_URI = /^(?:https:\/\/[^\s/]+|http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?)\/\S*$/;
 const REF_KEYS = new Set(['id', 'uri']);
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** Validate `where.lists` (kind "area") or `when.lists` (kind "hours") at `path`. */
 export function validateListRefs(value, kind, path, errors) {

@@ -397,19 +397,7 @@ the detail.
   - [x] Lint rule refusing async reads of fd 0 ^stdin-lint who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
   - [x] Test runners report child processes left running ^leftover-procs who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
 - [x] Architecture hygiene ([plan](done/architecture_hygiene.md)) ^arch-hygiene needs:js,tests done:2026-12-20
-  - [x] A1 Routes carry their handler ^route-handlers needs:js,tests who:claude done:2026-12-20
-  - [x] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers who:claude done:2026-12-20
-  - [x] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes who:claude done:2026-12-20
-  - [x] A4 Time units and limits in one place ^policy-constants needs:js,tests who:claude done:2026-12-20
-  - [x] A5 Declared AccountDO operations ^account-ops needs:js,tests who:claude done:2026-12-20
-  - [x] A6 Rules in AGENTS.md ^arch-rules needs:docs done:2026-12-20
-  - [x] B1 Survey checking tools ^arch-tools-survey needs:js who:claude done:2026-12-20
-  - [x] B2 Lint name branching ^lint-name-branching needs:js,tests who:claude done:2026-12-20
-  - [x] B3 Magic numbers, duplication ^lint-constants needs:js,tests done:2026-12-20
-  - [x] B4 Module boundaries ^module-boundaries needs:js,tests who:claude done:2026-12-20
-  - [x] B5 Complexity ratchet ^complexity-ratchet needs:js,tests who:claude done:2026-12-20
-  - [x] B6 Checks in the release gate ^arch-release-gate needs:js,ops after:arch-tools-survey who:claude done:2026-12-20
-  - [x] Remove exports nothing imports (knip: 218 in src/) ^unused-exports needs:js,tests after:arch-tools-survey who:claude done:2026-12-20
+  Finished parts: [done/tasks_notes_2.md](done/tasks_notes_2.md)
 - [ ] Pay down the lint baseline, largest first (functions over the limits, copied code) ^debt-paydown needs:js,tests who:claude
   - [x] Model-broker routes share one paid vendor call, answer and input checks (about 400 copied lines) ^debt-broker needs:js,tests who:claude done:2026-12-20
     src/api/broker-link.js and services/broker-input.js; duplication 1360 to 978 lines
@@ -417,7 +405,13 @@ the detail.
     registry/audiences.js and registry/holders.js
   - [x] AccountDO op_authorize split into its checks (complexity 79) ^debt-authorize needs:js,tests who:claude done:2026-12-20
     Credential, usage, confirmation, gate and sign-in checks are their own functions; behaviour unchanged
-  - [/] verify: validateGrant and evaluateGrant split per constraint (complexity 64 and 69) ^debt-grants needs:js,tests who:claude
+  - [x] verify: validateGrant and evaluateGrant split per constraint (complexity 64 and 69) ^debt-grants needs:js,tests who:claude done:2026-12-20
+    grant-validation.js and grant-evaluation.js; 1.4M old/new comparisons agreed
+  - [ ] createVerifier split (270 lines): keys and status cache, proof, grants ^debt-verifier needs:js,tests who:claude
+  - [ ] OIDC authorize and token endpoints split (complexity 47 and 40) ^debt-oidc needs:js,tests who:claude
+  - [ ] Worker fetch, gateway and MCP handlers split (complexity 54, 49, 48) ^debt-handlers needs:js,tests who:claude
+  - [ ] Vendor matchRequest methods as route tables: GitHub, Microsoft, Google (complexity 57, 42) ^debt-platform-match needs:js,tests who:claude
+  - [ ] Attestation and Sigstore verifiers split into steps (complexity 58, 52) ^debt-attestation needs:js,tests who:claude
 
 
 ## Ecosystem principles

@@ -8,6 +8,7 @@
  * evaluated by verifiers: it binds the device's own SDK or CLI.
  */
 import { parseCidr, ipInCidr, sameIp } from './ip.js';
+import { isObject } from './shapes.js';
 
 export const NET_KEYS = new Set(['client', 'server']);
 const DIRECTION_KEYS = new Set(['addresses', 'route', 'latency']);
@@ -26,7 +27,6 @@ const GATE_ID = /^gate_[A-Za-z0-9]{8,64}$/;
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const ROUTE_ERROR = /^[a-z0-9_]{1,64}$/;
 
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isInt = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 /** A lower-case DNS host name with at least two labels and a non-numeric last label. */

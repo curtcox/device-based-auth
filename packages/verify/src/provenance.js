@@ -7,6 +7,7 @@
  */
 import { decodeJws, verifyJws } from './jose.js';
 import { VerificationError, DEFAULT_ISSUER } from './credential.js';
+import { isObject } from './shapes.js';
 
 export const PROVENANCE_TYP = 'dba-provenance+jwt';
 /** How DBA knows the source: the publisher said so, a verified workload credential said so, or DBA's proxy fetched it. */
@@ -41,7 +42,6 @@ export const PROVENANCE_KINDS = Object.freeze({
 
 const SHA256 = /^[0-9a-f]{64}$/;
 const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/;
-const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isShort = v => typeof v === 'string' && v.length >= 1 && v.length <= 255;
 const isHttpsUrl = v => typeof v === 'string' && v.length <= 2048 && /^https:\/\/[^\s/?#]+(?:[/?#][^\s]*)?$/.test(v);
 

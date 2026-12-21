@@ -1,6 +1,6 @@
 # Grant evaluation, vocabulary versions 1 and 2
 
-Implemented by `evaluateGrants` in `packages/verify/src/grants.js` (ported as `evaluate_grants` in
+Implemented by `evaluateGrants` in `packages/verify/src/grant-evaluation.js` (ported as `evaluate_grants` in
 `packages/verify-python` and `EvaluateGrants` in `packages/verify-go`). Every implementation MUST
 pass [`vectors/evaluation.json`](vectors/evaluation.json): for each case, evaluating `grants`
 in `context` yields `expected.allow`, `expected.grant_index`, and per-grant `expected.reasons`.
