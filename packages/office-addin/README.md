@@ -8,3 +8,5 @@ Unified Microsoft 365 add-in (task B15 MS9 §14), hosted at `https://office.devi
 - **Security**: The P-256 device keypair is generated non-extractable in the add-in's own origin and signs RFC 9449 DPoP proofs. All enrollments, approvals, and gates open `https://devicebasedauth.org` through the Office Dialog API.
 
 Marketplace submission waits on D32 (publisher verification and store registration).
+
+`device-key.js` (the key, enrollment JWT, DPoP proofs and fetch) is a generated copy of [`packages/device-key/device-key.js`](../device-key/device-key.js), shared with the Chrome extension and SPFx web parts. Edit that file and run `node scripts/sync-device-key.mjs` (`npm run docs:generate` also runs it); a test fails when a copy is stale.

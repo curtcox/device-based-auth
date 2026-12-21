@@ -6,6 +6,8 @@ Manifest V3 browser extension for [devicebasedauth.org](https://devicebasedauth.
 - **Watch this page with cronly.org** (context menu or toolbar popup).
 - **subetha.us notifications** (polled via `chrome.alarms` for a chosen topic).
 
+`device-key.js` (the key, enrollment JWT, DPoP proofs and fetch) is a generated copy of [`packages/device-key/device-key.js`](../device-key/device-key.js), shared with the Office add-in and SPFx web parts. Edit that file and run `node scripts/sync-device-key.mjs` (`npm run docs:generate` also runs it); a test fails when a copy is stale.
+
 ## Security model
 
 - Generates a **non-extractable ES256 (P-256) WebCrypto keypair** stored in IndexedDB inside the extension's own origin; the private key never leaves the extension.

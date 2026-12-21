@@ -11,6 +11,8 @@
  * and approvals/gates happen ONLY on `https://devicebasedauth.org`.
  */
 
+import { buildDpopProof, dpopFetch } from './device-key.js';
+
 export const SPFX_ORIGINS = Object.freeze({
   dba: 'https://devicebasedauth.org',
   hashbin: 'https://hashbin.org',
@@ -39,15 +41,6 @@ const READ_ONLY_ACTIONS = new Set([
 const SAFE_SLUG = /^[A-Za-z0-9._-]{1,128}$/;
 /** A subetha.us topic name: `@handle/name` (or `@me/name`) or a secret `t_…` topic. */
 const SAFE_TOPIC = /^(@[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?\/[A-Za-z0-9_-]{1,64}|t_[a-z2-7]{26})$/;
-const enc = new TextEncoder();
-
-function b64u(input) {
-  const bytes = typeof input === 'string' ? enc.encode(input) : new Uint8Array(input);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 /** Return true if `origin` is a tenant SharePoint shared origin (`https://*.sharepoint.com`). */
 export function isSharePointOrigin(origin) {
   try {
@@ -73,33 +66,12 @@ export function validateSpfxGrants(grants, { allowWrite = false } = {}) {
 }
 
 /** Build a DPoP proof for a SharePoint web part read-only request. */
-export async function buildSpfxDpopProof({ keyPair, method = 'GET', url, credential, nonce, now = Date.now() }) {
-  const { kty, crv, x, y } = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
-  const u = new URL(url);
-  const payload = {
-    jti: b64u(crypto.getRandomValues(new Uint8Array(16))),
-    htm: method.toUpperCase(),
-    htu: `${u.origin}${u.pathname}`,
-    iat: Math.floor(now / 1000)
-  };
-  if (credential) payload.ath = b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(credential))));
-  if (nonce) payload.nonce = nonce;
-  const signingInput = `${b64u(JSON.stringify({ alg: 'ES256', typ: 'dpop+jwt', jwk: { kty, crv, x, y } }))}.${b64u(JSON.stringify(payload))}`;
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, keyPair.privateKey, enc.encode(signingInput)));
-  return `${signingInput}.${b64u(sig)}`;
+export async function buildSpfxDpopProof({ method = 'GET', ...request }) {
+  return buildDpopProof({ ...request, method });
 }
 
 async function spfxGet(url, { keyPair, credential, fetcher = fetch, now = () => Date.now(), accept = 'application/json' }) {
-  const run = async nonce => {
-    const proof = await buildSpfxDpopProof({ keyPair, method: 'GET', url, credential, nonce, now: now() });
-    // devicebasedauth.org's sibling sites take the credential as `DBA <credential>`.
-    return fetcher(url, { method: 'GET', headers: { Authorization: `DBA ${credential}`, DPoP: proof, Accept: accept } });
-  };
-  let res = await run();
-  if (res.status === 401) {
-    const nonce = res.headers?.get?.('DPoP-Nonce');
-    if (nonce) res = await run(nonce);
-  }
+  const res = await dpopFetch(url, { method: 'GET', accept, keyPair, credential, fetcher, now });
   if (accept !== 'application/json') {
     const text = await res.text().catch(() => '');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

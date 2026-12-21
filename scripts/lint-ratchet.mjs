@@ -42,7 +42,7 @@ export function excess(message) {
 
 /** What jscpd scans (scripts/lint.mjs), and what it skips: tests, fakes, vendored and generated code. */
 export const JSCPD_PATHS = ['src', 'packages', 'scripts', 'frontend/js'];
-export const JSCPD_IGNORE = ['**/*.test.js', '**/*.test.mjs', '**/*.spec.js', 'src/vendor/**', 'test-utils/**', 'frontend/tests/**', 'packages/plugin/dist/**', 'src/services/gateway-tools.js', 'src/services/tpm-ek-anchors.js'];
+export const JSCPD_IGNORE = ['**/*.test.js', '**/*.test.mjs', '**/*.spec.js', 'src/vendor/**', 'test-utils/**', 'frontend/tests/**', 'packages/plugin/dist/**', 'packages/chrome-extension/device-key.js', 'packages/office-addin/device-key.js', 'packages/spfx/device-key.js', 'src/services/gateway-tools.js', 'src/services/tpm-ek-anchors.js'];
 export const JSCPD_MIN_TOKENS = 70;
 
 /**

@@ -2,11 +2,7 @@
   "comment": "Lint violations present when each check arrived. Counts may only fall; after removing some, run: npm run lint -- --update-baseline. See scripts/lint-ratchet.mjs.",
   "checks": {
     "name-keyed-branching": {},
-    "duplication": {
-      "packages/chrome-extension/core.js": 38,
-      "packages/office-addin/core.js": 47,
-      "packages/spfx/core.js": 27
-    },
+    "duplication": {},
     "complexity": {},
     "max-statements": {},
     "max-lines-per-function": {},

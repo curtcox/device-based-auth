@@ -47,6 +47,8 @@ packages/service-conformance/ Black-box suite another implementation of the serv
 packages/browser-sdk/ Browser SDK source (bundled to frontend/sdk/dba.js by scripts/build-sdk.mjs);
                      frame/ is the embeddable frame (spec/frame.md), released to frontend/frame/vN/
 packages/cli/        dba CLI: lib.js re-exports the testable modules beside it; commands/ does the I/O
+packages/device-key/ Browser device key for the Chrome extension, Office add-in and SPFx web parts, which
+                     ship generated copies (scripts/sync-device-key.mjs)
 packages/plugin/     AI-client plugin and skills (one source, per-host builds in dist/, generated)
 packages/apps-script/ packages/looker-studio/   Google Apps Script client and Looker Studio connector
 spec/                Credential format, evaluation rules, events, conformance vectors
@@ -79,7 +81,7 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `npm run test:samples` | Runs docs/samples against a fresh local server on port 8788; a sample whose toolchain is missing (python3 with cryptography+requests, go, a JDK, swtpm/tpm2-tools, Swift) is skipped unless `DBA_SAMPLES_STRICT=1`. |
 | `npm run test:e2e` | Playwright browser tests (starts the local server). |
 | `npm run test:conformance` | The service conformance suite over HTTP against a fresh local server, frame protocol cases in Chromium (`npm test` runs it in-process without them). Against any service: `node packages/service-conformance/src/cli.js --origin <url>`. |
-| `npm run docs:generate` | Regenerate openapi.json, llms-full.txt, the browser copy of verify, and the SDK bundle. Tests fail on drift. |
+| `npm run docs:generate` | Regenerate openapi.json, llms-full.txt, the browser copy of verify, the clients' device-key copies, and the SDK bundle. Tests fail on drift. |
 | `node scripts/build-sdk.mjs --release` | Cut an immutable `frontend/sdk/vX.Y.Z/` release (bump `VERSION` in `packages/browser-sdk/dba.js` first). |
 | `node scripts/build-frame.mjs --release` | Release the embeddable frame to an immutable `frontend/frame/v<release>/` (bump `RELEASE` in `packages/browser-sdk/frame/main.js` first; a test fails when the frame's sources changed since their release). |
 | `node scripts/release-docs-kit.mjs` | Release the docs kit's browser modules to an immutable `frontend/docs-kit/vX.Y.Z/` pinned in `releases.json` (bump `KIT_VERSION` in `packages/docs-kit/node/build.mjs` first; a test fails when the kit's sources changed since their release). Siblings vendor it with `scripts/sync-docs-kit.mjs`. |

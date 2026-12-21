@@ -6,6 +6,8 @@
  * via the Office Dialog API and never run inside the taskpane.
  */
 
+import { generateDeviceKeyPair, buildEnrollJwt, dpopFetch as sharedDpopFetch } from './device-key.js';
+
 export const OFFICE_ORIGINS = Object.freeze({
   addin: 'https://office.devicebasedauth.org',
   dba: 'https://devicebasedauth.org',
@@ -33,73 +35,21 @@ const SAFE_ID = /^[A-Za-z0-9._:@/-]{1,128}$/;
 /** A subetha.us topic name: `@handle/name` (or `@me/name`) or a secret `t_…` topic. */
 export const SUBETHA_TOPIC = /^(@[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?\/[A-Za-z0-9_-]{1,64}|t_[a-z2-7]{26})$/;
 
-function b64u(input) {
-  const bytes = typeof input === 'string' ? enc.encode(input) : new Uint8Array(input);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** Generate a non-extractable ES256 device keypair for the Office add-in origin. */
-export async function generateAddinKeyPair() {
-  return crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
-}
+export const generateAddinKeyPair = generateDeviceKeyPair;
 
-/** Export only the public half of a P-256 keypair as a canonical JWK. */
-export async function exportPublicJwk(publicKey) {
-  const { kty, crv, x, y } = await crypto.subtle.exportKey('jwk', publicKey);
-  return { kty, crv, x, y };
-}
-
-async function signEs256(header, payload, privateKey) {
-  const signingInput = `${b64u(JSON.stringify({ alg: 'ES256', ...header }))}.${b64u(JSON.stringify(payload))}`;
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, enc.encode(signingInput)));
-  return `${signingInput}.${b64u(sig)}`;
-}
+export { exportPublicJwk, buildDpopProof } from './device-key.js';
 
 /** Build a `dba-enroll+jwt` for opening the Office Dialog API approval flow on devicebasedauth.org. */
 export async function buildAddinEnrollRequest({ keyPair, name = 'Microsoft 365 Office add-in', aud = OFFICE_AUDIENCES, grants = OFFICE_DEFAULT_GRANTS, now = Date.now() }) {
-  const jwk = await exportPublicJwk(keyPair.publicKey);
-  const iat = Math.floor(now / 1000);
-  return signEs256(
-    { typ: 'dba-enroll+jwt', jwk },
-    { iat, exp: iat + 600, name, aud: [...aud], grants, key_protection: 'webcrypto-non-extractable' },
-    keyPair.privateKey
-  );
-}
-
-/** Build an RFC 9449 DPoP proof for a DBA/sibling API call. */
-export async function buildDpopProof({ keyPair, method, url, credential, nonce, now = Date.now() }) {
-  const jwk = await exportPublicJwk(keyPair.publicKey);
-  const u = new URL(url);
-  const payload = {
-    jti: b64u(crypto.getRandomValues(new Uint8Array(16))),
-    htm: method.toUpperCase(),
-    htu: `${u.origin}${u.pathname}`,
-    iat: Math.floor(now / 1000)
-  };
-  if (credential) payload.ath = b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(credential))));
-  if (nonce) payload.nonce = nonce;
-  return signEs256({ typ: 'dpop+jwt', jwk }, payload, keyPair.privateKey);
+  return buildEnrollJwt({ keyPair, name, aud, grants, now });
 }
 
 /** Perform a DPoP-authenticated fetch with automatic 401 DPoP-Nonce retry. */
-export async function dpopFetch(url, { method = 'GET', body, contentType, keyPair, credential, fetcher = fetch, now = () => Date.now() }) {
-  const run = async nonce => {
-    const proof = await buildDpopProof({ keyPair, method, url, credential, nonce, now: now() });
-    // devicebasedauth.org and its sibling sites take the credential as `DBA <credential>`.
-    const headers = { Authorization: `DBA ${credential}`, DPoP: proof, Accept: 'application/json' };
-    if (contentType) headers['Content-Type'] = contentType;
-    return fetcher(url, { method, headers, ...(body !== undefined ? { body } : {}) });
-  };
-  let res = await run();
-  if (res.status === 401) {
-    const nonce = res.headers?.get?.('DPoP-Nonce');
-    if (nonce) res = await run(nonce);
-  }
-  return res;
+export async function dpopFetch(url, options) {
+  return sharedDpopFetch(url, { accept: 'application/json', ...options });
 }
 
 /** Serialize a 2D Excel range (`values[][]`) into RFC 4180 CSV text. */
