@@ -70,3 +70,23 @@ test('approving a passkey registers it in this browser', async ({ page, request 
   const seen = await ok(await request.get(`/api/v1/change-requests/${made.id}`, { headers: { Authorization: `ApiKey ${key.secret}` } }));
   expect(seen).toMatchObject({ status: 'applied', result: { kind: 'webauthn', state: 'active' } });
 });
+
+test('a change to a named list shows every entry it would hold', async ({ page, request }) => {
+  const owner = uniqueName('changes-list'); await fund(request, owner);
+  const headers = asLocal(owner);
+  const key = await ok(await request.post('/api/v1/keys', { headers, data: { name: 'Agent', scopes: ['networks:read', 'networks:write'] } }));
+  const list = await ok(await request.post('/api/v1/area-lists', { headers, data: { name: 'Offices', areas: [{ lat: 38.6, lon: -90.2, radius_m: 500 }] } }));
+  const areas = Array.from({ length: 12 }, (_, i) => ({ lat: 40 + i, lon: -80, radius_m: 100 + i }));
+  await ok(await request.post('/api/v1/change-requests', { headers: { Authorization: `ApiKey ${key.secret}` }, data: { kind: 'list_replace', params: { list: list.id, areas } } }));
+  await signIn(page, owner);
+  await page.goto('/app.html#approvals');
+  const changes = page.locator('#change-list');
+  await expect(changes).toContainText('add 12 areas: within 111 m of 51,-80');
+  await changes.getByText('The whole list after this change (12)').click();
+  await expect(changes.getByRole('listitem').filter({ hasText: 'within 100 m' })).toBeVisible();
+  await expect(changes.getByRole('link', { name: '40,-80' })).toHaveAttribute('href', 'https://www.openstreetmap.org/?mlat=40&mlon=-80');
+  await expectHelp(page);
+  await changes.getByRole('button', { name: 'Approve change' }).click();
+  await expect(page.locator('#flash')).toContainText('Change made: Change the area list “Offices”');
+  expect((await ok(await request.get(`/api/v1/area-lists/${list.id}`, { headers }))).areas).toHaveLength(12);
+});

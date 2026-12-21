@@ -59,6 +59,8 @@ export const HOME_LINK_COUNT = { workerRequests: 0, doRequests: 3, rowWrites: 2,
  * authentication, decide, claim, the change itself and finish (6 DO requests); rows are the change
  * three times, two audits, a new gate with its own audit, the notice's email and the gate request's
  * delete. An audience change charges audience for its own writes. Compaction later deletes the
- * ledger, receipt, audit and change rows. ~3 KB kept 13 months; two Web Push notices.
+ * ledger, receipt, audit and change rows. ~2 KB kept 13 months, and the change itself, at most
+ * 10 KiB (a named list's new entries, CHANGE_LIMITS.listBytes), until 30 days after its 4 days at
+ * the longest; two Web Push notices.
  */
-export const CHANGE_REQUEST_COUNT = { workerRequests: 2, doRequests: 12, rowWrites: 30, cpuMs: 40, storageKBMonths: 3 * 13, r2ClassA: 0 };
+export const CHANGE_REQUEST_COUNT = { workerRequests: 2, doRequests: 12, rowWrites: 30, cpuMs: 40, storageKBMonths: 2 * 13 + 13, r2ClassA: 0 };

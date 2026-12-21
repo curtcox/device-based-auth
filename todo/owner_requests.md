@@ -430,6 +430,11 @@ The aim is the same as before: do it from a terminal or an agent, and touch a br
 - MCP tools to list, read, create and change the lists, and `--wait` on `dba area-lists|hours-lists|address-lists set`
   and `delete`.
 
+**Done 2026-12-21** (`src/api/list-changes.js`): kinds `list_replace` and `list_delete`. The summary spells out the
+eight widest entries added and four removed and counts the rest; the dashboard shows the whole new list. A request
+holds at most 10 KiB, which its price covers, so a longer list is still replaced from the dashboard. Every address-list change asks, even one
+that only removes ranges, as the direct `PUT` does. A grant's `resources` may name list ids, on the direct routes too.
+
 ### `^trust-policy-requests`: workload trust policies by approval
 
 - Change kinds `trust_policy_add` and `trust_policy_remove` (scope `workload:write`). The approval names the

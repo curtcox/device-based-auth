@@ -107,6 +107,9 @@ Use the credential:
                                             take --circles "LAT,LON,M; …" or --file F (JSON areas).
   dba hours-lists [list|show ID|delete ID]  Named hours lists for when.lists; create --name NAME and set ID
                                             take --tz ZONE --windows "mon-fri 09:00-17:00; …" or --file F.
+                                            For all three, a device without a recent sign-in asks the owner
+                                            to approve a set or delete, and waits ([--wait SECONDS]); a set
+                                            that only removes areas or windows needs no approval.
   dba curl CURL-ARGS...                     Run curl (7.55+) with the headers added (from a private file, not argv).
                                             --dba-wait[=SECONDS] (anywhere among them): while the site
                                             answers 403 gate_pending, send the request again with a

@@ -1,7 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { RECORD_RETENTION_MS } from './shared.js';
-import { chargeList, credentialsNaming, listPrice, publishLists, schedulePublish } from './published-lists.js';
+import { alreadyMade, chargeList, credentialsNaming, listPrice, madeBy, publishLists, schedulePublish } from './published-lists.js';
 import { NAMED_LIST_KINDS, NAMED_LIST_LIMITS, namedListKind, namedListUri, namedListKey, namedListUnits, isNarrowingChange, publishNamedList } from '../../services/named-lists.js';
 
 /** A kind of list as codes and audit entries name it: area_list, hours_list, role. */
@@ -85,17 +85,18 @@ export class AccountNamedLists {
    * Replace the body (and the name, if sent). With `narrow_only` (the caller has no recent
    * sign-in) only a change that removes entries is allowed: 403 needs_recent_sign_in otherwise.
    */
-  async op_replace_named_list({ id, kind, input, narrow_only = false }, now) {
-    return this.changeNamedList({ id, kind, name: input.name, narrow_only, change: () => input.body }, now);
+  async op_replace_named_list({ id, kind, input, narrow_only = false, approved = null }, now) {
+    return this.changeNamedList({ id, kind, name: input.name, narrow_only, approved, change: () => input.body }, now);
   }
 
   /**
    * Put `change(body)` in place of a list's body, charged and published like any replace.
    * A change that answers null changes nothing and costs nothing.
    */
-  async changeNamedList({ id, kind, name, narrow_only = false, change }, now) {
+  async changeNamedList({ id, kind, name, narrow_only = false, approved = null, change }, now) {
     const cost = await this.tx(async tx => {
       const meta = await this.liveNamedList(tx, id, kind);
+      if (alreadyMade(meta, approved)) return 0;
       const before = await tx.get(bodyKey(id));
       const body = change(before);
       if (!body) return 0;
@@ -103,7 +104,7 @@ export class AccountNamedLists {
       assert(!narrow_only || narrowing, 'needs_recent_sign_in', 'This change may widen the list', 403);
       const priced = namedListPrice(body, meta.paid_until, now);
       await chargeList(tx, id, priced, now);
-      Object.assign(meta, { ...(name ? { name } : {}), ver: meta.ver + 1, updated_at: now, paid_until: Math.max(meta.paid_until, now + RECORD_RETENTION_MS) });
+      Object.assign(meta, { ...madeBy(approved), ...(name ? { name } : {}), ver: meta.ver + 1, updated_at: now, paid_until: Math.max(meta.paid_until, now + RECORD_RETENTION_MS) });
       await tx.put(bodyKey(id), body);
       await schedulePublish(this, tx, meta, now);
       await tx.put(metaKey(id), meta);
@@ -115,11 +116,12 @@ export class AccountNamedLists {
   }
 
   /** Delete: a signed tombstone replaces the list, so every grant naming it stops matching. */
-  async op_delete_named_list({ id, kind }, now) {
+  async op_delete_named_list({ id, kind, approved = null }, now) {
     await this.tx(async tx => {
+      if (alreadyMade(await tx.get(metaKey(id)), approved)) return;
       const meta = await this.liveNamedList(tx, id, kind);
       await tx.delete(bodyKey(id));
-      Object.assign(meta, { ver: meta.ver + 1, deleted_at: now, updated_at: now });
+      Object.assign(meta, { ...madeBy(approved), ver: meta.ver + 1, deleted_at: now, updated_at: now });
       await schedulePublish(this, tx, meta, now);
       await tx.put(metaKey(id), meta);
       await this.audit(tx, now, `${listName(kind)}.deleted`, { id });

@@ -653,6 +653,266 @@
       "invoked": "Device removed"
     },
     {
+      "name": "list_named_lists",
+      "title": "List named lists",
+      "description": "The account's named lists of one kind (area, hours or address): ids, names, versions and URIs. Grants name them, so changing a list changes every credential that does.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "area",
+              "hours",
+              "address"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "networks:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "items[].name"
+      ]
+    },
+    {
+      "name": "get_named_list",
+      "title": "Get named list",
+      "description": "One named list with its entries and used_by, the live credentials naming it. Read it before change_named_list, which replaces every entry.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "area",
+              "hours",
+              "address"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "networks:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name"
+      ]
+    },
+    {
+      "name": "create_named_list",
+      "title": "Create a named list",
+      "description": "Create a named list. area: areas, [{ lat, lon, radius_m }] or [{ polygon: [{ lat, lon }, …] }]; hours: tz (an IANA zone) and windows [{ days?, from, to }]; address: cidrs. No grant names it yet, so it allows nothing by itself. Charges address_list by size and 13 months of address_list_day.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "area",
+              "hours",
+              "address"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tz": {
+            "type": "string"
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "networks:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name"
+      ],
+      "invoking": "Creating the list…",
+      "invoked": "List created"
+    },
+    {
+      "name": "change_named_list",
+      "title": "Change a named list",
+      "description": "Replace a named list's entries (send all of them) and its name, if given. area: areas, [{ lat, lon, radius_m }] or [{ polygon: [{ lat, lon }, …] }]; hours: tz (an IANA zone) and windows [{ days?, from, to }]; address: cidrs. An area or hours change that only removes entries is made at once: outcome changed. Any other asks the account owner: outcome asked, with the summary of what is added and removed; show it with approve_url, then poll get_change_request. Nothing changes until they approve, and change_outdated means the list changed meanwhile. Up to 10 KiB. Charged change_request when it asks, and address_list when it changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "area",
+              "hours",
+              "address"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tz": {
+            "type": "string"
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "networks:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary",
+        "name"
+      ],
+      "invoking": "Changing the list…",
+      "invoked": "List change sent"
+    },
+    {
+      "name": "delete_named_list",
+      "title": "Delete a named list",
+      "description": "Ask the account owner to approve deleting a named list, by its id. The summary says which credentials name it: they are refused wherever only this list let them in. Nothing changes until the owner approves: show approve_url, then poll get_change_request. Charged change_request.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "networks:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Deletion requested"
+    },
+    {
       "name": "list_api_keys",
       "title": "List API keys",
       "description": "The account's API keys and connected apps: names, scopes and dates, never secrets.",

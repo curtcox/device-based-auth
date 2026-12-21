@@ -8,6 +8,8 @@ import { CHANGE_LIMITS } from '../utils/limits.js';
 import { cleanGateInput } from '../durable-objects/gates.js';
 import { updateAudience } from './audiences.js';
 import { cleanKeyInput, makeKey } from './keys.js';
+import { LIST_CHANGES } from './list-changes.js';
+import { exactly, namedBy } from './change-text.js';
 import { DEVICE_KEY_ID } from '../../packages/verify/src/device-key.js';
 import { checkSealingKey, sealTo } from '../../packages/cli/sealed.js';
 
@@ -19,7 +21,7 @@ const access = AUTHENTICATED; const handler = 'change-requests';
  * for a device credential or API key that may make it but cannot show a recent sign-in.
  */
 export const CHANGE_REQUEST_ROUTES = [
-  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) gate_remove { gate } (both need gates:write), role_member_add { role, device } (needs roles:write) and key_create { name, scopes, seal_to } (needs keys:write; seal_to is the public P-256 JWK its secret is sealed to). For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
+  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) gate_remove { gate } (both need gates:write), role_member_add { role, device } (needs roles:write), list_replace { list, name?, and the whole new areas, tz and windows, or cidrs } and list_delete { list } (both need networks:write, for that list if the grant names lists) and key_create { name, scopes, seal_to } (needs keys:write; seal_to is the public P-256 JWK its secret is sealed to). For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
   { method: 'GET', path: `${V1}/change-requests`, access, handler, summary: 'Changes asked for: all of the account\'s from a dashboard session, otherwise only those this credential asked for. Kept 30 days after they expire.' },
   { method: 'GET', path: `${V1}/change-requests/:id`, access, handler, summary: 'One change you asked for: status pending, approved, applying, applied (with result), denied, failed (with error) or expired. Poll it, or stop and come back.' },
   { method: 'POST', path: `${V1}/change-requests/:id/collect`, access, handler, noStore: true, summary: 'Collect the secret a key_create change made, once, with the device credential that asked: { sealed_secret }, a compact JWE (ECDH-ES, A256GCM) sealed to the seal_to key. It is deleted as it is answered.' },
@@ -30,17 +32,8 @@ export const CHANGE_REQUEST_ROUTES = [
 /** The kinds of gate that can be asked for. The others need secrets or a vendor's page to set up. */
 export const REQUESTABLE_GATES = Object.freeze(['webhook', 'dba-device', 'webauthn']);
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /** What stops working when a gate goes, in words the owner reads before approving. */
-function usesText({ credentials }) {
-  if (!credentials.length) return 'no live credential names it';
-  const sites = [...new Set(credentials.flatMap(c => c.aud))];
-  const some = (list, n) => `${list.slice(0, n).join(', ')}${list.length > n ? ` and ${list.length - n} more` : ''}`;
-  return `${plural(credentials.length, 'credential')} for ${some(sites, 3)} name${credentials.length === 1 ? 's' : ''} it (${some([...new Set(credentials.map(c => c.device_name ?? c.device_id))], 3)}): what could pass only through it will be refused`;
-}
-
-const exactly = (params, names) => assert(params && typeof params === 'object' && !Array.isArray(params) && Object.keys(params).every(k => names.includes(k)), 'invalid_change', `params takes ${names.join(', ')}`);
+const usesText = ({ credentials }) => credentials.length ? `${namedBy(credentials)}: what could pass only through it will be refused` : 'no live credential names it';
 
 /** The audience, if this account owns it and it has the webhook account changes go to. */
 async function eventsAudience(env, account, name) {
@@ -60,6 +53,7 @@ async function findGate(env, account, id) {
  * to run again after an attempt that stopped part way.
  */
 const CHANGE_KINDS = Object.freeze({
+  ...LIST_CHANGES,
   account_events_on: {
     scope: 'audiences:write', resource: params => params?.audience, spend: 'dba:audiences:write',
     async prepare(env, account, params) {

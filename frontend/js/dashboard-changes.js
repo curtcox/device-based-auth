@@ -12,6 +12,19 @@ import { assertPasskeys, finishPasskey } from './register-passkey.js';
 
 const OUTCOME = { approved: 'Approved, being made', applying: 'Being made', applied: 'Made', denied: 'Denied', failed: 'Approved, but it could not be made', expired: 'Expired' };
 
+const mapLink = (lat, lon, text) => h('a', { href: `https://www.openstreetmap.org/?mlat=${enc(lat)}&mlon=${enc(lon)}`, target: '_blank', rel: 'noopener noreferrer' }, text);
+const areaLine = a => a.polygon
+  ? ['corners ', a.polygon.flatMap((p, i) => [i ? ', ' : '', mapLink(p.lat, p.lon, `${p.lat},${p.lon}`)])]
+  : [mapLink(a.lat, a.lon, `${a.lat},${a.lon}`), ` within ${a.radius_m} m`];
+
+/** Every entry a named list would hold after a list_replace, since its summary counts all but a few. */
+function wholeList({ kind, params }) {
+  if (kind !== 'list_replace') return null;
+  const lines = params.areas?.map(areaLine) ?? params.windows?.map(w => `${w.days?.join(', ') ?? 'daily'} ${w.from}–${w.to}`) ?? params.cidrs ?? [];
+  return h('details', { class: 'small' }, h('summary', {}, `The whole list after this change (${lines.length})`),
+    params.tz ? h('p', {}, `Times in ${params.tz}`) : null, h('ul', { class: 'mono' }, lines.map(line => h('li', {}, line))));
+}
+
 export function changesSection(current) {
   const box = h('div', { id: 'change-list' });
   const item = (name, text) => h('li', { id: helpId() }, h('strong', {}, name), ': ', text);
@@ -25,7 +38,7 @@ export function changesSection(current) {
     const waiting = data.items.some(c => c.status === 'pending');
     replace(box, waiting ? h('ul', { class: 'button-help' }, approveHelp, denyHelp) : null, table(['Asked by', 'Change', 'Requested', 'Status'], data.items.map(c => [
       [h('strong', {}, c.requester.name), h('div', { class: 'small mono' }, c.requester.id)],
-      [c.summary, c.error ? h('div', { class: 'small muted' }, c.error.message) : null],
+      [c.summary, wholeList(c), c.error ? h('div', { class: 'small muted' }, c.error.message) : null],
       relative(Math.floor(c.created_at / 1000)),
       c.status === 'pending'
         ? h('div', { class: 'stack small', dataset: { change: c.id } }, h('div', { class: 'muted' }, `Expires ${relative(Math.floor(c.expires_at / 1000))}`),

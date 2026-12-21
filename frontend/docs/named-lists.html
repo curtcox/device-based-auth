@@ -40,6 +40,7 @@
 <h2>Making and changing lists</h2>
 <p><code>POST /api/v1/area-lists</code> with <code>{ "name": "Offices", "areas": [ … ] }</code>, or <code>POST /api/v1/hours-lists</code> with <code>{ "name": "Opening", "tz": "America/Chicago", "windows": [ … ] }</code>, creates a list and publishes it within a minute. <code>GET</code> lists them, or reads one with its body and <code>used_by</code>, the live credentials naming it. <code>PUT …/{id}</code> replaces the body (and the name, if sent); <code>DELETE …/{id}</code> publishes a tombstone, so every grant naming the list stops matching through it. An account holds up to 50 lists of each kind. These routes take the <code>dba:networks:read</code> and <code>dba:networks:write</code> scopes, like address lists.</p>
 <p><strong>Narrowing is easy, widening is not.</strong> A replace that only removes areas or windows (and keeps an hours list's zone) only narrows the grants naming it, so it needs nothing more. Any other replace, and a delete, needs a recent sign-in (<code>403 reverification_required</code> otherwise), since it could let a device in at a place or time it was not allowed before.</p>
+<p><strong>A device can ask instead.</strong> A device credential cannot show a recent sign-in, so its refusal names the change to ask for: <code>POST /api/v1/change-requests</code> with <code>{ "kind": "list_replace", "params": { "list": "arl_…", "areas": [ … ] } }</code> (the whole new list, up to 10 KiB), or <code>list_delete</code> with <code>{ "list": "arl_…" }</code>. Address lists work the same way, with <code>cidrs</code>. The owner reads what is added and removed, with a map link for each area, and which live credentials name the list, then approves on the dashboard's Approvals page or with a passkey, code or another device. The approval is for the version of the list they were shown: if it changed since, nothing happens and the request ends with <code>change_outdated</code>. A grant whose <code>resources</code> name list ids reaches only those lists. The MCP tools <code>list_named_lists</code>, <code>get_named_list</code>, <code>create_named_list</code>, <code>change_named_list</code> and <code>delete_named_list</code> do all of this for an agent.</p>
 </section>
 <section id="cli">
 <h2>From the command line</h2>
@@ -47,7 +48,8 @@
 dba area-lists set arl_… --file offices.json      # { "areas": [ … ] } or a bare array
 dba hours-lists create --name Opening --tz America/Chicago --windows "mon-fri 09:00-17:00; sat 10:00-14:00"
 dba hours-lists show hrl_…                        # its windows, and how to name it in a grant
-dba area-lists delete arl_…</code></pre>
+dba area-lists delete arl_… --wait 3600           # asks the owner, and waits up to an hour</code></pre>
+<p>From a device, a <code>set</code> or <code>delete</code> that needs the owner's approval asks for it, prints where to approve, and waits. It exits 0 once made, 3 if the owner has not answered yet (<code>dba changes show ID</code> says what became of it) and 1 if it was denied or could not be made.</p>
 <p>Day ranges such as <code>fri-mon</code> wrap past Saturday; a window with no days (or <code>daily</code>) applies every day, and one whose <code>from</code> is after its <code>to</code> runs overnight. The CLI uses this device's credential, or an API key with the scope in <code>DBA_API_KEY</code>.</p>
 </section>
 <section id="prices">

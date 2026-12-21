@@ -364,6 +364,7 @@ const tokens = await fetch(&#39;https://devicebasedauth.org/oauth/token&#39;, {
 <tr><td><code>docs_search</code></td><td>Search these docs (free).</td></tr>
 <tr><td><code>list_gates</code></td><td>The account's gates and their ids, for <code>require.gates</code> (<code>gates:read</code>).</td></tr>
 <tr><td><code>who_can</code>, <code>add_role_member</code>, <code>remove_role_member</code></td><td>Which devices can do what; ask the owner to add a device to a <a href="/docs/device-to-device.html#roles">role</a>, or remove one at once.</td></tr>
+<tr><td><code>list_named_lists</code>, <code>get_named_list</code>, <code>create_named_list</code>, <code>change_named_list</code>, <code>delete_named_list</code></td><td>The account's <a href="/docs/named-lists.html">area, hours</a> and <a href="/docs/networks.html">address</a> lists. A change that could widen one, and a delete, ask the owner.</td></tr>
 <tr><td><code>list_api_keys</code>, <code>create_api_key</code>, <code>revoke_api_key</code></td><td>List and revoke API keys, and ask the owner for a new one; its secret never passes through the tool.</td></tr>
 <tr><td><code>request_change</code>, <code>get_change_request</code></td><td>Ask the owner to approve one exact change (a gate, account events), and see what became of it.</td></tr>
 <tr><td><code>get_gate</code>, <code>add_gate</code>, <code>remove_gate</code>, <code>test_gate</code></td><td>See what names a gate, ask the owner to add or remove one, and test an approval service. The owner approves each change.</td></tr>

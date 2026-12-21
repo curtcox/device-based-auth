@@ -1,3 +1,4 @@
+import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { RECORD_RETENTION_MS } from './shared.js';
@@ -26,6 +27,20 @@ export function listPrice(units, paidUntil, now) {
 
 /** Charge what listPrice() answered for list `id`. */
 export const chargeList = (tx, id, { units, days, amount }, now) => charge(tx, { kind: 'address_list', amount, detail: { list: id, units, days } }, now);
+
+/**
+ * A change its owner approved (api/list-changes.js) replaces the version they were shown and no
+ * other. True when this very change was made already, by an attempt that stopped part way.
+ */
+export function alreadyMade(meta, approved) {
+  if (!approved) return false;
+  if (meta?.change_id === approved.change) return true;
+  assert(meta && !meta.deleted_at && meta.ver === approved.ver, 'change_outdated', 'The list changed after this was asked; ask again', 409);
+  return false;
+}
+
+/** What a list's row records of the approved change made to it, so alreadyMade() knows it again. */
+export const madeBy = approved => approved ? { change_id: approved.change } : {};
 
 /** The live credentials with a grant that `names` the list (to show before a change or delete). */
 export async function credentialsNaming(tx, names, now) {

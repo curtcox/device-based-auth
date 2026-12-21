@@ -2,7 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
 import { randomId } from '../../utils/ids.js';
 import { RECORD_RETENTION_MS } from './shared.js';
-import { chargeList, credentialsNaming, listPrice, publishLists, schedulePublish } from './published-lists.js';
+import { alreadyMade, chargeList, credentialsNaming, listPrice, madeBy, publishLists, schedulePublish } from './published-lists.js';
 import { signInListIds } from './sign-in.js';
 import { ADDRESS_LIST_LIMITS, addressListUri, addressListKey, addressListUnits, publishAddressList, readAddressList } from '../../services/address-lists.js';
 
@@ -114,21 +114,29 @@ export class AccountAddressLists {
    * run's quote (?dry_run=1 on POST/PUT /api/v1/address-lists). Charges and changes nothing.
    */
   async op_address_list_quote({ id, count }, now) {
-    const paidUntil = id === undefined ? 0 : (await this.tx(tx => this.liveList(tx, id))).paid_until;
+    const paidUntil = id === undefined ? 0 : (await this.tx(tx => this.replaceableList(tx, id))).paid_until;
     return { price_microdollars: addressListPrice(count, paidUntil, now).amount };
   }
 
+  /**
+   * Widening a list a sign-in rule names would loosen that rule without its sign-in gates: take it
+   * out of the rule first (that tightens), change it, then name it again (which waits).
+   */
+  async replaceableList(tx, id) {
+    const meta = await this.liveList(tx, id);
+    assert(!signInListIds(await tx.get('signin_gates')).has(id), 'address_list_in_sign_in_rule', 'A sign-in network rule names this list: remove it from the rule before changing it, then name it again', 409);
+    return meta;
+  }
+
   /** Replace the entries (and the name, if sent). Widening a list widens every grant naming it. */
-  async op_replace_address_list({ id, input }, now) {
+  async op_replace_address_list({ id, input, approved = null }, now) {
     const cost = await this.tx(async tx => {
-      const meta = await this.liveList(tx, id);
-      // Widening a list a sign-in rule names would loosen that rule without its sign-in gates:
-      // take it out of the rule first (that tightens), change it, then name it again (which waits).
-      assert(!signInListIds(await tx.get('signin_gates')).has(id), 'address_list_in_sign_in_rule', 'A sign-in network rule names this list: remove it from the rule before changing it, then name it again', 409);
+      if (approved && alreadyMade(await this.liveList(tx, id), approved)) return 0;
+      const meta = await this.replaceableList(tx, id);
       const priced = addressListPrice(input.cidrs.length, meta.paid_until, now);
       await chargeList(tx, id, priced, now);
       const before = meta.count;
-      Object.assign(meta, { ...(input.name ? { name: input.name } : {}), ver: meta.ver + 1, count: input.cidrs.length, updated_at: now, paid_until: Math.max(meta.paid_until, now + RECORD_RETENTION_MS) });
+      Object.assign(meta, { ...madeBy(approved), ...(input.name ? { name: input.name } : {}), ver: meta.ver + 1, count: input.cidrs.length, updated_at: now, paid_until: Math.max(meta.paid_until, now + RECORD_RETENTION_MS) });
       await this.writeChunks(tx, meta, input.cidrs, meta.chunks);
       await schedulePublish(this, tx, meta, now);
       await tx.put(metaKey(id), meta);
@@ -140,11 +148,13 @@ export class AccountAddressLists {
   }
 
   /** Delete: a signed tombstone replaces the list, so every grant naming it stops matching. */
-  async op_delete_address_list({ id }, now) {
+  async op_delete_address_list({ id, approved = null }, now) {
     const audience = await this.tx(async tx => {
+      const found = await tx.get(metaKey(id));
+      if (alreadyMade(found, approved)) return found.audience ?? null;
       const meta = await this.liveList(tx, id);
       for (let n = 0; n < (meta.chunks || 0); n++) await tx.delete(chunkKey(id, n));
-      Object.assign(meta, { ver: meta.ver + 1, count: 0, chunks: 0, deleted_at: now, updated_at: now });
+      Object.assign(meta, { ...madeBy(approved), ver: meta.ver + 1, count: 0, chunks: 0, deleted_at: now, updated_at: now });
       await schedulePublish(this, tx, meta, now);
       await tx.put(metaKey(id), meta);
       await this.audit(tx, now, 'address_list.deleted', { id });

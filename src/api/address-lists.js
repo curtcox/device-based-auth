@@ -31,14 +31,24 @@ export async function addressLists(route, request, env, auth) {
     return created;
   }
   if (request.method === 'PUT') {
-    requireRecentSignIn(auth, 'change an address list');
-    const replaced = await rpc(env.ACCOUNTS, auth.account, 'replace-address-list', { id, input: cleanAddressListInput(await readJson(request, ADDRESS_LIST_BODY_LIMIT), { create: false }) });
-    if (replaced.audience) await indexAudienceList(env, auth.account, replaced.audience, { add: { id, name: replaced.name, uri: replaced.uri } });
-    return replaced;
+    requireRecentSignIn(auth, 'change an address list', 'list_replace');
+    return replaceAddressList(env, auth.account, id, cleanAddressListInput(await readJson(request, ADDRESS_LIST_BODY_LIMIT), { create: false }));
   }
-  requireRecentSignIn(auth, 'delete an address list');
-  const deleted = await rpc(env.ACCOUNTS, auth.account, 'delete-address-list', { id });
-  if (deleted.audience) await indexAudienceList(env, auth.account, deleted.audience, { remove: id });
+  requireRecentSignIn(auth, 'delete an address list', 'list_delete');
+  return deleteAddressList(env, auth.account, id);
+}
+
+/** Replace a list. `approved`: { ver, change } when its owner approved this change to that version. */
+export async function replaceAddressList(env, account, id, input, approved) {
+  const replaced = await rpc(env.ACCOUNTS, account, 'replace-address-list', { id, input, approved });
+  if (replaced.audience) await indexAudienceList(env, account, replaced.audience, { add: { id, name: replaced.name, uri: replaced.uri } });
+  return replaced;
+}
+
+/** Delete a list; `approved` as above. */
+export async function deleteAddressList(env, account, id, approved) {
+  const deleted = await rpc(env.ACCOUNTS, account, 'delete-address-list', { id, approved });
+  if (deleted.audience) await indexAudienceList(env, account, deleted.audience, { remove: id });
   return deleted;
 }
 

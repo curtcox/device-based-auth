@@ -15,8 +15,11 @@ export const DEV_DEPOSIT_LIMIT_MICRODOLLARS = 100_000_000;
 /** The UTC hour at which the hourly cron also runs the daily jobs (capacity alert, cost monitor). */
 export const DAILY_CRON_UTC_HOUR = 2;
 
-/** Change requests: pending per credential, per hour, and the approval wait in seconds (min, default, max). */
-export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 4 * DAY_SECONDS });
+/**
+ * Change requests: pending per credential, per hour, the approval wait in seconds (min, default,
+ * max), and the bytes of a named list's new entries one may hold: change_request prepays keeping them.
+ */
+export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 4 * DAY_SECONDS, listBytes: 10 * 1024 });
 
 /** Home rules an account may keep, and the devices and actions one rule may name. */
 export const HOME_RULE_LIMITS = Object.freeze({ rules: 50, devices: 50, actions: 20 });

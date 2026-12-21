@@ -464,7 +464,8 @@ prepaid by the issues they revoke. Invitations are signed and not stored, so the
 A credential that asks its owner to approve one change (`POST /api/v1/change-requests`) pays
 `change_request` (72 µ$, its floor; approved 2026-12-20) when it asks, whatever the answer: the request, the
 decision, carrying it out and the rows' later deletes (2 Worker requests, 12 DO requests, 30 rows,
-3 KB × 13 months). Gates it contacts and an audience change it makes are charged as they always are.
+2 KB × 13 months, and up to 10 KiB for a named list's new entries until 30 days after its 4 days at the
+longest). Gates it contacts, and an audience or named-list change it makes, are charged as they always are.
 
 ## Open questions for the owner
 

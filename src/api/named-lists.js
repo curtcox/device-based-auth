@@ -26,9 +26,9 @@ const ROLE_ROUTES = [
 export const NAMED_LIST_ROUTES = ['area-lists', 'hours-lists'].flatMap((base) => [
   { method: 'GET', path: `${V1}/${base}`, access: 'networks:read', handler: 'named-lists' },
   { method: 'POST', path: `${V1}/${base}`, access: 'networks:write', handler: 'named-lists', billable: 'address_list' },
-  { method: 'GET', path: `${V1}/${base}/:id`, access: 'networks:read', handler: 'named-lists' },
-  { method: 'PUT', path: `${V1}/${base}/:id`, access: 'networks:write', handler: 'named-lists', billable: 'address_list' },
-  { method: 'DELETE', path: `${V1}/${base}/:id`, access: 'networks:write', handler: 'named-lists' },
+  { method: 'GET', path: `${V1}/${base}/:id`, access: 'networks:read', resource: 'id', handler: 'named-lists' },
+  { method: 'PUT', path: `${V1}/${base}/:id`, access: 'networks:write', resource: 'id', handler: 'named-lists', billable: 'address_list' },
+  { method: 'DELETE', path: `${V1}/${base}/:id`, access: 'networks:write', resource: 'id', handler: 'named-lists' },
 ]).concat(ROLE_ROUTES, ['areas', 'hours', 'roles'].map((dir) => ({ method: 'GET', path: `/status/v1/${dir}/:id`, access: PUBLIC, handler: 'published-named-list' })))
   // A dry run prices a list by its body (dry-run.js).
   .map(route => route.billable ? { ...route, quote: 'named-list' } : route);
@@ -66,11 +66,11 @@ export async function namedLists(route, request, env, auth) {
     try {
       return await rpc(env.ACCOUNTS, account, 'replace-named-list', { id, kind, input, narrow_only: true });
     } catch (error) {
-      if (error?.code === 'needs_recent_sign_in') requireRecentSignIn(auth, `widen or change a ${k.label}`);
+      if (error?.code === 'needs_recent_sign_in') requireRecentSignIn(auth, `widen or change a ${k.label}`, kind === 'role' ? null : 'list_replace');
       throw error;
     }
   }
-  requireRecentSignIn(auth, `delete a ${k.label}`);
+  requireRecentSignIn(auth, `delete a ${k.label}`, kind === 'role' ? null : 'list_delete');
   return rpc(env.ACCOUNTS, account, 'delete-named-list', { id, kind });
 }
 

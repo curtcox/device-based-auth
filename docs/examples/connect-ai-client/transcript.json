@@ -286,7 +286,7 @@
       "audiences:write": "Register and change audiences you own.",
       "authorize": "Ask for online authorization decisions for audiences you own (paid from the balance).",
       "networks:read": "List and read the account's named address, area and hours lists.",
-      "networks:write": "Create, replace and delete named address, area and hours lists (deleting, and a change that may widen a list, need a recent sign-in).",
+      "networks:write": "Create, replace and delete named address, area and hours lists (deleting, and a change that may widen a list, need a recent sign-in or the owner's approval). Device resources may name exact list ids.",
       "certificates:read": "List and read the account's certificate authorities (their CSRs and chains, never their keys).",
       "certificates:write": "Create certificate authorities, upload their signed certificates and delete them (needs a recent sign-in).",
       "relay:forward": "Forward devices' requests as a relay and sign a hop for each (net.client.route); a grant's resources name the audiences it may forward to. Needs relay egress ranges set by the owner.",

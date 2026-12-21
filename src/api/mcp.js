@@ -2,17 +2,12 @@ import { scopeChallenge, stepUpScope, wwwAuthenticateChallenge } from '../auth/s
 import { resourceMetadataUrl } from './mcp-oauth.js';
 import { assert, readJson } from '../utils/errors.js';
 import { evaluateGrants, describeGrant, validateGrants } from '../../packages/verify/src/grants.js';
+import { LIST_TOOLS, changeList } from '../services/list-mcp.js';
+import { object, read, string, write } from '../services/tool-schema.js';
 import { listedTool, TOOL_CATALOG_FORMAT } from '../services/tool-catalog.js';
 import { docsSearch, listPrompts, getPrompt } from '../services/docs-mcp.js';
 import { planAudience, applyAudience } from '../services/audience-mcp.js';
 import { APPROVAL_STATUS_URI, BALANCE_CARD_URI, DBA_APP_URIS, QUOTE_CARD_URI, listMcpAppResources, readMcpAppResource } from '../services/mcp-apps.js';
-
-const object = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
-const string = { type: 'string' };
-// Annotation hints (task B17 VX8), all four explicit: every AI client reads them to decide what
-// needs the user's confirmation. Nothing here reaches outside the four first-party sites.
-const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const write = (destructive, idempotent) => ({ readOnlyHint: false, destructiveHint: destructive, idempotentHint: idempotent, openWorldHint: false });
 
 /** MCP tools: each one calls the ordinary API with the caller's own credential. */
 export const MCP_TOOLS = [
@@ -39,6 +34,7 @@ export const MCP_TOOLS = [
   { name: 'who_can', title: 'Who can do what', annotations: read, thirdParty: ['name'], description: 'Which devices can do what: for each action, the devices whose live credentials from this account grant it, with their resources and the kinds of condition on the grant; and each role (a named set of devices) with its members. Narrow it with action or device (dk_…).', inputSchema: object({ action: string, device: string }), path: '/api/v1/authorizations' },
   { name: 'add_role_member', title: 'Ask to add a device to a role', annotations: write(false, false), thirdParty: ['summary'], scope: 'roles:write', invoking: 'Asking the owner…', invoked: 'Change requested', description: 'Ask the account owner to let a device (its key id, dk_…) act in a role. Refused with role_full when the role holds max_members: remove one first. Nothing changes until the owner approves: show approve_url, then poll get_change_request. Charged change_request.', inputSchema: object({ role: string, device: string, wait_seconds: { type: 'integer' } }, ['role', 'device']), path: '/api/v1/change-requests', method: 'POST', body: ({ role, device, wait_seconds }) => ({ kind: 'role_member_add', params: { role, device }, wait_seconds }) },
   { name: 'remove_role_member', title: 'Remove a device from a role', annotations: write(true, true), thirdParty: ['name'], invoking: 'Removing the device…', invoked: 'Device removed', description: 'Stop a device acting in a role, within a minute or so and without approval. Its own credentials stay. Charged address_list.', inputSchema: object({ id: string, device: string }, ['id', 'device']), path: '/api/v1/roles/:id/members/:device', method: 'DELETE' },
+  ...LIST_TOOLS,
   { name: 'list_api_keys', title: 'List API keys', annotations: read, thirdParty: ['name'], description: 'The account\'s API keys and connected apps: names, scopes and dates, never secrets.', inputSchema: object({}), path: '/api/v1/keys' },
   { name: 'create_api_key', title: 'Ask for an API key', annotations: write(false, false), thirdParty: ['summary'], scope: 'keys:write', noOAuth: true, invoking: 'Asking the owner…', invoked: 'Key requested', description: 'Ask the account owner to approve a new API key. First check that one is needed: an enrolled device credential does most jobs without. The secret never passes through this tool: it is sealed to seal_to, a one-time public P-256 JWK whose private half stays with whoever collects it, once, at POST /api/v1/change-requests/{id}/collect with this same device credential. `dba keys create` does all of this and stores the secret; prefer it where there is a shell. Show the user approve_url. Charged change_request. Device credentials only.', inputSchema: object({ name: string, scopes: { type: 'array', items: string }, seal_to: { type: 'object' }, wait_seconds: { type: 'integer' } }, ['name', 'scopes', 'seal_to']), path: '/api/v1/change-requests', method: 'POST', body: ({ wait_seconds, ...params }) => ({ kind: 'key_create', params, wait_seconds }) },
   { name: 'revoke_api_key', title: 'Revoke an API key', annotations: write(true, true), thirdParty: ['name'], noOAuth: true, invoking: 'Revoking the key…', invoked: 'Key revoked', description: 'Stop an API key or connected app at once. It cannot be undone, and needs no approval. Device credentials only.', inputSchema: object({ id: string }, ['id']), path: '/api/v1/keys/:id', method: 'DELETE' },
@@ -110,6 +106,7 @@ const LOCAL_TOOLS = {
   docs: (args, { env }) => docsSearch(env, args),
   'audience-plan': (args, { env, invoke }) => planAudience(args, invoke, env),
   'audience-apply': (args, { env, auth, invoke }) => applyAudience(args, invoke, env, auth),
+  'list-change': (args, { invoke }) => changeList(args, invoke),
   grants: evaluateLocally
 };
 

@@ -6,12 +6,12 @@ const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const KINDS = {
   area: {
     command: 'area-lists', label: 'area list', field: 'areas', grant: 'where',
-    usage: 'dba area-lists list | show ID | create --name NAME (--circles "LAT,LON,M; …" | --file F) | set ID [--name NAME] (--circles … | --file F) | delete ID',
+    usage: 'dba area-lists list | show ID | create --name NAME (--circles "LAT,LON,M; …" | --file F) | set ID [--name NAME] (--circles … | --file F) [--wait SECONDS] | delete ID [--wait SECONDS]',
     example: 'dba area-lists create --name Offices --circles "38.627,-90.199,5000"'
   },
   hours: {
     command: 'hours-lists', label: 'hours list', field: 'windows', grant: 'when',
-    usage: 'dba hours-lists list | show ID | create --name NAME (--tz ZONE --windows "mon-fri 09:00-17:00; sat 10:00-14:00" | --file F) | set ID [--name NAME] (--tz ZONE --windows … | --file F) | delete ID',
+    usage: 'dba hours-lists list | show ID | create --name NAME (--tz ZONE --windows "mon-fri 09:00-17:00; sat 10:00-14:00" | --file F) | set ID [--name NAME] (--tz ZONE --windows … | --file F) [--wait SECONDS] | delete ID [--wait SECONDS]',
     example: 'dba hours-lists create --name Opening --tz America/Chicago --windows "mon-fri 09:00-17:00"'
   }
 };

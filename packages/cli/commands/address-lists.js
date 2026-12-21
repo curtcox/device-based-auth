@@ -2,7 +2,7 @@
 import { UsageError } from '../errors.js';
 import { listsCommand } from './lists.js';
 
-const USAGE = 'dba address-lists list | show ID | create --name NAME (--cidrs A,B | --file F) | set ID [--name NAME] (--cidrs A,B | --file F) | delete ID';
+const USAGE = 'dba address-lists list | show ID | create --name NAME (--cidrs A,B | --file F) | set ID [--name NAME] (--cidrs A,B | --file F) [--wait SECONDS] | delete ID [--wait SECONDS]';
 
 /**
  * Ranges from --cidrs (comma-separated) or --file (one per line; blank lines and # comments
