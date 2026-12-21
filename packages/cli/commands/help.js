@@ -198,6 +198,17 @@ Gates and confirmation:
   dba keys collect CHANGE [--out FILE]      Finish a create that stopped waiting. A secret is given once.
   dba keys secret KEY                       Print a secret kept in the OS secret store.
   dba keys revoke KEY                       Stop a key at once; needs no approval.
+  dba enrollment-tokens [list] [--json]     The account's enrollment tokens (dba:credentials:issue).
+  dba enrollment-tokens create --aud SITE (--action A… | --grant JSON) [--name TEXT]
+      [--lifetime SECONDS] [--max-uses N] [--days N] [--out FILE] [--wait SECONDS]
+                                            Ask the owner for a token that lets up to N machines (1)
+                                            enroll for SITE within N days (7) without approval, and
+                                            keep its secret like a key's. Then, on each machine:
+                                            dba enrollment-tokens secret TOKEN | ssh HOST
+                                            'DBA_ENROLLMENT_TOKEN=$(cat) dba enroll --name build-1'
+  dba enrollment-tokens collect CHANGE [--out FILE]   Finish a create that stopped waiting.
+  dba enrollment-tokens secret TOKEN        Print a token kept in the OS secret store, to pipe on.
+  dba enrollment-tokens revoke TOKEN        Stop a token at once; devices it enrolled keep theirs.
   dba changes request KIND --params JSON [--wait SECONDS]
                                             Ask the account owner to approve one change this credential
                                             may not make alone, and wait: account_events_on, gate_add or

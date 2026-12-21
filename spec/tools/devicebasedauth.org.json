@@ -1267,6 +1267,135 @@
       "invoked": "Events stopped"
     },
     {
+      "name": "list_enrollment_tokens",
+      "title": "List enrollment tokens",
+      "description": "The account's enrollment tokens: name, template, uses, max_uses, expires_at and state, never secrets.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "credentials:issue"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name"
+      ]
+    },
+    {
+      "name": "create_enrollment_token",
+      "title": "Ask for an enrollment token",
+      "description": "Ask the account owner to approve an enrollment token: up to max_uses machines (1–10000, default 1) may then enroll for aud with grants, unapproved, for expires_in_days (default 7, at most 90). Each enrollment is charged issue; attestation a grant asks for is still checked. As with create_api_key, the secret is sealed to seal_to and collected once at POST /api/v1/change-requests/{id}/collect by this credential; `dba enrollment-tokens create` does it all. Show the user summary and approve_url. Charged change_request. Device credentials only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "aud": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "lifetime_seconds": {
+            "type": "integer"
+          },
+          "max_uses": {
+            "type": "integer"
+          },
+          "expires_in_days": {
+            "type": "number"
+          },
+          "seal_to": {
+            "type": "object"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aud",
+          "grants",
+          "seal_to"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "credentials:issue"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Token requested"
+    },
+    {
+      "name": "revoke_enrollment_token",
+      "title": "Revoke an enrollment token",
+      "description": "Stop an enrollment token at once; devices it enrolled keep their credentials. It cannot be undone, and needs no approval.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "credentials:issue"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name"
+      ],
+      "invoking": "Revoking the token…",
+      "invoked": "Token revoked"
+    },
+    {
       "name": "list_audience_takeovers",
       "title": "List site takeovers",
       "description": "Requests to take over a site: those this account made, and those other accounts made for its sites. state is waiting, ready (the wait is over), refused, withdrawn or expired.",

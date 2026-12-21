@@ -541,7 +541,7 @@ browser only to approve, or not at all where a gate on another device can approv
 - `dba site-events show|share|stop` with `--wait`, and MCP tools, beside `dba balances`.
 - `403 reverification_required` from the direct route names the kind to ask for.
 
-### `^enrollment-token-requests`: enrollment tokens by approval
+### `^enrollment-token-requests`: enrollment tokens by approval (built 2026-12-21: change kind `enrollment_token_create`; `dba enrollment-tokens`; MCP `list_enrollment_tokens`, `create_enrollment_token`, `revoke_enrollment_token`)
 
 - A change kind that makes an enrollment token: its audiences, grants, `max_uses` and expiry. The approval shows
   the grants as an enrollment approval does, and the price.

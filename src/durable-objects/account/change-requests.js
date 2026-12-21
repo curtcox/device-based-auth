@@ -14,6 +14,11 @@ import { CHANGE_LIMITS } from '../../utils/limits.js';
 const APPLY_LEASE_MS = MINUTE;
 const PREFIX = 'chreq:';
 const changeKey = id => `${PREFIX}${id}`;
+/** The changes that make a secret, handed to the asker once: what it is called, and its audit entry. */
+const SECRETS = Object.freeze({
+  key_create: { name: 'key', field: 'key_id', audit: 'key.collected' },
+  enrollment_token_create: { name: 'enrollment token', field: 'token_id', audit: 'enrollment_token.collected' }
+});
 
 /** A change that has ended stays visible this long, so a caller that comes back learns how. */
 export const changeDropAt = row => row.expires_at + EXPIRED_VISIBLE_MS;
@@ -155,12 +160,13 @@ export class AccountChangeRequests {
     return this.tx(async tx => {
       const row = await tx.get(changeKey(id));
       assert(row && asked(row, requester), 'not_found', 'Change request not found', 404);
-      assert(row.status === 'applied' && row.result?.scopes, 'nothing_to_collect', `This change has no secret to collect (it is ${statusOf(row, now)})`, 409);
-      assert(row.sealed, 'already_collected', `The secret of ${row.result.id} was already collected. If you do not have it, revoke that key and ask for another`, 410);
+      const made = row.status === 'applied' ? SECRETS[row.kind] : null;
+      assert(made, 'nothing_to_collect', `This change has no secret to collect (it is ${statusOf(row, now)})`, 409);
+      assert(row.sealed, 'already_collected', `The secret of ${row.result.id} was already collected. If you do not have it, revoke that ${made.name} and ask for another`, 410);
       const sealed_secret = row.sealed; delete row.sealed;
       await tx.put(changeKey(id), row);
-      await this.audit(tx, now, 'key.collected', { key_id: row.result.id, requester: requester.id });
-      return { id: row.id, key_id: row.result.id, sealed_secret };
+      await this.audit(tx, now, made.audit, { [made.field]: row.result.id, requester: requester.id });
+      return { id: row.id, [made.field]: row.result.id, sealed_secret };
     });
   }
 

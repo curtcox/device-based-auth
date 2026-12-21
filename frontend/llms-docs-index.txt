@@ -963,6 +963,7 @@
 - dba:tool/balance: Balance https://devicebasedauth.org/docs/api/tools.html#balance
 - dba:tool/change_named_list: Change a named list https://devicebasedauth.org/docs/api/tools.html#change_named_list
 - dba:tool/create_api_key: Ask for an API key https://devicebasedauth.org/docs/api/tools.html#create_api_key
+- dba:tool/create_enrollment_token: Ask for an enrollment token https://devicebasedauth.org/docs/api/tools.html#create_enrollment_token
 - dba:tool/create_named_list: Create a named list https://devicebasedauth.org/docs/api/tools.html#create_named_list
 - dba:tool/delete_named_list: Delete a named list https://devicebasedauth.org/docs/api/tools.html#delete_named_list
 - dba:tool/docs_search: Search the docs https://devicebasedauth.org/docs/api/tools.html#docs_search
@@ -978,6 +979,7 @@
 - dba:tool/list_api_keys: List API keys https://devicebasedauth.org/docs/api/tools.html#list_api_keys
 - dba:tool/list_audience_takeovers: List site takeovers https://devicebasedauth.org/docs/api/tools.html#list_audience_takeovers
 - dba:tool/list_credentials: List credentials https://devicebasedauth.org/docs/api/tools.html#list_credentials
+- dba:tool/list_enrollment_tokens: List enrollment tokens https://devicebasedauth.org/docs/api/tools.html#list_enrollment_tokens
 - dba:tool/list_gate_requests: List gate requests https://devicebasedauth.org/docs/api/tools.html#list_gate_requests
 - dba:tool/list_gates: List gates https://devicebasedauth.org/docs/api/tools.html#list_gates
 - dba:tool/list_group_invites: List group invites https://devicebasedauth.org/docs/api/tools.html#list_group_invites
@@ -992,6 +994,7 @@
 - dba:tool/request_enrollment: Request enrollment https://devicebasedauth.org/docs/api/tools.html#request_enrollment
 - dba:tool/revoke_api_key: Revoke an API key https://devicebasedauth.org/docs/api/tools.html#revoke_api_key
 - dba:tool/revoke_credential: Revoke credential https://devicebasedauth.org/docs/api/tools.html#revoke_credential
+- dba:tool/revoke_enrollment_token: Revoke an enrollment token https://devicebasedauth.org/docs/api/tools.html#revoke_enrollment_token
 - dba:tool/set_balance_alerts: Set low-balance alerts https://devicebasedauth.org/docs/api/tools.html#set_balance_alerts
 - dba:tool/setup_audience: Set up an audience from its site https://devicebasedauth.org/docs/api/tools.html#setup_audience
 - dba:tool/share_balances: Ask to share linked balances https://devicebasedauth.org/docs/api/tools.html#share_balances
@@ -1020,6 +1023,7 @@
 - dba:cli/confirm: dba confirm https://devicebasedauth.org/docs/api/cli.html#confirm
 - dba:cli/enhance-check: dba enhance-check https://devicebasedauth.org/docs/api/cli.html#enhance-check
 - dba:cli/enroll: dba enroll https://devicebasedauth.org/docs/api/cli.html#enroll
+- dba:cli/enrollment-tokens: dba enrollment-tokens https://devicebasedauth.org/docs/api/cli.html#enrollment-tokens
 - dba:cli/gates: dba gates https://devicebasedauth.org/docs/api/cli.html#gates
 - dba:cli/headers: dba headers https://devicebasedauth.org/docs/api/cli.html#headers
 - dba:cli/hours-lists: dba hours-lists https://devicebasedauth.org/docs/api/cli.html#hours-lists

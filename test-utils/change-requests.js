@@ -5,9 +5,9 @@ import { createClient } from '../packages/cli/client.js';
 /** What tests of changes made by the owner's approval share (src/api/change-requests.js). */
 
 /** A device of alice's with these grants, and ways to call the API and an MCP tool as it. */
-export async function deviceOf(env, grants) {
+export async function deviceOf(env, grants, { aud = ['devicebasedauth.org'] } = {}) {
   const device = await newDevice();
-  const credential = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants, name: 'CI job' })).approve.body.credential;
+  const credential = (await enroll(env, 'alice', device, { aud, grants, name: 'CI job' })).approve.body.credential;
   const as = async (method, path, body) => call(env, method, path, { headers: await device.headers(method, path.split('?')[0], credential), body });
   const tool = async (name, args) => {
     const { body } = await as('POST', '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });

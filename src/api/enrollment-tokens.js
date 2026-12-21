@@ -1,4 +1,4 @@
-import { assert, readJson } from '../utils/errors.js';
+import { ApiError, assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId, ENROLLMENT_TOKEN_PREFIX } from '../utils/ids.js';
 import { signToken, verifyToken, digest } from '../auth/tokens.js';
@@ -21,23 +21,38 @@ const MAX_DAYS = 90;
 export async function enrollmentTokens(route, request, env, auth) {
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'list-enrollment-tokens');
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'revoke-enrollment-token', { id: route.params.id });
-  // A delegating device could otherwise mint a token wider than its own grants.
-  assert(!auth.device || canAccess({ ...auth, session: false }, SESSION), 'forbidden', 'Only the account owner or an API key can create enrollment tokens', 403);
-  const body = await readJson(request, 65536);
-  const { aud, grants, lifetime } = await validateIssue(env, body, auth.account);
-  if (hasDbaAction(grants)) requireRecentSignIn(auth, 'create an enrollment token with permissions on devicebasedauth.org itself (dba:*)');
-  requireDbaActionsWithinScopes(auth, grants);
+  // A delegating device could otherwise mint a token wider than its own grants: the owner decides.
+  if (auth.device && !canAccess({ ...auth, session: false }, SESSION)) {
+    throw new ApiError(403, 'forbidden', 'A device cannot make an enrollment token by itself. Ask the owner to approve this one: POST /api/v1/change-requests with kind "enrollment_token_create"',
+      { change_request: { url: '/api/v1/change-requests', method: 'POST', kind: 'enrollment_token_create' } });
+  }
+  const input = await tokenInput(env, auth.account, await readJson(request, 65536));
+  if (hasDbaAction(input.grants)) requireRecentSignIn(auth, 'create an enrollment token with permissions on devicebasedauth.org itself (dba:*)');
+  requireDbaActionsWithinScopes(auth, input.grants);
+  return makeEnrollmentToken(env, auth.account, input, randomId('etk', 12));
+}
+
+/**
+ * Check an enrollment token's template and limits: { name, aud, grants, lifetime_seconds,
+ * max_uses, expires_in_days }, defaults filled in, as they are stored and approved.
+ */
+export async function tokenInput(env, account, body) {
+  const { aud, grants, lifetime } = await validateIssue(env, body, account);
   const maxUses = body.max_uses ?? 1;
   assert(Number.isSafeInteger(maxUses) && maxUses >= 1 && maxUses <= MAX_USES, 'invalid_max_uses', `max_uses must be 1–${MAX_USES}`);
   const days = body.expires_in_days ?? 7;
   assert(Number.isFinite(days) && days > 0 && days <= MAX_DAYS, 'invalid_expiry', `expires_in_days must be more than 0 and at most ${MAX_DAYS}`);
   const name = String(body.name ?? 'Enrollment token').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 64) || 'Enrollment token';
-  const id = randomId('etk', 12);
-  const expiresAt = Date.now() + Math.round(days * DAY);
+  return { name, aud, grants, lifetime_seconds: lifetime, max_uses: maxUses, expires_in_days: days };
+}
+
+/** Make the token `id` from a checked input. Its secret is in the answer, the only place it ever is. */
+export async function makeEnrollmentToken(env, account, { name, aud, grants, lifetime_seconds: lifetime, max_uses, expires_in_days }, id) {
+  const expiresAt = Date.now() + Math.round(expires_in_days * DAY);
   // Rounded up so the signed token never lapses before the stored token: the account's
   // "expired" state, not a generic invalid-token error, is what the device sees.
-  const secret = await signToken(ENROLLMENT_TOKEN_PREFIX, { account: auth.account, id, exp: Math.ceil(expiresAt / 1000) }, env.TOKEN_SIGNING_KEY);
-  const token = await rpc(env.ACCOUNTS, auth.account, 'create-enrollment-token', { id, name, hash: await digest(secret), template: { aud, grants, lifetime }, max_uses: maxUses, expires_at: expiresAt });
+  const secret = await signToken(ENROLLMENT_TOKEN_PREFIX, { account, id, exp: Math.ceil(expiresAt / 1000) }, env.TOKEN_SIGNING_KEY);
+  const token = await rpc(env.ACCOUNTS, account, 'create-enrollment-token', { id, name, hash: await digest(secret), template: { aud, grants, lifetime }, max_uses, expires_at: expiresAt });
   return { ...token, token: secret };
 }
 

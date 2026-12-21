@@ -1100,6 +1100,109 @@
         }
        },
        {
+        "name": "list_enrollment_tokens",
+        "title": "List enrollment tokens",
+        "description": "The account's enrollment tokens: name, template, uses, max_uses, expires_at and state, never secrets.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {},
+         "required": [],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "List enrollment tokens",
+         "readOnlyHint": true,
+         "destructiveHint": false,
+         "idempotentHint": true,
+         "openWorldHint": false
+        }
+       },
+       {
+        "name": "create_enrollment_token",
+        "title": "Ask for an enrollment token",
+        "description": "Ask the account owner to approve an enrollment token: up to max_uses machines (1–10000, default 1) may then enroll for aud with grants, unapproved, for expires_in_days (default 7, at most 90). Each enrollment is charged issue; attestation a grant asks for is still checked. As with create_api_key, the secret is sealed to seal_to and collected once at POST /api/v1/change-requests/{id}/collect by this credential; `dba enrollment-tokens create` does it all. Show the user summary and approve_url. Charged change_request. Device credentials only.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "aud": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "grants": {
+           "type": "array",
+           "items": {
+            "type": "object"
+           }
+          },
+          "lifetime_seconds": {
+           "type": "integer"
+          },
+          "max_uses": {
+           "type": "integer"
+          },
+          "expires_in_days": {
+           "type": "number"
+          },
+          "seal_to": {
+           "type": "object"
+          },
+          "wait_seconds": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "aud",
+          "grants",
+          "seal_to"
+         ],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Ask for an enrollment token",
+         "readOnlyHint": false,
+         "destructiveHint": false,
+         "idempotentHint": false,
+         "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Asking the owner…",
+         "openai/toolInvocation/invoked": "Token requested"
+        }
+       },
+       {
+        "name": "revoke_enrollment_token",
+        "title": "Revoke an enrollment token",
+        "description": "Stop an enrollment token at once; devices it enrolled keep their credentials. It cannot be undone, and needs no approval.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Revoke an enrollment token",
+         "readOnlyHint": false,
+         "destructiveHint": true,
+         "idempotentHint": true,
+         "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Revoking the token…",
+         "openai/toolInvocation/invoked": "Token revoked"
+        }
+       },
+       {
         "name": "list_audience_takeovers",
         "title": "List site takeovers",
         "description": "Requests to take over a site: those this account made, and those other accounts made for its sites. state is waiting, ready (the wait is over), refused, withdrawn or expired.",
@@ -1754,7 +1857,7 @@
  ],
  "output": [
   "Server devicebasedauth, offers tools and prompts and resources",
-  "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"audience_domain_proof\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"verify_audience_domain_proof\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"setup_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"plan_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"apply_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"who_can\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_role_member\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_role_member\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_named_lists\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_named_list\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_named_list\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"change_named_list\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"delete_named_list\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_trust_policies\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_trust_policy\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_trust_policy\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"share_balances\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"stop_sharing_balances\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"set_balance_alerts\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"site_events\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"share_site_events\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"stop_site_events\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_audience_takeovers\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"take_over_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"end_audience_takeover\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_api_keys\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_api_key\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_api_key\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"request_change\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_change_request\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_gate\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_gate\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"test_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
+  "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"audience_domain_proof\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"verify_audience_domain_proof\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"setup_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"plan_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"apply_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"who_can\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_role_member\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_role_member\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_named_lists\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_named_list\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_named_list\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"change_named_list\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"delete_named_list\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_trust_policies\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_trust_policy\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_trust_policy\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"share_balances\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"stop_sharing_balances\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"set_balance_alerts\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"site_events\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"share_site_events\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"stop_site_events\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_enrollment_tokens\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_enrollment_token\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_enrollment_token\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_audience_takeovers\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"take_over_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"end_audience_takeover\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_api_keys\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_api_key\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_api_key\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"request_change\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_change_request\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_gate\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_gate\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"test_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
   "isError: false; credential for devicebasedauth.org",
   "- May \"dba:credentials:read\", on any resource.",
   "[table] [{\"id\":\"dba:error/insufficient_balance\",\"kind\":\"error\",\"title\":\"insufficient_balance\"}]",
