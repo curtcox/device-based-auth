@@ -266,10 +266,13 @@ the detail.
   wrangler 4.176.2, vitest 5.1.2, vite 8.4.5, Playwright 1.66.1; unit, browser, samples, examples and conformance suites passed locally on Node 26
 - [/] Update the GitHub Actions the workflows use to current major versions ^actions-majors needs:js,tests who:claude
   Owner chose this in session 2026-12-22
-- [/] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests who:claude
+- [x] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests who:claude done:2026-12-22
   Owner chose this in session 2026-12-22
+  eslint.config.js lints the same files as before; complexity over 20 recorded in the ratchet (^complexity-recount); no-useless-assignment off by choice
 - [ ] Move @clerk/backend from 2 to 3 ^clerk-backend-3 needs:js,tests
   Owner chose this in session 2026-12-22
+- [ ] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10
+  ESLint 9+ counts ?. and default values; the code did not change. Largest: links.js op_verify_link, routes.js trimGithubEvent, openai-usage.js fetchOpenaiUsage (30 each)
 
 
 ## Ecosystem principles

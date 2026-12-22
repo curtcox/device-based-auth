@@ -45,7 +45,7 @@ function duplication() {
 }
 
 async function main(argv) {
-  const eslint = new ESLint({ extensions: ['.js', '.mjs'], errorOnUnmatchedPattern: false });
+  const eslint = new ESLint({ errorOnUnmatchedPattern: false });
   const raw = await eslint.lintFiles(PATTERNS);
   const relative = raw.map(r => ({ ...r, filePath: path.relative(root, r.filePath) }));
   const { counts, results } = countRatcheted([...relative, ...duplication()]);

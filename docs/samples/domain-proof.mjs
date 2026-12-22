@@ -63,7 +63,7 @@ export async function verifyPublishedDomain({
       throw new Error(`Proof cleanup failed (HTTP ${removed.status}); the proof expires automatically`);
     }
   } catch (error) {
-    if (failure) throw new AggregateError([failure, error], 'Verification and cleanup both failed');
+    if (failure) throw new AggregateError([failure, error], 'Verification and cleanup both failed', { cause: error });
     throw error;
   }
   if (failure) throw failure;

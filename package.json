@@ -39,13 +39,14 @@
     "@clerk/backend": "2.33.9"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "ajv": "8.20.0",
     "ajv-draft-04": "1.0.0",
     "ajv-formats": "3.0.1",
     "esbuild": "0.28.2",
-    "eslint": "8.57.1",
-    "eslint-plugin-dba": "file:scripts/eslint-plugin-dba",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
     "jscpd": "5.4.4",
     "todo": "github:curtcox/todo#155fd140095286e1449c6c540c756ec7cb3953a2c71e76383761b6376a044c03",
     "vite": "8.4.5",

@@ -74,6 +74,6 @@ may only fall, and the CI summary prints them. In place: B2 (52 cases at the sta
 baseline) and B4 (started at zero: the 7 imports were moved, the limits to `src/utils/limits.js`,
 the enrollment-token prefix to `src/utils/ids.js`, the circle snapshot reader to
 `src/durable-objects/circle-policy-snapshot.js`). `scripts/eslint-rules.test.js` tests each rule.
-The `no-restricted-syntax` list in `.eslintrc.cjs` is shared with the `readFile(0)` rule above.
+The `no-restricted-syntax` list in `eslint.config.js` is shared with the `readFile(0)` rule above.
 B6: `deploy.yml` runs CI's gate steps before `wrangler deploy` (`scripts/workflow-gates.test.js`
 fails when they differ), and the step summary shows each check's total against its baseline.

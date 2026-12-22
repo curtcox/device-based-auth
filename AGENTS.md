@@ -118,7 +118,7 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
 - **Per-route behaviour is a route attribute** (listed above `API_ROUTES`: `dashboard`, `quote`,
   `query`, `readBudget`, …). Never branch on a handler name or a path outside the route table;
   look a handler name up in a map instead. Each area exports its handler map beside its routes.
-  Checked by ESLint (`NAME_BRANCHES` in `.eslintrc.cjs`, baseline zero) and `src/index.test.js`
+  Checked by ESLint (`NAME_BRANCHES` in `eslint.config.js`, baseline zero) and `src/index.test.js`
   (every route resolves, every handler is used, attribute values are known).
 - **AccountDO operations are declared** in `src/durable-objects/account/operations.js`, by owning
   group; reach them only through `rpc(env.ACCOUNTS, id, op)`. `account-do.js` refuses to load on a
@@ -131,7 +131,7 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
 - **Constants live in the policy and time modules:** durations from `src/utils/time.js` (never
   `24 * 60 * 60 * 1000`), request and change limits in `src/utils/limits.js`, rates and prices as
   below. In `src/`, ESLint refuses duration literals, copies of the time units and numbers given
-  to money-named fields (`dba/duration-literal`, `dba/money-literal`, in `scripts/eslint-plugin-dba`).
+  to money-named fields (`dba/duration-literal`, `dba/money-literal`, in `scripts/eslint-plugin-dba.mjs`).
 - **Export only what another file imports:** `scripts/unused-exports.test.js` fails for an export
   in `src/` that nothing imports (tests count; `src/index.js` and `src/utils/time.js` are exempt).
   Drop the `export`, or the code if nothing uses it.

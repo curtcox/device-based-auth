@@ -12,9 +12,9 @@
   var counter = 0;
   // Belt and braces: the CSP already blocks these; removing them makes failures obvious.
   ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'SharedWorker'].forEach(function (name) {
-    try { Object.defineProperty(window, name, { value: undefined, configurable: false, writable: false }); } catch (e) { /* ignore */ }
+    try { Object.defineProperty(window, name, { value: undefined, configurable: false, writable: false }); } catch (_e) { /* ignore */ }
   });
-  try { Object.defineProperty(navigator, 'sendBeacon', { value: undefined }); } catch (e) { /* ignore */ }
+  try { Object.defineProperty(navigator, 'sendBeacon', { value: undefined }); } catch (_e) { /* ignore */ }
   var send = function (message) { parentWindow.postMessage(message, '*'); };
   var text = function (values) { return values.map(function (v) { return typeof v === 'string' ? v : JSON.stringify(v); }).join(' '); };
   var plain = function (value) { return JSON.parse(JSON.stringify(value === undefined ? null : value)); };

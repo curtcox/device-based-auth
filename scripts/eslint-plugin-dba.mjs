@@ -1,7 +1,5 @@
 /**
- * This repository's own ESLint rules (done/architecture_hygiene.md B3), installed as a local
- * package (package.json: "eslint-plugin-dba": "file:scripts/eslint-plugin-dba") so editors and
- * `npx eslint` find them as well as `npm run lint`.
+ * This repository's own ESLint rules (done/architecture_hygiene.md B3), loaded by eslint.config.js.
  */
 const SECOND = 1000;
 const MS_UNITS = new Map([[60 * SECOND, 'MINUTE'], [3600 * SECOND, 'HOUR'], [86400 * SECOND, 'DAY'], [604800 * SECOND, 'WEEK']]);
@@ -87,4 +85,4 @@ const moneyLiteral = {
   },
 };
 
-module.exports = { rules: { 'duration-literal': durationLiteral, 'money-literal': moneyLiteral } };
+export default { rules: { 'duration-literal': durationLiteral, 'money-literal': moneyLiteral } };
