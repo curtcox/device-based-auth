@@ -273,7 +273,7 @@ the detail.
 - [x] Move @clerk/backend from 2 to 3 ^clerk-backend-3 needs:js,tests who:claude done:2026-12-22
   Owner chose this in session 2026-12-22
   3.41.0; tokens without azp or a session category are now refused; src/providers/sign-in/clerk.test.js runs Clerk's real verifier. A live Clerk sign-in was not tried
-- [ ] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10
+- [/] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10 who:claude
   ESLint 9+ counts ?. and default values; the code did not change. Largest: links.js op_verify_link, routes.js trimGithubEvent, openai-usage.js fetchOpenaiUsage (30 each)
 
 
