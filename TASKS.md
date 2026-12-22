@@ -437,3 +437,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Keep the mcp-tools example's transcript under its 64 KiB limit as tools are added ^mcp-tools-transcript-size needs:js,docs who:claude done:2026-12-21
   At 65440 of 65536 bytes after ^enrollment-token-requests: the whole tools/list answer is recorded. Choose between MCP tools/list pagination, a narrower listing in the example, or splitting it; don't raise the limit.
   example.json omits (inputSchema, description, _meta) leaves them out of the recording like varies; transcript 65440 → 30480 bytes, about 300 B per added tool
+- [/] Keep auth, durable-objects and providers from importing src/api, with a lint rule ^no-api-reverse-imports needs:js,tests who:claude
+- [ ] Break the 7 import cycles in src/ and frontend/js/, and guard against new cycles ^no-import-cycles needs:js,tests after:no-api-reverse-imports
