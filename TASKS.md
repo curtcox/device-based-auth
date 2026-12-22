@@ -439,4 +439,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   example.json omits (inputSchema, description, _meta) leaves them out of the recording like varies; transcript 65440 → 30480 bytes, about 300 B per added tool
 - [x] Keep auth, durable-objects and providers from importing src/api, with a lint rule ^no-api-reverse-imports needs:js,tests who:claude done:2026-12-21
   Moved emailHash, PROVENANCE_SITE, cleanRedirectUri and MCP token auth out of src/api/; ESLint forbids src/api imports from lower layers
-- [ ] Break the 7 import cycles in src/ and frontend/js/, and guard against new cycles ^no-import-cycles needs:js,tests after:no-api-reverse-imports
+- [/] Break the 7 import cycles in src/ and frontend/js/, and guard against new cycles ^no-import-cycles needs:js,tests after:no-api-reverse-imports who:claude
