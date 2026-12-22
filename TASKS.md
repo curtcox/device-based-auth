@@ -118,6 +118,23 @@ the detail.
   Pending enrollment/confirmation windows default to 15 minutes and support user preferences up to 96 hours (agent launch work explicitly requests 96 hours; owner request 2026-12-12), with saved CLI enrollment resumption and long decision receipt retention; browser SDK 1.6.1 forwards its selected timeout to the server for enrollment and confirmation; issued confirmation validity and automatic-allow deadlines retain their policies.
   Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.
   **Left**: live checks with a real Duo application, Okta org, phone TOTP app and Wallet mDL
+- [ ] One account on every device: DBA alone, Google, GitHub ^multi-device
+  Owner request 2026-12-22. A person's phone signed in with Google or GitHub and opened a second account instead of the one their computer uses; site sign-ins from it then went to the wrong account. The pages name the account only in small print.
+  - [ ] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude
+    approve.html and authorize.html say "Signed in as …" and the account id in small print, and offer no way to change it there. Show it prominently, with how it is signed in, say when the account is new or empty, and add "Use another account". Tests: both pages, each kind of sign-in, and that switching keeps the request.
+  - [ ] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude
+    A first Google or GitHub sign-in creates an account at once. Offer "I already have an account" (link this sign-in from a device that is in it, or recover onto this one) before anything is stored.
+  - [ ] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude
+    Refused with clerk_user_has_account when that account has a balance, credentials or keys (clerk-link.js), which is the common case for someone with two accounts. Design first: what may be left behind, moved or closed, and proof of control of both accounts. Never loosens the recent sign-in either side needs.
+  - [ ] Let one account have both Google and GitHub ^md-several-signins needs:js,tests who:claude
+    One linked sign-in per account today; Google and GitHub with different email addresses open different accounts. Tests: add, list and remove each; the last way in cannot be removed.
+  - [ ] Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude
+    From a clean second browser, each ending in the same account id: Google, GitHub, a passkey, approval by another device, a recovery code, and a verified email address after its wait. Then the command line, and an app through the SDK. signup.spec.js covers only the recovery code in a second browser.
+  - [ ] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests
+    Each listed with a name that tells it apart; signing out, revoking or losing one leaves the others; a revoked device's site sign-ins and approvals stop; a replacement can be added; a device in another account sees and can approve nothing of this one.
+  - [ ] Run those tests in WebKit at phone size ^md-webkit needs:js,tests who:claude after:md-join-tests
+  - [ ] Check on a real iPhone or iPad and a Mac ^md-real-devices needs:ops who:curt after:md-show-account,md-join-tests
+    Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Add the steps to docs/ops/live-checks.md first (claude).
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
