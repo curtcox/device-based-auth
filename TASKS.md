@@ -264,13 +264,15 @@ the detail.
 - [x] Update wrangler, vitest, vite and Playwright to their current minor versions ^tool-minors needs:js,tests who:claude done:2026-12-22
   Owner chose this in session 2026-12-22
   wrangler 4.176.2, vitest 5.1.2, vite 8.4.5, Playwright 1.66.1; unit, browser, samples, examples and conformance suites passed locally on Node 26
-- [/] Update the GitHub Actions the workflows use to current major versions ^actions-majors needs:js,tests who:claude
+- [x] Update the GitHub Actions the workflows use to current major versions ^actions-majors needs:js,tests who:claude done:2026-12-22
   Owner chose this in session 2026-12-22
+  CI, deploy and joined-stack passed on the new majors (runs 51068052547, 51068052553); the npm and PyPI publish workflows run only at a release and are not yet exercised
 - [x] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests who:claude done:2026-12-22
   Owner chose this in session 2026-12-22
   eslint.config.js lints the same files as before; complexity over 20 recorded in the ratchet (^complexity-recount); no-useless-assignment off by choice
-- [/] Move @clerk/backend from 2 to 3 ^clerk-backend-3 needs:js,tests who:claude
+- [x] Move @clerk/backend from 2 to 3 ^clerk-backend-3 needs:js,tests who:claude done:2026-12-22
   Owner chose this in session 2026-12-22
+  3.41.0; tokens without azp or a session category are now refused; src/providers/sign-in/clerk.test.js runs Clerk's real verifier. A live Clerk sign-in was not tried
 - [ ] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10
   ESLint 9+ counts ?. and default values; the code did not change. Largest: links.js op_verify_link, routes.js trimGithubEvent, openai-usage.js fetchOpenaiUsage (30 each)
 
