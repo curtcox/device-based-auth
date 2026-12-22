@@ -140,6 +140,11 @@ export function refMatches(pattern, ref) {
   return ref === pattern;
 }
 
+/** The git ref an event is about: its own, a pull request's base branch or a workflow run's branch. */
+function githubRef(payload) {
+  return payload.ref || (payload.pull_request?.base?.ref ? `refs/heads/${payload.pull_request.base.ref}` : undefined) || (payload.workflow_run?.head_branch ? `refs/heads/${payload.workflow_run.head_branch}` : undefined);
+}
+
 /**
  * Trim a raw GitHub webhook payload into a bounded (≤ 2 KiB) structured J7 site-event data object.
  * Never forwards unbounded vendor JSON or arbitrary bodies.
@@ -147,7 +152,8 @@ export function refMatches(pattern, ref) {
 export function trimGithubEvent(event, deliveryId, instId, payload) {
   const cut = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : undefined;
   const num = v => v !== undefined && v !== null ? String(v) : undefined;
-  const ref = payload.ref || (payload.pull_request?.base?.ref ? `refs/heads/${payload.pull_request.base.ref}` : undefined) || (payload.workflow_run?.head_branch ? `refs/heads/${payload.workflow_run.head_branch}` : undefined);
+  const numbered = item => item?.number ? { number: Number(item.number), title: cut(item.title, 180) } : {};
+  const ref = githubRef(payload);
   const data = {
     provider: 'github',
     installation_id: String(instId),
@@ -158,8 +164,8 @@ export function trimGithubEvent(event, deliveryId, instId, payload) {
     ...(ref ? { ref: cut(ref, 200) } : {}),
     ...(payload.sender?.id ? { sender_id: num(payload.sender.id) } : {}),
     ...(payload.after ? { sha: cut(payload.after, 64) } : {}),
-    ...(payload.pull_request?.number ? { number: Number(payload.pull_request.number), title: cut(payload.pull_request.title, 180) } : {}),
-    ...(payload.issue?.number ? { number: Number(payload.issue.number), title: cut(payload.issue.title, 180) } : {}),
+    ...numbered(payload.pull_request),
+    ...numbered(payload.issue),
     ...(payload.release?.tag_name ? { tag_name: cut(payload.release.tag_name, 120) } : {}),
     ...(payload.workflow_run?.id ? { run_id: num(payload.workflow_run.id), conclusion: cut(payload.workflow_run.conclusion, 40) } : {}),
     ...(payload.check_run?.id ? { check_run_id: num(payload.check_run.id), conclusion: cut(payload.check_run.conclusion, 40) } : {}),
@@ -246,6 +252,48 @@ export async function deleteRoute(adapter, routeParam, env, auth, onDeleted) {
   assert(false, 'not_found', 'Event route not found', 404);
 }
 
+/** Where an event goes and with what headers, or null when its destination no longer takes events. */
+async function deliveryTarget(env, storage, item, jws, now) {
+  const dest = item.destination;
+  let url;
+  const headers = { 'Content-Type': 'application/jwt', 'Idempotency-Key': item.jti };
+
+  if (dest.kind === 'webhook') {
+    url = dest.url;
+    if (dest.has_secret) {
+      const routeRow = await storage.get(`route:${item.route_id}`);
+      if (routeRow?.secret_sealed) {
+        const { secret } = await unsealProviderSecret(env, {
+          provider: item.provider, instance: item.instance, installationId: item.installation_id, kind: `route:${item.route_id}`
+        }, routeRow.secret_sealed);
+        Object.assign(headers, await signStandardWebhook({ secret, id: item.jti, timestamp: Math.floor(now / 1000), body: jws }));
+      }
+    }
+  } else if (dest.kind === 'subetha') {
+    let grant;
+    try {
+      grant = await rpc(env.ACCOUNTS, item.account, 'joined-events-token', { source: DBA_EVENT_SOURCE });
+    } catch (err) {
+      if (['events_paused', 'source_not_allowed', 'not_found'].includes(err.code)) return null;
+      throw err;
+    }
+    const site = JOINED_SITES.find(s => s.name === 'subetha.us');
+    url = joinedEndpoint(env, site, `https://subetha.us/${dest.topic}`);
+    headers.Authorization = `Bearer ${grant.token}`;
+  } else if (dest.kind === 'cronly') {
+    const site = JOINED_SITES.find(s => s.name === 'cronly.org');
+    url = joinedEndpoint(env, site, `https://cronly.org/api/v1/jobs/${encodeURIComponent(dest.job_id)}/trigger`);
+  } else if (dest.kind === 'hashbin') {
+    // hashbin.org re-imports the sync's file and repoints its alias; it checks the event's
+    // signature and that `acct` is the DBA account the sync was set up with.
+    const site = JOINED_SITES.find(s => s.name === 'hashbin.org');
+    url = joinedEndpoint(env, site, `https://hashbin.org/api/imports/sync/${dest.sync_id}`);
+  } else {
+    return null;
+  }
+  return { url, headers };
+}
+
 async function attemptRouteDelivery(env, storage, item, now) {
   if (!flagEnabled(env, 'd37_prices')) return 'done';
   // Charge provider_event (provider_watch_event for watch routes) once per delivery (first attempt
@@ -271,44 +319,9 @@ async function attemptRouteDelivery(env, storage, item, now) {
 
   const dest = item.destination;
   const fetcher = dest.kind === 'webhook' ? vendorFetch(env) : (env.JOINED_FETCH || vendorFetch(env));
-  let url;
-  const headers = { 'Content-Type': 'application/jwt', 'Idempotency-Key': item.jti };
-
-  if (dest.kind === 'webhook') {
-    url = dest.url;
-    if (dest.has_secret) {
-      const routeRow = await storage.get(`route:${item.route_id}`);
-      if (routeRow?.secret_sealed) {
-        const { secret } = await unsealProviderSecret(env, {
-          provider: item.provider, instance: item.instance, installationId: item.installation_id, kind: `route:${item.route_id}`
-        }, routeRow.secret_sealed);
-        Object.assign(headers, await signStandardWebhook({ secret, id: item.jti, timestamp: Math.floor(now / 1000), body: jws }));
-      }
-    }
-  } else if (dest.kind === 'subetha') {
-    let grant;
-    try {
-      grant = await rpc(env.ACCOUNTS, item.account, 'joined-events-token', { source: DBA_EVENT_SOURCE });
-    } catch (err) {
-      if (['events_paused', 'source_not_allowed', 'not_found'].includes(err.code)) return 'done';
-      throw err;
-    }
-    const site = JOINED_SITES.find(s => s.name === 'subetha.us');
-    url = joinedEndpoint(env, site, `https://subetha.us/${dest.topic}`);
-    headers.Authorization = `Bearer ${grant.token}`;
-  } else if (dest.kind === 'cronly') {
-    const site = JOINED_SITES.find(s => s.name === 'cronly.org');
-    url = joinedEndpoint(env, site, `https://cronly.org/api/v1/jobs/${encodeURIComponent(dest.job_id)}/trigger`);
-  } else if (dest.kind === 'hashbin') {
-    // hashbin.org re-imports the sync's file and repoints its alias; it checks the event's
-    // signature and that `acct` is the DBA account the sync was set up with.
-    const site = JOINED_SITES.find(s => s.name === 'hashbin.org');
-    url = joinedEndpoint(env, site, `https://hashbin.org/api/imports/sync/${dest.sync_id}`);
-  } else {
-    return 'done';
-  }
-
-  const res = await fetcher(url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000), headers, body: jws });
+  const target = await deliveryTarget(env, storage, item, jws, now);
+  if (!target) return 'done';
+  const res = await fetcher(target.url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000), headers: target.headers, body: jws });
   await res.body?.cancel();
   return res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429) ? 'done' : 'retry';
 }

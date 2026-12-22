@@ -106,6 +106,12 @@ function confirmation(now) {
   return { iat, exp: iat + Math.round((numberOrUndefined(form.elements.confirmed_for.value) ?? 0) * 3600), by_timeout: form.elements.confirmed_by_timeout.checked };
 }
 
+/** Which grant allowed it, or what kept every grant from doing so. */
+function verdictDetail(outcome) {
+  if (outcome.allow) return `by grant ${outcome.grant_index + 1}`;
+  return outcome.online_required ? '— offline; ask online (POST /api/v1/authorize)' : '— no grant passed';
+}
+
 function evaluate() {
   const tz = form.elements.tz.value;
   const now = zonedToEpoch(form.elements.time.value, tz);
@@ -120,7 +126,7 @@ function evaluate() {
   const problems = validateGrants(grants);
   replace(result, h('div', { class: 'panel', id: 'verdict-panel' },
     h('p', {}, h('span', { class: `verdict ${outcome.allow ? 'allow' : 'deny'}`, id: 'verdict' }, outcome.allow ? 'Allow' : 'Deny'), ' ',
-      h('span', { class: 'muted' }, outcome.allow ? `by grant ${outcome.grant_index + 1}` : outcome.online_required ? '— offline; ask online (POST /api/v1/authorize)' : '— no grant passed')),
+      h('span', { class: 'muted' }, verdictDetail(outcome))),
     Object.keys(outcome.caveats || {}).length ? notice('info', `Caveat for the site to enforce: ${pretty(outcome.caveats)}`) : null,
     outcome.allow && Object.keys(outcome.online || {}).length ? notice('info', `Online checks still apply: ${pretty(outcome.online)}`) : null,
     problems.length ? notice('warn', h('strong', {}, 'Validation problems (an issuer would refuse these): '), h('ul', {}, problems.map(p => h('li', {}, p)))) : null,

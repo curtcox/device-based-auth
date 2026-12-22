@@ -71,6 +71,9 @@ export async function noGateHelp(again) {
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: again }, 'Check again'), 'Looks for a gate that can confirm it is you, and asks it. Nothing is changed by looking.'))));
 }
 
+/** The gates this page can answer for a request. */
+const factorsOf = req => req.factors?.entries?.[0]?.gates || [];
+
 /**
  * A panel that opens (or reads) a re-verification and polls it until a gate answers.
  * @param {{ onDone?: () => void, retry?: () => void }} options onDone runs once it is confirmed;
@@ -112,7 +115,7 @@ export async function reverifyPanel({ onDone, retry, beforeLeaving } = {}) {
       return;
     }
     const req = result.gate_request;
-    const factors = req.factors?.entries?.[0]?.gates || [];
+    const factors = factorsOf(req);
     // Polls leave the page alone while nothing changed, so a half-typed code stays.
     const shape = JSON.stringify([req.id, req.entries.map(e => e.outcome)]);
     if (shape === shown && !answer) return;

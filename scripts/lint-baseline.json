@@ -4,12 +4,8 @@
     "name-keyed-branching": {},
     "duplication": {},
     "complexity": {
-      "frontend/js/api.js": 4,
-      "frontend/js/dashboard-reverify.js": 1,
-      "frontend/js/tools/playground.js": 1,
       "packages/browser-sdk/frame/policy.js": 2,
       "packages/browser-sdk/frame/session.js": 1,
-      "packages/chrome-extension/service-worker.js": 5,
       "packages/cli/audiences-run.js": 3,
       "packages/cli/commands/enroll.js": 3,
       "packages/cli/credentials.js": 1,
@@ -23,11 +19,7 @@
       "packages/verify/src/leaked-keys.js": 3,
       "packages/verify/src/net.js": 2,
       "packages/verify/src/site.js": 2,
-      "packages/verify/src/statement.js": 4,
-      "src/providers/platform/core.js": 1,
-      "src/providers/platform/imports.js": 9,
-      "src/providers/platform/routes.js": 12,
-      "src/providers/platform/watch-microsoft.js": 1
+      "packages/verify/src/statement.js": 4
     },
     "max-statements": {},
     "max-lines-per-function": {},

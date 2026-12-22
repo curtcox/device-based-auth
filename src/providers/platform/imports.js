@@ -67,6 +67,16 @@ async function readBounded(response, limit) {
   return all;
 }
 
+/** Throw what a vendor's refusal means for the import. */
+async function refuseImport(adapter, response) {
+  if (response.status === 429) assert(false, `${adapter.id}_throttled`, `${adapter.name} rate limit reached; try again later`, 429, { retry_after_s: Number(response.headers.get('Retry-After')) || 60 });
+  let detail = {};
+  try { detail = JSON.parse(new TextDecoder().decode(await readBounded(response, JSON_LIMIT))); } catch { /* keep empty */ }
+  const message = String(detail?.message ?? detail?.error?.message ?? '').slice(0, 500);
+  const err = providerError(adapter.id, response.status, { status: response.status, ...(message ? { message } : {}) });
+  assert(false, err.code, err.error, response.status >= 500 || response.status < 400 ? 502 : response.status, { [adapter.id]: err[adapter.id] });
+}
+
 /** Vendor GETs for one import, each checked against the caller's grants as the proxy checks it. */
 function session(adapter, env, auth, doId, install) {
   const tokens = new Map();
@@ -93,14 +103,7 @@ function session(adapter, env, auth, doId, install) {
         // A pre-authorized download link: the vendor token is never sent to it.
         response = await send(next.href, {});
       }
-      if (response.status === 429) assert(false, `${adapter.id}_throttled`, `${adapter.name} rate limit reached; try again later`, 429, { retry_after_s: Number(response.headers.get('Retry-After')) || 60 });
-      if (!response.ok) {
-        let detail = {};
-        try { detail = JSON.parse(new TextDecoder().decode(await readBounded(response, JSON_LIMIT))); } catch { /* keep empty */ }
-        const message = String(detail?.message ?? detail?.error?.message ?? '').slice(0, 500);
-        const err = providerError(adapter.id, response.status, { status: response.status, ...(message ? { message } : {}) });
-        assert(false, err.code, err.error, response.status >= 500 || response.status < 400 ? 502 : response.status, { [adapter.id]: err[adapter.id] });
-      }
+      if (!response.ok) await refuseImport(adapter, response);
       return response;
     },
     async json(path, params, opts) {
@@ -300,17 +303,23 @@ async function googleSource(ctx, src) {
 const PHOTOS_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const PHOTOS_MEDIA = /^https:\/\/lh3\.googleusercontent\.com\/([A-Za-z0-9_\-/]+)$/;
 
-/** A picked Photos item: find it in its session's list (two pages at most), then download the original. */
-async function googlePhotos(ctx, src) {
-  const session = str(src.picker_session_id, PHOTOS_ID, 'picker_session_id');
-  const id = str(src.media_item_id, PHOTOS_ID, 'media_item_id');
-  if (src.format !== undefined || src.file_id !== undefined) invalid('A Photos source takes only picker_session_id and media_item_id');
+/** The picked item in its session's list, or null; two pages at most. */
+async function pickedItem(ctx, session, id) {
   let item = null; let pageToken;
   do {
     const page = await ctx.json('photospicker/v1/mediaItems', { sessionId: session, pageSize: '100', ...(pageToken ? { pageToken } : {}) });
     item = (Array.isArray(page?.mediaItems) ? page.mediaItems : []).find(m => m?.id === id) ?? null;
     pageToken = typeof page?.nextPageToken === 'string' && page.nextPageToken ? page.nextPageToken : undefined;
   } while (!item && pageToken && ctx.calls < MAX_IMPORT_CALLS - 1);
+  return item;
+}
+
+/** A picked Photos item: find it in its session's list, then download the original. */
+async function googlePhotos(ctx, src) {
+  const session = str(src.picker_session_id, PHOTOS_ID, 'picker_session_id');
+  const id = str(src.media_item_id, PHOTOS_ID, 'media_item_id');
+  if (src.format !== undefined || src.file_id !== undefined) invalid('A Photos source takes only picker_session_id and media_item_id');
+  const item = await pickedItem(ctx, session, id);
   assert(item, 'import_not_found', 'That item is not among the items picked in this Photos Picker session', 404);
   const path = PHOTOS_MEDIA.exec(String(item.mediaFile?.baseUrl ?? ''))?.[1];
   assert(path, 'import_failed', 'Google Photos named an unexpected download address', 502);

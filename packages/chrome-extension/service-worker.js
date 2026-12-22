@@ -124,48 +124,49 @@ chrome.alarms.onAlarm.addListener(async alarm => {
   }
 });
 
+const activeTab = async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+
+/** What the popup may ask for, by message type; each answers with what the popup is sent. */
+const POPUP_ACTIONS = {
+  async status() {
+    const data = await chrome.storage.local.get(['credential', 'pendingEnrollId', 'subethaTopic']);
+    return { ok: true, enrolled: Boolean(data.credential), pending: Boolean(data.pendingEnrollId), subethaTopic: data.subethaTopic || '' };
+  },
+  async enroll() {
+    const keyPair = await getOrCreateDeviceKeyPair();
+    const started = await startEnrollment({ keyPair });
+    await chrome.storage.local.set({ pendingEnrollId: started.id });
+    await chrome.alarms.create(ALARM_ENROLL, { periodInMinutes: 0.5 });
+    // Approvals always open devicebasedauth.org in a real tab, never inside the popup.
+    await chrome.tabs.create({ url: started.approve_url });
+    return { ok: true, id: started.id, approve_url: started.approve_url };
+  },
+  async disconnect() {
+    await chrome.storage.local.remove(['credential', 'pendingEnrollId', 'subethaCursor']);
+    await chrome.alarms.clear(ALARM_ENROLL);
+    return { ok: true };
+  },
+  async setTopic(message) {
+    const topic = String(message.topic || '').trim();
+    if (topic && !SUBETHA_TOPIC.test(topic)) return { ok: false, error: 'A subetha topic looks like @handle/name' };
+    await chrome.storage.local.set({ subethaTopic: topic, subethaCursor: null });
+    return { ok: true, subethaTopic: topic };
+  },
+  async publishTab() {
+    const tab = await activeTab();
+    return handlePublish({ pageUrl: tab?.url, title: tab?.title || '', selection: '' });
+  },
+  async watchTab() {
+    const tab = await activeTab();
+    return handleWatch({ pageUrl: tab?.url, title: tab?.title || '' });
+  },
+};
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     try {
-      if (message?.type === 'status') {
-        const data = await chrome.storage.local.get(['credential', 'pendingEnrollId', 'subethaTopic']);
-        sendResponse({ ok: true, enrolled: Boolean(data.credential), pending: Boolean(data.pendingEnrollId), subethaTopic: data.subethaTopic || '' });
-        return;
-      }
-      if (message?.type === 'enroll') {
-        const keyPair = await getOrCreateDeviceKeyPair();
-        const started = await startEnrollment({ keyPair });
-        await chrome.storage.local.set({ pendingEnrollId: started.id });
-        await chrome.alarms.create(ALARM_ENROLL, { periodInMinutes: 0.5 });
-        // Approvals always open devicebasedauth.org in a real tab, never inside the popup.
-        await chrome.tabs.create({ url: started.approve_url });
-        sendResponse({ ok: true, id: started.id, approve_url: started.approve_url });
-        return;
-      }
-      if (message?.type === 'disconnect') {
-        await chrome.storage.local.remove(['credential', 'pendingEnrollId', 'subethaCursor']);
-        await chrome.alarms.clear(ALARM_ENROLL);
-        sendResponse({ ok: true });
-        return;
-      }
-      if (message?.type === 'setTopic') {
-        const topic = String(message.topic || '').trim();
-        if (topic && !SUBETHA_TOPIC.test(topic)) { sendResponse({ ok: false, error: 'A subetha topic looks like @handle/name' }); return; }
-        await chrome.storage.local.set({ subethaTopic: topic, subethaCursor: null });
-        sendResponse({ ok: true, subethaTopic: topic });
-        return;
-      }
-      if (message?.type === 'publishTab') {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        sendResponse(await handlePublish({ pageUrl: tab?.url, title: tab?.title || '', selection: '' }));
-        return;
-      }
-      if (message?.type === 'watchTab') {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        sendResponse(await handleWatch({ pageUrl: tab?.url, title: tab?.title || '' }));
-        return;
-      }
-      sendResponse({ ok: false, error: 'Unknown action' });
+      const known = typeof message?.type === 'string' && Object.hasOwn(POPUP_ACTIONS, message.type);
+      sendResponse(known ? await POPUP_ACTIONS[message.type](message) : { ok: false, error: 'Unknown action' });
     } catch (err) {
       sendResponse({ ok: false, error: String(err.message || err) });
     }

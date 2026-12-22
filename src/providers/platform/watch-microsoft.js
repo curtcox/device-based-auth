@@ -34,6 +34,14 @@ const SOURCES = [
 
 const MICROSOFT_ROUTE_EVENTS = new Set(['*', 'created', 'updated', 'deleted']);
 
+/** Who joined or left a group, from Graph's member delta (50 at most), or null without one. */
+function memberChanges(delta) {
+  if (!Array.isArray(delta)) return null;
+  return delta.slice(0, 50)
+    .filter(e => typeof e?.id === 'string' && e.id.length <= 64)
+    .map(e => ({ id: e.id.toLowerCase(), removed: Boolean(e['@removed']) }));
+}
+
 // The few fields an event carries about the changed item (the J7 data stays ≤ 2 KiB).
 const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
 const when = t => cut(t?.dateTime ? `${t.dateTime}${t.timeZone && t.timeZone !== 'UTC' ? ` ${t.timeZone}` : ''}` : t, 64);
@@ -193,12 +201,7 @@ export default {
     const raw = new TextEncoder().encode(JSON.stringify(n));
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
     const isDirectory = !lifecycle && typeof n.resource === 'string' && /^(?:v1\.0\/)?(?:groups|users)\//i.test(n.resource.replace(/^\/+/, ''));
-    const rawDelta = Array.isArray(n.resourceData?.['members@delta']) ? n.resourceData['members@delta'].slice(0, 50) : null;
-    const membersDelta = rawDelta
-      ? rawDelta
-        .filter(e => typeof e?.id === 'string' && e.id.length <= 64)
-        .map(e => ({ id: e.id.toLowerCase(), removed: Boolean(e['@removed']) }))
-      : null;
+    const membersDelta = memberChanges(n.resourceData?.['members@delta']);
     const resourceId = typeof n.resourceData?.id === 'string' ? cut(n.resourceData.id) : undefined;
     const shouldFetch = (!lifecycle && n.changeType !== 'deleted' && Boolean(resourceId)) || isDirectory;
     return {

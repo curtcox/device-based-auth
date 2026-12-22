@@ -16,6 +16,12 @@ async function isChallenge(response) {
   return ['use_dpop_nonce', 'use_rtt_nonce'].includes(body?.code);
 }
 
+/** The error a refused call throws, from its JSON body. */
+function refusal(status, data) {
+  const { error, code, ...details } = data || {};
+  return new ApiError(error || data?.error_description || `HTTP ${status}`, { code: code || data?.error || 'http_error', status, details });
+}
+
 /**
  * Call the API.
  * @param {string} path e.g. "/api/v1/credentials?status=active"
@@ -42,9 +48,6 @@ export async function api(path, { method = 'GET', body, auth = true, idempotency
   const text = await response.text();
   let data;
   try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text.slice(0, 200) || `HTTP ${response.status}` }; }
-  if (!response.ok) {
-    const { error, code, ...details } = data || {};
-    throw new ApiError(error || data?.error_description || `HTTP ${response.status}`, { code: code || data?.error || 'http_error', status: response.status, details });
-  }
+  if (!response.ok) throw refusal(response.status, data);
   return data;
 }

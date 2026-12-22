@@ -350,6 +350,17 @@ function proxyRefusal(adapter, response, text, dbaHeaders) {
   return new Response(JSON.stringify(error), { status: response.status, headers });
 }
 
+/** What a proxied call sends the vendor: its own token, and only these of the caller's headers. */
+function upstreamHeaders(adapter, request, { vendorToken, sent, etag }) {
+  return {
+    Authorization: `Bearer ${vendorToken}`,
+    Accept: request.headers.get('Accept') || adapter.defaultAccept || 'application/json',
+    'User-Agent': adapter.userAgent,
+    ...(sent ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
+    ...(etag ? { 'If-None-Match': etag } : {})
+  };
+}
+
 /**
  * Grant-enforcing proxy (`GET|POST|PUT|PATCH|DELETE /api/v1/<vendor>/proxy/*path`, VX3 / GH §6.2).
  */
@@ -385,20 +396,12 @@ export async function proxyRequest(adapter, route, request, env, auth) {
 
     const vendorToken = await vendorTokenFor(adapter, env, doId, install, auth.account, matched);
 
-    const upstreamHeaders = {
-      Authorization: `Bearer ${vendorToken}`,
-      Accept: request.headers.get('Accept') || adapter.defaultAccept || 'application/json',
-      'User-Agent': adapter.userAgent,
-      ...(sent ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
-      ...(cached?.etag ? { 'If-None-Match': cached.etag } : {})
-    };
-
     let response;
     try {
       // redirect: 'manual' guarantees Authorization is NEVER forwarded to upload-session or redirect URLs.
       response = await vendorFetch(env)(matched.upstreamUrl, {
         method, redirect: 'manual', signal: AbortSignal.timeout(30_000),
-        headers: upstreamHeaders,
+        headers: upstreamHeaders(adapter, request, { vendorToken, sent, etag: cached?.etag }),
         ...(sent ? { body: rawBody } : {})
       });
     } catch {
