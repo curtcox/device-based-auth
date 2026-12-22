@@ -266,7 +266,7 @@ the detail.
   wrangler 4.176.2, vitest 5.1.2, vite 8.4.5, Playwright 1.66.1; unit, browser, samples, examples and conformance suites passed locally on Node 26
 - [/] Update the GitHub Actions the workflows use to current major versions ^actions-majors needs:js,tests who:claude
   Owner chose this in session 2026-12-22
-- [ ] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests
+- [/] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests who:claude
   Owner chose this in session 2026-12-22
 - [ ] Move @clerk/backend from 2 to 3 ^clerk-backend-3 needs:js,tests
   Owner chose this in session 2026-12-22
