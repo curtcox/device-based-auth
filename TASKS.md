@@ -260,8 +260,7 @@ the detail.
 - [ ] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons
   Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
   - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt
-- [/] Upgrade development, CI and deploys from Node 22 to Node 26 ^node-26 needs:js,tests due:2027-04-30 who:claude
-  Node 22 is end of life on 2027-04-30. Change node-version in .github/workflows/, .devcontainer/devcontainer.json and AGENTS.md; decide separately whether the published packages (packages/verify, packages/cli) keep supporting Node 22+. Local unit, lint and browser tests passed on 26.15.1 on 2026-12-22
+- [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
 
 
 ## Ecosystem principles

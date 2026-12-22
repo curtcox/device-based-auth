@@ -141,6 +141,9 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   - [x] Attestation and Sigstore verifiers split into steps (complexity 58, 52) ^debt-attestation needs:js,tests who:claude done:2026-12-20
     Sigstore, mdoc, Android, Apple, TPM and EK verifiers in steps; 95,251 valid and corrupted attestations answered as before
   All parts done; the lint baseline holds what is left
+- [x] Upgrade development, CI and deploys from Node 22 to Node 26 ^node-26 needs:js,tests due:2027-04-30 who:claude done:2026-12-22
+  Node 22 is end of life on 2027-04-30. Change node-version in .github/workflows/, .devcontainer/devcontainer.json and AGENTS.md; decide separately whether the published packages (packages/verify, packages/cli) keep supporting Node 22+. Local unit, lint and browser tests passed on 26.15.1 on 2026-12-22
+  Workflows, npm publishing, dev container and engines on 26 (f1f9b0f0); CI run 51063428229 and the production deploy passed on it. Published packages keep Node 22+, tested by the node-22 CI job
 
 ## Ecosystem principles
 
