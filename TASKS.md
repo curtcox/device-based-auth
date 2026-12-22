@@ -110,9 +110,10 @@ the detail.
   Deployed releases: 1.2, 1.3 (B19 circle-policy read), 1.4 (durable gate requests, B20 FK1), 1.5 (both) and 1.6 (asks again after a revocation), each at `/frame/v<release>/`.
   **Left**: live check with a real embedder on cronly or subetha
 - [x] Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude done:2026-12-13
-- [ ] Publish @devicebasedauth/verify 0.2.0 to npm ^verify-0-2-0 who:curt needs:ops,secrets #external
+- [x] Publish @devicebasedauth/verify 0.2.0 to npm ^verify-0-2-0 who:curt needs:ops,secrets #external done:2026-12-21
   0.1.0 refuses account.changed events and grants that name where.lists or polygon areas; the version in packages/verify is now 0.2.0, with the CLI's pin. Run npm publish -w packages/verify (docs/ops/deployment.md §6). The CLI itself keeps 0.1.0 on npm until its next release.
   npm answers 0.2.0 for @devicebasedauth/verify (checked 2026-12-20); left for the owner to tick.
+  Owner approved in session 2026-12-21; npm serves @devicebasedauth/verify 0.3.0
 
 ## Decisions
 
@@ -314,10 +315,12 @@ the detail.
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
-  - [ ] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops
+  - [x] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops done:2026-12-21
     The exact settings and the page for each package are in docs/ops/deployment.md §6; the workflow file is publish-npm.yml, the environment npm
-  - [ ] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup
+    Owner approved in session 2026-12-21; verify 0.3.0 and CLI 0.2.0 are on npm
+  - [x] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup done:2026-12-21
     Verified npm currently serves CLI 0.1.0 and verifier 0.2.0. npm-release check --strict passed and pack built and tested verifier 0.3.0 plus CLI 0.2.0 in an empty install. Waiting on both npm trusted publishers and owner approval to dispatch publish-npm.yml.
+    Owner approved in session 2026-12-21; npm serves @devicebasedauth/verify 0.3.0 and @devicebasedauth/cli 0.2.0
   - [x] Turn on linked sites' events by change request, from the CLI and MCP ^site-events-requests needs:js,docs,tests who:claude done:2026-12-21
     todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
     Change kind joined_events_enable (topic, sources and budget approved together; carried out once); GET/DELETE /api/v1/joined/events with joined:write and no approval; dba site-events show|share|stop; MCP site_events, share_site_events, stop_site_events
