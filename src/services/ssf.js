@@ -12,7 +12,7 @@ import { ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { configuredJwks } from './oidc-keys.js';
-import { identityAccount, identityIndexKey, cleanIdentity } from './identities.js';
+import { identityAccount, identityIndexKey, cleanIdentity } from './identity-key.js';
 import { DAY_SECONDS } from '../utils/time.js';
 
 const RISC = 'https://schemas.openid.net/secevent/risc/event-type/';

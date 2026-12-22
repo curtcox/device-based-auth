@@ -1,10 +1,10 @@
 /**
  * Taking over a site another account registered (src/api/audience-takeover.js): the offer and this
- * account's own requests on the Audiences page, and the notice an owner sees on every page.
+ * account's own requests on the Audiences page.
  */
 import { api } from './api.js';
 import { h, usd, date, notice } from './html.js';
-import { withHelp, hint } from './help.js';
+import { withHelp } from './help.js';
 import { state, enc, flash, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
 
 const pathOf = name => `/api/v1/audience-takeovers/${enc(name)}`;
@@ -69,18 +69,4 @@ export function ownTakeovers(items) {
       running ? confirmButton('Withdraw', `Withdraw your request for ${t.name}?`, async () => { await api(pathOf(t.name), { method: 'DELETE' }); await done(`Withdrew the request for ${t.name}.`); },
         { help: 'Ends this request. The site stays with its owner, and what you paid is not returned.' }) : null, out);
   }));
-}
-
-/** What the owner sees on every dashboard page while another account asks for one of its sites. */
-export function takeoverWarning({ audience, to, due_at, allowed_at }) {
-  const refuseHelp = hint(`Refuse if you still run ${audience} or do not know who asks. The site stays yours, and nobody can ask for it again for 7 days.`);
-  const handHelp = hint('Hand it over only if you know that this account is meant to have the site. It does not have to wait any longer, and you cannot take the site back yourself.');
-  return notice('warn', h('span', { class: 'takeover-warning', dataset: { audience } },
-    h('strong', {}, `Another account asks to take over ${audience}. `), 'The account ', h('code', {}, to), ` proved that it runs the domain. `,
-    allowed_at ? 'You agreed, so it can take the site at any time.' : `From ${date(due_at)} it can take the site.`,
-    ` Every credential your account issued for ${audience} is then revoked. If you gave the domain away, do nothing.`),
-  h('div', { class: 'actions' },
-    confirmButton('Refuse', `Keep ${audience} in this account?`, async () => { await api(pathOf(audience), { method: 'DELETE' }); await done(`Refused: ${audience} stays in this account.`); }, { describedBy: refuseHelp }),
-    allowed_at ? null : confirmButton('Hand it over now', `Let ${to} have ${audience} at once?`, async () => { await api(`${pathOf(audience)}/allow`, { method: 'POST' }); await done(`${to} can now take ${audience}.`); }, { describedBy: handHelp })),
-  refuseHelp, allowed_at ? null : handHelp);
 }

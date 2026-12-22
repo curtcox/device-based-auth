@@ -9,7 +9,7 @@
  */
 import { assert, readJson } from '../utils/errors.js';
 import { children, parseOne, expectTag, decodeOid, rawEcdsa } from './der.js';
-import { parseCertificate, signedBy, requireCaChain } from './attestation.js';
+import { parseCertificate, signedBy, requireCaChain } from './x509-verify.js';
 
 export const GITHUB_OIDC_ISSUER = 'https://token.actions.githubusercontent.com';
 const SHA256_RE = /^[0-9a-f]{64}$/;

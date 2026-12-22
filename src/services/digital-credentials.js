@@ -9,7 +9,7 @@
 import { assert } from '../utils/errors.js';
 import { b64u, unb64u } from '../../packages/verify/src/jose.js';
 import { CborTag, decodeCbor, encodeCbor } from './cbor.js';
-import { parseCertificate, requireCaChain, signedBy } from './attestation.js';
+import { parseCertificate, requireCaChain, signedBy } from './x509-verify.js';
 import { answerChallenge } from './webauthn.js';
 import { children, parseOne, decodeOid } from './der.js';
 import { flagEnabled } from '../providers/registry.js';

@@ -1,8 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
-import { RECORD_RETENTION_MS } from './shared.js';
-import { credentialState } from './credentials.js';
+import { RECORD_RETENTION_MS, credentialState } from './shared.js';
 import { PUBLISH_INTERVAL_MS, REPUBLISH_AFTER_MS, ADDRESS_LIST_LIFETIME_S, extensionDays } from '../../services/address-lists.js';
 import { DAY, MINUTE } from '../../utils/time.js';
 

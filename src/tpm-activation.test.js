@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { startTpmActivation, finishTpmActivation, makeCredential, credentialBlobFile, aesCfbEncrypt, kdfa, verifyEkCertificate, tpmEkAnchors, tpmActivationResponse, crlDistributionPoints, resetEkCrlCache } from './services/tpm-activation.js';
 import { TPM_EK_ANCHORS } from './services/tpm-ek-anchors.js';
-import { parseCertificate } from './services/attestation.js';
+import { parseCertificate } from './services/x509-verify.js';
 import { seq, bool } from './services/der.js';
 import { certificate, ext, spkiOf } from '../test-utils/android-attestation.js';
 import { ekAuthority, softwareTpm, activationRequest, activateCredential, AK_ATTRIBUTES } from '../test-utils/tpm-ek.js';

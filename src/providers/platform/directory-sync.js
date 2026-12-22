@@ -36,7 +36,7 @@ import { flagEnabled } from '../registry.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { recordMembership } from '../../services/rosters.js';
 import { withProviderHold } from './hold.js';
-import { LINK_ID_RE } from './watch-google-gmail.js';
+import { LINK_ID_RE } from './provider-ids.js';
 import { DAY, HOUR, DAY_SECONDS } from '../../utils/time.js';
 
 /** Bounds shared by every adapter: 10 groups × 5 pages × 200 members keeps a snapshot ≤ 10 000 rows. */

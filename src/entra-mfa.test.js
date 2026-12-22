@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, enroll, ORIGIN } from '../test-utils/env.js';
 import { fakeOidcIssuer } from '../test-utils/fakes/oidc-issuer.js';
 import { verifyJwt } from '../packages/verify/src/jwt.js';
-import { parseCertificate } from './services/attestation.js';
+import { parseCertificate } from './services/x509-verify.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { price } from './utils/pricing.js';
 

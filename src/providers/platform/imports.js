@@ -28,7 +28,7 @@ import { randomId, PROVENANCE_SITE as SITE } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { providerError } from '../registry.js';
-import { providerDoName } from '../../durable-objects/provider-do.js';
+import { providerDoName } from './provider-ids.js';
 import { activeSigner, issuerName } from '../../services/issuer.js';
 import { signProvenance } from '../../../packages/verify/src/issuer.js';
 import { validateProvenancePayload } from '../../../packages/verify/src/provenance.js';

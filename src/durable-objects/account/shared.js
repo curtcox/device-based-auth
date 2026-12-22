@@ -46,6 +46,16 @@ export async function spendWithin(tx, budget, field, amount, now, message = "Thi
   return charged => tx.put(row, { ...holder, [field]: { month, microdollars: spent + charged } });
 }
 
+/** Gate kinds that can stand in for a recent sign-in: a factor, or another of the owner's devices. */
+export const REVERIFY_KINDS = Object.freeze(['webauthn', 'totp', 'dba-device']);
+
+/** active | expired | revoked */
+export function credentialState(cred, now = Date.now()) {
+  if (cred.revoked_at) return 'revoked';
+  if (cred.exp * 1000 <= now) return 'expired';
+  return 'active';
+}
+
 /** active | expired | revoked | used_up */
 export function enrollmentTokenState(token, now = Date.now()) {
   if (token.revoked_at) return 'revoked';

@@ -17,7 +17,7 @@
  *   watch is renewed daily (its stated expiry is cut to 36 hours) and every renewal catches up.
  */
 import { assert } from '../../utils/errors.js';
-import { googleCall } from './watch-google.js';
+import { googleCall } from './google-call.js';
 import { DAY, HOUR } from '../../utils/time.js';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users';
@@ -26,9 +26,6 @@ const MAX_CHANGES = 25;
 const MAX_PAGES = 3;
 const METADATA = 'https://www.googleapis.com/auth/gmail.metadata';
 const READONLY = 'https://www.googleapis.com/auth/gmail.readonly';
-/** The ProviderDO instance that holds a workspace link's routes. */
-export const LINK_INSTANCE = 'link';
-export const LINK_ID_RE = /^lnk_[0-9A-Z]{8,40}$/;
 export const GMAIL_EVENTS = Object.freeze(['gmail.message.added']);
 const MAILBOX_RE = /^mailbox:([^@\s:/?#]{1,64}@[A-Za-z0-9.-]{4,253})$/;
 

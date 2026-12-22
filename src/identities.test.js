@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call } from '../test-utils/env.js';
-import { identityAccount } from './services/identities.js';
+import { identityAccount } from './services/identity-key.js';
 
 // task B17 VX7: linked vendor identities, one account per identity, listed for siblings
 // (dba:identity:read) and in the joined view; unlinking frees the identity for another account.

@@ -29,7 +29,7 @@ import { rpc } from '../../utils/rpc.js';
 import { randomId } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
 import { flagEnabled } from '../registry.js';
-import { providerDoName } from '../../durable-objects/provider-do.js';
+import { providerDoName, LINK_INSTANCE, LINK_ID_RE } from './provider-ids.js';
 import { sealProviderSecret, unsealProviderSecret, unsealProviderDpopKey } from '../../services/sealing.js';
 import { issuerName } from '../../services/issuer.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
@@ -40,7 +40,7 @@ import microsoft from './microsoft.js';
 import google from './google.js';
 import microsoftWatch from './watch-microsoft.js';
 import googleWatch from './watch-google.js';
-import { LINK_INSTANCE, LINK_ID_RE, gmailScope, linkTopic } from './watch-google-gmail.js';
+import { gmailScope, linkTopic } from './watch-google-gmail.js';
 import { DAY, MINUTE } from '../../utils/time.js';
 
 export const WATCHES = Object.freeze({ microsoft: microsoftWatch, google: googleWatch });

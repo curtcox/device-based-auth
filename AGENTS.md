@@ -125,7 +125,8 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   out of `account/` internals.
 - **Module boundaries** (ESLint `no-restricted-imports`): services, auth, durable objects and
   providers do not import route handlers (`src/api/`), utils import nothing of the Worker's, and
-  packages never import `src/`.
+  packages never import `src/`. `scripts/import-cycles.test.js` keeps the static import graph
+  acyclic across `src/`, `packages/`, `scripts/` and `frontend/js/`.
 - **Constants live in the policy and time modules:** durations from `src/utils/time.js` (never
   `24 * 60 * 60 * 1000`), request and change limits in `src/utils/limits.js`, rates and prices as
   below. In `src/`, ESLint refuses duration literals, copies of the time units and numbers given

@@ -13,7 +13,7 @@ import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify/src/org-requirements.js';
 import { MEMBERSHIP_LIMITS } from '../utils/limits.js';
-import { cleanIdentity, identityIndexKey, identityAccount } from './identities.js';
+import { cleanIdentity, identityIndexKey, identityAccount } from './identity-key.js';
 
 /** The RosterDO name of one organisation. */
 export const rosterName = (provider, org) => `${provider}|${org}`;

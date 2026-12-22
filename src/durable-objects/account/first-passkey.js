@@ -1,7 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { gateActive, gateKey } from '../gates.js';
 import { noticeText } from '../../services/push.js';
-import { REVERIFY_KINDS } from './reverify.js';
+import { REVERIFY_KINDS } from './shared.js';
 import { DAY, HOUR } from '../../utils/time.js';
 
 /** How long a first passkey added without a confirmation waits before it counts. */

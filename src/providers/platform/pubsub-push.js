@@ -23,7 +23,7 @@
 import { assert, readText } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
 import { flagEnabled } from '../registry.js';
-import { providerDoName } from '../../durable-objects/provider-do.js';
+import { providerDoName, LINK_ID_RE, LINK_INSTANCE } from './provider-ids.js';
 import { configuredJwks } from '../../services/oidc-keys.js';
 import { issuerName } from '../../services/issuer.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
@@ -32,7 +32,6 @@ import { decodeJws } from '../../../packages/verify/src/jose.js';
 import google from './google.js';
 import { FORM_WATCH_RE } from './watch-google-forms.js';
 import { SUBSCRIPTION_RE, eventsItem, subscriptionInstall } from './watch-google-events.js';
-import { LINK_ID_RE, LINK_INSTANCE } from './watch-google-gmail.js';
 
 const GOOGLE_CONFIGURATION = 'https://accounts.google.com/.well-known/openid-configuration';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];

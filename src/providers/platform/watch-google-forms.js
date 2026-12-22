@@ -14,7 +14,7 @@
  *   two responses in the same instant are never skipped).
  */
 import { assert } from '../../utils/errors.js';
-import { googleCall } from './watch-google.js';
+import { googleCall } from './google-call.js';
 import { DAY } from '../../utils/time.js';
 
 const FORMS = 'https://forms.googleapis.com/v1/forms';

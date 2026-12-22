@@ -16,7 +16,7 @@ import { assert } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { MS_USER_AGENT } from './microsoft.js';
-import { LINK_INSTANCE } from './watch-google-gmail.js';
+import { LINK_INSTANCE } from './provider-ids.js';
 import { DIRECTORY_LIMITS, directoryRoute, cleanGroups, addMember } from './directory-sync.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0/';

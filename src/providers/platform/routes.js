@@ -17,7 +17,7 @@ import { randomId } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { flagEnabled } from '../registry.js';
-import { providerDoName } from '../../durable-objects/provider-do.js';
+import { providerDoName } from './provider-ids.js';
 import { unsealProviderSecret } from '../../services/sealing.js';
 import { activeSigner, issuerName } from '../../services/issuer.js';
 import { DBA_EVENT_SOURCE } from '../../services/joined-events.js';

@@ -6,11 +6,10 @@
  */
 import { api } from './api.js';
 import { signOut, reauthenticate, authMode, signedInLabel, enrollDashboardDevice, currentDevice } from './auth.js';
-import { h, $, replace, usd, money, num, badge, notice } from './html.js';
+import { h, $, replace, usd, money, num, badge, date, notice } from './html.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
 import { hint, describe, buttonHelp, helpId, withHelp } from './help.js';
 import { firstPasskeyWarning } from './first-passkey.js';
-import { takeoverWarning } from './dashboard-takeover.js';
 import { errorNotice, errorDocsLink } from './errors.js';
 
 /**
@@ -115,6 +114,22 @@ export async function busy(form, fn) {
 
 // ---------------------------------------------------------------------------------------------
 // The account strip and routing
+
+/** What the owner sees on every dashboard page while another account asks for one of its sites. */
+function takeoverWarning({ audience, to, due_at, allowed_at }) {
+  const path = `/api/v1/audience-takeovers/${enc(audience)}`;
+  const done = async text => { await refreshStrip(); await render(); flash('success', text); };
+  const refuseHelp = hint(`Refuse if you still run ${audience} or do not know who asks. The site stays yours, and nobody can ask for it again for 7 days.`);
+  const handHelp = hint('Hand it over only if you know that this account is meant to have the site. It does not have to wait any longer, and you cannot take the site back yourself.');
+  return notice('warn', h('span', { class: 'takeover-warning', dataset: { audience } },
+    h('strong', {}, `Another account asks to take over ${audience}. `), 'The account ', h('code', {}, to), ' proved that it runs the domain. ',
+    allowed_at ? 'You agreed, so it can take the site at any time.' : `From ${date(due_at)} it can take the site.`,
+    ` Every credential your account issued for ${audience} is then revoked. If you gave the domain away, do nothing.`),
+  h('div', { class: 'actions' },
+    confirmButton('Refuse', `Keep ${audience} in this account?`, async () => { await api(path, { method: 'DELETE' }); await done(`Refused: ${audience} stays in this account.`); }, { describedBy: refuseHelp }),
+    allowed_at ? null : confirmButton('Hand it over now', `Let ${to} have ${audience} at once?`, async () => { await api(`${path}/allow`, { method: 'POST' }); await done(`${to} can now take ${audience}.`); }, { describedBy: handHelp })),
+  refuseHelp, allowed_at ? null : handHelp);
+}
 
 /** Reload the account and redraw the strip above every page (balance, signed-in identity). */
 export async function refreshStrip() {

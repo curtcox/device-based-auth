@@ -25,7 +25,7 @@
 import { ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, decodeOid, concat, seq, oid, tlv, bits } from './der.js';
 import { b64u, jwkThumbprint } from '../../packages/verify/src/jose.js';
-import { parseCertificate, signedBy, basicConstraints } from './attestation.js';
+import { parseCertificate, signedBy, basicConstraints } from './x509-verify.js';
 import { reader, parseTpmPublic, parseCertInfo, tpmManufacturer, tpmObjectName, REQUIRED_ATTRIBUTES, requireTpmBound, parseTpmCrl } from './tpm-attestation.js';
 import { TPM_EK_ANCHORS } from './tpm-ek-anchors.js';
 import { HOUR, HOUR_SECONDS } from '../utils/time.js';

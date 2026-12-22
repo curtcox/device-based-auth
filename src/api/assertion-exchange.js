@@ -10,7 +10,7 @@ import { price } from '../utils/pricing.js';
 import { digest } from '../auth/tokens.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { ACCESS_TOKEN_TYPE, ASSERTION_TOKEN_SECONDS, SUBJECT_TOKEN_TYPES, verifyAssertion } from '../auth/assertions.js';
-import { identityAccount } from '../services/identities.js';
+import { identityAccount } from '../services/identity-key.js';
 import { connectorSite, connectorToken, connectorScope } from '../services/connectors.js';
 import { requireSettledPrices } from './vendor-routes.js';
 import { assertionIssuer, verifyIdJag } from '../auth/id-jag.js';

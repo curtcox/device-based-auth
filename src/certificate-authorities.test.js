@@ -9,7 +9,7 @@ import { makeRoot, signedChain, TEST_CA_OID } from '../test-utils/ca.js';
 import { price } from './utils/pricing.js';
 import { unseal } from './services/sealing.js';
 import { pemCertificates } from './services/customer-ca.js';
-import { parseCertificate } from './services/attestation.js';
+import { parseCertificate } from './services/x509-verify.js';
 
 // Task B6 CA2 (done/customer_ca_mtls.md §3, §6): customer certificate authorities, from the CSR
 // DBA answers to the chain the owner's PKI signed, and their deletion.

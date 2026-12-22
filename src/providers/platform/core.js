@@ -16,7 +16,7 @@ import { rpc } from '../../utils/rpc.js';
 import { price } from '../../utils/pricing.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { flagEnabled, providerError } from '../registry.js';
-import { providerDoName } from '../../durable-objects/provider-do.js';
+import { providerDoName } from './provider-ids.js';
 import { actionMatches } from '../../../packages/verify/src/grants.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { recordMembership } from '../../services/rosters.js';

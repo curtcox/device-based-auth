@@ -16,7 +16,7 @@
 import { ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, decodeOid, concat, integerHex, decodeTime } from './der.js';
 import { unb64u } from '../../packages/verify/src/jose.js';
-import { parseCertificate, basicConstraints, requireCaChain, requireRootedChain, signedByAny } from './attestation.js';
+import { parseCertificate, basicConstraints, requireCaChain, requireRootedChain, signedByAny } from './x509-verify.js';
 import { DAY, HOUR, MINUTE, HOUR_SECONDS } from '../utils/time.js';
 
 /**

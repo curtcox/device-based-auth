@@ -17,8 +17,8 @@
  */
 import { assert } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
-import { providerDoName } from '../../durable-objects/provider-do.js';
-import { googleCall } from './watch-google.js';
+import { providerDoName } from './provider-ids.js';
+import { googleCall } from './google-call.js';
 import { pubsubTopic } from './watch-google-forms.js';
 import { DAY } from '../../utils/time.js';
 

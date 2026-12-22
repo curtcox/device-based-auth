@@ -42,9 +42,6 @@ function publicRoute(row) {
   return { ...pub, watch: shown };
 }
 
-/** Canonical Durable Object name for one provider installation/tenant. */
-export const providerDoName = (provider, instance, id) => `${provider}:${instance}:${id}`;
-
 /** The live routes an item is for. A Gmail push names its mailbox, which every route watching it shares; others name their watch. */
 const watchedBy = (routes, item) => item?.mailbox
   ? routes.filter(r => r.watch.source?.kind === 'mailbox' && r.watch.source.id === item.mailbox)

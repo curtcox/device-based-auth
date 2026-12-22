@@ -1,5 +1,5 @@
 import { assert } from '../../utils/errors.js';
-import { credentialState } from './credentials.js';
+import { credentialState } from './shared.js';
 import { signInGateLists } from '../gates.js';
 
 const names = (value, id) => JSON.stringify(value ?? null).includes(`"${id}"`);

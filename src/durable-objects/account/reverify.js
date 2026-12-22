@@ -4,10 +4,9 @@ import { answerRequest, gateSignature, howPassed, requestKey } from '../gate-req
 import { askGates, newAsking, sendAsked, waitingFor } from './gate-asking.js';
 import { REVERIFY_MINUTES } from '../../auth/reverify.js';
 import { visibleFirstPasskey } from './first-passkey.js';
+import { REVERIFY_KINDS } from './shared.js';
 import { MINUTE } from '../../utils/time.js';
 
-/** Gate kinds that can stand in for a recent sign-in: a factor, or another of the owner's devices. */
-export const REVERIFY_KINDS = Object.freeze(['webauthn', 'totp', 'dba-device']);
 // How long the owner's gates have to answer a re-verification.
 const REVERIFY_TIMEOUT_S = 300;
 

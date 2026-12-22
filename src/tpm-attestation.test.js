@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { verifyTpmAttestation, microsoftTpmRootSpki, MICROSOFT_TPM_ROOT_SPKI_SHA256, parsePubArea, parseTpmCrl } from './services/tpm-attestation.js';
-import { parseCertificate, requireCaChain } from './services/attestation.js';
+import { parseCertificate, requireCaChain } from './services/x509-verify.js';
 import { tpmAuthority, tpmAttestation, tpmCrl, eccPubArea, certInfoFor } from '../test-utils/tpm-attestation.js';
 import { certificate, ext, spkiOf } from '../test-utils/android-attestation.js';
 import { seq, set, oid, utf8, tlv, bool, smallInt, bits } from './services/der.js';

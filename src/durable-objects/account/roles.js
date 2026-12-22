@@ -1,5 +1,5 @@
 import { assert } from '../../utils/errors.js';
-import { credentialState } from './credentials.js';
+import { credentialState } from './shared.js';
 import { credentialDeviceKeyId } from '../../../packages/verify/src/device-key.js';
 
 /**

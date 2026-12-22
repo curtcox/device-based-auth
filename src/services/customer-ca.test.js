@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { makeCaKey, caCsr, checkCaChain, pemCertificates, nameText, CA_CHAIN } from './customer-ca.js';
 import { children, parseOne, decodeOid } from './der.js';
-import { signedBy, parseCertificate } from './attestation.js';
+import { signedBy, parseCertificate } from './x509-verify.js';
 
 // Task B6 CA1 (done/customer_ca_mtls.md §4). Chains were made by openssl signing a CSR from this
 // module (scripts/generate-ca-fixtures.mjs); they are checked at the recorded time.

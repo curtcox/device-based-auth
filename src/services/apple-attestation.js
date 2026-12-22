@@ -13,7 +13,7 @@
 import { ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, concat } from './der.js';
 import { decodeCbor } from './cbor.js';
-import { parseCertificate, requireRootedChain } from './attestation.js';
+import { parseCertificate, requireRootedChain } from './x509-verify.js';
 import { MINUTE } from '../utils/time.js';
 
 /**

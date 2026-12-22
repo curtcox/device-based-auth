@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, runAlarms } from '../../test-utils/env.js';
 import { rpc } from '../utils/rpc.js';
-import { providerDoName, MAX_ETAG_ENTRIES } from './provider-do.js';
+import { MAX_ETAG_ENTRIES } from './provider-do.js';
+import { providerDoName } from '../providers/platform/provider-ids.js';
 
 describe('ProviderDO (task B17 VX3)', () => {
   let env;

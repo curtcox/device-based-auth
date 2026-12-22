@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { verifyAndroidAttestation, parseCertificate, createChallenge, checkChallenge, androidRevokedSerials, resetRevocationCache, ANDROID_ROOT_SPKI_SHA256 } from './services/attestation.js';
+import { verifyAndroidAttestation, createChallenge, checkChallenge, androidRevokedSerials, resetRevocationCache, ANDROID_ROOT_SPKI_SHA256 } from './services/attestation.js';
+import { parseCertificate } from './services/x509-verify.js';
 import { exportPublicJwk } from '../packages/verify/src/jose.js';
 import { attestationAuthority, attestationChain, forgedChain, applicationId } from '../test-utils/android-attestation.js';
 

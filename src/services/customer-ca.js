@@ -5,7 +5,7 @@
 import { ApiError } from '../utils/errors.js';
 import { tlv, seq, set, octets, bits, utf8, bool, explicit, integer, oid, children, parseOne, expectTag, decodeOid } from './der.js';
 import { spki, pem } from './x509.js';
-import { parseCertificate, basicConstraints, signedBy } from './attestation.js';
+import { parseCertificate, basicConstraints, signedBy } from './x509-verify.js';
 import { DAY, MINUTE } from '../utils/time.js';
 
 /** Bounds on an uploaded chain: the signed CA certificate and up to 4 parents. */

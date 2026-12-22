@@ -8,7 +8,7 @@ import { signEvent, postEvent, WEBHOOK_ATTEMPTS, WEBHOOK_BACKOFF_MS } from '../.
 import { nextNotice, noticeText } from '../../services/push.js';
 import { hasDbaAction } from '../../auth/reverify.js';
 import { checkGatesForIssue } from '../gates.js';
-import { PAGE, scheduleCompaction, enrollmentTokenState, dashboardState } from './shared.js';
+import { PAGE, scheduleCompaction, credentialState, enrollmentTokenState, dashboardState } from './shared.js';
 import { cancelConnectorSubscriptions } from './mcp-events.js';
 import { cancelConnectorTasks } from './mcp-tasks.js';
 import { FREE_LEDGER_ISSUES_PER_DAY } from '../../services/first-party.js';
@@ -436,11 +436,4 @@ export class AccountCredentials {
     if (rotation) await this.deliverOutbox(now);
     return result;
   }
-}
-
-/** active | expired | revoked */
-export function credentialState(cred, now = Date.now()) {
-  if (cred.revoked_at) return 'revoked';
-  if (cred.exp * 1000 <= now) return 'expired';
-  return 'active';
 }

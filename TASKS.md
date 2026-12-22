@@ -270,6 +270,3 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:curt needs:ops start:2027-01-05
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
-- [x] Keep auth, durable-objects and providers from importing src/api, with a lint rule ^no-api-reverse-imports needs:js,tests who:claude done:2026-12-21
-  Moved emailHash, PROVENANCE_SITE, cleanRedirectUri and MCP token auth out of src/api/; ESLint forbids src/api imports from lower layers
-- [/] Break the 7 import cycles in src/ and frontend/js/, and guard against new cycles ^no-import-cycles needs:js,tests after:no-api-reverse-imports who:claude

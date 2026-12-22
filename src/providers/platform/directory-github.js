@@ -20,6 +20,7 @@ import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { flagEnabled } from '../registry.js';
 import githubAdapter, { GITHUB_USER_AGENT, signAppJwt } from './github.js';
 import { DIRECTORY_LIMITS, directoryRoute, addMember } from './directory-sync.js';
+import { providerDoName } from './provider-ids.js';
 
 const API = 'https://api.github.com';
 const INSTANCE = githubAdapter.defaultInstance;
@@ -29,8 +30,7 @@ const DIGITS = /^[0-9]{1,20}$/;
 const PAGE_SIZE = 100;
 const PAGE_BUDGET = 100;
 const list = v => Array.isArray(v) ? v : [];
-// The installation's ProviderDO (provider-do.js providerDoName, not imported: that module imports this one).
-const doName = id => `github:${INSTANCE}:${id}`;
+const doName = id => providerDoName('github', INSTANCE, id);
 
 /** A narrowed installation token: `members: read` only, never handed out. */
 async function membersToken(env, installationId) {
