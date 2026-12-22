@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Revocable, device-bound authentication and authorization",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "workspaces": [
     "packages/*"

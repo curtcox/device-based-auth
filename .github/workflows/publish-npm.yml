@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26'
       - run: npm ci
       - run: npm test
       - run: node scripts/npm-release.mjs check --strict
@@ -38,10 +38,10 @@ jobs:
         with:
           name: npm-packages
           path: dist-npm/
-      # Trusted publishing needs npm 11.5.1 or later, which Node 24 brings.
+      # Trusted publishing needs npm 11.5.1 or later, which Node 26 brings.
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '26'
           registry-url: https://registry.npmjs.org
       - run: |
           while read -r tarball; do

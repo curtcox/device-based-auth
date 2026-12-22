@@ -69,7 +69,8 @@ wrangler.toml        Production config (bindings, hourly cron, STATUS_SHARDS); w
 
 ## Commands
 
-Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
+Node 26+ (the published packages also support Node 22 until its end of life, 2027-04-30; CI's `node-22`
+job tests them on it). `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 
 | Command | Use it for |
 |---------|-----------|

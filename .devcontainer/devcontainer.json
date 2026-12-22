@@ -3,7 +3,7 @@
   // dev container or codespace. post-create.sh clones hashbin.org, cronly and subetha beside this
   // checkout when they are missing and installs every repository's dependencies.
   "name": "devicebasedauth.org (four-site local stack)",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:26",
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "forwardPorts": [8787, 8788, 8789, 8790],
   "portsAttributes": {

@@ -14,7 +14,7 @@ Keep these repositories beside this checkout, and install their dependencies fir
 | `subetha` | `pnpm install --frozen-lockfile`, then `pnpm build` (pnpm 10.28.0) |
 
 Set `HASHBIN_DIR`, `CRONLY_DIR` or `SUBETHA_DIR` to use other checkout locations. Dependencies
-are never downloaded by the launcher. Node 22 or newer is required.
+are never downloaded by the launcher. Node 26 or newer is required.
 The Apps Script example also needs `curl`, to model Google's synchronous UrlFetchApp while the
 local Workers and fake Google issuer continue running in separate processes.
 
