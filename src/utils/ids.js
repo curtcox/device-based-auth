@@ -14,3 +14,6 @@ export async function derivedId(prefix, ...parts) {
 
 /** Enrollment tokens begin with this, so secret scanners can recognise one (services/secret-scanning.js). */
 export const ENROLLMENT_TOKEN_PREFIX = 'dbae_';
+
+/** Domain name of a site a provenance statement is published for (spec/provenance.md). */
+export const PROVENANCE_SITE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;

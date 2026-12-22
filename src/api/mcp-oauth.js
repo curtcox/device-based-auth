@@ -19,11 +19,12 @@ import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { signToken, verifyToken, digest, deriveValue } from '../auth/tokens.js';
 import { KEY_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT } from '../auth/scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
-import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
-import { activeSigner, issuerName, jwks } from '../services/issuer.js';
+import { signJws } from '../../packages/verify/src/jose.js';
+import { activeSigner, issuerName } from '../services/issuer.js';
 import { cimdClient, isCimdClientId } from '../auth/cimd.js';
 import { verifyClientAssertion } from '../auth/client-assertion.js';
-import { redirectMatches, isLoopback, knownClientByCimd } from '../auth/known-clients.js';
+import { cleanRedirectUri, redirectMatches, isLoopback, knownClientByCimd } from '../auth/known-clients.js';
+import { mcpResource } from '../auth/mcp-token.js';
 import { allocateStatus } from '../services/credentials.js';
 import { SECRET_METHODS, newClientSecret, presentedClientAuth, clientSecretValid } from '../auth/client-secrets.js';
 import { findConnectorSite } from '../services/audience-connectors.js';
@@ -40,8 +41,6 @@ export const clientRedirectAllowed = (client, redirectUri) => client.redirect_ur
 const MCP_DEFAULT_SCOPES = Object.freeze(['account:read', 'credentials:read', 'transactions:read']);
 export const MAX_REDIRECTS = 5;
 
-/** The protected resource: the MCP endpoint's own URL. */
-export const mcpResource = env => `${env.APP_ORIGIN}/mcp`;
 export const resourceMetadataUrl = env => `${env.APP_ORIGIN}/.well-known/oauth-protected-resource/mcp`;
 
 /** RFC 9728 protected-resource metadata for /mcp. */
@@ -50,20 +49,6 @@ export function protectedResourceMetadata(env) {
     resource: mcpResource(env), authorization_servers: [issuerName(env)], scopes_supported: KEY_SCOPES,
     bearer_methods_supported: ['header'], resource_name: 'devicebasedauth.org MCP server', resource_documentation: `${env.APP_ORIGIN}/docs/#agents`
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
-}
-
-/**
- * Redirect URIs a public client may register: https without a fragment, or http on a loopback
- * address for native apps (RFC 8252 §7.3).
- */
-export function cleanRedirectUri(value) {
-  let url;
-  try { url = new URL(String(value)); } catch { assert(false, 'invalid_redirect_uri', 'Each redirect_uri must be an absolute URL'); }
-  assert(!url.hash && !url.username && !url.password, 'invalid_redirect_uri', 'redirect_uris may not carry a fragment or credentials');
-  const loopback = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  assert(url.protocol === 'https:' || loopback, 'invalid_redirect_uri', 'redirect_uris must use https, or http on localhost / 127.0.0.1 / [::1]');
-  assert(url.href.length <= 512, 'invalid_redirect_uri', 'redirect_uris must be at most 512 characters');
-  return url.href;
 }
 
 function registrationError(error, description) {
@@ -253,30 +238,6 @@ async function tokenResponse(env, { account, id, scopes, clientId, refresh }) {
   const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
   const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub: account, aud: mcpResource(env), client_id: clientId.slice(0, 64), scope: scopes.join(' '), key_id: id, iat: now, exp: now + MCP_ACCESS_SECONDS, jti: randomId('at') }, signer.key);
   return { access_token: accessToken, token_type: 'Bearer', expires_in: MCP_ACCESS_SECONDS, refresh_token: refresh, scope: scopes.join(' ') };
-}
-
-/** Is this bearer token one of ours for the MCP resource (an at+jwt)? Cheap header check only. */
-export function isMcpAccessToken(token) {
-  try { return decodeJws(token).header.typ === 'at+jwt'; } catch { return false; }
-}
-
-/**
- * Authenticate an MCP access token: signature, issuer, audience, expiry, then the key record
- * (not revoked). It then acts like an API key with the token's scopes.
- */
-export async function authenticateMcpToken(token, env) {
-  let verified = null;
-  try {
-    const { header } = decodeJws(token);
-    const key = jwks(env).keys.find(k => k.kid === header.kid);
-    if (key) verified = await verifyJws(token, key);
-  } catch { verified = null; }
-  const p = verified?.payload;
-  assert(p && p.iss === issuerName(env) && p.aud === mcpResource(env) && Number.isSafeInteger(p.exp) && p.exp > Math.floor(Date.now() / 1000) && typeof p.sub === 'string' && typeof p.key_id === 'string', 'invalid_token', 'Access token is invalid or expired', 401);
-  const key = await rpc(env.ACCOUNTS, p.sub, 'authenticate-oauth-key', { id: p.key_id, rate: { id: p.key_id, limit: 120 } });
-  const { scopes: approved, ...limits } = key;
-  const scopes = String(p.scope || '').split(' ').filter(s => approved.includes(s));
-  return { account: p.sub, key_id: p.key_id, scopes, ...limits, session: false, kind: 'key', oauth: true, rated: true };
 }
 
 // ---- Connector records (task B17 VX6, src/services/connectors.js) -----------------------------

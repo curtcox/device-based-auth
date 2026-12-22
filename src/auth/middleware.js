@@ -5,7 +5,7 @@ import { verifyCredential, verifyProof, VerificationError, PROOF_MAX_AGE, CLOCK_
 import { networkLocation } from '../../packages/verify/src/verifier.js';
 import { jwks, withdrawnJwks, issuerName, appAudience } from '../services/issuer.js';
 import { sessionProvider } from '../providers/sign-in/index.js';
-import { isMcpAccessToken, authenticateMcpToken } from '../api/mcp-oauth.js';
+import { isMcpAccessToken, authenticateMcpToken } from './mcp-token.js';
 import { sameStatusEntry } from '../durable-objects/account-do.js';
 import { resolveDbaNet, measureDbaRtt } from './dba-net.js';
 import { REQUEST_LIMITS } from '../utils/limits.js';

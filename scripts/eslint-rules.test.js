@@ -40,6 +40,10 @@ test('keeps module boundaries', async () => {
   expect(await imports('../durable-objects/account/shared.js', 'src/api/example.js')).toBe(0);
   expect(await imports('./links.js', 'src/durable-objects/account/example.js')).toBe(0);
   expect(await imports('../api/keys.js', 'src/services/example.js')).toBe(1);
+  expect(await imports('../api/mcp-oauth.js', 'src/auth/example.js')).toBe(1);
+  expect(await imports('../../api/provenance.js', 'src/providers/platform/example.js')).toBe(1);
+  expect(await imports('../../api/email-address.js', 'src/durable-objects/account/example.js')).toBe(1);
+  expect(await imports('../api/keys.js', 'src/durable-objects/example.js')).toBe(1);
   expect(await imports('../services/email.js', 'src/utils/example.js')).toBe(1);
   expect(await imports('../../src/index.js', 'packages/cli/example.js')).toBe(1);
   expect(await imports('../../../src/index.js', 'packages/verify/src/example.js')).toBe(1);

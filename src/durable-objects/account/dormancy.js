@@ -1,7 +1,7 @@
 import { readBalance } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
 import { rpc } from '../../utils/rpc.js';
-import { emailHash } from '../../api/email-address.js';
+import { emailHash } from '../../auth/tokens.js';
 import { holdsMoney } from '../tally.js';
 import { emailConfigured } from '../../services/email.js';
 import { enrollmentTokenState } from './shared.js';

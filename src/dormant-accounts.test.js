@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, setFunds, call, newDevice } from '../test-utils/env.js';
 import { asDevice } from '../test-utils/signup.js';
-import { emailHash } from './api/email-address.js';
+import { emailHash } from './auth/tokens.js';
 import { recoveryHash } from './durable-objects/account/sign-in.js';
 import { DORMANT_AFTER_MS, DORMANT_NOTICE_MS, VISIT_INTERVAL_MS } from './durable-objects/account/dormancy.js';
 

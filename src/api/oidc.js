@@ -7,7 +7,8 @@ import { sha256b64u, signJws, decodeJws, verifyJws } from '../../packages/verify
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
 import { KEY_SCOPES, EMA_SCOPE } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { mcpClient, mcpResource, mcpScopes, namedAudiences, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
+import { mcpResource } from '../auth/mcp-token.js';
+import { mcpClient, mcpScopes, namedAudiences, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
 import { SECRET_METHODS } from '../auth/client-secrets.js';
 import { findConnectorSite } from '../services/audience-connectors.js';
 import { connectorActions, connectorAlso, connectorBudgets, gatewayActions } from '../services/connectors.js';

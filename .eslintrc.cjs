@@ -23,6 +23,10 @@ const ACCOUNT_INTERNALS = {
   group: ['**/durable-objects/account/*', './account/*', '!**/durable-objects/account/shared.js', '!./account/shared.js'],
   message: "AccountDO's operation groups are reached through rpc(env.ACCOUNTS, …), or account/shared.js; move a shared constant to src/utils/limits.js.",
 };
+const NO_API = {
+  group: ['../api/*', '../../api/*'],
+  message: 'Lower layers do not import route handlers in src/api/: move shared helpers into src/services, src/auth or src/utils.',
+};
 const restrict = (...patterns) => ['error', { patterns }];
 // Per-function size and complexity (^complexity-ratchet). Functions over these when the rules
 // arrived are held to scripts/lint-baseline.json by how far over they are, so they may only shrink.
@@ -45,7 +49,9 @@ module.exports = {
     { files: ['src/**/*.js'], excludedFiles: ['**/*.test.js', 'src/vendor/**', 'src/utils/pricing.js', 'src/utils/cost-policy.js', 'src/utils/limits.js'], plugins: ['dba'], rules: { 'dba/money-literal': 'error' } },
     { files: ['src/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-syntax': ['error', ...STDIN_READS, ...NAME_BRANCHES] } },
     { files: ['src/**/*.js'], excludedFiles: ['src/durable-objects/account/**', 'src/durable-objects/account-do.js', '**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS) } },
-    { files: ['src/services/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, { group: ['../api/*'], message: 'Services do not import route handlers: move what both need into src/services or src/utils.' }) } },
+    { files: ['src/services/**/*.js', 'src/auth/**/*.js', 'src/providers/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, NO_API) } },
+    { files: ['src/durable-objects/**/*.js'], excludedFiles: ['src/durable-objects/account/**', 'src/durable-objects/account-do.js', '**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, NO_API) } },
+    { files: ['src/durable-objects/account/**/*.js', 'src/durable-objects/account-do.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(NO_API) } },
     { files: ['src/utils/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, { group: ['../api/*', '../services/*', '../durable-objects/*', '../providers/*', '../auth/*'], message: 'src/utils is the bottom layer: it imports nothing else from src/.' }) } },
     // From packages/<name>/a.js the Worker is ../../src/, one level deeper per directory.
     ...[1, 2, 3, 4].map(depth => ({

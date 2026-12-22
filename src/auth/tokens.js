@@ -6,6 +6,9 @@ const encoder = new TextEncoder();
 /** SHA-256 digest of a string, base64url. Credentials are stored only as digests. */
 export async function digest(value) { return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value)))); }
 
+/** How the registry knows a verified email address: SHA-256 of it lower-cased, so it never stores the address. */
+export const emailHash = address => digest(`dba-email\n${String(address).trim().toLowerCase()}`);
+
 async function hmacKey(secret) { return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); }
 
 /** A value only this server can compute from `label` (HMAC-SHA256 under `secret`), base64url. */

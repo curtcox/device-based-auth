@@ -1,3 +1,5 @@
+import { assert } from '../utils/errors.js';
+
 /**
  * Known AI and integration clients (task B17 VX6, todo/vendor_integrations.md §4): data only.
  * A known client is shown on the consent page by name with what it is, and its redirect patterns
@@ -39,4 +41,17 @@ export function redirectMatches(registered, presented) {
 /** Are a known client's pinned redirects satisfied by these registered ones? */
 export function redirectsAllowedFor(known, redirects) {
   return redirects.every(r => known.redirects.some(p => p === 'loopback' ? (() => { try { return isLoopback(new URL(r)); } catch { return false; } })() : p === r));
+}
+
+/**
+ * Redirect URIs a public client may register: https without a fragment, or http on a loopback
+ * address for native apps (RFC 8252 §7.3).
+ */
+export function cleanRedirectUri(value) {
+  let url;
+  try { url = new URL(String(value)); } catch { assert(false, 'invalid_redirect_uri', 'Each redirect_uri must be an absolute URL'); }
+  assert(!url.hash && !url.username && !url.password, 'invalid_redirect_uri', 'redirect_uris may not carry a fragment or credentials');
+  assert(url.protocol === 'https:' || isLoopback(url), 'invalid_redirect_uri', 'redirect_uris must use https, or http on localhost / 127.0.0.1 / [::1]');
+  assert(url.href.length <= 512, 'invalid_redirect_uri', 'redirect_uris must be at most 512 characters');
+  return url.href;
 }

@@ -8,8 +8,7 @@
  * does only when a client sends a private_key_jwt assertion (src/auth/client-assertion.js: the
  * client's document and its same-host key set, both cached).
  */
-import { cleanRedirectUri } from '../api/mcp-oauth.js';
-import { knownClientByCimd, redirectsAllowedFor } from './known-clients.js';
+import { cleanRedirectUri, knownClientByCimd, redirectsAllowedFor } from './known-clients.js';
 import { issuerName } from '../services/issuer.js';
 import { localVendorFetch } from '../utils/vendor-fetch.js';
 import { HOUR_SECONDS } from '../utils/time.js';

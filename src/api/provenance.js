@@ -1,7 +1,7 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
-import { randomId } from '../utils/ids.js';
+import { randomId, PROVENANCE_SITE as SITE } from '../utils/ids.js';
 import { canAccess } from '../auth/scopes.js';
 import { activeSigner, issuerName } from '../services/issuer.js';
 import { signProvenance } from '../../packages/verify/src/issuer.js';
@@ -9,7 +9,6 @@ import { validateProvenancePayload } from '../../packages/verify/src/provenance.
 
 /** Scope that lets a credential ask for publisher-asserted provenance statements. */
 const PROVENANCE_SCOPE = 'provenance:sign';
-export const SITE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 /**
  * The source a GitHub Actions workload credential proves (spec/credential.md §6c `wl.github`, which

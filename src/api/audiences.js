@@ -1,5 +1,5 @@
 import { assert, readJson, ApiError } from '../utils/errors.js';
-import { cleanRedirectUri } from './mcp-oauth.js';
+import { cleanRedirectUri } from '../auth/known-clients.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';

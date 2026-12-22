@@ -123,8 +123,9 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   group; reach them only through `rpc(env.ACCOUNTS, id, op)`. `account-do.js` refuses to load on a
   mismatch, `src/account-operations.test.js` checks every call's name, and ESLint keeps other code
   out of `account/` internals.
-- **Module boundaries** (ESLint `no-restricted-imports`): services do not import route handlers,
-  utils import nothing of the Worker's, and packages never import `src/`.
+- **Module boundaries** (ESLint `no-restricted-imports`): services, auth, durable objects and
+  providers do not import route handlers (`src/api/`), utils import nothing of the Worker's, and
+  packages never import `src/`.
 - **Constants live in the policy and time modules:** durations from `src/utils/time.js` (never
   `24 * 60 * 60 * 1000`), request and change limits in `src/utils/limits.js`, rates and prices as
   below. In `src/`, ESLint refuses duration literals, copies of the time units and numbers given

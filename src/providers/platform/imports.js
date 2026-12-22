@@ -24,13 +24,12 @@
  */
 import { assert, readJson } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
-import { randomId } from '../../utils/ids.js';
+import { randomId, PROVENANCE_SITE as SITE } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { providerError } from '../registry.js';
 import { providerDoName } from '../../durable-objects/provider-do.js';
 import { activeSigner, issuerName } from '../../services/issuer.js';
-import { SITE } from '../../api/provenance.js';
 import { signProvenance } from '../../../packages/verify/src/issuer.js';
 import { validateProvenancePayload } from '../../../packages/verify/src/provenance.js';
 import { evaluateProviderAccess } from './access.js';
