@@ -47,7 +47,7 @@
     "eslint": "8.57.1",
     "eslint-plugin-dba": "file:scripts/eslint-plugin-dba",
     "jscpd": "5.4.4",
-    "todo": "github:curtcox/todo#v0.1.0",
+    "todo": "github:curtcox/todo#155fd140095286e1449c6c540c756ec7cb3953a2c71e76383761b6376a044c03",
     "vite": "8.3.8",
     "vitest": "5.0.3",
     "wrangler": "4.153.0"

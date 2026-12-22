@@ -1,0 +1,186 @@
+# devicebasedauth.org: work: archive
+
+Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their names are not reused there.
+
+## Launch blockers
+
+- [x] Credential and evaluation spec with conformance vectors ^L1
+  [spec/](spec/); every verifier runs the vectors in CI
+- [x] Worker scaffold from cronly (routes, local mode, Clerk, Stripe µ$ ledger, API keys, CI) ^L2
+- [x] Issuer keys, JWKS, `@devicebasedauth/verify`, inspector, playground, grant builder ^L3
+- [x] Enrollment (SDK, CLI, API), credential registry, dashboard ^L4
+  CSV/JSON export
+- [x] Revocation, status lists on R2, renewal, rotation, delegation ^L5
+  Revoking a credential revokes what it delegated
+- [x] Online authorize, usage counters, step-up, audience registry ^L6
+  Decision log keeps only a coarse country
+- [x] Docs with CI-executed samples, OpenAPI, llms.txt, MCP ^L7
+  Generated files are drift-tested
+- [x] OIDC provider; dashboard signs in with DBA credentials ^L8
+- [x] Website: dashboard, approvals, consent, developer tools, pricing, docs ^L13
+  Playwright in CI; light/dark; phone width
+- [x] Publish `@devicebasedauth/verify` and the CLI to npm ^L14 done:2026-12-16
+  - [x] Add the LICENSE file both packages name (MIT) who:claude done:2026-12-13
+  - [x] Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external done:2026-12-16
+- [x] Records do not outlive what paid for them ^L15
+
+## Soon after launch
+
+- [x] hashbin accepts DBA devices and DBA sign-in ^S2 done:2026-11-27
+  Live-checked
+- [x] Python and Go verifiers ^S5
+  **Owner**: publish to PyPI, tag the Go module
+- [x] Publish the Python verifier to PyPI and tag the Go module ^S5-publish needs:ops,secrets who:curt #external done:2026-12-18
+- [x] CLI auto-renewal at 2/3 of lifetime ^S7
+- [x] Issuer-key compromise recovery ^S9
+- [x] Re-sign lists signed by a withdrawn issuer key within the hour, not 12 hours ^resign-withdrawn who:claude needs:js done:2026-12-16
+- [x] `?dry_run=1` and balance on billable routes ^S10 who:claude done:2026-12-13
+- [x] CLI `dba list` ^S11
+- [x] Operation counts checked against the code ^S14
+  `src/cost-counts.test.js`
+- [x] subetha accepts DBA devices, sign-in and enrollment ^S15 done:2026-11-28
+  Live-checked, including a real deposit
+- [x] Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude done:2026-12-13
+- [x] Publish @devicebasedauth/verify 0.2.0 to npm ^verify-0-2-0 who:curt needs:ops,secrets #external done:2026-12-21
+  0.1.0 refuses account.changed events and grants that name where.lists or polygon areas; the version in packages/verify is now 0.2.0, with the CLI's pin. Run npm publish -w packages/verify (docs/ops/deployment.md §6). The CLI itself keeps 0.1.0 on npm until its next release.
+  npm answers 0.2.0 for @devicebasedauth/verify (checked 2026-12-20); left for the owner to tick.
+  Owner approved in session 2026-12-21; npm serves @devicebasedauth/verify 0.3.0
+
+## Decisions
+
+- [x] Who generates device private keys ^D1 done:2026-11-18
+  The device.
+  DBA only ever sees public keys.
+- [x] Credential format ^D2 needs:decide who:curt done:2026-12-15
+- [x] Offline and online verification, and who pays ^D3 done:2026-11-18
+  Offline free; online decisions metered and billed to the audience.
+- [x] Location constraints ^D4 done:2026-11-18
+- [x] Billing across sibling sites ^D5 done:2026-11-18
+- [x] Prices ^D6 done:2026-11-18
+- [x] Site sign-in alongside Clerk ^D7 done:2026-11-27
+- [x] Security email provider and payer ^D9 done:2026-11-21
+  Amazon SES; 200 µ$ per email, charged to the account (S8).
+- [x] Android Play Integrity ^D10 needs:decide who:curt done:2026-12-15
+- [x] Online decision price 12 → 14 µ$ ^D11 done:2026-11-18
+  Since raised to 15 by D18.
+- [x] Additional gates (master plan §6.4) ^D12 done:2026-11-19
+- [x] Paid accounts without Clerk ^D14 done:2026-11-21
+- [x] DPoP replay after an account object restarts ^D15 done:2026-11-22
+- [x] Network constraints (master plan §3.6) ^D16 done:2026-11-19
+- [x] Network constraint prices ^D17 needs:decide who:curt done:2026-12-15
+- [x] Month-rollover writes in the cost model ^D18 done:2026-11-27
+  Floor correction: reads/tokens 9, decisions/sign-ins 15, issue/rotate 89.
+- [x] Prices for joined accounts ^D20 needs:decide after:D19 who:curt done:2026-12-16
+- [x] GitHub: who holds access, identity, billing ^D21 done:2026-11-29
+- [-] Per-vendor prices (GitHub) ^D22
+  Superseded by D37: one price per operation family instead.
+- [-] Per-vendor prices (Anthropic) ^D25
+  Superseded by D37: one price per operation family instead.
+- [-] Per-vendor prices (OpenAI) ^D28
+  Superseded by D37: one price per operation family instead.
+- [-] Per-vendor prices (Microsoft) ^D31
+  Superseded by D37: one price per operation family instead.
+- [-] Per-vendor prices (Google) ^D34
+  Superseded by D37: one price per operation family instead.
+- [x] Anthropic and Claude: who pays, connectors, identity ^D24 done:2026-11-29
+- [x] OpenAI, ChatGPT and Codex: who pays, plugin, identity ^D27 done:2026-11-29
+- [x] Microsoft 365, Teams, Copilot and Azure ^D30 done:2026-11-29
+  [Plan](todo/microsoft_integration.md) §2.
+- [x] Google Workspace, Gemini, Cloud, Android and Chrome ^D33 done:2026-11-29
+  [Plan](todo/google_integration.md) §2.
+- [x] Vendor integrations as one programme ^D36 done:2026-11-29
+- [x] Family prices for vendor operations ^D37 done:2026-12-01
+- [x] Interactive documentation ^D38 done:2026-12-02
+  [Plan](todo/interactive_docs.md) §1, §11.
+
+## Backlog
+
+- [x] Revocation webhooks to audiences ^B1
+- [x] Fleet enrollment tokens (`dbae_`) ^B2
+- [x] X.509 client certificates for mTLS ^B3
+- [x] Shared replay cache for offline verifiers ^B4
+- [x] Customer-supplied issuer CAs ^B6 who:claude done:2026-12-13
+  Built; notes in [done/tasks_notes.md](done/tasks_notes.md), plan [done/customer_ca_mtls.md](done/customer_ca_mtls.md).
+- [x] File size check with a ratchet ^B8
+  (`scripts/check-file-sizes.mjs`); the baseline is empty
+- [x] Network constraints ^B10 who:claude done:2026-12-13
+  Built; notes in [done/tasks_notes.md](done/tasks_notes.md), plan [done/network_constraints.md](done/network_constraints.md).
+- [x] Network constraints follow-ups ^net-followups done:2026-12-13
+  - [x] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for done:2026-12-13
+- [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
+- [x] Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
+- [x] Frame 1.6: ask again when the stored credential was revoked ^frame-revoked-reconnect who:claude done:2026-12-15
+- [x] Unpaid refresh for subetha.us connectors ^unpaid-refresh who:claude done:2026-12-15
+  spec/credential.md §6d; subetha ^mcp-refresh.
+- [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
+- [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
+- [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
+- [x] Approval and consent pages let a dashboard device confirm it is you ^approve-reverify needs:js,tests who:claude done:2026-12-18
+- [x] Every error a page shows says how to fix it, or links to a docs entry that does ^error-docs needs:js,docs,tests who:claude done:2026-12-18
+- [x] Offer hashbin:aliases:share ^hashbin-aliases-share who:claude done:2026-12-19
+  Seed v24
+- [x] Architecture hygiene ([plan](done/architecture_hygiene.md)) ^arch-hygiene needs:js,tests done:2026-12-20
+  Finished parts: [done/tasks_notes_2.md](done/tasks_notes_2.md)
+- [x] Pay down the lint baseline, largest first (functions over the limits, copied code) ^debt-paydown needs:js,tests who:claude done:2026-12-20
+  - [x] Model-broker routes share one paid vendor call, answer and input checks (about 400 copied lines) ^debt-broker needs:js,tests who:claude done:2026-12-20
+    src/api/broker-link.js and services/broker-input.js; duplication 1360 to 978 lines
+  - [x] RegistryDO operations in a table by area, not one 140-line switch ^debt-registry needs:js,tests who:claude done:2026-12-20
+    registry/audiences.js and registry/holders.js
+  - [x] AccountDO op_authorize split into its checks (complexity 79) ^debt-authorize needs:js,tests who:claude done:2026-12-20
+    Credential, usage, confirmation, gate and sign-in checks are their own functions; behaviour unchanged
+  - [x] verify: validateGrant and evaluateGrant split per constraint (complexity 64 and 69) ^debt-grants needs:js,tests who:claude done:2026-12-20
+    grant-validation.js and grant-evaluation.js; 1.4M old/new comparisons agreed
+  - [x] createVerifier split (270 lines): keys and status cache, proof, grants ^debt-verifier needs:js,tests who:claude done:2026-12-20
+    verifier-request.js, verifier-issuer.js, verifier-lookups.js
+  - [x] OIDC authorize and token endpoints split (complexity 47 and 40) ^debt-oidc needs:js,tests who:claude done:2026-12-20
+    Token grants in a table; consent, latency and token steps are functions
+  - [x] Worker fetch, gateway and MCP handlers split (complexity 54, 49, 48) ^debt-handlers needs:js,tests who:claude done:2026-12-20
+    Worker fetch in steps; gateway and MCP methods in tables; gateway-rpc.js shares the gateway's replies and refusals
+  - [x] Vendor matchRequest methods as route tables: GitHub, Microsoft, Google (complexity 57, 42) ^debt-platform-match needs:js,tests who:claude done:2026-12-20
+    Rule tables with one matcher (proxy-path.js matchRule); 600,000 random requests answered as before
+  - [x] Attestation and Sigstore verifiers split into steps (complexity 58, 52) ^debt-attestation needs:js,tests who:claude done:2026-12-20
+    Sigstore, mdoc, Android, Apple, TPM and EK verifiers in steps; 95,251 valid and corrupted attestations answered as before
+  All parts done; the lint baseline holds what is left
+
+## Ecosystem principles
+
+- [x] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude done:2026-12-15
+  - [x] Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
+- [x] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
+- [x] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude done:2026-12-13
+- [x] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export who:claude done:2026-12-13
+- [x] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt done:2026-12-16
+- [x] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude done:2026-12-15
+- [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
+- [x] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude done:2026-12-13
+- [x] Generate prices from the cost model and serve a labeled prices endpoint ^generated-prices who:claude done:2026-12-13
+- [x] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude done:2026-12-13
+- [x] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude done:2026-12-15
+- [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
+- [x] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths who:claude done:2026-12-15
+- [x] Audit the principles AGENTS.md lists as not yet audited (§3.1.3, §3.3.1, §4.1.3, §8.3.3, §9.3, §9.4, §10.2, §11) ^principles-audit who:claude needs:js done:2026-12-16
+  - [x] Optional monthly spending limit per site when an AI client connects; say so when there is none (§9.3) ^connector-budgets who:claude needs:js done:2026-12-16
+  - [x] The consent screen's other sites start unticked (§9.3) ^connector-untick who:claude needs:js done:2026-12-16
+  - [x] Docs send third-party web apps to the frame; the SDK is for a site's own origin (§8.3.3) ^sdk-frame-docs who:claude needs:docs done:2026-12-16
+  - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
+- [x] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests who:claude done:2026-12-18
+- [x] First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18
+- [x] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests done:2026-12-20
+  Each request compares the challenge with the nonce it sent; SDK 1.9.0 and the CLI; dba.test.js, client.test.js
+- [x] Approve the device sign-in price: login_device at 25 µ$, its floor (login's 18 µ$ is below its cost) ^approve-device-sign who:curt needs:decide done:2026-12-20
+  Approved by the owner in session 2026-12-20: 25 µ$. Recorded in docs/business/pricing.md; nothing is left but to tick this
+  Approved by the owner in session 2026-12-20
+- [x] Pay down what is left of the lint baseline: copied code in AccountDO, the CLI and scripts, then the most complex functions ^debt-paydown-2 needs:js,tests who:claude done:2026-12-21
+- [x] Offer cronly:account in the cronly catalog, as cronly.org's setup file has since 2026-12-21 (the deploy check fails without it) ^cronly-account-scope needs:js who:claude done:2026-12-21
+  Seed v27
+- [x] Third paydown of the lint baseline: the Worker (src/) to zero first, then packages/verify and the CLI ^debt-paydown-3 needs:js,tests who:claude done:2026-12-21
+- [x] Pay down the lint baseline in the frontend pages: split the functions over the limits, share copied code ^debt-paydown-4 needs:js,tests who:claude done:2026-12-21
+- [x] Fifth paydown of the lint baseline: scripts, the Apps Script client, the Looker Studio connector and the conformance export (none needs a release) ^debt-paydown-5 needs:js,tests who:claude done:2026-12-21
+- [x] Offer subetha:tokens:write (gated, never fail-open) in the subetha catalog, as subetha.us's setup file has since 2026-12-21 (the deploy check fails without it) ^subetha-tokens-scope needs:js done:2026-12-21
+  Seed v30. Found uncommitted in the working tree; matches subetha.us's live setup file exactly, gates included
+- [x] Sixth paydown of the lint baseline: the embeddable frame and the docs kit, each with a new release ^frame-docs-kit-release needs:js,tests who:claude done:2026-12-21
+- [x] Seventh paydown of the lint baseline: one device-key module for the Chrome extension, Office add-in and SPFx web parts, copied into each ^device-key-copies needs:js,tests who:claude done:2026-12-21
+  packages/device-key/device-key.js, copied beside the extension, add-in and SPFx cores (scripts/sync-device-key.mjs, drift test); old vs new cores agree on 80,000 random calls against fake servers. Every lint baseline count is now 0
+- [x] Keep the mcp-tools example's transcript under its 64 KiB limit as tools are added ^mcp-tools-transcript-size needs:js,docs who:claude done:2026-12-21
+  At 65440 of 65536 bytes after ^enrollment-token-requests: the whole tools/list answer is recorded. Choose between MCP tools/list pagination, a narrower listing in the example, or splitting it; don't raise the limit.
+  example.json omits (inputSchema, description, _meta) leaves them out of the recording like varies; transcript 65440 → 30480 bytes, about 300 B per added tool
