@@ -8,6 +8,15 @@ import { verifyToken } from '../auth/tokens.js';
 import { applyAnsweredChange, REQUESTABLE_GATES } from './change-requests.js';
 import { rosterName } from '../services/rosters.js';
 
+/** One gate with what uses it, or all of them. */
+async function readGates(id, env, auth) {
+  if (!id) return withRosterCounts(env, await rpc(env.ACCOUNTS, auth.account, 'list-gates'));
+  const gate = (await rpc(env.ACCOUNTS, auth.account, 'list-gates')).items.find(g => g.id === id && !g.builtin);
+  assert(gate, 'not_found', 'Gate not found', 404);
+  const { credentials, sign_in_gates } = await rpc(env.ACCOUNTS, auth.account, 'gate-uses', { id: gate.id });
+  return { ...gate, used_by: { credentials, sign_in_gates } };
+}
+
 /**
  * The account's gates (task B7): GET lists them (with the built-in owner gate), POST adds one,
  * DELETE removes one. Changing gates needs a recent sign-in (plan §8): a stolen session must not
@@ -17,13 +26,7 @@ import { rosterName } from '../services/rosters.js';
  * passkey still waiting cancels it without a recent sign-in.
  */
 export async function gates(route, request, env, auth) {
-  if (request.method === 'GET' && route.params.id) {
-    const gate = (await rpc(env.ACCOUNTS, auth.account, 'list-gates')).items.find(g => g.id === route.params.id && !g.builtin);
-    assert(gate, 'not_found', 'Gate not found', 404);
-    const { credentials, sign_in_gates } = await rpc(env.ACCOUNTS, auth.account, 'gate-uses', { id: gate.id });
-    return { ...gate, used_by: { credentials, sign_in_gates } };
-  }
-  if (request.method === 'GET') return withRosterCounts(env, await rpc(env.ACCOUNTS, auth.account, 'list-gates'));
+  if (request.method === 'GET') return readGates(route.params.id, env, auth);
   if (new URL(request.url).pathname.endsWith('/test')) return testGate(route, env, auth);
   const person = auth.kind === 'device' && canAccess(auth, SESSION);
   if (person && route.params.id && !recentlySignedIn(auth)) return finishOrCancelFirstPasskey(route, request, env, auth);

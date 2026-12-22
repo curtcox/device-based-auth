@@ -37,6 +37,19 @@ const gatesRefused = (req, client_id) => req.entries.some(e => e.by === 'by_time
   ? signInDenied('by_timeout_refused', `Nobody answered in time, and ${client_id} does not accept sign-ins allowed by silence`)
   : signInDenied('gate_denied', 'The sign-in was not approved');
 
+/** Why a sign-in with no gate cannot finish now (refused, or to be timed first), or a falsy value. */
+function ungatedRefusal(policy, wanted, client_id, timing) {
+  if (policy?.require) return signInDenied('gate_required', `${client_id} requires a sign-in gate; add one for it in your devicebasedauth.org dashboard`);
+  if (!meetsAcr(ACR.session, wanted)) return signInDenied('acr_not_met', `${client_id} asked for a gated sign-in (acr_not_met); add a sign-in gate in your devicebasedauth.org dashboard`);
+  return timing();
+}
+
+/** The refusal when the owner's gates are not of the kinds the site requires, or null. */
+async function policyRefusal(tx, policy, entries, client_id) {
+  if (policy?.require && !meetsPolicy(entries, policy.kinds ?? null, await loadGates(tx, entries.flatMap(e => e.any)))) return signInDenied('gate_required', `${client_id} requires sign-in gates of other kinds (${policy.kinds?.join(', ')})`);
+  return null;
+}
+
 /**
  * Gated sign-ins and confirmations: sign-in gate settings, Sign in with devicebasedauth.org and its
  * authorization codes, periodic confirmation of credentials, and the dashboard's own sign-in gate
@@ -152,14 +165,11 @@ export class AccountSignIn {
         return { status: 'stored' };
       };
       if (!entries) {
-        if (policy?.require) return signInDenied('gate_required', `${client_id} requires a sign-in gate; add one for it in your devicebasedauth.org dashboard`);
-        if (!meetsAcr(ACR.session, wanted)) return signInDenied('acr_not_met', `${client_id} asked for a gated sign-in (acr_not_met); add a sign-in gate in your devicebasedauth.org dashboard`);
-        const timed = timing();
-        if (timed) return timed;
-        return store({ acr: ACR.session });
+        return ungatedRefusal(policy, wanted, client_id, timing) || store({ acr: ACR.session });
       }
       const candidate = { gates: entries, fail_open: policy?.fail_open !== false };
-      if (policy?.require && !meetsPolicy(entries, policy.kinds ?? null, await loadGates(tx, entries.flatMap(e => e.any)))) return signInDenied('gate_required', `${client_id} requires sign-in gates of other kinds (${policy.kinds?.join(', ')})`);
+      const unsuitable = await policyRefusal(tx, policy, entries, client_id);
+      if (unsuitable) return unsuitable;
       const subject = { purpose: 'sign_in', action: 'sign_in', audience: client_id, requester, signature: gateSignature(candidate) };
       let req = await findRequest(tx, subject, now);
       if (req) await this.refreshed(tx, req, now, asking.byTimeout);
@@ -395,6 +405,9 @@ function signInNet(settings, client_id) {
   return Object.hasOwn(audiences, client_id) ? audiences[client_id] : settings.net?.default ?? null;
 }
 
+/** The sign-in network rule for a site; null names the default one. */
+const ruleFor = (settings, site) => site === null ? settings.net?.default ?? null : signInNet(settings, site);
+
 /**
  * Removing or changing a sign-in network rule loosens it unless the new one allows no more
  * addresses: each new CIDR inside an old one, no list or host name the old one did not name, and
@@ -408,9 +421,9 @@ function netLoosening(current, merged) {
   if (before && !(after && ruleNarrower(after, before))) out.push(...(current.dashboard || []));
   const sites = new Set([null, ...Object.keys(current.net?.audiences || {})]);
   for (const site of sites) {
-    const before = site === null ? current.net?.default ?? null : signInNet(current, site);
+    const before = ruleFor(current, site);
     if (!before) continue;
-    const after = site === null ? merged.net?.default ?? null : signInNet(merged, site);
+    const after = ruleFor(merged, site);
     if (after && ruleNarrower(after, before)) continue;
     out.push(...((site === null ? current.default : current.audiences?.[site] ?? current.default) || []));
   }

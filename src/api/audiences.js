@@ -139,6 +139,29 @@ function cleanSignInSubject(value, { namespace, catalog, sign_in_gates }) {
 /** Public audience record: the webhook URL and what it receives are the owner's business. */
 function publicAudience({ revocation_webhook: _hook, account_events: _events, ...audience }) { return audience; }
 
+/** Register an audience whose domain the caller has proven. */
+async function createAudience(body, env, auth) {
+  assert(body.account_events === undefined, 'invalid_account_events', 'Register the audience first, then turn on account_events with PATCH');
+  const name = String(body.name ?? '').toLowerCase();
+  assert(AUDIENCE_NAME.test(name), 'invalid_audience', 'name must be a lower-case domain name you control');
+  const record = newAudience(name, body, env);
+  if (!domainProofUrl(env, name).startsWith('http:')) {
+    const proof = await checkDomainProof(env, name, auth.account, { legacy: true });
+    assert(proof.verified, 'domain_unverified', `Publish your domain proof at ${proof.url}, then retry`, 403, { reason: proof.reason, url: proof.url });
+  }
+  return registerAudience(record, env, auth);
+}
+
+/** The new account_events setting, once the owner may choose it and there is a webhook to send to. */
+function accountEventsChange(wanted, current, changes, auth) {
+  assert(typeof wanted === 'boolean', 'invalid_account_events', 'account_events must be true or false');
+  // Not a staging credential's business: this tells a site about the whole account.
+  if (wanted && !current.account_events) requireRecentSignIn(auth, 'send your account changes to a site', 'account_events_on');
+  const webhook = changes.revocation_webhook === undefined ? current.revocation_webhook : changes.revocation_webhook;
+  assert(!wanted || webhook, 'no_webhook', 'Set revocation_webhook on the audience first', 409);
+  return wanted;
+}
+
 export async function audiences(route, request, env, auth) {
   if (request.method === 'GET' && route.params.name) return publicAudience(await rpc(env.REGISTRY, 'global', 'get', { name: route.params.name }));
   if (request.method === 'GET') {
@@ -157,26 +180,12 @@ export async function audiences(route, request, env, auth) {
   }
   const body = await readJson(request, 65536);
   if (request.method === 'POST') {
-    assert(body.account_events === undefined, 'invalid_account_events', 'Register the audience first, then turn on account_events with PATCH');
-    const name = String(body.name ?? '').toLowerCase();
-    assert(AUDIENCE_NAME.test(name), 'invalid_audience', 'name must be a lower-case domain name you control');
-    const record = newAudience(name, body, env);
-    if (!domainProofUrl(env, name).startsWith('http:')) {
-      const proof = await checkDomainProof(env, name, auth.account, { legacy: true });
-      assert(proof.verified, 'domain_unverified', `Publish your domain proof at ${proof.url}, then retry`, 403, { reason: proof.reason, url: proof.url });
-    }
-    return registerAudience(record, env, auth);
+    return createAudience(body, env, auth);
   }
   const current = await rpc(env.REGISTRY, 'global', 'get', { name: route.params.name });
   assert(current.owner === auth.account, 'forbidden', 'You do not own this audience', 403);
   const changes = audienceChanges(current, body, env);
-  if (body.account_events !== undefined) {
-    assert(typeof body.account_events === 'boolean', 'invalid_account_events', 'account_events must be true or false');
-    // Not a staging credential's business: this tells a site about the whole account.
-    if (body.account_events && !current.account_events) requireRecentSignIn(auth, 'send your account changes to a site', 'account_events_on');
-    assert(!body.account_events || (changes.revocation_webhook ?? (changes.revocation_webhook === null ? null : current.revocation_webhook)), 'no_webhook', 'Set revocation_webhook on the audience first', 409);
-    changes.account_events = body.account_events;
-  }
+  if (body.account_events !== undefined) changes.account_events = accountEventsChange(body.account_events, current, changes, auth);
   return updateAudience(current, changes, env, auth);
 }
 

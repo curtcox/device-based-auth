@@ -103,6 +103,24 @@ export async function settleBy(tx, before, result) {
   if (alarm === null || alarm > result.flush_at) await tx.setAlarm(result.flush_at);
 }
 
+/** Add a charge to the month's and the day's totals. */
+function countUsage(state, { kind, amount, audience }) {
+  state.month.spent_microdollars += amount;
+  state.day.spent_microdollars = (state.day.spent_microdollars || 0) + amount;
+  state.month.by_kind[kind] = (state.month.by_kind[kind] || 0) + amount;
+  state.month.counts[kind] = (state.month.counts[kind] || 0) + 1;
+  // Today's counts per kind back the per-account daily issuance limit at no extra write.
+  (state.day.counts ||= {})[kind] = (state.day.counts[kind] || 0) + 1;
+  // Per-audience counts for the audience console: online decisions and sign-ins are billed to the
+  // audience's owner, who wants to see them by site. Kept in the month row already being written,
+  // so it costs no extra storage operation.
+  if (typeof audience === 'string') {
+    const usage = (state.month.by_audience ||= {})[audience] ||= { counts: {}, spent_microdollars: 0 };
+    usage.counts[kind] = (usage.counts[kind] || 0) + 1;
+    usage.spent_microdollars += amount;
+  }
+}
+
 /**
  * Charge a fixed price inside a storage transaction, against the account's tally lease.
  * aggregate=true records the charge in today's summary instead of its own ledger row
@@ -128,20 +146,7 @@ export async function charge(tx, { id, kind, amount, aggregate = false, detail, 
     if (!result.ok) throw leaseShort(state.tally_account, amount, { needed_microdollars: amount - result.available_microdollars, price_microdollars: amount });
     await settleBy(tx, state.meter, result);
   }
-  state.month.spent_microdollars += amount;
-  state.day.spent_microdollars = (state.day.spent_microdollars || 0) + amount;
-  state.month.by_kind[kind] = (state.month.by_kind[kind] || 0) + amount;
-  state.month.counts[kind] = (state.month.counts[kind] || 0) + 1;
-  // Today's counts per kind back the per-account daily issuance limit at no extra write.
-  (state.day.counts ||= {})[kind] = (state.day.counts[kind] || 0) + 1;
-  // Per-audience counts for the audience console: online decisions and sign-ins are billed to the
-  // audience's owner, who wants to see them by site. Kept in the month row already being written,
-  // so it costs no extra storage operation.
-  if (typeof detail?.audience === 'string') {
-    const usage = (state.month.by_audience ||= {})[detail.audience] ||= { counts: {}, spent_microdollars: 0 };
-    usage.counts[kind] = (usage.counts[kind] || 0) + 1;
-    usage.spent_microdollars += amount;
-  }
+  countUsage(state, { kind, amount, audience: detail?.audience });
   if (aggregate) {
     const agg = state.day.aggregates[kind] ||= { count: 0, amount: 0 };
     agg.count += 1; agg.amount += amount;

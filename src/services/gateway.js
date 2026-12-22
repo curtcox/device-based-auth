@@ -182,6 +182,21 @@ function rpcMessage(text, type) {
 
 const failure = message => ({ content: [{ type: 'text', text: JSON.stringify({ error: message }) }], isError: true });
 
+/** A site's MCP result as it came, or an error result that says what was wrong with its answer. */
+async function siteAnswer(site, response) {
+  const text = await boundedText(response, GATEWAY_RESULT_CHARS + 4096);
+  if (text === null) return failure(`${site.name} answered with more than ${GATEWAY_RESULT_CHARS} characters; ask for less (a narrower query or a smaller page)`);
+  if (!response.ok) {
+    const wwwAuth = (response.status === 401 || response.status === 403) ? response.headers.get('WWW-Authenticate') : null;
+    return wwwAuth ? { ...failure(`${site.name} answered HTTP ${response.status}`), _meta: { 'mcp/www_authenticate': [wwwAuth] } } : failure(`${site.name} answered HTTP ${response.status}`);
+  }
+  let message;
+  try { message = rpcMessage(text, response.headers.get('Content-Type') || ''); } catch { return failure(`${site.name} answered something that is not an MCP message`); }
+  if (message?.error) return failure(`${site.name}: ${String(message.error.message ?? 'error').slice(0, 500)}`);
+  if (!message?.result || JSON.stringify(message.result).length > GATEWAY_RESULT_CHARS) return failure(`${site.name}'s result is missing or larger than ${GATEWAY_RESULT_CHARS} characters`);
+  return message.result;
+}
+
 /**
  * Call one site tool for a record: a 5-minute token for that site, one JSON-RPC tools/call to its
  * MCP URL, and the site's result as it came (or an error result the client can show). `meta`
@@ -203,17 +218,7 @@ export async function callSiteTool(env, account, record, { tool, args, meta }, {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-11-25' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool.tool, arguments: args, ...(meta ? { _meta: meta } : {}) } })
     });
-    const text = await boundedText(response, GATEWAY_RESULT_CHARS + 4096);
-    if (text === null) return failure(`${site.name} answered with more than ${GATEWAY_RESULT_CHARS} characters; ask for less (a narrower query or a smaller page)`);
-    if (!response.ok) {
-      const wwwAuth = (response.status === 401 || response.status === 403) ? response.headers.get('WWW-Authenticate') : null;
-      return wwwAuth ? { ...failure(`${site.name} answered HTTP ${response.status}`), _meta: { 'mcp/www_authenticate': [wwwAuth] } } : failure(`${site.name} answered HTTP ${response.status}`);
-    }
-    let message;
-    try { message = rpcMessage(text, response.headers.get('Content-Type') || ''); } catch { return failure(`${site.name} answered something that is not an MCP message`); }
-    if (message?.error) return failure(`${site.name}: ${String(message.error.message ?? 'error').slice(0, 500)}`);
-    if (!message?.result || JSON.stringify(message.result).length > GATEWAY_RESULT_CHARS) return failure(`${site.name}'s result is missing or larger than ${GATEWAY_RESULT_CHARS} characters`);
-    return message.result;
+    return await siteAnswer(site, response);
   } catch (error) {
     if (signal?.aborted) return failure('Task was cancelled');
     return failure(error?.name === 'AbortError' ? `${site.name} did not answer within ${timeoutMs / 1000} seconds` : `${site.name} could not be reached`);

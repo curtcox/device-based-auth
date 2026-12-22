@@ -20,6 +20,37 @@ const VENDOR_TIMEOUT_MS = 10 * MINUTE;
 /** Does a grant allow this payer? A grant without limits.payers allows only links. */
 const grantAllowsPayer = (grant, payer) => grant.limits?.payers === undefined ? payer === 'link' : grant.limits.payers.includes(payer);
 
+/** The grants that allow every requested tool. Without a grant, server-side tools need the caller's opt-in. */
+function grantsAllowingTools(usable, sessionSet, tools, allowedServerTools) {
+  if (usable.length) {
+    const allowed = usable.filter(grant => {
+      if (grant.limits?.tools !== undefined) return tools.every(t => toolAllowedByGrant(grant.limits.tools, t));
+      if (sessionSet.has(grant)) return tools.every(t => !isServerTool(t) || allowedServerTools.includes(t));
+      return false;
+    });
+    assert(allowed.length, 'tools_not_granted', 'None of this credential\'s matching grants allow the requested tools (grant limits.tools explicitly)', 403, { tools });
+    return allowed;
+  }
+  const blocked = tools.filter(t => isServerTool(t) && !allowedServerTools.includes(t));
+  assert(!blocked.length, 'tools_not_granted', 'Server-side model tools are off by default; send DBA-Allow-Server-Tools naming the server tools to opt in, or use a device grant with limits.tools', 403, { tools: blocked });
+  return usable;
+}
+
+/** The monthly budget these grants put on the call, or null when one of them has none. */
+function grantBudget(auth, usable, { payer, link }) {
+  if (payer === 'link' && link === undefined && usable.some(grant => grant.limits?.links !== undefined)) {
+    return {
+      cid: auth.device.payload.cid,
+      grants: usable.map(grant => ({
+        links: grant.limits?.links ?? null,
+        limit_microdollars: grant.limits?.spend_usd_per_month !== undefined ? Math.round(grant.limits.spend_usd_per_month * 1e6) : null
+      }))
+    };
+  }
+  if (usable.some(grant => grant.limits?.spend_usd_per_month === undefined)) return null;
+  return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(grant => grant.limits.spend_usd_per_month)) * 1e6) };
+}
+
 /**
  * Who may call which model. The scope models:invoke (a dashboard session, an API key or
  * connected app holding it, or a device grant for dba:models:invoke with no resources) reaches
@@ -57,31 +88,8 @@ export function requireModelGrant(auth, family, model, { maxOutputTokens, link, 
     usable = usable.filter(grant => grant.limits?.links === undefined || grant.limits.links.includes(link));
     assert(usable.length, 'link_not_granted', 'This credential may not use that provider link; its matching grant restricts limits.links', 403);
   }
-  if (tools.length) {
-    if (usable.length) {
-      usable = usable.filter(grant => {
-        if (grant.limits?.tools !== undefined) return tools.every(t => toolAllowedByGrant(grant.limits.tools, t));
-        if (sessionSet.has(grant)) return tools.every(t => !isServerTool(t) || allowedServerTools.includes(t));
-        return false;
-      });
-      assert(usable.length, 'tools_not_granted', 'None of this credential\'s matching grants allow the requested tools (grant limits.tools explicitly)', 403, { tools });
-    } else {
-      const blocked = tools.filter(t => isServerTool(t) && !allowedServerTools.includes(t));
-      assert(!blocked.length, 'tools_not_granted', 'Server-side model tools are off by default; send DBA-Allow-Server-Tools naming the server tools to opt in, or use a device grant with limits.tools', 403, { tools: blocked });
-    }
-  }
-  if (!usable.length) return null;
-  if (payer === 'link' && link === undefined && usable.some(grant => grant.limits?.links !== undefined)) {
-    return {
-      cid: auth.device.payload.cid,
-      grants: usable.map(grant => ({
-        links: grant.limits?.links ?? null,
-        limit_microdollars: grant.limits?.spend_usd_per_month !== undefined ? Math.round(grant.limits.spend_usd_per_month * 1e6) : null
-      }))
-    };
-  }
-  if (usable.some(grant => grant.limits?.spend_usd_per_month === undefined)) return null;
-  return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(grant => grant.limits.spend_usd_per_month)) * 1e6) };
+  if (tools.length) usable = grantsAllowingTools(usable, sessionSet, tools, allowedServerTools);
+  return usable.length ? grantBudget(auth, usable, { payer, link }) : null;
 }
 
 /** The credential's grants that allow `action` now with nothing left to check online. */

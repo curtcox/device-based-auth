@@ -58,24 +58,29 @@ async function call(fetcher, url, init) {
   return { status: response.status, json };
 }
 
+async function duoPush(gate, secret, what, { fetcher, now }) {
+  const date = new Date(now).toUTCString().replace('GMT', '-0000');
+  const params = { username: gate.username, factor: 'push', device: 'auto', async: '1', type: 'devicebasedauth.org', pushinfo: new URLSearchParams(what).toString() };
+  const signed = await duoSign({ method: 'POST', host: gate.api_host, path: '/auth/v2/auth', params, ikey: gate.integration_key, skey: secret, date });
+  const r = await call(fetcher, `https://${gate.api_host}/auth/v2/auth`, { method: 'POST', headers: { ...signed.headers, 'Content-Type': 'application/x-www-form-urlencoded' }, body: signed.body });
+  if (r.status === 200 && r.json?.stat === 'OK' && typeof r.json.response?.txid === 'string') return { token: { txid: r.json.response.txid } };
+  return { failed: `duo ${r.status} ${r.json?.message ?? r.json?.stat ?? ''}`.trim() };
+}
+
+async function oktaPush(gate, secret, fetcher) {
+  const r = await call(fetcher, `${gate.org_url}/api/v1/users/${gate.user_id}/factors/${gate.factor_id}/verify`, { method: 'POST', headers: { Authorization: `SSWS ${secret}`, Accept: 'application/json', 'Content-Type': 'application/json' }, body: '{}' });
+  const poll = r.json?._links?.poll?.href;
+  if ((r.status === 200 || r.status === 201) && r.json?.factorResult === 'WAITING' && typeof poll === 'string' && poll.startsWith(`${gate.org_url}/api/v1/users/${gate.user_id}/factors/${gate.factor_id}/transactions/`)) return { token: { poll } };
+  return { failed: `okta ${r.status} ${r.json?.errorCode ?? r.json?.factorResult ?? ''}`.trim() };
+}
+
 /**
  * Start a push. Returns { token } to poll with ({ txid } for Duo, { poll } for Okta), or
  * { failed: reason }. `what` describes the request for the approver's push screen.
  */
 export async function startPush(gate, secret, what, { fetcher, now = Date.now() }) {
   try {
-    if (gate.kind === 'duo') {
-      const date = new Date(now).toUTCString().replace('GMT', '-0000');
-      const params = { username: gate.username, factor: 'push', device: 'auto', async: '1', type: 'devicebasedauth.org', pushinfo: new URLSearchParams(what).toString() };
-      const signed = await duoSign({ method: 'POST', host: gate.api_host, path: '/auth/v2/auth', params, ikey: gate.integration_key, skey: secret, date });
-      const r = await call(fetcher, `https://${gate.api_host}/auth/v2/auth`, { method: 'POST', headers: { ...signed.headers, 'Content-Type': 'application/x-www-form-urlencoded' }, body: signed.body });
-      if (r.status === 200 && r.json?.stat === 'OK' && typeof r.json.response?.txid === 'string') return { token: { txid: r.json.response.txid } };
-      return { failed: `duo ${r.status} ${r.json?.message ?? r.json?.stat ?? ''}`.trim() };
-    }
-    const r = await call(fetcher, `${gate.org_url}/api/v1/users/${gate.user_id}/factors/${gate.factor_id}/verify`, { method: 'POST', headers: { Authorization: `SSWS ${secret}`, Accept: 'application/json', 'Content-Type': 'application/json' }, body: '{}' });
-    const poll = r.json?._links?.poll?.href;
-    if ((r.status === 200 || r.status === 201) && r.json?.factorResult === 'WAITING' && typeof poll === 'string' && poll.startsWith(`${gate.org_url}/api/v1/users/${gate.user_id}/factors/${gate.factor_id}/transactions/`)) return { token: { poll } };
-    return { failed: `okta ${r.status} ${r.json?.errorCode ?? r.json?.factorResult ?? ''}`.trim() };
+    return await (gate.kind === 'duo' ? duoPush(gate, secret, what, { fetcher, now }) : oktaPush(gate, secret, fetcher));
   } catch (error) {
     return { failed: error.name === 'TimeoutError' ? 'timeout' : 'network error' };
   }

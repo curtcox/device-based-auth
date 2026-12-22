@@ -169,6 +169,11 @@ export async function authorize(request, env, auth, binding = false) {
   };
 }
 
+/** What the evaluator needs of an audience's gate policy: only a refusal of fail_open. */
+const evaluatorPolicy = policy => policy?.fail_open === false ? { gates: { fail_open: false } } : undefined;
+/** What the account's gate engine needs of it: whether gates are required, and of which kinds. */
+const enginePolicy = policy => policy?.require ? { require: true, kinds: policy.kinds ?? null } : null;
+
 /**
  * What a verified credential's grants say to one action at a site, online: places, lists, names and
  * hops are looked up, and the credential's account checks what only it knows (revocation, uses,
@@ -191,7 +196,7 @@ export async function decideGrants(env, { payload, registered, action, resource,
   // Organisation requirements (VX7) read the account's membership cache: one call, only when needed.
   const requirements = payload.grants.flatMap(g => orgRequirements(g?.require));
   const memberships = requirements.length ? (await rpc(env.ACCOUNTS, payload.acct, 'memberships-for', { requirements })).memberships : undefined;
-  const context = { now, action, resource, location, online: true, address_lists, ...namedLists, ...routed, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined };
+  const context = { now, action, resource, location, online: true, address_lists, ...namedLists, ...routed, memberships, attestation: payload.device?.attestation, confirmation, policy: evaluatorPolicy(policy) };
   let evaluation = evaluateGrants(payload.grants, context);
   // DNS names (net.client.addresses.dns) are resolved only for grants that fail on the address alone.
   const dns = await resolveOnlineDns(env, payload.grants, evaluation.results);
@@ -202,6 +207,6 @@ export async function decideGrants(env, { payload, registered, action, resource,
   if (Object.keys(address_webhook).length) evaluation = evaluateGrants(payload.grants, { ...context, address_webhook });
   // Gates (step-up is the owner gate) are decided by the account's gate engine.
   const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
-  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti, proof_exp: now + proof_memory, proof_memory, candidates, action, resource, audience: registered.name, http, caller, country: coarseCountry(location), token_namespace: payload.cnf?.jkt ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null, ...(sign_in ? { sign_in } : {}) });
+  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti, proof_exp: now + proof_memory, proof_memory, candidates, action, resource, audience: registered.name, http, caller, country: coarseCountry(location), token_namespace: payload.cnf?.jkt ? null : registered.namespace, gate_policy: enginePolicy(policy), ...(sign_in ? { sign_in } : {}) });
   return { decision, evaluation };
 }

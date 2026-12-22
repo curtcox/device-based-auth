@@ -21,6 +21,22 @@ async function madeBy(tx, change_id) {
   return { state: 'active', cid: record.cid, topic: record.topic, sources: record.sources, budget_microdollars_per_month: record.budget, expires_at: record.exp, cost_microdollars: price('issue'), repeated: true };
 }
 
+/** Every source, and subetha itself, must be a linked site in the consent the owner already gave. */
+function assertLinkedSources(view, joined, sources) {
+  for (const site of Object.keys(sources)) {
+    if (site === DBA_EVENT_SOURCE) continue; // DBA already owns this account; it needs no self-link.
+    assert(view.aud.includes(site) && joined.cache?.[site]?.joined === true, 'source_not_linked', `${site} is not linked and shown on Sites; link it and refresh first`, 409);
+  }
+  assert(view.aud.includes(EVENTS_AUDIENCE) && joined.cache?.[EVENTS_AUDIENCE]?.joined === true, 'source_not_linked', 'subetha.us must be linked and shown on Sites to deliver events', 409);
+}
+
+/** The topic with "@me/" written out as the owner's handle. */
+function literalTopic(topic, handle) {
+  // Publishers post to a literal topic: subetha resolves "@me/" only inside grants.
+  if (topic.startsWith('@me/')) assert(typeof handle === 'string' && HANDLE.test(handle) && handle !== 'me', 'handle_required', 'Choose a subetha @handle first, or name a t_… topic', 409);
+  return topic.startsWith('@me/') ? `@${handle}/${topic.slice(4)}` : topic;
+}
+
 /** Site events through subetha (task B11 J7): explicit consent and publish tokens. Mixed into AccountDO. */
 export class AccountJoinedEvents {
   /** Owner view of the consent; no secrets, no tokens. */
@@ -48,15 +64,8 @@ export class AccountJoinedEvents {
       const joined = await tx.get('joined');
       const view = joined?.cid ? await tx.get(`cred:${joined.cid}`) : null;
       assert(live(view, now), 'joined_required', 'Turn on "Show these balances here" first, so DBA can see which sites are linked', 409);
-      for (const site of Object.keys(sources)) {
-        if (site === DBA_EVENT_SOURCE) continue; // DBA already owns this account; it needs no self-link.
-        assert(view.aud.includes(site) && joined.cache?.[site]?.joined === true, 'source_not_linked', `${site} is not linked and shown on Sites; link it and refresh first`, 409);
-      }
-      assert(view.aud.includes(EVENTS_AUDIENCE) && joined.cache?.[EVENTS_AUDIENCE]?.joined === true, 'source_not_linked', 'subetha.us must be linked and shown on Sites to deliver events', 409);
-      // Publishers post to a literal topic: subetha resolves "@me/" only inside grants.
-      const handle = joined.cache[EVENTS_AUDIENCE].handle;
-      if (topic.startsWith('@me/')) assert(typeof handle === 'string' && HANDLE.test(handle) && handle !== 'me', 'handle_required', 'Choose a subetha @handle first, or name a t_… topic', 409);
-      const target = topic.startsWith('@me/') ? `@${handle}/${topic.slice(4)}` : topic;
+      assertLinkedSources(view, joined, sources);
+      const target = literalTopic(topic, joined.cache[EVENTS_AUDIENCE].handle);
       const { paid, previous } = await replaceConsent(this, tx, { cid, pointer: 'events', reason: 'Site events changed' }, now);
       const iat = Math.floor(now / 1000);
       const record = { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'events', device_id: randomId('dev'),

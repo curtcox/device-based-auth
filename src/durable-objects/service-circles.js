@@ -43,6 +43,16 @@ export async function prepareServiceCircle(tx, requirement, audience, now) {
   return { row: saved || { id: binding, gate, audience, service_account, state: 'active', created_at: now }, policy, create: !saved };
 }
 
+/** When a pending circle change releases a service binding; refuses a change with no sound schedule. */
+function releaseTiming(pending) {
+  assert(pending.weakening === true && ['announcing', 'waiting'].includes(pending.status), 'circle_binding_unavailable', 'Release timing is unavailable', 409);
+  if (pending.status === 'waiting') assert(Number.isSafeInteger(pending.announced_at) && Number.isSafeInteger(pending.effective_at) &&
+    pending.effective_at >= pending.announced_at + DAY, 'circle_binding_unavailable', 'Release timing is unavailable', 409);
+  return { id: pending.id, kind: pending.change.delete ? 'delete-circle' : 'detach-service', status: pending.status,
+    requested_at: pending.requested_at, announced_at: pending.announced_at ?? null, effective_at: pending.effective_at ?? null,
+    delivery_failed: pending.delivery_failed === true };
+}
+
 export class AccountServiceCircles {
   async op_service_circle_status({ binding, audience }, now) {
     return this.tx(async tx => {
@@ -54,15 +64,7 @@ export class AccountServiceCircles {
       if (gate?.state === 'deleted' && Number.isSafeInteger(gate.deleted_at)) row = { ...row, state: 'released', released_at: row.released_at ?? gate.deleted_at };
       const pending = gate?.pending_change ? await tx.get(circleChangeKey(gate.pending_change)) : null;
       const releases = row.state === 'active' && pending && (pending.change?.detach_service?.id === row.id || pending.change?.delete === true);
-      let release = null;
-      if (releases) {
-        assert(pending.weakening === true && ['announcing', 'waiting'].includes(pending.status), 'circle_binding_unavailable', 'Release timing is unavailable', 409);
-        if (pending.status === 'waiting') assert(Number.isSafeInteger(pending.announced_at) && Number.isSafeInteger(pending.effective_at) &&
-          pending.effective_at >= pending.announced_at + DAY, 'circle_binding_unavailable', 'Release timing is unavailable', 409);
-        release = { id: pending.id, kind: pending.change.delete ? 'delete-circle' : 'detach-service', status: pending.status,
-          requested_at: pending.requested_at, announced_at: pending.announced_at ?? null, effective_at: pending.effective_at ?? null,
-          delivery_failed: pending.delivery_failed === true };
-      }
+      const release = releases ? releaseTiming(pending) : null;
       return { account: (await tx.get('profile')).account, binding: visibleServiceCircle(row), checked_at: now, release };
     });
   }

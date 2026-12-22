@@ -253,6 +253,22 @@ function checkDelegation({ aud, grants, asked }, { parentAud, parentGrants }) {
   assert(asked.every(p => requestedSubjects(parentGrants).includes(p)), 'not_narrower', 'A delegated credential can carry only the linked identities its delegating credential carries', 403);
 }
 
+/** The claims a new credential signs. */
+function issuedClaims(env, { account, cid, deviceId, jkt, dk, home, aud, grants, device, iat, exp, status, subjects, watched, requestedBy, app, appBudget, confirm, workload }) {
+  return {
+    iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, dk, ...present({ home }), device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1,
+    ...present({ revocation_observers: watched, requested_by: requestedBy, app: app && { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 }, confirm, wl: workload }), ...subjects?.claims
+  };
+}
+
+/** What the account stores about it. */
+function issuedRecord(payload, credential, { account, cid, deviceId, jkt, dk, home, aud, grants, lifetime, device, iat, exp, status, source, subjects, watched, requestedBy, app, appBudget, confirm, maxExp, parentCid, parentGrants, now }) {
+  return {
+    cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, dk, ...(home ? { home, issuer_acct: account } : {}), aud, grants, lifetime, device, iat, exp, status, jws: credential, source,
+    ...issuedFor({ watched, requestedBy, app, appBudget, confirm, maxExp, parentCid, now }), ...present({ usage_from: parentGrants && sharedUsage(grants, parentGrants), subject_identities: subjects?.ids })
+  };
+}
+
 /**
  * Issue a credential: validate, check funds, allocate a status index, sign, then charge and store
  * atomically in the account. Returns { credential, cid, payload, charged }.
@@ -285,17 +301,12 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const exp = Math.min(iat + lifetime, maxExp ?? Infinity);
   assert(exp > iat + 60, 'parent_expiring', 'The delegating credential expires too soon to issue from', 409);
   const watched = observers.length ? observers : null;
-  const payload = {
-    iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, dk, ...present({ home }), device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1,
-    ...present({ revocation_observers: watched, requested_by: requestedBy, app: app && { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 }, confirm, wl: workload }), ...subjects?.claims
-  };
+  const issued = { account, cid, deviceId, jkt, dk, home, aud, grants, lifetime, device, iat, exp, status, source, subjects, watched, requestedBy, app, appBudget, confirm, workload, maxExp, parentCid, parentGrants, now };
+  const payload = issuedClaims(env, issued);
   const credential = await signCredential(payload, await activeSigner(env));
-  const record = {
-    cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, dk, ...(home ? { home, issuer_acct: account } : {}), aud, grants, lifetime, device, iat, exp, status, jws: credential, source,
-    ...issuedFor({ watched, requestedBy, app, appBudget, confirm, maxExp, parentCid, now }), ...present({ usage_from: parentGrants && sharedUsage(grants, parentGrants), subject_identities: subjects?.ids })
-  };
+  const record = issuedRecord(payload, credential, issued);
   const fingerprint = chargeId && await requestFingerprint({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), relay, parentCid, observers: watched, app, appBudget });
-  const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: confirmGates(confirm), gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, ...(freeLedger ? { free_ledger: true } : {}), charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, ...(enrollmentToken ? { enrollment_token: enrollmentToken } : {}), now });
+  const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: confirmGates(confirm), gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, ...present({ free_ledger: freeLedger, enrollment_token: enrollmentToken }), charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, now });
   if (home) await recordHeld(env, home, { account, cid: stored.duplicate ? stored.cid : cid, dk, aud, grants, exp });
   if (stored.duplicate) return replayedIssue(stored);
   return { credential, cid, device_id: deviceId, payload, charged: stored.charged, balance_microdollars: stored.balance_microdollars };

@@ -25,6 +25,15 @@ export async function domainProofInstructions(env, hostname, account) {
   return { url, expires_at, document: { format: FORMAT, hostname, account, challenge, expires_at } };
 }
 
+/** Why the signed challenge in a proof document does not prove this host for this account, or null. */
+function challengeProblem(challenge, document, hostname, account) {
+  if (!challenge || challenge.exp <= Math.floor(Date.now() / 1000)) return 'invalid_or_expired_challenge';
+  if (document.expires_at !== challenge.exp) return 'invalid_document';
+  if (challenge.hostname !== hostname) return 'hostname_mismatch';
+  if (challenge.account !== account) return 'account_mismatch';
+  return null;
+}
+
 /** Check the current HTTPS document. The response never exposes data supplied by the site. */
 export async function checkDomainProof(env, hostname, account, { legacy = false } = {}) {
   const url = domainProofUrl(env, hostname);
@@ -48,9 +57,7 @@ export async function checkDomainProof(env, hostname, account, { legacy = false 
   if (document.format !== FORMAT) return unverified('invalid_document');
   if (document.hostname !== hostname) return unverified('hostname_mismatch');
   const challenge = await verifyToken(document.challenge, PREFIX, env.TOKEN_SIGNING_KEY, 2048);
-  if (!challenge || challenge.exp <= Math.floor(Date.now() / 1000)) return unverified('invalid_or_expired_challenge');
-  if (document.expires_at !== challenge.exp) return unverified('invalid_document');
-  if (challenge.hostname !== hostname) return unverified('hostname_mismatch');
-  if (challenge.account !== account) return unverified('account_mismatch');
+  const problem = challengeProblem(challenge, document, hostname, account);
+  if (problem) return unverified(problem);
   return { url, verified: true, method: 'challenge', expires_at: challenge.exp };
 }

@@ -84,6 +84,23 @@ function backOff(item, now) {
 const outboxDone = item => item.status_done && !item.hooks?.length && (!item.home || item.home_done);
 const outboxChanged = (item, before) => item.status_done !== before.status_done || item.hooks?.length !== before.hooks?.length || item.hook_attempts !== before.hook_attempts || item.home_done !== before.home_done;
 
+/** Refuse to rotate a credential to a key that a device on this account has or had. */
+async function assertFreshKey(tx, device_id) {
+  // The new key's device record is written below; never over another device's, and above all
+  // not over a revoked one, which would bring that key back (master plan §10).
+  const taken = await tx.get(`device:${device_id}`);
+  assert(!taken?.revoked_at, 'device_revoked', 'The new key belongs to a device that was revoked; rotate to a fresh key', 403, { device_id });
+  assert(!taken, 'key_in_use', 'The new key already belongs to a device on this account; rotate to a fresh key', 409, { device_id });
+}
+
+/** The device record of a rotated credential's new key. */
+async function moveToDevice(tx, cred, device, now) {
+  const previous = await tx.get(`device:${cred.device_id}`);
+  await tx.put(`device:${device.id}`, { ...device, created_at: now, last_issued_at: now, rotated_from: previous?.id });
+}
+
+const renewalsThisMonth = (cred, now) => cred.renewals?.period === monthOf(now) ? cred.renewals.count : 0;
+
 /**
  * Credentials and devices: issuing, reading, renewing and rotating, revoking, and delivering
  * revocations (status lists and audiences' webhooks) from the outbox. Mixed into AccountDO
@@ -397,15 +414,9 @@ export class AccountCredentials {
       assert(cred, 'not_found', 'Credential not found', 404);
       assert(!cred.revoked_at, 'revoked', 'Credential has been revoked', 403);
       assert(cred.jti === from_jti, 'superseded', 'Only the current version of a credential can be renewed', 409);
-      if (rotation) {
-        // The new key's device record is written below; never over another device's, and above all
-        // not over a revoked one, which would bring that key back (master plan §10).
-        const taken = await tx.get(`device:${rotation.device.id}`);
-        assert(!taken?.revoked_at, 'device_revoked', 'The new key belongs to a device that was revoked; rotate to a fresh key', 403, { device_id: rotation.device.id });
-        assert(!taken, 'key_in_use', 'The new key already belongs to a device on this account; rotate to a fresh key', 409, { device_id: rotation.device.id });
-      }
+      if (rotation) await assertFreshKey(tx, rotation.device.id);
       const cap = (await this.settings(tx)).max_renewals_per_credential_per_month;
-      const used = cred.renewals?.period === monthOf(now) ? cred.renewals.count : 0;
+      const used = renewalsThisMonth(cred, now);
       // A recovery renewal (issuer key withdrawn) is DBA's doing, not the device's: it neither
       // counts against the renewal cap nor costs anything unless it also rotates. It can happen
       // once per credential per withdrawn key, since the result is signed by the active key.
@@ -419,10 +430,7 @@ export class AccountCredentials {
       const type = rotation ? 'rotated' : recovery ? 'recovered' : 'renewed';
       const next = { ...cred, ...update, renewed_at: now, renewals: { period: monthOf(now), count: used + (free ? 0 : 1) }, events: [...cred.events, { at: now, type, jti: update.jti }].slice(-EVENTS_KEPT) };
       await tx.put(`cred:${cid}`, next);
-      if (rotation) {
-        const device = await tx.get(`device:${cred.device_id}`);
-        await tx.put(`device:${rotation.device.id}`, { ...rotation.device, created_at: now, last_issued_at: now, rotated_from: device?.id });
-      }
+      if (rotation) await moveToDevice(tx, cred, rotation.device, now);
       await this.audit(tx, now, `credential.${type}`, { cid, jti: update.jti }, { security: !!rotation && hasDbaAction(cred.grants) });
       return { cid, jti: update.jti, charged: free ? 0 : price, ...(paid ? { balance_microdollars: paid.balance_microdollars } : {}) };
     });

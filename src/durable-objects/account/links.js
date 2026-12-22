@@ -214,6 +214,7 @@ export class AccountLinks {
     const { link, adapter } = await this.enabledLink(id);
     assert(link.status !== 'refused', 'link_refused', 'This link was refused because its rule also accepted another subject; delete it and create a new one with an exact-subject rule', 409);
     const scope = adapter.operations[link.operations[0]]?.scope;
+    const answer = async (saved, outcome) => ({ ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), ...outcome });
     let token;
     try {
       token = await this.exchangeFor(link, link.subject, scope, now);
@@ -223,20 +224,20 @@ export class AccountLinks {
       const waiting = !link.verified_at && link.status === 'verifying' && adapter.retryable?.(error) && now - link.created_at < adapter.retryWindowMs;
       const last_error = { code: waiting ? 'propagating' : `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now };
       const saved = await this.saveLink(id, { status: link.status === 'live' ? 'needs_attention' : 'verifying', last_error }, now, waiting ? null : 'link.verify_failed');
-      return { ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), verified: false, ...(waiting ? { retry_after_s: 60 } : {}) };
+      return answer(saved, { verified: false, ...(waiting ? { retry_after_s: 60 } : {}) });
     }
     const outcome = await this.probe(link, now);
     if (outcome === 'accepted') {
       const saved = await this.saveLink(id, { status: 'refused', probed_at: now, probe_due_at: undefined, last_error: { code: 'rule_too_broad', message: 'The vendor also accepted a random subject: make the rule match exactly this link\'s subject', at: now } }, now, 'link.refused');
-      return { ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), verified: false };
+      return answer(saved, { verified: false });
     }
     if (outcome === 'inconclusive') {
       const saved = await this.saveLink(id, { last_error: { code: 'probe_inconclusive', message: 'The negative probe could not reach the vendor; try again', at: now } }, now, null);
-      return { ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), verified: false, retry_after_s: 60 };
+      return answer(saved, { verified: false, retry_after_s: 60 });
     }
     const saved = await this.saveLink(id, { status: 'live', token_epoch: randomId('lte', 16), vendor_limited_until: undefined, verified_at: now, probed_at: now, probe_due_at: adapter.probePolicy.weekly ? now + PROBE_INTERVAL_MS : undefined, last_error: undefined }, now, 'link.verified');
     if (saved) this.linkTokens().set(`${id}:${scope ?? ''}`, { access_token: token.access_token, until: now + token.expires_in * 1000, token_epoch: linkEpoch(saved.link) });
-    return { ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), verified: true };
+    return answer(saved, { verified: true });
   }
 
   /**

@@ -14,6 +14,17 @@ export const visibleFirstPasskey = wait => ({ gate: wait.gate, label: wait.label
 
 const utc = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
+/** The gates that can confirm the owner without the device `device_id`, as phrases. */
+async function otherGates(tx, device_id, except) {
+  const ways = [];
+  for (const gate of (await tx.list({ prefix: 'gate:' })).values()) {
+    if (gate.id === except || !gateActive(gate) || !REVERIFY_KINDS.includes(gate.kind)) continue;
+    if (gate.kind === 'dba-device' && (gate.device_id === device_id || (await tx.get(`device:${gate.device_id}`))?.revoked_at)) continue;
+    ways.push(`the gate “${gate.label}”`);
+  }
+  return ways;
+}
+
 /**
  * The first passkey of an account nothing else can confirm (done/clerk_free_accounts.md §3.4).
  * Every way to confirm an owner has to be set up while recently signed in, so an account made by
@@ -33,11 +44,7 @@ export class AccountFirstPasskey {
     if (profile?.created_via !== 'signup' || profile.clerk_sub) ways.push('its Google or GitHub sign-in');
     if ((await tx.get('recovery'))?.hashes?.length) ways.push('a recovery code');
     if (profile?.email_source === 'verified' && profile.email) ways.push('its verified email address');
-    for (const gate of (await tx.list({ prefix: 'gate:' })).values()) {
-      if (gate.id === except || !gateActive(gate) || !REVERIFY_KINDS.includes(gate.kind)) continue;
-      if (gate.kind === 'dba-device' && (gate.device_id === device_id || (await tx.get(`device:${gate.device_id}`))?.revoked_at)) continue;
-      ways.push(`the gate “${gate.label}”`);
-    }
+    ways.push(...await otherGates(tx, device_id, except));
     assert(!ways.length, 'other_way_in', `This account can confirm it is you another way: ${ways.join(', ')}`, 409);
   }
 

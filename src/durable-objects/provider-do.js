@@ -54,6 +54,12 @@ const watchedBy = (routes, item) => item?.mailbox
  */
 const provesWatch = (item, digest, route) => route.watch.pubsub ? item.pubsub === true : !item?.pubsub && sameDigest(digest, route.watch.secret_digest);
 
+/** An installation's repositories by id: the new list when one is given, else what is stored. */
+function repositoryMap(existing, repositories) {
+  if (!Array.isArray(repositories)) return { ...existing?.repositories };
+  return Object.fromEntries(repositories.map(r => [String(r.id), { id: String(r.id), full_name: String(r.full_name || ''), private: Boolean(r.private), owner_id: r.owner_id ? String(r.owner_id) : undefined }]));
+}
+
 export class ProviderDO {
   constructor(ctx, env) { this.ctx = ctx; this.storage = ctx.storage; this.env = env; }
 
@@ -80,11 +86,6 @@ export class ProviderDO {
       const existing = await tx.get('install');
       const accounts = new Set(existing?.accounts || []);
       if (account) accounts.add(account);
-      const repoMap = { ...(existing?.repositories || {}) };
-      if (Array.isArray(repositories)) {
-        for (const k of Object.keys(repoMap)) delete repoMap[k];
-        for (const r of repositories) repoMap[String(r.id)] = { id: String(r.id), full_name: String(r.full_name || ''), private: Boolean(r.private), owner_id: r.owner_id ? String(r.owner_id) : undefined };
-      }
       const record = {
         id: String(id),
         provider,
@@ -92,7 +93,7 @@ export class ProviderDO {
         target: target ?? existing?.target ?? null,
         account_kind: account_kind ?? existing?.account_kind ?? 'user',
         permissions: permissions ?? existing?.permissions ?? {},
-        repositories: repoMap,
+        repositories: repositoryMap(existing, repositories),
         suspended: Boolean(suspended),
         revoked_at: null,
         accounts: [...accounts],

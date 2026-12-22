@@ -2,6 +2,25 @@ import { assert } from '../../utils/errors.js';
 import { credentialState } from './shared.js';
 import { credentialDeviceKeyId } from '../../../packages/verify/src/device-key.js';
 
+/** Who may do each action, from the live credentials, and the names of every credential's device. */
+function grantsByAction(credentials, { action, device }, now) {
+  const actions = new Map(); const names = new Map();
+  for (const c of credentials) {
+    const dk = credentialDeviceKeyId({ dk: c.dk, cnf: { jkt: c.jkt } });
+    if (dk && !names.has(dk)) names.set(dk, c.device?.name ?? null);
+    if (credentialState(c, now) !== 'active' || (device && dk !== device)) continue;
+    for (const [index, grant] of (c.grants || []).entries()) {
+      const { actions: granted, resources, ...rules } = grant;
+      for (const name of granted) {
+        if (action && name !== action) continue;
+        if (!actions.has(name)) actions.set(name, []);
+        actions.get(name).push({ device: dk, name: c.device?.name ?? null, device_id: c.device_id, cid: c.cid, grant: index, aud: c.aud, resources: resources ?? ['*'], conditions: Object.keys(rules), expires_at: c.exp });
+      }
+    }
+  }
+  return { actions, names };
+}
+
 /**
  * Roles (spec/roles.md): named sets of devices, kept and published as named lists of kind "role"
  * (named-lists.js), with members added and removed one at a time so that two changes at once cannot
@@ -25,20 +44,7 @@ export class AccountRoles {
    * come from this account's records; a role's member from elsewhere has none.
    */
   async op_authorizations({ action, device }, now) {
-    const actions = new Map(); const names = new Map();
-    for (const c of (await this.storage.list({ prefix: 'cred:' })).values()) {
-      const dk = credentialDeviceKeyId({ dk: c.dk, cnf: { jkt: c.jkt } });
-      if (dk && !names.has(dk)) names.set(dk, c.device?.name ?? null);
-      if (credentialState(c, now) !== 'active' || (device && dk !== device)) continue;
-      for (const [index, grant] of (c.grants || []).entries()) {
-        const { actions: granted, resources, ...rules } = grant;
-        for (const name of granted) {
-          if (action && name !== action) continue;
-          if (!actions.has(name)) actions.set(name, []);
-          actions.get(name).push({ device: dk, name: c.device?.name ?? null, device_id: c.device_id, cid: c.cid, grant: index, aud: c.aud, resources: resources ?? ['*'], conditions: Object.keys(rules), expires_at: c.exp });
-        }
-      }
-    }
+    const { actions, names } = grantsByAction((await this.storage.list({ prefix: 'cred:' })).values(), { action, device }, now);
     const roles = [];
     for (const meta of (await this.storage.list({ prefix: 'nl:role_' })).values()) {
       if (meta.deleted_at) continue;

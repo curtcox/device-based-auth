@@ -213,6 +213,14 @@ export async function issueMcpTokens(env, account, code, { assertion = false } =
   return tokenResponse(env, { account, id, scopes, clientId: code.client_id, refresh });
 }
 
+/** The answer when a refresh token could not be rotated; a failure of ours is thrown again. */
+function refreshRefusal(error) {
+  // An empty balance leaves the refresh token as it was, so the app can try again after a deposit.
+  if (error instanceof ApiError && error.status === 402) return { unavailable: true };
+  if (error instanceof ApiError && error.status < 500) return null;
+  throw error;
+}
+
 /** Refresh under the registered client's policy; reuse of a rotated token revokes the connection. */
 export async function refreshMcpTokens(env, params, { assertion = false } = {}) {
   const data = await verifyToken(params.refresh_token || '', REFRESH_PREFIX, env.TOKEN_SIGNING_KEY, 4096);
@@ -226,10 +234,7 @@ export async function refreshMcpTokens(env, params, { assertion = false } = {}) 
   try {
     key = await rpc(env.ACCOUNTS, data.account, 'rotate-oauth-key', { id: data.id, hash: await digest(params.refresh_token), client: await clientDigest(params.client_id || ''), new_hash: await digest(refresh), scopes: params.scope ? mcpScopes(params.scope, { ema: true }) : undefined, price: price('token') });
   } catch (error) {
-    // An empty balance leaves the refresh token as it was, so the app can try again after a deposit.
-    if (error instanceof ApiError && error.status === 402) return { unavailable: true };
-    if (error instanceof ApiError && error.status < 500) return null;
-    throw error;
+    return refreshRefusal(error);
   }
   return tokenResponse(env, { account: data.account, id: data.id, scopes: key.scopes, clientId: params.client_id, refresh });
 }

@@ -87,6 +87,12 @@ export async function boundedJson(response, limit) {
   return JSON.parse(text);
 }
 
+/** Does the site's discovery document opt in to this service, and to spend reporting when asked? */
+function assertServiceMetadata(metadata, site, { credentialSpend, service }) {
+  assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes(service), 'service_not_enabled', 'Service opt-in missing', 409);
+  assert(!credentialSpend || (metadata.credential_spend_version === 1 && metadata.credential_spend_covers_recurring === true), 'service_not_enabled', 'Complete credential spend reporting is not deployed', 409);
+}
+
 /** No service token goes to an old deployment that might enroll and charge a synthetic device. */
 export async function requireServiceOptIn(env, site, signal, { credentialSpend = false, service = 'joined-view' } = {}) {
   if (env.ENVIRONMENT === 'local' && (env.JOINED_STUBS === 'true' || env.JOINED_FETCH)) return;
@@ -98,8 +104,7 @@ export async function requireServiceOptIn(env, site, signal, { credentialSpend =
   try {
     if (!response.ok) { await response.body?.cancel(); assert(false, 'service_not_enabled', 'Discovery unavailable', 409); }
     const metadata = await boundedJson(response, 8192);
-    assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes(service), 'service_not_enabled', 'Service opt-in missing', 409);
-    assert(!credentialSpend || (metadata.credential_spend_version === 1 && metadata.credential_spend_covers_recurring === true), 'service_not_enabled', 'Complete credential spend reporting is not deployed', 409);
+    assertServiceMetadata(metadata, site, { credentialSpend, service });
   } catch (error) {
     const localDetail = env.ENVIRONMENT === 'local' && env.LOCAL_JOINED_ORIGINS ? ` (${error.code || error.name})` : '';
     assert(false, 'service_not_enabled', `${site.name} has not deployed ${service} service support or its discovery is unavailable${localDetail}`, 409);

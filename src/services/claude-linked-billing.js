@@ -190,16 +190,22 @@ export async function revokeLinkedBillingToken(env, refreshToken, now = Date.now
   } catch { /* best-effort revocation */ }
 }
 
+/** The error type and message in a provider's answer; empty strings when it has none. */
+function providerErrorText(rawText) {
+  let detail;
+  try { detail = JSON.parse(rawText); } catch { detail = {}; }
+  const type = String(detail?.error?.type || detail?.error?.code || detail?.code || '').toLowerCase();
+  const message = String(detail?.error?.message || detail?.message || '').slice(0, 200);
+  return { type, message };
+}
+
 /**
  * Inspect an Anthropic error response on a Linked billing Messages call. Returns a transition
  * descriptor when the user's organization revoked billing authorization or hit its spend cap,
  * or null for ordinary caller errors.
  */
 export function classifyLinkedBillingError(status, rawText) {
-  let detail;
-  try { detail = JSON.parse(rawText); } catch { detail = {}; }
-  const type = String(detail?.error?.type || detail?.error?.code || detail?.code || '').toLowerCase();
-  const message = String(detail?.error?.message || detail?.message || '').slice(0, 200);
+  const { type, message } = providerErrorText(rawText);
   if (type === 'user_profile_billing_not_authorized' || message.toLowerCase().includes('user_profile_billing_not_authorized')) {
     return { event_kind: 'link_failed', code: 'user_profile_billing_not_authorized', message: message || 'Your Claude organization is no longer authorized for Linked billing; reconnect it on the Sites page.' };
   }

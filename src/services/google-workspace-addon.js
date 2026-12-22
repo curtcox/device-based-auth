@@ -279,15 +279,41 @@ const homeCard = ({ origin, account, email }) => widgetCard('devicebasedauth.org
   labelled('Connected DBA account', account),
   links(['Open DBA dashboard', `${origin}/dashboard.html`], ['hashbin.org', 'https://hashbin.org/'], ['cronly.org', 'https://cronly.org/'], ['subetha.us', 'https://subetha.us/']));
 
+/** The link a preview event is about, from Docs or from a card's parameters. */
+const linkInEvent = event => event?.docs?.matchedUrl?.url ?? event?.commonEventObject?.parameters?.url;
+
 /** Build host-specific Card v2 for a linked DBA account (all approvals stay on devicebasedauth.org). */
 function linkedCard(event, who) {
   const host = String(event?.commonEventObject?.hostApp || '').toUpperCase();
-  const matchedUrl = parsePreviewUrl(event?.docs?.matchedUrl?.url ?? event?.commonEventObject?.parameters?.url);
+  const matchedUrl = parsePreviewUrl(linkInEvent(event));
   if (matchedUrl) return previewCard(matchedUrl, who.email || who.account);
   if (host === 'GMAIL' || event?.gmail) return gmailCard(event);
   if (host === 'CALENDAR' || event?.calendar) return calendarCard(event);
   if (['DRIVE', 'DOCS', 'SHEETS', 'SLIDES'].includes(host) || event?.drive || event?.docs) return driveCard(event, host);
   return homeCard(who);
+}
+
+/** What a Workspace Studio step returns, or null when the event is not one. */
+function studioAnswer(event, account, env) {
+  const studioStepId = event?.workflowAction?.actionId || event?.commonEventObject?.parameters?.workflow_action;
+  if (!studioStepId) return null;
+  const step = STUDIO_ACTIONS[studioStepId];
+  assert(step, 'invalid_request', `Unknown Workspace Studio step ${studioStepId}`, 400);
+  return {
+    hostAppAction: {
+      workflowAction: {
+        returnOutputVariablesAction: {
+          variableValues: [
+            { variableId: 'dba_account', value: account },
+            { variableId: 'site', value: step.site },
+            { variableId: 'action', value: step.action },
+            { variableId: 'connector', value: 'Workspace add-on' },
+            { variableId: 'dashboard_url', value: `${env.APP_ORIGIN}/dashboard.html#connectors` }
+          ]
+        }
+      }
+    }
+  };
 }
 
 /**
@@ -329,26 +355,8 @@ export async function workspaceAddonEvent(request, env, now = Date.now()) {
   if (!lookup?.account) return unlinkedCard(env.APP_ORIGIN, chatMode);
 
   // Workspace Studio workflowAction step (GO9 §12.2).
-  const studioStepId = event?.workflowAction?.actionId || event?.commonEventObject?.parameters?.workflow_action;
-  if (studioStepId) {
-    const step = STUDIO_ACTIONS[studioStepId];
-    assert(step, 'invalid_request', `Unknown Workspace Studio step ${studioStepId}`, 400);
-    return {
-      hostAppAction: {
-        workflowAction: {
-          returnOutputVariablesAction: {
-            variableValues: [
-              { variableId: 'dba_account', value: lookup.account },
-              { variableId: 'site', value: step.site },
-              { variableId: 'action', value: step.action },
-              { variableId: 'connector', value: 'Workspace add-on' },
-              { variableId: 'dashboard_url', value: `${env.APP_ORIGIN}/dashboard.html#connectors` }
-            ]
-          }
-        }
-      }
-    };
-  }
+  const studio = studioAnswer(event, lookup.account, env);
+  if (studio) return studio;
 
   if (chatMode) return chatLinkedCard(event, { origin: env.APP_ORIGIN, account: lookup.account, email: userClaims.email ?? null, env });
 

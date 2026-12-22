@@ -170,6 +170,22 @@ function isCa(cert) {
   try { return basicConstraints(cert)?.ca === true; } catch { return false; }
 }
 
+/** The one of `issuers` that signed `cert`, or null. */
+async function signerOf(cert, issuers) {
+  for (const issuer of issuers) {
+    if (issuer !== cert && equalBytes(issuer.subject, cert.issuer) && await signedBy(cert, issuer.spki).catch(() => false)) return issuer;
+  }
+  return null;
+}
+
+/** The TPM manufacturer an EK certificate names; refuses one that names none. */
+function ekManufacturer(ek) {
+  let manufacturer = null;
+  try { const san = ek.extensions.get('2.5.29.17'); manufacturer = san ? tpmManufacturer(san) : null; } catch { manufacturer = null; }
+  if (!manufacturer) throw invalid('the EK certificate names no TPM manufacturer');
+  return manufacturer;
+}
+
 /**
  * Check an EK certificate chains to an anchor, directly or through up to three CA certificates
  * the device sent. Returns { spki, manufacturer }.
@@ -189,19 +205,13 @@ export async function verifyEkCertificate(ekCertificate, chain = [], anchors = t
   // `path` pairs each certificate with the key that signed it, for the revocation check.
   let current = ek; const path = [];
   for (let depth = 0; depth <= intermediates.length; depth++) {
-    for (const anchor of anchors) {
-      if (equalBytes(anchor.subject, current.issuer) && await signedBy(current, anchor.spki).catch(() => false)) {
-        let manufacturer = null;
-        try { const san = ek.extensions.get('2.5.29.17'); manufacturer = san ? tpmManufacturer(san) : null; } catch { manufacturer = null; }
-        if (!manufacturer) throw invalid('the EK certificate names no TPM manufacturer');
-        path.push({ cert: current, issuerSpki: anchor.spki, issuerNotAfter: anchor.notAfter });
-        return { spki: ek.spki, manufacturer, path };
-      }
+    const anchor = await signerOf(current, anchors);
+    if (anchor) {
+      const manufacturer = ekManufacturer(ek);
+      path.push({ cert: current, issuerSpki: anchor.spki, issuerNotAfter: anchor.notAfter });
+      return { spki: ek.spki, manufacturer, path };
     }
-    let next = null;
-    for (const cert of intermediates) {
-      if (cert !== current && equalBytes(cert.subject, current.issuer) && await signedBy(current, cert.spki).catch(() => false)) { next = cert; break; }
-    }
+    const next = await signerOf(current, intermediates);
     if (!next) break;
     path.push({ cert: current, issuerSpki: next.spki, issuerNotAfter: next.notAfter });
     current = next;
