@@ -261,6 +261,14 @@ the detail.
   Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
   - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt
 - [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
+- [/] Update wrangler, vitest, vite and Playwright to their current minor versions ^tool-minors needs:js,tests who:claude
+  Owner chose this in session 2026-12-22
+- [ ] Update the GitHub Actions the workflows use to current major versions ^actions-majors needs:js,tests
+  Owner chose this in session 2026-12-22
+- [ ] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests
+  Owner chose this in session 2026-12-22
+- [ ] Move @clerk/backend from 2 to 3 ^clerk-backend-3 needs:js,tests
+  Owner chose this in session 2026-12-22
 
 
 ## Ecosystem principles
