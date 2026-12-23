@@ -198,8 +198,15 @@ Gates and confirmation:
   dba keys create --name TEXT --scopes a,b [--out FILE] [--wait SECONDS]
                                             Ask the owner for a key (dba:keys:write) and keep its secret in
                                             the OS secret store, or in a new private FILE, checked whole.
-  dba keys collect CHANGE [--out FILE]      Finish a create that stopped waiting. A secret is given once.
+  dba keys create --name TEXT --scopes a,b [--wait SECONDS] -- COMMAND ARGS
+                                            Give the secret to COMMAND instead, exactly, on its standard
+                                            input and nowhere else, once the owner approves:
+                                            dba keys create --name CI --scopes authorize -- gh secret set
+                                            DBA_API_KEY. When COMMAND fails, the key is revoked.
+  dba keys collect CHANGE [--out FILE | -- COMMAND ARGS]
+                                            Finish a create that stopped waiting. A secret is given once.
   dba keys secret KEY                       Print a secret kept in the OS secret store.
+  dba keys forget KEY                       Remove this computer's copy of a secret; the key still works.
   dba keys revoke KEY                       Stop a key at once; needs no approval.
   dba enrollment-tokens [list] [--json]     The account's enrollment tokens (dba:credentials:issue).
   dba enrollment-tokens create --aud SITE (--action A… | --grant JSON) [--name TEXT]
@@ -209,8 +216,10 @@ Gates and confirmation:
                                             keep its secret like a key's. Then, on each machine:
                                             dba enrollment-tokens secret TOKEN | ssh HOST
                                             'DBA_ENROLLMENT_TOKEN=$(cat) dba enroll --name build-1'
-  dba enrollment-tokens collect CHANGE [--out FILE]   Finish a create that stopped waiting.
+                                            Or give it to a command: … create … -- COMMAND ARGS, as keys do.
+  dba enrollment-tokens collect CHANGE [--out FILE | -- COMMAND ARGS]   Finish a create that stopped waiting.
   dba enrollment-tokens secret TOKEN        Print a token kept in the OS secret store, to pipe on.
+  dba enrollment-tokens forget TOKEN        Remove this computer's copy of a token; it still works.
   dba enrollment-tokens revoke TOKEN        Stop a token at once; devices it enrolled keep theirs.
   dba changes request KIND --params JSON [--wait SECONDS]
                                             Ask the account owner to approve one change this credential

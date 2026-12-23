@@ -1,20 +1,21 @@
 /**
  * `dba keys` (^api-keys-api): list, create and revoke the account's API keys from this device.
  * A new key needs the owner's approval. Its secret comes back sealed to a one-time key made here,
- * goes straight to the OS secret store or a file only this user can read, and is never printed.
+ * goes straight to the OS secret store, a file only this user can read, or a command's standard
+ * input (`-- COMMAND`), and is never printed.
  */
 import { UsageError } from '../errors.js';
-import { sealedSecrets } from './sealed-secrets.js';
+import { sealedSecrets, runSecretsCommand } from './sealed-secrets.js';
 import { out, usableDevice, accountAuth } from './profile.js';
 
 const KEY_ID = /^key_[A-Za-z0-9]{1,64}$/;
 const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
-const secrets = sealedSecrets({ command: 'keys', kind: 'key_create', what: 'API key', file: 'api-key', field: 'key_id', id: KEY_ID, placeholder: 'KEY' });
+const secrets = sealedSecrets({ command: 'keys', path: '/api/v1/keys', kind: 'key_create', what: 'API key', file: 'api-key', field: 'key_id', id: KEY_ID, placeholder: 'KEY' });
 
-async function create(profile, options) {
+async function create(profile, options, _id, program) {
   const scopes = String(options.scopes ?? '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!options.name || !scopes.length) throw new UsageError('Usage: dba keys create --name TEXT --scopes a,b [--out FILE] [--wait SECONDS]');
-  return secrets.create(profile, options, { name: options.name, scopes });
+  if (!options.name || !scopes.length) throw new UsageError('Usage: dba keys create --name TEXT --scopes a,b [--out FILE] [--wait SECONDS] [-- COMMAND ARGS]');
+  return secrets.create(profile, options, { name: options.name, scopes }, program);
 }
 
 async function revokeCommand(profile, options, id) {
@@ -34,11 +35,7 @@ async function listCommand(profile, options) {
   return 0;
 }
 
-const COMMANDS = { list: listCommand, create, collect: secrets.collect, secret: secrets.secret, revoke: revokeCommand };
+const COMMANDS = { list: listCommand, create, collect: secrets.collect, secret: secrets.secret, forget: secrets.forget, revoke: revokeCommand };
 
-/** `dba keys list|create|collect|secret|revoke`. */
-export async function keysCommand(profile, { options, positionals }) {
-  const [sub = 'list', id] = positionals;
-  if (!Object.hasOwn(COMMANDS, sub)) throw new UsageError(`Unknown keys command "${sub}" (${Object.keys(COMMANDS).join(', ')})`);
-  return COMMANDS[sub](profile, options, id);
-}
+/** `dba keys list|create|collect|secret|forget|revoke`. */
+export const keysCommand = (profile, parsed) => runSecretsCommand('keys', COMMANDS, profile, parsed);

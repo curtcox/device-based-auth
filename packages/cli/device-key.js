@@ -131,7 +131,7 @@ export function keyStoreOption({ flag, env = {} } = {}) {
  * absent) and `dir`, where the DPAPI-sealed blobs live.
  */
 export function osSecretStore({ platform, run, files, dir }) {
-  const check = account => { if (!/^(?:[A-Za-z0-9_-]{43}|key_[A-Za-z0-9]{1,38})$/.test(account)) throw new Error('secret store account must be a JWK thumbprint or an API key id'); };
+  const check = account => { if (!/^(?:[A-Za-z0-9_-]{43}|(?:key|etk)_[A-Za-z0-9]{1,38})$/.test(account)) throw new Error('secret store account must be a JWK thumbprint, or the id of an API key or enrollment token'); };
   const checkSecret = secret => { if (!/^[A-Za-z0-9_.-]+$/.test(secret)) throw new Error('secret must be base64url, or an API key'); };
   if (platform === 'darwin') {
     return {

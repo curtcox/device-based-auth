@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { UsageError } from './errors.js';
-import { parseArgs, splitCommand, configPaths, resolveOrigin, DEFAULT_ORIGIN } from './args.js';
+import { parseArgs, splitCommand, splitProgram, configPaths, resolveOrigin, DEFAULT_ORIGIN } from './args.js';
 
 describe('argument parsing', () => {
   const spec = { values: ['name'], booleans: ['force'], repeatable: ['aud', 'action'] };
@@ -19,6 +19,12 @@ describe('argument parsing', () => {
     expect(() => parseArgs(['--grnat', '{}'], spec)).toThrow(UsageError);
     expect(() => parseArgs(['--name'], spec)).toThrow(/needs a value/);
     expect(() => parseArgs(['--force=yes'], spec)).toThrow(/does not take a value/);
+  });
+
+  it('splits off another program\'s command line at the first --', () => {
+    expect(splitProgram(['create', '--name', 'x', '--', 'gh', '--json', '--', 'y'])).toEqual({ own: ['create', '--name', 'x'], command: ['gh', '--json', '--', 'y'] });
+    expect(splitProgram(['create'])).toEqual({ own: ['create'] });
+    expect(() => splitProgram(['create', '--'])).toThrow(UsageError);
   });
 
   it('splits global options from the command', () => {

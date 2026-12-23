@@ -94,5 +94,6 @@ it('says what is missing, and stores an API key whole in the macOS Keychain with
   expect(await store.save('key_ABC123', secret)).toBe(true);
   expect(ran[0].args).toEqual(['-i']);
   expect(ran[0].input).toContain(secret);
+  expect(await store.save('etk_ABC123', 'dbae_abc')).toBe(true);
   await expect(store.save('key_ABC123', 'two words')).rejects.toThrow();
 });

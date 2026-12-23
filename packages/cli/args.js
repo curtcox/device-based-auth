@@ -37,6 +37,17 @@ export function parseArgs(argv, { values = [], booleans = [], repeatable = [] } 
 }
 
 /**
+ * For a command that runs another program (`dba keys create … -- COMMAND ARGS`): its own arguments
+ * and the program's command line, which nothing here reads. { own, command? }.
+ */
+export function splitProgram(argv) {
+  const at = argv.indexOf('--');
+  if (at === -1) return { own: argv };
+  if (!argv[at + 1]) throw new UsageError('Give the command to run after --');
+  return { own: argv.slice(0, at), command: argv.slice(at + 1) };
+}
+
+/**
  * Split the global options (--profile, --origin, --no-renew, --help) that come before the command from the
  * command and its arguments. `dba curl` passes everything after the command straight to curl,
  * so global options for it must come first; other commands also accept them later.

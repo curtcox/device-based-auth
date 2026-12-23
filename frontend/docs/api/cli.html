@@ -87,13 +87,16 @@ dba agent-key revoke crd_…</code></pre></section>
 <section id="net" data-ref="dba:cli/net"><h2><code>net</code></h2><p>The address and round trip devicebasedauth.org sees, and</p><pre data-language="sh"><code>dba net test [--samples N] [--json]</code></pre></section>
 <section id="keys" data-ref="dba:cli/keys"><h2><code>keys</code></h2><p>The account&#39;s API keys (dba:keys:read).</p><pre data-language="sh"><code>dba keys [list] [--json]
 dba keys create --name TEXT --scopes a,b [--out FILE] [--wait SECONDS]
-dba keys collect CHANGE [--out FILE]
+dba keys create --name TEXT --scopes a,b [--wait SECONDS] -- COMMAND ARGS
+dba keys collect CHANGE [--out FILE | -- COMMAND ARGS]
 dba keys secret KEY
+dba keys forget KEY
 dba keys revoke KEY</code></pre></section>
 <section id="enrollment-tokens" data-ref="dba:cli/enrollment-tokens"><h2><code>enrollment-tokens</code></h2><p>The account&#39;s enrollment tokens (dba:credentials:issue).</p><pre data-language="sh"><code>dba enrollment-tokens [list] [--json]
 dba enrollment-tokens create --aud SITE (--action A… | --grant JSON) [--name TEXT]
-dba enrollment-tokens collect CHANGE [--out FILE]
+dba enrollment-tokens collect CHANGE [--out FILE | -- COMMAND ARGS]
 dba enrollment-tokens secret TOKEN
+dba enrollment-tokens forget TOKEN
 dba enrollment-tokens revoke TOKEN</code></pre></section>
 <section id="changes" data-ref="dba:cli/changes"><h2><code>changes</code></h2><p>Ask the account owner to approve one change this credential</p><pre data-language="sh"><code>dba changes request KIND --params JSON [--wait SECONDS]
 dba changes [show ID] [--wait SECONDS] [--json]</code></pre></section>

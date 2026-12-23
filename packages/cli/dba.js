@@ -6,7 +6,7 @@
  * the command line, runs the command and reports errors.
  */
 import { UsageError, ApiError } from './errors.js';
-import { parseArgs, splitCommand } from './args.js';
+import { parseArgs, splitCommand, splitProgram } from './args.js';
 import { HELP } from './commands/help.js';
 import { out, note, loadProfile } from './commands/profile.js';
 import { enroll, importCredential, renew, revoke } from './commands/enroll.js';
@@ -74,8 +74,8 @@ const COMMANDS = {
   'hours-lists': { values: ['name', 'tz', 'windows', 'file', 'wait'], booleans: ['json'] },
   ca: { values: ['label', 'cn', 'o', 'out', 'file'], repeatable: ['audience'], booleans: ['json'] },
   net: { values: ['samples'], booleans: ['json'] },
-  keys: { values: ['name', 'scopes', 'out', 'wait'], booleans: ['json'] },
-  'enrollment-tokens': { values: ['name', 'lifetime', 'max-uses', 'days', 'out', 'wait'], repeatable: ['aud', 'grant', 'action'], booleans: ['json'] },
+  keys: { values: ['name', 'scopes', 'out', 'wait'], booleans: ['json'], runs: true },
+  'enrollment-tokens': { values: ['name', 'lifetime', 'max-uses', 'days', 'out', 'wait'], repeatable: ['aud', 'grant', 'action'], booleans: ['json'], runs: true },
   changes: { values: ['params', 'wait'], booleans: ['json'] },
   audiences: { values: ['wait', 'digest'], booleans: ['json', 'preview', 'allow', 'end'] },
   location: { values: ['inside', 'tag', 'device-at', 'samples', 'file', 'checks', 'wait'], booleans: ['away', 'json'] },
@@ -94,11 +94,13 @@ async function main(argv) {
   if (command === 'curl') return curl(await loadProfile(globals), rest);
   const spec = COMMANDS[command];
   if (!spec) throw new UsageError(`Unknown command "${command}"`);
-  const parsed = parseArgs(rest, { values: [...(spec.values || []), ...GLOBAL.values], booleans: [...(spec.booleans || []), ...GLOBAL.booleans], repeatable: spec.repeatable || [] });
+  // `runs`: what follows `--` is another program's command line.
+  const { own, command: program } = spec.runs ? splitProgram(rest) : { own: rest };
+  const parsed = parseArgs(own, { values: [...(spec.values || []), ...GLOBAL.values], booleans: [...(spec.booleans || []), ...GLOBAL.booleans], repeatable: spec.repeatable || [] });
   if (parsed.options.help) { out(HELP); return 0; }
   for (const name of [...GLOBAL.values, 'no-renew']) if (parsed.options[name] !== undefined) globals[name] = parsed.options[name];
   // A command may return its exit status (dba audiences apply: 3 when someone must act).
-  const code = await HANDLERS[command](await loadProfile(globals), parsed);
+  const code = await HANDLERS[command](await loadProfile(globals), { ...parsed, program });
   return Number.isInteger(code) ? code : process.exitCode ?? 0;
 }
 
