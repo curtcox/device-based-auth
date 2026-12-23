@@ -26,6 +26,9 @@ Enroll this machine:
       [--confirm-on-timeout deny|allow]] proposes that one of the owner's gates (such as
       webauthn, a passkey) confirms the device that often, for a site that asks for it. The
       approval page shows it filled in; the owner decides.
+      [--account acct_… | --site DOMAIN] lets only that account approve: the one named, or the
+      one that owns a registered site. The approval page says which account it needs, and offers
+      to switch when the browser is signed in to another.
   dba enroll --resume [--wait SECONDS]
       Resume the saved enrollment with the same key and approval link after an interruption.
   dba enroll --token dbae_… [--aud …] [--action …] [--name …]

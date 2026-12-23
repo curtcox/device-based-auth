@@ -21,6 +21,10 @@ dba statement --aud notjustme.us --payload approval.json   # sign a statement fo
 dba revoke
 ```
 
+When you have several accounts, `dba enroll --account acct_…` lets only that one approve, and
+`--site example.com` the one that owns that registered site. The approval page names the account it
+needs and keeps the request while you switch to it.
+
 Enrollment and confirmation waits default to 15 minutes. Choose a server approval window and
 CLI wait of up to 96 hours with `--wait 345600` on `enroll` or `confirm`. Agent launch work uses
 that explicit 96-hour preference to survive interruptions. A confirmation's signed

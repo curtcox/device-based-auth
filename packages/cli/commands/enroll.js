@@ -67,7 +67,7 @@ async function homeKey(profile, name) {
 }
 
 /** What a resumed enrollment already settled, so it cannot be given again. */
-const SETTLED_OPTIONS = ['force', 'token', 'invitation', 'link-home', 'lifetime', 'name', 'kind', 'key-store', 'print-request', 'confirm-every', 'confirm-timeout', 'confirm-on-timeout'];
+const SETTLED_OPTIONS = ['force', 'token', 'invitation', 'account', 'site', 'link-home', 'lifetime', 'name', 'kind', 'key-store', 'print-request', 'confirm-every', 'confirm-timeout', 'confirm-on-timeout'];
 const LIST_OPTIONS = ['aud', 'action', 'grant'];
 
 /** `dba enroll --resume`: the saved request and its key, waited for again. */
@@ -90,9 +90,30 @@ function enrollmentOffer(options) {
   return { token, invitation };
 }
 
+/** What --account and --site may not be combined with, checked before anything is asked or made. */
+function checkApprover(options, { token, invitation }) {
+  const { account, site } = options;
+  if (account === undefined && site === undefined) return;
+  if (account !== undefined && site !== undefined) throw new UsageError('Name the approving account with --account or --site, not both');
+  if (token) throw new UsageError('With an enrollment token nobody approves this device: leave out --account and --site');
+  if (invitation) throw new UsageError('Only the account that made an invitation can approve it: leave out --account and --site');
+  if (account !== undefined && !/^[A-Za-z0-9_:-]{1,128}$/.test(account)) throw new UsageError('--account takes an account id, such as acct_…; the Account page shows it');
+  if (site === '') throw new UsageError('--site takes the hostname of a registered site');
+}
+
+/** The account that must approve: the one named, or the owner of the site named; undefined for any. */
+async function approvingAccount(profile, { account, site }) {
+  if (site === undefined) return account;
+  const { owner } = await profile.client.request('GET', `/api/v1/audiences/${encodeURIComponent(site.toLowerCase())}`);
+  if (!owner) throw new Error(`The server did not say which account owns ${site}`);
+  note(`${site} belongs to account ${owner}, so only that account can approve this device.`);
+  return owner;
+}
+
 /** What the options ask for: { token, invitation, aud, grants, lifetime, confirm, linkHome, keyStore }. */
 function enrollmentPlan(options) {
   const { token, invitation } = enrollmentOffer(options);
+  checkApprover(options, { token, invitation });
   // With a token, audiences and grants are optional: the token's template applies.
   const aud = invitation || (token && !options.aud?.length) ? undefined : audiencesFromOption(options.aud);
   const grants = invitation || (token && !options.grant?.length && !options.action?.length) ? undefined : grantsFromOptions(options);
@@ -127,8 +148,8 @@ function noteKeyPlace(profile, { linkHome, keyStore }, { key, saved, prior }) {
 async function signedRequest(profile, options, plan, { key, saved, prior }) {
   const attestation = key.tpm ? await attestTpmKey(profile, key) : undefined;
   if (key.keyName) note('dba: enrolling without attestation: dba cannot yet ask Windows to prove the key is in its TPM. Grants that require hardware attestation will deny this device.');
-  const { aud, grants, lifetime, invitation, confirm } = plan;
-  return signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation, prior, confirm }));
+  const { aud, grants, lifetime, invitation, account, confirm } = plan;
+  return signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation, account, prior, confirm }));
 }
 
 /** Save an issued credential and describe it. */
@@ -150,6 +171,7 @@ export async function enroll(profile, { options }) {
   // Replacing the key orphans the current credential, so never do it by accident.
   if (!options.force && await readTextFile(profile.paths.credential)) throw new UsageError(`This profile already has a credential (${profile.paths.credential}). Use --profile NAME for another device, or --force to replace it.`);
 
+  plan.account = await approvingAccount(profile, options);
   // Keep the key before asking, so an interrupted wait can still be finished with `dba import`,
   // and so the request can say where the key lives.
   const kept = await keepKey(profile, plan);
@@ -164,6 +186,7 @@ export async function enroll(profile, { options }) {
   }
   const start = await profile.client.request('POST', '/api/v1/enrollments', { body: { request, approval_timeout_seconds: approvalWindow(waitSeconds) } });
   if (needsConfirmation(plan.grants)) start.needs_confirmation = true;
+  if (plan.account) start.account = plan.account;
   await writePrivate(profile.paths.pending, `${JSON.stringify({ kind: 'enroll', start }, null, 2)}\n`);
   return finishEnrollment(profile, kept.key, start, waitSeconds);
 }
@@ -178,7 +201,9 @@ async function finishEnrollment(profile, key, start, waitSeconds) {
     out('They can check that first on the Account page: https://devicebasedauth.org/app.html#account');
     out('');
   }
-  out('Ask the account owner to open this link while signed in to devicebasedauth.org, check the grants and approve:');
+  out(start.account
+    ? `Only account ${start.account} can approve this. Ask its owner to open this link while signed in to that account, check the grants and approve:`
+    : 'Ask the account owner to open this link while signed in to devicebasedauth.org, check the grants and approve:');
   out('');
   out(start.approval_url);
   out('');

@@ -219,7 +219,7 @@ export async function approveEnrollment(request, env, auth) {
   const data = await readTicket(env, body.request);
   const prior = await rpc(env.ENROLLMENTS, data.id, 'get');
   assert(prior.status === 'pending', 'already_decided', `This enrollment was already ${prior.status}`, 409);
-  assert(!data.requested_account || data.requested_account === auth.account, 'account_mismatch', 'Sign in to the DBA account already linked to the requesting service', 409);
+  assert(!data.requested_account || data.requested_account === auth.account, 'account_mismatch', `This request can only be approved by account ${data.requested_account}, and you are signed in to ${auth.account}`, 409);
   const reason = confirmationReason(data, body);
   if (reason) requireRecentSignIn(auth, reason);
   let appOptions = {};

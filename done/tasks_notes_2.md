@@ -237,3 +237,15 @@ Moved from TASKS.md.
 
 - Frame 1.8 released (behaves as 1.7); fuzzed old vs new policy on 100,000 inputs with no difference. Docs kit next
 - Frame 1.8 (6befb138) and docs kit 1.0.13: complexity, statements, lines, depth and params all at 0 in the lint baseline; fuzzed old vs new (markdown 50k docs, manifest/front matter/transcript 110k cases, 0 differences); generated docs identical apart from the kit version
+
+## Hand a new key's secret straight to a command ^key-to-command needs:js,tests who:claude done:2026-12-23
+
+- dba keys create|collect … -- COMMAND and the same for enrollment-tokens, dba keys forget; a failed command revokes the key; packages/cli/secret-command.test.js with real processes; CLI 0.3.0, not published
+
+## Limit an API key to one site ^key-one-site needs:js,tests who:claude done:2026-12-23
+
+- audiences on POST /api/v1/keys and key_create, dba keys create --aud, dashboard field; held on /authorize, service circles and both event routes, refused elsewhere but whoami; device grants naming a site held the same; src/site-keys.test.js
+
+## Say which account must approve a command's request ^request-account needs:js,tests who:claude done:2026-12-23
+
+- dba enroll --account and --site put requested_account in the request; the approval page names the account, offers to switch and keeps the request and edits, and never revokes a device browser; packages/cli/enroll-account.test.js, frontend/tests/readiness.spec.js

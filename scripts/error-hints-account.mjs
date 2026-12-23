@@ -20,7 +20,7 @@ export const GATE_AND_ACCOUNT_HINTS = {
   session_required: { hint: 'Do this on the dashboard, signed in yourself. API keys and device credentials cannot.' },
   device_credential_required: { hint: 'Use a device credential whose grant names the sites it may change, or an API key.' },
   sign_in_gate_required: { hint: 'Open the dashboard and approve this sign-in with the gate it names. If you cannot reach that gate, use a recovery code on the same page.' },
-  account_mismatch: { hint: 'Sign out, then sign in to the devicebasedauth.org account that is linked to that site. To use this account instead, unlink the other one at the site first.' },
+  account_mismatch: { hint: 'Switch to the account the request names: the approval page offers it, and keeps the request open. If a site named an account you linked there, unlink it at the site to use this one instead.' },
   already_linked: { hint: 'Nothing to do: that sign-in already opens this account.' },
   not_linked: { hint: 'Nothing to unlink. To add a Google or GitHub sign-in, use the Account page.' },
   clerk_user_linked: { hint: 'Sign in with it to see which account it opens, and unlink it there first, or link a different sign-in here.' },

@@ -7,8 +7,8 @@
 import { api } from './api.js';
 import { appApproval, readAppApproval } from './approve-app.js';
 import { confirmSection, readConfirm } from './approve-confirm.js';
-import { initAuth, renderSignIn, signedInLabel } from './auth.js';
-import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
+import { authMode, initAuth, renderSignIn, signedInLabel, signOut } from './auth.js';
+import { h, $, copyButton, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
 import { githubPagesOwner, matchesLinkedGithubLogin } from './github-pages.js';
@@ -124,11 +124,26 @@ function restoreDraft(form) {
   }
 }
 
+/**
+ * Signed in to another account than the only one that can approve. Signing out ends a password or
+ * provider sign-in and comes back to this request; for a browser that is one of the account's
+ * devices it would revoke that device, so there the link goes to another window instead.
+ */
+function wrongAccount(needed, current, form) {
+  const which = h('p', {}, 'Only account ', h('strong', { class: 'mono' }, needed), ' can approve it, and this browser is signed in to ', h('span', { class: 'mono' }, current), '.');
+  if (authMode() === 'device') {
+    return [which, h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this request in a private window or another browser instead, and sign in to the account it needs there.'),
+      withHelp(copyButton('Copy this request’s link', () => location.href), 'Copies the address of this page, with the request in it. Opening it does nothing by itself: only the account it names can approve it.')];
+  }
+  return [which, withHelp(h('button', { type: 'button', class: 'secondary', id: 'switch-account', onclick: () => { saveDraft(form); return signOut(); } }, 'Switch account'),
+    'Signs this browser out and comes back to this request, so you can sign in to the account it needs. The request stays open, and what you changed below is kept in this tab.')];
+}
+
 /** Draw what approving still needs, or that it is ready. */
 function drawReadiness(form) {
   return (state, refresh) => {
     const left = state.needs.map(n => ({
-      account: () => ['Use the account this request names', h('p', {}, 'It asks for ', h('span', { class: 'mono' }, n.account), ', and you are signed in to ', h('span', { class: 'mono' }, state.account), '. Open this page’s link in a private window and sign in to the other account there.')],
+      account: () => ['Use the account this request names', wrongAccount(n.account, state.account, form)],
       sites: () => ['The site has to register first', h('p', {}, `${n.message}. Only its owner can fix this; there is nothing for you to do here.`), checkAgain(refresh)],
       credit: () => ['Add credit', h('p', {}, `Approving costs ${money(state.price_microdollars)} and your balance is ${money(state.balance_microdollars)}. `, h('a', { href: '/app.html#account', target: '_blank', rel: 'noopener', id: 'add-credit' }, 'Add credit on your Account page'), ', then come back here.'), checkAgain(refresh)],
       confirmation: () => ['Confirm it is you', h('p', {}, info.manifest ? 'This app’s spending is checked in the background, so approving it needs proof from the last 10 minutes that it is you.' : 'This device asks for permissions on devicebasedauth.org itself, so approving it needs proof from the last 10 minutes that it is you.'),
@@ -279,7 +294,7 @@ function failure(error, retry) {
       error.details?.needed_microdollars ? `; you need ${money(error.details.needed_microdollars)} more` : '', '.'),
     h('p', {}, h('a', { href: '/app.html#account', target: '_blank', rel: 'noopener', id: 'add-credit' }, 'Add credit on your Account page'), ', then approve again. This request stays open until it expires.'));
   }
-  if (error.status === 409) return notice('warn', h('strong', {}, 'Already decided. '), `${error.message}.`);
+  if (error.status === 409 && error.code !== 'account_mismatch') return notice('warn', h('strong', {}, 'Already decided. '), `${error.message}.`);
   if (error.status === 401) return notice('error', `${error.message}. Sign in again and retry. `, errorDocsLink(error));
   return errorNotice(error);
 }
@@ -319,7 +334,7 @@ async function boot() {
   else {
     intro.hidden = true;
     replace(root, summary);
-    await renderSignIn(signInArea, { title: 'Sign in to approve', intro: 'A device is asking for the credential described above. Sign in to the account that should own it and pay for it, then approve or deny it. This request stays open while you do.', onSignedIn: showForm });
+    await renderSignIn(signInArea, { title: 'Sign in to approve', intro: `A device is asking for the credential described above. ${info.requested_account ? `Only account ${info.requested_account} can approve it: sign in to that one` : 'Sign in to the account that should own it and pay for it'}, then approve or deny it. This request stays open while you do.`, onSignedIn: showForm });
   }
 }
 
