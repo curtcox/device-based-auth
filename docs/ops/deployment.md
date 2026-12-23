@@ -293,8 +293,8 @@ operator's ([what a report holds](../../frontend/docs/problem-reports.html)). Wi
 there is no button and nothing is offered.
 
 1. Run `subetha reports init @you/dba-reports`. The private key stays on your device.
-2. Set the GitHub variable `DBA_PROBLEM_REPORTS` to one line of JSON: the topic and public key it
-   printed, and the days the topic keeps a report (1 to 90):
+2. Set the GitHub variable `DBA_PROBLEM_REPORTS` to the line it prints: the topic, its public
+   key and the days it keeps a report (1 to 90):
    `{"topic":"@you/dba-reports","key":{"kty":"EC","crv":"P-256","x":"…","y":"…"},"days":30}`.
    The deploy check refuses anything else, a private key (`d`) above all: the site publishes this.
 3. After the next deploy, `/app.html` shows the button in its footer. Send yourself a report.

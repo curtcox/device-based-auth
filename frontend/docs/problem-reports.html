@@ -49,8 +49,8 @@
 <h2>Turning reports on</h2>
 <p>A server takes no reports until its operator gives it a topic of their own:</p>
 <ol>
-<li>Run <code>subetha reports init @you/dba-reports</code>. It keeps the private key on your device and prints the topic and the public key.</li>
-<li>Add the days the topic keeps a report, and set the result as the Worker variable <code>PROBLEM_REPORTS</code>. The deploy workflow reads it from the GitHub variable <code>DBA_PROBLEM_REPORTS</code>.</li>
+<li>Run <code>subetha reports init @you/dba-reports</code>. It keeps the private key on your device and prints the topic, the public key and the days a report is kept.</li>
+<li>Set the line it prints as the Worker variable <code>PROBLEM_REPORTS</code>. The deploy workflow reads it from the GitHub variable <code>DBA_PROBLEM_REPORTS</code>.</li>
 </ol>
 <pre class="code"><code>{ "topic": "@you/dba-reports", "key": { "kty": "EC", "crv": "P-256", "x": "…", "y": "…" }, "days": 30 }</code></pre>
 <p>A private key (<code>d</code>), an unknown field or a missing one turns reports off, and stops the deploy workflow. Never commit the topic: a fork would send its people's reports to you. Reading reports is described in <a href="https://subetha.us/docs/">SubEtha's guide</a>.</p>
