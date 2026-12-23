@@ -296,6 +296,40 @@ the detail.
   Waits for the next release of verify, cli, the frame and the docs kit
 
 
+## Several approvers and stronger proof of the person
+
+Owner request 2026-12-23. Some actions should need several named approvers, some should need the
+person's identity confirmed by someone else, and some should need proof of where the person is.
+Circles (B19) are the base. What they cannot do today, from the code on 2026-12-23: an account has
+one circle (`circle_exists`), any one denial refuses, the owner never counts, and a site's action
+policy is met by one gate entry (evaluation.md §3.8), so a site cannot ask for two separate proofs.
+
+- [ ] Several named approvers, and identity confirmed by more than one party ^multi-party
+  - [ ] Write the plan: rules, formats, prices and failure cases, in todo/multi_party.md ^mp-plan needs:docs who:claude
+    The owner wants all three rules as options: k of n others AND the owner; the same with a veto; and k of n where the owner is one of the n. Example: 3 of 4 named approvers plus the owner's passkey for `example:records:delete`.
+    Settle how old verifiers refuse what they do not know (a vocabulary version), and what happens when an approver is unreachable. Everything denies on timeout. Nothing here may let a requester approve itself.
+  - [ ] More than one circle per account ^mp-circles needs:js,tests,docs after:mp-plan
+    createGate refuses a second circle. The people who approve an action and the people who confirm an identity are different lists with different thresholds. Keep the announced 24-hour weakening per circle, and make sure a new, weaker circle cannot stand in for the one a grant or a site names.
+  - [ ] Let a circle count votes instead of giving each member a veto ^mp-votes needs:js,tests,docs after:mp-plan
+    `on_deny`: `veto` (today, the default) or `vote`: a denial is a vote against, and the request is refused once n approvals can no longer be reached. Going from veto to vote is a weakening, so it takes the announced 24 hours.
+  - [ ] Let the owner be one of the counted approvers ^mp-owner-vote needs:js,tests,docs after:mp-plan
+    Opt-in per circle, for "any 3 of these 5, me included". The owner's vote needs a passkey, never only a signed-in browser, and never comes from the requesting device. Turning it on is a weakening. The docs say plainly that the others can then approve without the owner.
+  - [ ] Members that are software agents, shown as agents ^mp-agent-members needs:js,tests,docs after:mp-plan
+    An agent with its own account can already answer through a device holding dba:approvals:answer, but src/api/group-invites.js calls every approver a person. Record each member as `person` or `agent` with both sides' consent, show it to the owner, and let a circle or site require a number of people. Say in the docs that agents which share a model, a host or an owner are not independent votes.
+  - [ ] Let a site's action policy require several separate entries ^mp-policy-all needs:js,python,tests,docs after:mp-plan
+    Today one entry whose kinds are all listed meets the policy. Add a form that needs each of several, such as a passkey AND a circle of at least 3, with a minimum of people. Same answer in the JS, Python and Go verifiers, with vectors; an older verifier must refuse, not ignore it. Account owners can add but never remove, as now.
+  - [ ] Say in each decision which gate passed, by whom and by what rule ^mp-decision-evidence needs:js,tests,docs after:mp-plan
+    `gates` in an answer has kind, by and the approvers' ids, but not the gate id, the threshold, the rule or whether a member is an agent. A site that needs four named approvers cannot check it. Add them for the site that asked, without labels or private roster data.
+  - [ ] A gate that another person answers with "I checked, it is them" ^mp-identity-gate needs:js,tests,docs after:mp-plan,mp-circles
+    Confirming who someone is differs from approving what they do, so it is its own gate and its own question. The answer says how it was checked (in person, a call back with word codes) and when, covers one exact request, and expires in minutes. "Not them" and "something is wrong" both refuse. Someone who only approves cannot be counted as having checked.
+    The signed receipt comes from P2PMFA (`^identity-receipt` there); its spec says today's signed yes is not a gate answer, so this needs the new format.
+  - [ ] Signed evidence in a webhook gate's answer, for proof of place ^mp-gate-evidence needs:js,tests,docs after:mp-plan
+    A webhook gate answers only allow or deny. Let it attach a small signed statement (kind, subject, method, time, strength) that reaches the site in the decision. First user: a witness device at a known place (notjustme.us `^place-proof`). No raw audio, pictures or coordinates.
+  - [ ] Let a site ask for more proof on one request ^mp-extra-gates needs:js,tests,docs after:mp-plan,mp-policy-all
+    A site that finds a request unusual should be able to name extra entries for that one decision at `POST /api/v1/authorize`. It can only add to the credential's and the policy's gates, never replace them; a wait or approval already under way is not reset or shortened. A gate the account lacks refuses with a code that says which.
+  - [ ] Tests of the ways round it ^mp-abuse-tests needs:js,tests after:mp-votes,mp-owner-vote,mp-agent-members,mp-policy-all,mp-identity-gate,mp-extra-gates
+    Two accounts under one owner; one approver answering twice; replaying an answer on a changed request; a taken-over owner account rewriting a circle; the approvers out of reach; an agent talked into approving by text in the request.
+
 ## Ecosystem principles
 
 One task per declared deviation's plan (AGENTS.md, "Deviations"). When a task is done, remove
