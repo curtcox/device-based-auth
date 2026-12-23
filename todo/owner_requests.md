@@ -563,3 +563,50 @@ The location reliability tool needs samples from a phone, which has no CLI. Toda
   or after 24 hours, and never learns the places. The link's id and size limit bound abuse; posting needs no
   sign-in, fetching needs the CLI's key.
 - Or keep it as it is: the file never leaves the person's hands, at the cost of a manual step.
+
+## Owner steps that still need the dashboard, part 3
+
+Owner request 2026-12-23: giving a site its key for online decisions should be done by API, not by
+filling out forms. `dba keys create` (change kind `key_create`) already makes the key with one approval.
+These gaps remain around it.
+
+### `^key-to-command`: hand a new secret straight to a command
+
+Today it takes three steps: create, `dba keys secret KEY | gh secret set …`, then delete the computer's copy
+by hand, with the key's id copied between them.
+
+- `dba keys create … -- COMMAND ARGS` (and `enrollment-tokens create`) runs the command once the owner
+  approves, with the secret on its standard input and nowhere else: not in arguments, the environment,
+  output or the secret store. `collect CHANGE -- COMMAND` does the same later.
+- When the command fails, revoke the key and say so, since nothing holds the secret. Check that the command
+  exists before asking the owner.
+- `dba keys forget KEY` removes this computer's copy without revoking the key.
+- Tests: works, command missing, command fails, denied, collected later; the secret never in output.
+
+### `^key-one-site`: a key for one site
+
+A key with `authorize` or `events:issue` works for every site its account owns. A site's server should hold
+one that is good for that site only.
+
+- Optional `audiences` on `POST /api/v1/keys` and `key_create`, checked on `/authorize`, service circles and
+  event routes, shown on the approval and the keys page. Keys without it work as they do now.
+- A device's grant for `dba:authorize` with a site as its resource must be limited the same way; test it.
+
+### `^request-account`: say which account must approve
+
+A command's request is issued by whichever account approves it, so someone with two accounts can set up a
+site from the wrong one and learn it only when a later step is refused. The server already refuses a
+mismatch when a linked site names the account (`requested_account`).
+
+- `dba enroll --account acct_…`, or `--site DOMAIN` for the account that owns it. The approval page names the
+  account needed, says when the browser is in another one, and keeps the request while the person switches.
+
+### `^site-delegate`: run a site from another of the owner's accounts
+
+Decisions, events and changes for a site need its owning account. An owner who now works from another
+account must sign in to the old one for each. `dba audiences takeover --allow` hands over an ordinary site.
+
+- Check whether it covers sites built in to DBA (`first_party`), whose owner is set by configuration, and
+  what else follows the owner: keys, event sharing, billing and linked balances. Say what must be made again.
+- Design first, then build whichever is smaller: a full handover, or naming a second account that may act
+  for the site. Either needs both accounts' approval, a wait, and a notice to both.

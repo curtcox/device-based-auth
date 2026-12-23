@@ -253,6 +253,11 @@ the detail.
   Owner 2026-12-18 in session: wait for notjustme.us to ask
 - [ ] Owner requests, December 2026 ^owner-requests
   [todo/owner_requests.md](todo/owner_requests.md)
+  - [ ] Hand a new key's secret straight to a command ^key-to-command needs:js,tests who:claude
+    Part 3 of the plan, with the next three.
+  - [ ] Limit an API key to one site ^key-one-site needs:js,tests who:claude
+  - [ ] Say which account must approve a command's request ^request-account needs:js,tests who:claude
+  - [ ] Run a site from another of its owner's accounts ^site-delegate needs:docs,js,tests who:claude
   Finished parts: [done/tasks_notes_2.md](done/tasks_notes_2.md)
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
