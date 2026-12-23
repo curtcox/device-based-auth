@@ -1,6 +1,7 @@
 import { SUMMARIES } from './openapi-summaries.js';
 import { LINK_SUMMARIES } from './openapi-link-summaries.js';
 import { BROKER_SUMMARIES } from './openapi-broker-summaries.js';
+import { PAIRING_BODIES, PAIRING_SUMMARIES } from './openapi-pairing.js';
 import { serviceCircle, serviceCircleStatusBody } from './openapi-circles.js';
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED } from '../auth/scopes.js';
 import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
@@ -48,6 +49,7 @@ export const BODIES = {
   'workload-token': { type: 'object', required: ['grant_type', 'subject_token_type', 'subject_token', 'policy', 'public_jwk'], properties: { grant_type: { const: 'urn:ietf:params:oauth:grant-type:token-exchange' }, subject_token_type: { const: 'urn:ietf:params:oauth:token-type:jwt' }, subject_token: { type: 'string' }, policy: { type: 'string', pattern: '^wtp_[0-9A-Z]{16}$' }, public_jwk: { type: 'object', description: 'P-256 public JWK of a key generated in the workload.' }, lifetime_seconds: { type: 'integer', minimum: 300, maximum: HOUR_SECONDS } } },
   'session-reverify': { type: 'object', properties: { gate: { type: 'string' }, entry: { type: 'integer', minimum: 0 }, totp: { type: 'object', properties: { code: { type: 'string' } } }, webauthn: { type: 'object' }, session_token: { type: 'string', description: 'Instead of a gate: the Clerk session token of a Google or GitHub sign-in to this account made in the last 10 minutes.' } } }
 };
+Object.assign(BODIES, PAIRING_BODIES);
 BODIES['service-circle-bind'] = BODIES.authorize;
 BODIES['service-circle-status'] = serviceCircleStatusBody;
 
@@ -70,7 +72,7 @@ const SUCCESS = { description: 'Success. Every JSON response includes cost_micro
  */
 export const SUMMARY_SOURCES = (() => {
   const merged = {};
-  for (const map of [SUMMARIES, LINK_SUMMARIES, BROKER_SUMMARIES]) for (const [name, source] of Object.entries(map)) {
+  for (const map of [SUMMARIES, LINK_SUMMARIES, BROKER_SUMMARIES, PAIRING_SUMMARIES]) for (const [name, source] of Object.entries(map)) {
     if (Object.hasOwn(merged, name)) throw new Error(`OpenAPI summary for ${name} is declared twice`);
     merged[name] = source;
   }

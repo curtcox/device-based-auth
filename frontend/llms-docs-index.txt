@@ -252,9 +252,9 @@
 - dba:op/get_api_v1_whoami: GET /api/v1/whoami https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_whoami
 - dba:op/get_api_v1_workload_trust_policies: GET /api/v1/workload/trust-policies https://devicebasedauth.org/docs/api/workload.html#get_api_v1_workload_trust_policies
 - dba:op/get_api_v1_workload_trust_policies_id: GET /api/v1/workload/trust-policies/{id} https://devicebasedauth.org/docs/api/workload.html#get_api_v1_workload_trust_policies_id
-- dba:op/get_entra_mfa_authorize: GET /entra-mfa/authorize https://devicebasedauth.org/docs/api/discovery-3.html#get_entra_mfa_authorize
-- dba:op/get_entra_mfa_jwks_json: GET /entra-mfa/jwks.json https://devicebasedauth.org/docs/api/discovery-3.html#get_entra_mfa_jwks_json
-- dba:op/get_entra_mfa_well_known_openid_configuration: GET /entra-mfa/.well-known/openid-configuration https://devicebasedauth.org/docs/api/discovery-3.html#get_entra_mfa_well_known_openid_configuration
+- dba:op/get_entra_mfa_authorize: GET /entra-mfa/authorize https://devicebasedauth.org/docs/api/discovery-4.html#get_entra_mfa_authorize
+- dba:op/get_entra_mfa_jwks_json: GET /entra-mfa/jwks.json https://devicebasedauth.org/docs/api/discovery-4.html#get_entra_mfa_jwks_json
+- dba:op/get_entra_mfa_well_known_openid_configuration: GET /entra-mfa/.well-known/openid-configuration https://devicebasedauth.org/docs/api/discovery-4.html#get_entra_mfa_well_known_openid_configuration
 - dba:op/get_health: GET /health https://devicebasedauth.org/docs/api/discovery-2.html#get_health
 - dba:op/get_oauth_authorize: GET /oauth/authorize https://devicebasedauth.org/docs/api/audiences.html#get_oauth_authorize
 - dba:op/get_oauth_client: GET /oauth/client https://devicebasedauth.org/docs/api/audiences.html#get_oauth_client
@@ -268,14 +268,14 @@
 - dba:op/get_well_known_dba_site_json: GET /.well-known/dba-site.json https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_dba_site_json
 - dba:op/get_well_known_dba_sites_json: GET /.well-known/dba-sites.json https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_dba_sites_json
 - dba:op/get_well_known_jwks_json: GET /.well-known/jwks.json https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_jwks_json
-- dba:op/get_well_known_oauth_authorization_server: GET /.well-known/oauth-authorization-server https://devicebasedauth.org/docs/api/discovery-3.html#get_well_known_oauth_authorization_server
-- dba:op/get_well_known_oauth_protected_resource: GET /.well-known/oauth-protected-resource https://devicebasedauth.org/docs/api/discovery-3.html#get_well_known_oauth_protected_resource
-- dba:op/get_well_known_oauth_protected_resource_mcp: GET /.well-known/oauth-protected-resource/mcp https://devicebasedauth.org/docs/api/discovery-3.html#get_well_known_oauth_protected_resource_mcp
+- dba:op/get_well_known_oauth_authorization_server: GET /.well-known/oauth-authorization-server https://devicebasedauth.org/docs/api/discovery-4.html#get_well_known_oauth_authorization_server
+- dba:op/get_well_known_oauth_protected_resource: GET /.well-known/oauth-protected-resource https://devicebasedauth.org/docs/api/discovery-4.html#get_well_known_oauth_protected_resource
+- dba:op/get_well_known_oauth_protected_resource_mcp: GET /.well-known/oauth-protected-resource/mcp https://devicebasedauth.org/docs/api/discovery-4.html#get_well_known_oauth_protected_resource_mcp
 - dba:op/get_well_known_oauth_protected_resource_mcp_all: GET /.well-known/oauth-protected-resource/mcp/all https://devicebasedauth.org/docs/api/discovery-4.html#get_well_known_oauth_protected_resource_mcp_all
 - dba:op/get_well_known_openid_configuration: GET /.well-known/openid-configuration https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_openid_configuration
 - dba:op/get_workload_jwks_json: GET /workload/jwks.json https://devicebasedauth.org/docs/api/workload.html#get_workload_jwks_json
 - dba:op/get_workload_well_known_openid_configuration: GET /workload/.well-known/openid-configuration https://devicebasedauth.org/docs/api/workload.html#get_workload_well_known_openid_configuration
-- dba:op/get_workspace_addon_manifest_json: GET /workspace-addon/manifest.json https://devicebasedauth.org/docs/api/discovery-3.html#get_workspace_addon_manifest_json
+- dba:op/get_workspace_addon_manifest_json: GET /workspace-addon/manifest.json https://devicebasedauth.org/docs/api/discovery-4.html#get_workspace_addon_manifest_json
 - dba:op/patch_api_v1_account_settings: PATCH /api/v1/account/settings https://devicebasedauth.org/docs/api/account.html#patch_api_v1_account_settings
 - dba:op/patch_api_v1_audiences_name: PATCH /api/v1/audiences/{name} https://devicebasedauth.org/docs/api/audiences.html#patch_api_v1_audiences_name
 - dba:op/patch_api_v1_github_proxy_path: PATCH /api/v1/github/proxy/{path} https://devicebasedauth.org/docs/api/github.html#patch_api_v1_github_proxy_path
@@ -340,7 +340,7 @@
 - dba:op/post_api_v1_enrollments_readiness: POST /api/v1/enrollments/readiness https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_readiness
 - dba:op/post_api_v1_enrollments_redeem: POST /api/v1/enrollments/redeem https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_redeem
 - dba:op/post_api_v1_enrollments_tpm_activation: POST /api/v1/enrollments/tpm-activation https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_tpm_activation
-- dba:op/post_api_v1_entra_mfa_complete: POST /api/v1/entra-mfa/complete https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_entra_mfa_complete
+- dba:op/post_api_v1_entra_mfa_complete: POST /api/v1/entra-mfa/complete https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_entra_mfa_complete
 - dba:op/post_api_v1_gate_links_token_answer: POST /api/v1/gate-links/{token}/answer https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_links_token_answer
 - dba:op/post_api_v1_gate_links_token_callback: POST /api/v1/gate-links/{token}/callback https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_links_token_callback
 - dba:op/post_api_v1_gate_requests_id_answer: POST /api/v1/gate-requests/{id}/answer https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_requests_id_answer
@@ -404,6 +404,14 @@
 - dba:op/post_api_v1_openai_vector_stores: POST /api/v1/openai/vector_stores https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores
 - dba:op/post_api_v1_openai_vector_stores_id_files: POST /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores_id_files
 - dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_webhooks
+- dba:op/post_api_v1_pairings: POST /api/v1/pairings https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings
+- dba:op/post_api_v1_pairings_approve: POST /api/v1/pairings/approve https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings_approve
+- dba:op/post_api_v1_pairings_claim: POST /api/v1/pairings/claim https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings_claim
+- dba:op/post_api_v1_pairings_deny: POST /api/v1/pairings/deny https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings_deny
+- dba:op/post_api_v1_pairings_join: POST /api/v1/pairings/join https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings_join
+- dba:op/post_api_v1_pairings_offer: POST /api/v1/pairings/offer https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings_offer
+- dba:op/post_api_v1_pairings_status: POST /api/v1/pairings/status https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings_status
+- dba:op/post_api_v1_pairings_wait: POST /api/v1/pairings/wait https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings_wait
 - dba:op/post_api_v1_payments_checkout: POST /api/v1/payments/checkout https://devicebasedauth.org/docs/api/account.html#post_api_v1_payments_checkout
 - dba:op/post_api_v1_provenance: POST /api/v1/provenance https://devicebasedauth.org/docs/api/providers-3.html#post_api_v1_provenance
 - dba:op/post_api_v1_push_subscriptions: POST /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#post_api_v1_push_subscriptions
@@ -429,7 +437,7 @@
 - dba:op/post_api_v1_token: POST /api/v1/token https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_token
 - dba:op/post_api_v1_workload_token: POST /api/v1/workload/token https://devicebasedauth.org/docs/api/workload.html#post_api_v1_workload_token
 - dba:op/post_api_v1_workload_trust_policies: POST /api/v1/workload/trust-policies https://devicebasedauth.org/docs/api/workload.html#post_api_v1_workload_trust_policies
-- dba:op/post_entra_mfa_authorize: POST /entra-mfa/authorize https://devicebasedauth.org/docs/api/discovery-3.html#post_entra_mfa_authorize
+- dba:op/post_entra_mfa_authorize: POST /entra-mfa/authorize https://devicebasedauth.org/docs/api/discovery-4.html#post_entra_mfa_authorize
 - dba:op/post_mcp: POST /mcp https://devicebasedauth.org/docs/api/mcp.html#post_mcp
 - dba:op/post_mcp_all: POST /mcp/all https://devicebasedauth.org/docs/api/mcp.html#post_mcp_all
 - dba:op/post_oauth_authorize: POST /oauth/authorize https://devicebasedauth.org/docs/api/audiences.html#post_oauth_authorize
@@ -667,6 +675,8 @@
 - dba:error/invalid_observer: invalid_observer https://devicebasedauth.org/docs/api/errors-3.html#invalid_observer
 - dba:error/invalid_operation: invalid_operation https://devicebasedauth.org/docs/api/errors-3.html#invalid_operation
 - dba:error/invalid_origin: invalid_origin https://devicebasedauth.org/docs/api/errors-3.html#invalid_origin
+- dba:error/invalid_pair_code: invalid_pair_code https://devicebasedauth.org/docs/api/errors-3.html#invalid_pair_code
+- dba:error/invalid_pairing: invalid_pairing https://devicebasedauth.org/docs/api/errors-3.html#invalid_pairing
 - dba:error/invalid_path: invalid_path https://devicebasedauth.org/docs/api/errors-3.html#invalid_path
 - dba:error/invalid_payer: invalid_payer https://devicebasedauth.org/docs/api/errors-3.html#invalid_payer
 - dba:error/invalid_plan: invalid_plan https://devicebasedauth.org/docs/api/errors-3.html#invalid_plan
@@ -706,8 +716,8 @@
 - dba:error/invalid_sites: invalid_sites https://devicebasedauth.org/docs/api/errors-3.html#invalid_sites
 - dba:error/invalid_source: invalid_source https://devicebasedauth.org/docs/api/errors-3.html#invalid_source
 - dba:error/invalid_sources: invalid_sources https://devicebasedauth.org/docs/api/errors-3.html#invalid_sources
-- dba:error/invalid_state: invalid_state https://devicebasedauth.org/docs/api/errors-3.html#invalid_state
-- dba:error/invalid_subscription: invalid_subscription https://devicebasedauth.org/docs/api/errors-3.html#invalid_subscription
+- dba:error/invalid_state: invalid_state https://devicebasedauth.org/docs/api/errors-4.html#invalid_state
+- dba:error/invalid_subscription: invalid_subscription https://devicebasedauth.org/docs/api/errors-4.html#invalid_subscription
 - dba:error/invalid_summary: invalid_summary https://devicebasedauth.org/docs/api/errors-4.html#invalid_summary
 - dba:error/invalid_target: invalid_target https://devicebasedauth.org/docs/api/errors-4.html#invalid_target
 - dba:error/invalid_task: invalid_task https://devicebasedauth.org/docs/api/errors-4.html#invalid_task
@@ -792,8 +802,13 @@
 - dba:error/operator_unavailable: operator_unavailable https://devicebasedauth.org/docs/api/errors-4.html#operator_unavailable
 - dba:error/other_account_sign_in: other_account_sign_in https://devicebasedauth.org/docs/api/errors-4.html#other_account_sign_in
 - dba:error/other_way_in: other_way_in https://devicebasedauth.org/docs/api/errors-4.html#other_way_in
-- dba:error/output_limit_exceeded: output_limit_exceeded https://devicebasedauth.org/docs/api/errors-4.html#output_limit_exceeded
-- dba:error/own_change_request: own_change_request https://devicebasedauth.org/docs/api/errors-4.html#own_change_request
+- dba:error/output_limit_exceeded: output_limit_exceeded https://devicebasedauth.org/docs/api/errors-5.html#output_limit_exceeded
+- dba:error/own_change_request: own_change_request https://devicebasedauth.org/docs/api/errors-5.html#own_change_request
+- dba:error/pair_code_expired: pair_code_expired https://devicebasedauth.org/docs/api/errors-5.html#pair_code_expired
+- dba:error/pair_code_taken: pair_code_taken https://devicebasedauth.org/docs/api/errors-5.html#pair_code_taken
+- dba:error/pair_code_used: pair_code_used https://devicebasedauth.org/docs/api/errors-5.html#pair_code_used
+- dba:error/pair_code_wrong_side: pair_code_wrong_side https://devicebasedauth.org/docs/api/errors-5.html#pair_code_wrong_side
+- dba:error/pairing_not_found: pairing_not_found https://devicebasedauth.org/docs/api/errors-5.html#pairing_not_found
 - dba:error/parent_expiring: parent_expiring https://devicebasedauth.org/docs/api/errors-5.html#parent_expiring
 - dba:error/payer_not_available: payer_not_available https://devicebasedauth.org/docs/api/errors-5.html#payer_not_available
 - dba:error/payer_not_granted: payer_not_granted https://devicebasedauth.org/docs/api/errors-5.html#payer_not_granted
@@ -876,13 +891,13 @@
 - dba:error/too_many_memberships: too_many_memberships https://devicebasedauth.org/docs/api/errors-5.html#too_many_memberships
 - dba:error/too_many_mutes: too_many_mutes https://devicebasedauth.org/docs/api/errors-5.html#too_many_mutes
 - dba:error/too_many_policies: too_many_policies https://devicebasedauth.org/docs/api/errors-5.html#too_many_policies
-- dba:error/too_many_receipts: too_many_receipts https://devicebasedauth.org/docs/api/errors-5.html#too_many_receipts
-- dba:error/too_many_rules: too_many_rules https://devicebasedauth.org/docs/api/errors-5.html#too_many_rules
-- dba:error/too_many_subscriptions: too_many_subscriptions https://devicebasedauth.org/docs/api/errors-5.html#too_many_subscriptions
-- dba:error/too_many_tasks: too_many_tasks https://devicebasedauth.org/docs/api/errors-5.html#too_many_tasks
-- dba:error/too_many_tokens: too_many_tokens https://devicebasedauth.org/docs/api/errors-5.html#too_many_tokens
-- dba:error/too_much_media: too_much_media https://devicebasedauth.org/docs/api/errors-5.html#too_much_media
-- dba:error/tool_not_allowed_linked_billing: tool_not_allowed_linked_billing https://devicebasedauth.org/docs/api/errors-5.html#tool_not_allowed_linked_billing
+- dba:error/too_many_receipts: too_many_receipts https://devicebasedauth.org/docs/api/errors-6.html#too_many_receipts
+- dba:error/too_many_rules: too_many_rules https://devicebasedauth.org/docs/api/errors-6.html#too_many_rules
+- dba:error/too_many_subscriptions: too_many_subscriptions https://devicebasedauth.org/docs/api/errors-6.html#too_many_subscriptions
+- dba:error/too_many_tasks: too_many_tasks https://devicebasedauth.org/docs/api/errors-6.html#too_many_tasks
+- dba:error/too_many_tokens: too_many_tokens https://devicebasedauth.org/docs/api/errors-6.html#too_many_tokens
+- dba:error/too_much_media: too_much_media https://devicebasedauth.org/docs/api/errors-6.html#too_much_media
+- dba:error/tool_not_allowed_linked_billing: tool_not_allowed_linked_billing https://devicebasedauth.org/docs/api/errors-6.html#tool_not_allowed_linked_billing
 - dba:error/tools_not_allowed: tools_not_allowed https://devicebasedauth.org/docs/api/errors-6.html#tools_not_allowed
 - dba:error/tools_not_granted: tools_not_granted https://devicebasedauth.org/docs/api/errors-6.html#tools_not_granted
 - dba:error/unauthorized: unauthorized https://devicebasedauth.org/docs/api/errors-6.html#unauthorized

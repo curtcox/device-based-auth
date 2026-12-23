@@ -7,6 +7,8 @@ export const GATE_AND_ACCOUNT_HINTS = {
   first_passkey_waiting: { hint: 'Wait until the time shown, or cancel the waiting passkey on the Gates page and add another, which starts the 72 hours again.' },
   other_way_in: { hint: 'Use the way the message names: it works at once. A passkey that waits 72 hours is only for an account with nothing else.' },
   needs_recent_sign_in: { hint: 'Letting more addresses in needs a recent sign-in. Make the change on the dashboard and confirm it is you, or only remove addresses.' },
+  pair_code_wrong_side: { hint: 'One device shows a code and the other reads it. Use the code of a new device on a signed-in one, and the code of a signed-in device on a new one.' },
+  pair_code_used: { hint: 'Get a new code on the screen that showed it. If neither of your devices read the first one, somebody else did: refuse their device if it is shown to you.' },
   no_recovery_gate: { hint: 'Recover with a recovery code or your verified email address instead. A passkey or another device can approve a recovery only if it was added as a gate before you lost access.' },
   no_other_way_in: { hint: 'Add another way in first, so you are not locked out: on the Gates page add a passkey or make recovery codes, or verify an email address on the Account page. Then unlink.' },
   recovery_codes_required: { hint: 'Make recovery codes on the Gates page and keep them away from your devices, then set the network rule.' },

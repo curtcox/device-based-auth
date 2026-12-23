@@ -124,18 +124,22 @@ the detail.
   Use SubEtha's diagnostics client, with this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Cover sign-in, sign-up, approval, consent, recovery and pairing, and the CLI. Never record credentials, enrollment tickets, recovery codes, passkey data or anything in an address's fragment. The page must not load SubEtha code from another origin. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
 - [ ] Add a device by pointing it at one you have ^pair-devices
   Owner request 2026-12-22: "I have two personal devices that are in the same room on the same network. I should be able to use that fact to make this process easier. If nothing else, I should be able to point their screens and cameras at each other." The new device joins the account of the signed-in one. Owner decision: scanning only starts it; the signed-in device names the new one and asks for the passkey, or a plain Approve when the account has none.
-  - [/] Design pairing in both directions ^pair-design needs:docs who:claude
+  - [x] Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
     Either screen can show the code and either camera can read it, since a computer may have no camera. It must work inside an app opened from the Home Screen on iPhone: that keeps its own sign-in, and the phone's Camera app opens Safari instead, so scan from within the page or show the code there. A short typed code for when no camera works. Codes are single use and last about two minutes. Cover a photographed code, a code sent by a stranger to be approved (the approver sees who is asking, and what it will be able to do), and a device already in another account. Reuse the enrollment and approval that exist, and spec/local-channels.md where it fits. Update the threat model.
-  - [ ] Pair by code: server and SDK ^pair-core needs:js,tests who:claude after:pair-design
+    spec/pairing.md: both directions, the Home Screen app, typed codes, who may approve and the threats. (2026-12-22)
+  - [x] Pair by code: server and SDK ^pair-core needs:js,tests who:claude after:pair-design done:2026-12-22
     Tests: used twice, expired, approved by the wrong account, refused, approved while the new device is offline, and rate limits on guessing the typed code.
-  - [ ] "Add a device" and "I have another device" pages ^pair-pages needs:js,tests who:claude after:pair-core
+    src/api/pairing.js, one object per code; src/pairing.test.js. The SDK needed no change: the pages are on this origin and use its keys and signed request. (2026-12-22)
+  - [x] "Add a device" and "I have another device" pages ^pair-pages needs:js,tests who:claude after:pair-core done:2026-12-22
     On the sign-in, sign-up and recovery pages, and on the dashboard. First choice on each, before Google, GitHub or recovery. Tests in two browser contexts, with a fake camera, in each direction.
+    Devices page, /pair.html and first on every sign-in panel; frontend/tests/pairing.spec.js, each direction by camera and by typing, read by the QR reader Safari gets. Signing up and recovering reach it through the dashboard's sign-in panel. (2026-12-22)
   - [ ] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages
     When both are on the same network, the signed-in device can list the new one's request, so there is nothing to scan: the person checks that both show the same number, then approves. Being on the same network only says whom to ask and never lets anyone in. The new device must learn nothing about who else is on the network (a cafe or office shares one address). Falls back to the code when the addresses differ.
   - [ ] Move a device that is in a stray account ^pair-switch needs:js,tests who:claude after:pair-pages
     Pairing signs the device out of the other account and says so. If the Google or GitHub sign-in used there can be linked to this account, offer that in the same step.
-  - [ ] Return to the site that asked ^pair-return needs:js,tests who:claude after:pair-pages
+  - [x] Return to the site that asked ^pair-return needs:js,tests who:claude after:pair-pages done:2026-12-22
     Pairing begun from a site's sign-in ends signed in at that site, with nothing to retype.
+    Pairing on /authorize.html goes on to the site that asked; prompt=select_account opens the choice at once. (2026-12-22)
   - [ ] Try it on a real iPhone and Mac ^pair-real needs:ops who:curt after:pair-pages,pair-switch,pair-return
     Safari and the Home Screen app, each direction, and with the Mac's camera covered.
 - [ ] One account on every device: DBA alone, Google, GitHub ^multi-device

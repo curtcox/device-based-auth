@@ -381,6 +381,11 @@ causes was prepaid when the key or credential was made, and it protects the owne
 bears it. Gate links (`/api/v1/gate-links/*`) are not listed: answering a gate request is paid by
 the `gate` price when the request is made.
 
+Pairing (`/api/v1/pairings*`, spec/pairing.md) is free too, and not in the table because a code
+stores a row and an alarm, more than metering would. It lets people in, so an empty balance must
+not stop it, like recovery. PUBLIC_LIMITER and the cost brake cap the public calls, and an account may show 60
+codes and add 10 devices an hour.
+
 ### Records kept without rent
 
 Compaction deletes priced records after 13 months; these stay (estimates at 0.2 µ$ per KB-month):

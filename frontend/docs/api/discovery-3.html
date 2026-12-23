@@ -18,7 +18,7 @@
 <h1>Discovery, keys and status (3 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <strong>3</strong> <a href="discovery-4.html">4</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li></ul></nav>
 <section class="docs-op" id="get_api_v1_hours_lists" data-op="dba:op/get_api_v1_hours_lists">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/hours-lists</code></h2>
 <p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
@@ -305,98 +305,184 @@
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-takeovers/{name}/allow">Try it</a></p>
 </section>
-<section class="docs-op" id="get_well_known_oauth_authorization_server" data-op="dba:op/get_well_known_oauth_authorization_server">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-authorization-server</code></h2>
-<p>OAuth authorization-server metadata (RFC 8414) for MCP clients.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_authorization_server</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-authorization-server">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource" data-op="dba:op/get_well_known_oauth_protected_resource">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource</code></h2>
-<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource_mcp" data-op="dba:op/get_well_known_oauth_protected_resource_mcp">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp</code></h2>
-<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource_mcp</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp">Try it</a></p>
-</section>
-<section class="docs-op" id="get_entra_mfa_well_known_openid_configuration" data-op="dba:op/get_entra_mfa_well_known_openid_configuration">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/.well-known/openid-configuration</code></h2>
-<p>OIDC discovery document for DBA&#39;s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_well_known_openid_configuration</code></dd></dl>
+<section class="docs-op" id="post_api_v1_pairings" data-op="dba:op/post_api_v1_pairings">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings</code></h2>
+<p>Add this device to an account by letting a signed-in device read its screen: returns a code that works once within 2 minutes, a link to show as a QR code, and a ticket to poll with. Free, no sign-in (spec/pairing.md).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;A dba-enroll+jwt signed by the new device&#39;s key (as for POST /api/v1/enrollments). Its aud and grants are ignored: pairing always makes a dashboard device.&quot;
+  }
+ }
+}</code></pre>
 <h3>Errors</h3>
 <p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/.well-known/openid-configuration">Try it</a></p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings">Try it</a></p>
 </section>
-<section class="docs-op" id="get_entra_mfa_jwks_json" data-op="dba:op/get_entra_mfa_jwks_json">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/jwks.json</code></h2>
-<p>RS256 JWKS with X.509 x5c certificates for DBA&#39;s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Separate from DBA&#39;s main and workload issuer keys. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_jwks_json</code></dd></dl>
+<section class="docs-op" id="post_api_v1_pairings_join" data-op="dba:op/post_api_v1_pairings_join">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/join</code></h2>
+<p>The other way round: a new device sends the code a signed-in device shows. Returns a ticket to poll with and the two-digit number both screens show.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_join</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;,
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  },
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;A dba-enroll+jwt signed by the new device&#39;s key (as for POST /api/v1/enrollments). Its aud and grants are ignored: pairing always makes a dashboard device.&quot;
+  }
+ }
+}</code></pre>
 <h3>Errors</h3>
 <p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/jwks.json">Try it</a></p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/join">Try it</a></p>
 </section>
-<section class="docs-op" id="get_entra_mfa_authorize" data-op="dba:op/get_entra_mfa_authorize">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/authorize</code></h2>
-<p>Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra&#39;s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|&lt;tid&gt;|&lt;oid&gt; (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_authorize</code></dd></dl>
+<section class="docs-op" id="post_api_v1_pairings_wait" data-op="dba:op/post_api_v1_pairings_wait">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/wait</code></h2>
+<p>The new device asks whether it is in: open, read, approved (with its credential), denied or expired.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_wait</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;ticket&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;ticket&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The prw_… ticket the new device was given.&quot;
+  }
+ }
+}</code></pre>
 <h3>Errors</h3>
 <p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/authorize">Try it</a></p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/wait">Try it</a></p>
 </section>
-<section class="docs-op" id="post_entra_mfa_authorize" data-op="dba:op/post_entra_mfa_authorize">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/entra-mfa/authorize</code></h2>
-<p>Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra&#39;s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|&lt;tid&gt;|&lt;oid&gt; (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_entra_mfa_authorize</code></dd></dl>
+<section class="docs-op" id="post_api_v1_pairings_offer" data-op="dba:op/post_api_v1_pairings_offer">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/offer</code></h2>
+<p>A signed-in device shows a code for a new device to read. At most 60 codes an hour per account.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_offer</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/entra-mfa/authorize">Try it</a></p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/offer">Try it</a></p>
 </section>
-<section class="docs-op" id="post_api_v1_entra_mfa_complete" data-op="dba:op/post_api_v1_entra_mfa_complete">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/entra-mfa/complete</code></h2>
-<p>Complete a Microsoft Entra External MFA challenge (MS12 §12.4, flag entra_external_mfa) with an enrolled DBA device holding dba:approvals:answer (or a recently verified DBA session): mints an RS256 id_token (with x5c, amr [&quot;hwk&quot;]|[&quot;pop&quot;], acr &quot;possessionorinherence&quot;) and auto-submitting form_post HTML back to Entra. Charges login; agent browsers are refused.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#login">18 µ$</a> (<code>login</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_entra_mfa_complete</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
+<section class="docs-op" id="post_api_v1_pairings_claim" data-op="dba:op/post_api_v1_pairings_claim">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/claim</code></h2>
+<p>A signed-in device sends the code a new device shows, and learns which device it is. Approving is a separate step.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_claim</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  }
+ }
+}</code></pre>
 <h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/entra-mfa/complete">Try it</a></p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/claim">Try it</a></p>
 </section>
-<section class="docs-op" id="get_workspace_addon_manifest_json" data-op="dba:op/get_workspace_addon_manifest_json">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/workspace-addon/manifest.json</code></h2>
-<p>Google Workspace HTTP-runtime add-on deployment manifest (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): Gmail, Calendar, Drive, Docs, Sheets, Slides, Chat, link previews for hashbin.org and cronly.org, and Workspace Studio workflow actions/triggers. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_workspace_addon_manifest_json</code></dd></dl>
+<section class="docs-op" id="post_api_v1_pairings_status" data-op="dba:op/post_api_v1_pairings_status">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/status</code></h2>
+<p>Follow a pairing of this account: the new device, whether it asked from the same network, the number both screens show, and what approving still needs.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_status</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  }
+ }
+}</code></pre>
 <h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/workspace-addon/manifest.json">Try it</a></p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/status">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings_approve" data-op="dba:op/post_api_v1_pairings_approve">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/approve</code></h2>
+<p>Put the new device on this account as a dashboard device. Free, at most 10 an hour. Needs a confirmation from the last 10 minutes when the account has a passkey or another gate that can give one.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_approve</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  },
+  &quot;device_name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 100,
+   &quot;description&quot;: &quot;A better name for the new device.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/approve">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings_deny" data-op="dba:op/post_api_v1_pairings_deny">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/deny</code></h2>
+<p>Refuse the new device, or withdraw a code nobody has read.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_deny</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/deny">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

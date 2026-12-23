@@ -341,6 +341,14 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `DELETE /api/v1/account/clerk-link` (session): See `POST /api/v1/account/clerk-link`.
 - `GET /api/v1/account/recovery` (session): GET: how you could get back in after losing every device (recovery codes left; whether you accepted having no way back). POST {acknowledge_no_recovery:true}: accept that losing every device loses this account.
 - `POST /api/v1/account/recovery` (session): See `GET /api/v1/account/recovery`.
+- `POST /api/v1/pairings` (public): Add this device to an account by letting a signed-in device read its screen: returns a code that works once within 2 minutes, a link to show as a QR code, and a ticket to poll with. Free, no sign-in (spec/pairing.md).
+- `POST /api/v1/pairings/join` (public): The other way round: a new device sends the code a signed-in device shows. Returns a ticket to poll with and the two-digit number both screens show.
+- `POST /api/v1/pairings/wait` (public): The new device asks whether it is in: open, read, approved (with its credential), denied or expired.
+- `POST /api/v1/pairings/offer` (session): A signed-in device shows a code for a new device to read. At most 60 codes an hour per account.
+- `POST /api/v1/pairings/claim` (session): A signed-in device sends the code a new device shows, and learns which device it is. Approving is a separate step.
+- `POST /api/v1/pairings/status` (session): Follow a pairing of this account: the new device, whether it asked from the same network, the number both screens show, and what approving still needs.
+- `POST /api/v1/pairings/approve` (session): Put the new device on this account as a dashboard device. Free, at most 10 an hour. Needs a confirmation from the last 10 minutes when the account has a passkey or another gate that can give one.
+- `POST /api/v1/pairings/deny` (session): Refuse the new device, or withdraw a code nobody has read.
 - `GET /.well-known/oauth-authorization-server` (public): OAuth authorization-server metadata (RFC 8414) for MCP clients.
 - `GET /.well-known/oauth-protected-resource` (public): OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.
 - `GET /.well-known/oauth-protected-resource/mcp` (public): OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.

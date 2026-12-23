@@ -153,6 +153,14 @@ legend { font-weight: 700; padding: 0 6px; }
 
 /* Notices and badges */
 /* QR codes stay black on white in dark mode too: scanners expect it. */
+/* Pairing (js/pair-*.js): the code to read, the number to compare, and the camera's view. */
+.pair-shown { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.pair-shown > div:last-child { flex: 1 1 220px; }
+.pair-shown #pair-qr { flex: 0 0 220px; }
+.pair-code, .pair-number { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; letter-spacing: 0.06em; margin: 4px 0; }
+.pair-code { font-size: 1.6rem; }
+.pair-number { font-size: 2.6rem; }
+.pair-camera { display: block; width: 100%; max-width: 420px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: #000; }
 svg.qr { display: block; width: 100%; max-width: 220px; height: auto; margin: 8px 0; border-radius: 4px; }
 .notice { border: 1px solid var(--border); border-left-width: 4px; border-radius: 6px; padding: 10px 12px; margin: 12px 0; background: var(--surface); overflow-wrap: anywhere; }
 .notice.info { border-left-color: var(--accent); background: var(--accent-soft); }

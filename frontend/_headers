@@ -47,3 +47,30 @@
 /tools/location.html
   ! Permissions-Policy
   Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()
+
+# Pages that may read a pairing code with the camera (spec/pairing.md): the pairing page and those
+# with a sign-in panel. Both paths of each, as above.
+/pair
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+/pair.html
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+/app
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+/app.html
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+/approve
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+/approve.html
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+/authorize
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+/authorize.html
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()

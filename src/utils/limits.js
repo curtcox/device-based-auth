@@ -1,5 +1,5 @@
 import { CLOCK_SKEW, PROOF_MAX_AGE } from '../../packages/verify/src/credential.js';
-import { HOUR, DAY, DAY_SECONDS } from './time.js';
+import { MINUTE, HOUR, DAY, DAY_SECONDS } from './time.js';
 
 /**
  * Operational limits that are policy, not code: change them here, not where they are used.
@@ -52,3 +52,10 @@ export const PROOF_MEMORY_S = PROOF_MAX_AGE + 2 * CLOCK_SKEW + 5;
  * prepays keeping that many bytes for that long.
  */
 export const LOCATION_HANDOFF_LIMITS = Object.freeze({ bytes: 1024 * 1024, lifetimeMs: DAY, open: 3 });
+
+/**
+ * Pairing (spec/pairing.md): how long a code can be read, how long its owner then has to decide, when
+ * it is erased, and what one account may do: codes shown an hour, codes read a minute, and devices
+ * added an hour, which are free.
+ */
+export const PAIRING_LIMITS = Object.freeze({ codeMs: 2 * MINUTE, decideMs: 10 * MINUTE, keepMs: 15 * MINUTE, codesPerHour: 60, claimsPerMinute: 10, devicesPerHour: 10 });

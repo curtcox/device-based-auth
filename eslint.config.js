@@ -45,7 +45,7 @@ const NOT_COMPLEXITY = ['**/*.test.js', '**/*.test.mjs', '**/*.spec.js', 'fronte
 
 export default defineConfig([
   // node_modules/ is ignored by default; the rest is generated or built.
-  globalIgnores(['frontend/sdk/', 'frontend/lib/', '**/.wrangler/']),
+  globalIgnores(['frontend/sdk/', 'frontend/lib/', 'frontend/vendor/', '**/.wrangler/']),
   js.configs.recommended,
   {
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser, ...globals.node } },

@@ -24,6 +24,7 @@ import { createCredential, listCredentials, getCredential, credentialDecisions, 
 import { authorize } from './api/authorize.js';
 import { AUDIENCE_ROUTES, AUDIENCE_HANDLERS } from './api/audience-routes.js';
 import { SIGN_UP_ROUTES } from './api/sign-up-routes.js';
+import { PAIRING_ROUTES, PAIRING_HANDLERS } from './api/pairing-routes.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
 import { CIRCLE_ROUTES, CIRCLE_HANDLERS, circleReadBudget } from './api/circles.js';
@@ -159,7 +160,7 @@ export const API_ROUTES = [
   { method: 'DELETE', path: `${V1}/keys/:id`, access: 'keys:write', handler: 'keys' },
   { method: 'POST', path: `${V1}/dev/deposit`, access: SESSION, handler: 'dev-deposit' },
   { method: 'POST', path: `${V1}/dev/fresh-object`, access: SESSION, handler: 'dev-fresh-object' },
-  ...SIGN_UP_ROUTES,
+  ...SIGN_UP_ROUTES, ...PAIRING_ROUTES,
   { method: 'GET', path: '/.well-known/oauth-authorization-server', access: PUBLIC, handler: 'oauth-configuration' },
   { method: 'GET', path: '/.well-known/oauth-protected-resource', access: PUBLIC, handler: 'oauth-resource' },
   { method: 'GET', path: '/.well-known/oauth-protected-resource/mcp', access: PUBLIC, handler: 'oauth-resource' },
@@ -260,7 +261,7 @@ const CORE_HANDLERS = {
   'location-handoff-upload': (route, request, env) => locationHandoffUpload(request, env),
   rtt: (route, request, env) => rttSample(request, env),
   gates,
-  ...CIRCLE_HANDLERS,
+  ...CIRCLE_HANDLERS, ...PAIRING_HANDLERS,
   'gate-requests': gateRequests,
   'gate-links': (route, request, env) => gateLinks(route, request, env),
   'sign-in-gates': signInGates,

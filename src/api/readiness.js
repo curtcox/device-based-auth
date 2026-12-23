@@ -20,7 +20,7 @@ const WINDOW_MS = REVERIFY_MINUTES * MINUTE;
  *
  * `sign_in` says a device may confirm that way, also when a gate could be asked.
  */
-async function confirmation(env, auth, now = Date.now()) {
+export async function confirmation(env, auth, now = Date.now()) {
   const device = auth.kind === 'device' ? auth.device.payload : null;
   const { gates, first_passkey, ways, sign_in_gated } = await rpc(env.ACCOUNTS, auth.account, 'confirmation-status', { device_id: device?.sub ?? null });
   const confirmed = recentlySignedIn(auth, now);

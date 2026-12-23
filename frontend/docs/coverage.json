@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.13",
  "operations_with_examples": {
-  "total": 356,
+  "total": 364,
   "covered": 46,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -272,6 +272,14 @@
    "dba:op/post_api_v1_openai_vector_stores",
    "dba:op/post_api_v1_openai_vector_stores_id_files",
    "dba:op/post_api_v1_openai_webhooks",
+   "dba:op/post_api_v1_pairings",
+   "dba:op/post_api_v1_pairings_approve",
+   "dba:op/post_api_v1_pairings_claim",
+   "dba:op/post_api_v1_pairings_deny",
+   "dba:op/post_api_v1_pairings_join",
+   "dba:op/post_api_v1_pairings_offer",
+   "dba:op/post_api_v1_pairings_status",
+   "dba:op/post_api_v1_pairings_wait",
    "dba:op/post_api_v1_payments_checkout",
    "dba:op/post_api_v1_provenance",
    "dba:op/post_api_v1_push_subscriptions",
@@ -336,8 +344,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 452,
-  "covered": 199,
+  "total": 459,
+  "covered": 201,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -455,6 +463,8 @@
    "dba:error/invalid_observer",
    "dba:error/invalid_operation",
    "dba:error/invalid_origin",
+   "dba:error/invalid_pair_code",
+   "dba:error/invalid_pairing",
    "dba:error/invalid_path",
    "dba:error/invalid_payer",
    "dba:error/invalid_plan",
@@ -536,6 +546,9 @@
    "dba:error/operation_not_handed_out",
    "dba:error/operator_not_allowed",
    "dba:error/operator_unavailable",
+   "dba:error/pair_code_expired",
+   "dba:error/pair_code_taken",
+   "dba:error/pairing_not_found",
    "dba:error/payer_not_granted",
    "dba:error/payments_unavailable",
    "dba:error/policy_exists",

@@ -67,10 +67,22 @@ function localSession() {
 /** Load the browser SDK once (it is only needed for device sign-in). */
 function sdk() { sdkPromise ||= import('/sdk/dba.js'); return sdkPromise; }
 
-/** A DBA SDK instance for the dashboard's device slot. */
-export async function dashboardDevice() {
+/** A DBA SDK instance for the dashboard's device slot, or another slot of this site. */
+export async function dashboardDevice(name = DEVICE_SLOT) {
   const { DBA } = await sdk();
-  return new DBA({ origin: location.origin, name: DEVICE_SLOT });
+  return new DBA({ origin: location.origin, name });
+}
+
+/**
+ * Sign this browser in with a credential approved for the key in another slot (pair-new.js),
+ * leaving the account it was in: that credential is revoked, then its key forgotten.
+ */
+export async function adoptDevice(slot, credential) {
+  const dba = await dashboardDevice();
+  if (await dba.ready()) await dba.revoke().catch(() => dba.forget());
+  dba.state = { ...slot.state, credential };
+  await dba.save(); await slot.forget();
+  device = dba; mode = 'device';
 }
 
 async function loadDevice(config) {
@@ -261,11 +273,13 @@ export async function renderSignIn(container, { title = 'Sign in', intro = '', o
       ? 'This is a local development server: pick an account name to act as that account. Nothing here touches real money.'
       : 'Sign in to reach your account. A browser you made into one of your devices signs in by itself and never shows this.',
     more: [
-      'There are three ways in. A browser that holds one of your dashboard device credentials signs in by itself. An account with a Google or GitHub sign-in uses that. An account that has lost every device gets back in on the recovery page, with a recovery code, a passkey or another device, or its verified email address.',
+      'There are several ways in. A browser that holds one of your dashboard device credentials signs in by itself. A new one joins the account of a device you already have when you point one at the other\'s screen. An account with a Google or GitHub sign-in uses that. An account that has lost every device gets back in on the recovery page, with a recovery code, a passkey or another device, or its verified email address.',
       h('p', {}, 'How accounts, devices and recovery fit together: ', h('a', { href: '/docs/accounts.html' }, 'Accounts'), '.')
     ]
   }) : null);
   replace(container, panel, h('p', { class: 'muted small', id: 'sign-in-alternatives' }, 'New here? Sign in with Google or GitHub to create an account, or ', h('a', { href: '/signup.html' }, 'create one with only this browser'), ' and a card. Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'));
+  const { useAnotherDevice } = await import('./pair-new.js');
+  panel.append(useAnotherDevice({ onSignedIn }));
   if (config.local) {
     const name = h('input', { name: 'user', value: 'developer', required: true, pattern: '[a-zA-Z0-9_\\-]{1,128}', autocomplete: 'username' });
     const use = h('button', { type: 'submit' }, 'Use local account');

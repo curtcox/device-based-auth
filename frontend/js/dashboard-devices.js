@@ -5,12 +5,21 @@
  */
 import { api } from './api.js';
 import { authMode, currentDevice } from './auth.js';
-import { h, date, badge, notice, table, field, describeKey } from './html.js';
+import { h, replace, date, badge, notice, table, field, describeKey } from './html.js';
+import { addDevice } from './pair-add.js';
 import { enc, flash, errorBox, confirmButton, busy, render, reveal } from './dashboard.js';
 import { pageIntro, labeled, withHelp, hint } from './help.js';
 
 // ---------------------------------------------------------------------------------------------
 // Devices
+
+/** "Add a device": press, then either screen shows the code and the other reads it (spec/pairing.md). */
+function addDeviceSection() {
+  const box = h('div', { class: 'stack' });
+  replace(box, h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', id: 'add-device', onclick: () => addDevice(box) }, 'Add a device'),
+    'Signs a phone or another computer in to this account: point one at the other\'s screen, then approve it here. Free.')));
+  return h('section', { class: 'panel', id: 'add-device-section' }, h('h2', {}, 'Add a device'), box);
+}
 
 /** Page #devices: enrolled devices, each revocable with all its credentials. */
 export async function devices() {
@@ -43,6 +52,7 @@ export async function devices() {
         h('p', {}, 'To stop just one credential of a device, revoke it on its own page instead. Read more in ', h('a', { href: '/docs/concepts/device.html' }, 'Device'), ' and ', h('a', { href: '/docs/concepts/revocation.html' }, 'Revocation'), '.')
       ]
     }),
+    addDeviceSection(),
     rows.length ? [h('p', { class: 'small' }, revokeHelp), table(['Device', 'Id and key', 'Credentials', 'First seen', ''], rows)] : h('p', { class: 'muted' }, 'No devices yet.')
   ];
 }

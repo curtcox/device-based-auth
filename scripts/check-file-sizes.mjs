@@ -54,6 +54,9 @@ export const RULES = [
   // which would not cover files it imported, so it stays a single file with more room.
   // runner-site/sdk/dba.js is the same bundle, copied into the docs runner's site by build-docs.
   { label: 'single-file browser SDK', limit: 64 * KIB, paths: ['frontend/sdk/dba.js', 'runner-site/sdk/dba.js'] },
+  // The QR reader for browsers without one (frontend/js/pair-scan.js), byte for byte as Fragment Kit
+  // ships it: src/pairing-vendor.test.js pins its hash. Loaded only while a camera is on.
+  { label: 'vendored QR reader', limit: 256 * KIB, paths: ['frontend/vendor/jsqr/jsQR-fk.js'] },
   { label: 'lockfile', limit: 1 * MIB, names: ['package-lock.json', 'pubspec.lock', 'yarn.lock', 'pnpm-lock.yaml', 'go.sum'] },
   { label: 'source code', limit: 32 * KIB, extensions: ['.js', '.mjs', '.cjs', '.ts', '.py', '.sh', '.go', '.java', '.dart', '.swift', '.kt', '.kts', '.h'] },
   { label: 'markup and styles', limit: 64 * KIB, extensions: ['.html', '.css'] },

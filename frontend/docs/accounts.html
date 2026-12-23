@@ -21,6 +21,7 @@
 <nav class="docs-toc" aria-label="On this page"><ol>
 <li><a href="#choose">Which way suits you</a></li>
 <li><a href="#create">Create an account</a></li>
+<li><a href="#add-device">Adding a device</a></li>
 <li><a href="#confirm">Confirming it is you</a></li>
 <li><a href="#no-gate">When nothing can confirm it is you</a></li>
 <li><a href="#first-passkey">The 72-hour wait for a first passkey</a></li>
@@ -65,6 +66,19 @@
 <p>The first deposit is $5 to $20 (new accounts may deposit at most $20 per payment in their first week); the card fee is itemized on top, and the credit never expires. Nothing is stored until the payment arrives: Stripe's signed notice creates the account. The device's credential (<code>dba:session</code>, the dashboard) costs the usual issue price from the new balance.</p>
 <p><strong>Finish the security setup on the signup page as soon as your browser is signed in.</strong> Register a passkey that requires a PIN or biometric and save the recovery sheet somewhere separate from your browser. You have ten minutes after signup to set these up; a first passkey added later <a href="#first-passkey">starts only after 72 hours</a>. You can also verify a recovery email in the dashboard.</p>
 </section>
+<section id="add-device">
+<h2>Adding a device</h2>
+<p>To put a phone or another computer on the account of a device that is already signed in, point one at the other's screen:</p>
+<ol>
+<li>On the signed-in device, open <a href="/app.html#devices">Devices</a> and press <strong>Add a device</strong>. It shows a code.</li>
+<li>On the new one, press <strong>Use a device you already have</strong> wherever you are asked to sign in. It shows a code too.</li>
+<li>Read one screen with the other device: with its camera app, with the camera button on the page, or by typing the 8 characters.</li>
+<li>Both screens now show the same number. Approve on the signed-in device, with your passkey if the account has one.</li>
+</ol>
+<p>It is free, and the new device is signed in at once, also at the site that asked you to sign in. An app on an iPhone's Home Screen is signed in separately from Safari: open the app and use the code or the camera button inside it. A device that was in another account leaves it; that account keeps its balance and data.</p>
+<p>A code works once, for 2 minutes, and reading it gives nobody access. <strong>Add only a device in front of you.</strong> Someone who sends you a link or a code to approve is asking for your account.</p>
+</section>
+
 <section id="confirm">
 <h2>Confirming it is you</h2>
 <p>Some changes could hand your account to someone who picks up your unlocked device: API keys, devices that can act on the account, gates, recovery codes and raised limits. They need proof, from the last ten minutes, that it is really you.</p>

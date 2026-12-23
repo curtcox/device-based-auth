@@ -12,6 +12,7 @@ import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
 import { reverifyNotice } from './dashboard-reverify.js';
 import { errorNotice } from './errors.js';
 import { deviceConsent } from './authorize-device.js';
+import { joinAccount } from './pair-new.js';
 import { sitePicker } from './authorize-audiences.js';
 import { claimPicker } from './authorize-claims.js';
 import { watchReadiness, confirmationStep, confirmedText, stepsPanel } from './readiness.js';
@@ -347,6 +348,21 @@ function appButtons(client, site, decide, cost) {
   return buttons;
 }
 
+/** "Not this account?": put this browser on the account of a device the person already has, then ask again. */
+function notThisAccount() {
+  const button = h('button', { type: 'button', class: 'secondary', id: 'other-account', onclick: chooseAccount }, 'Not this account? Use your other device');
+  return h('div', { class: 'actions' }, withHelp(button, 'If another phone or computer is signed in to the account you want, point one at the other\'s screen to put this browser on that account. You come back here.'));
+}
+
+/** The code for another device, before the consent page; also what a site gets with prompt=select_account. */
+function chooseAccount() {
+  const ask = () => consent().catch(error => replace(root, errorNotice(error)));
+  const box = h('div', { class: 'stack' });
+  replace(root, h('div', { class: 'panel', id: 'choose-account' }, h('h2', {}, 'Use the account on your other device'), box,
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', id: 'keep-account', onclick: ask }, 'Keep the account this browser has'), `Goes on as ${signedInLabel()}.`))));
+  joinAccount(box, { onSignedIn: ask });
+}
+
 async function signInConsent(client, me, scopes) {
   const shared = [['Account id', h('span', { class: 'mono', id: 'shared-account' }, me.account)]];
   if (me.kind === 'device') shared.push(['Device', [h('span', { class: 'mono', id: 'shared-device' }, me.device_id), h('span', { class: 'muted small' }, ` (credential ${me.cid})`)]]);
@@ -367,7 +383,8 @@ async function signInConsent(client, me, scopes) {
       choice(h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Sign in to ${client.name}`),
         `Sends you back to ${client.name} signed in, giving it your account id and only the optional details you chose above. What it receives cannot be taken back from here. The site pays for the sign-in, not you. If your account requires an approval for signing in, you are asked for it first.`,
         h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'),
-        `Sends you back to ${client.name} without signing in or sharing anything; it is told you declined. Cancel if you did not just try to sign in there.`)),
+        `Sends you back to ${client.name} without signing in or sharing anything; it is told you declined. Cancel if you did not just try to sign in there.`),
+      notThisAccount()),
     out);
 }
 
@@ -383,6 +400,9 @@ async function consent() {
   await signInConsent(client, me, (request.scope || 'openid').split(' ').filter(Boolean));
 }
 
+/** Did the site ask to let the person pick another account (OpenID Connect's prompt=select_account)? */
+const choosesAccount = () => (query.get('prompt') || '').split(' ').includes('select_account');
+
 /** A site that signs devices in needs no account here: the browser itself asks. True when it is one. */
 async function deviceSite() {
   if (request.client_id.startsWith(MCP_PREFIX) || request.client_id.startsWith('https://')) return false;
@@ -397,7 +417,7 @@ async function boot() {
   try { new URL(request.redirect_uri); } catch { replace(root, notice('error', 'The redirect_uri is not a URL.')); return; }
   if (await deviceSite()) return;
   const { mode } = await initAuth();
-  if (mode) return consent();
+  if (mode) return choosesAccount() ? chooseAccount() : consent();
   replace(root, h('p', {}, request.client_id.startsWith(MCP_PREFIX) ? 'An app wants to use your devicebasedauth.org account.' : `${request.client_id} wants you to sign in with devicebasedauth.org.`));
   await renderSignIn($('#authorize-sign-in'), { title: 'Sign in first', onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, errorNotice(error))); } });
 }
