@@ -230,6 +230,14 @@
           "require": true,
           "fail_open": false
          }
+        },
+        {
+         "action": "subetha:reports:setup",
+         "description": "Turn problem reports from anyone on or off for matching topics, paid from your subetha balance: which keys can read them, how long they are kept and their limits, with your gate approval each time (resources: topic names or patterns such as \"@me/app-reports\"). Creates the topic when there is none. A device cannot raise the daily spending cap.",
+         "gates": {
+          "require": true,
+          "fail_open": false
+         }
         }
        ]
       }

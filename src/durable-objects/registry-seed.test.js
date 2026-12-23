@@ -69,13 +69,13 @@ describe('first-party audience seeding', () => {
     expect((await ask(make(storage), { op: 'get', name: audience.name })).catalog).toEqual(current.catalog);
   });
 
-  it('adds subetha:notify, subetha:topics:setup, subetha:routing:*, subetha:tokens:write and subetha:account:link to a subetha.us catalog seeded at v3, keeping its gate policies and settings (task S16)', async () => {
+  it('adds subetha:notify, subetha:topics:setup, subetha:routing:*, subetha:tokens:write, subetha:reports:setup and subetha:account:link to a subetha.us catalog seeded at v3, keeping its gate policies and settings (task S16)', async () => {
     const storage = new MemoryStorage();
     const audience = FIRST_PARTY.find(a => a.name === 'subetha.us');
-    expect(audience.catalog.map(entry => entry.action)).toEqual(['subetha:session', 'subetha:account:read', 'subetha:account:link', 'subetha:publish', 'subetha:subscribe', 'subetha:notify', 'subetha:topics:setup', 'subetha:routing:read', 'subetha:routing:write', 'subetha:tokens:write']);
+    expect(audience.catalog.map(entry => entry.action)).toEqual(['subetha:session', 'subetha:account:read', 'subetha:account:link', 'subetha:publish', 'subetha:subscribe', 'subetha:notify', 'subetha:topics:setup', 'subetha:routing:read', 'subetha:routing:write', 'subetha:tokens:write', 'subetha:reports:setup']);
     expect(audience.catalog.find(entry => entry.action === 'subetha:tokens:write').gates).toEqual({ require: true, fail_open: false });
     expect(audience.catalog.find(entry => entry.action === 'subetha:account:link').gates).toEqual({ require: true, fail_open: false });
-    const added = ['subetha:account:link', 'subetha:notify', 'subetha:topics:setup', 'subetha:routing:read', 'subetha:routing:write', 'subetha:tokens:write'];
+    const added = ['subetha:account:link', 'subetha:notify', 'subetha:topics:setup', 'subetha:routing:read', 'subetha:routing:write', 'subetha:tokens:write', 'subetha:reports:setup'];
     const current = { ...audience, catalog: audience.catalog.filter(entry => !added.includes(entry.action)).map(entry => entry.action === 'subetha:publish' ? { ...entry, gates: { require: true, fail_open: false } } : entry), owner: 'acct_operator', first_party: true, revocation_webhook: 'https://subetha.us/hooks/dba', redirect_uris: ['https://subetha.us/auth/dba/callback'] };
     await storage.put('aud:subetha.us', current);
     await storage.put('ns:subetha', 'subetha.us');
