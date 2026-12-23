@@ -25,7 +25,7 @@ const access = AUTHENTICATED; const handler = 'change-requests';
  * for a device credential or API key that may make it but cannot show a recent sign-in.
  */
 export const CHANGE_REQUEST_ROUTES = [
-  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) gate_remove { gate } (both need gates:write), role_member_add { role, device } (needs roles:write), list_replace { list, name?, and the whole new areas, tz and windows, or cidrs } and list_delete { list } (both need networks:write, for that list if the grant names lists), trust_policy_add (as POST /api/v1/workload/trust-policies) and trust_policy_remove { policy } (both need workload:write), joined_enable { sites } (as POST /api/v1/joined; needs joined:write), joined_events_enable { topic, sources, budget_microdollars_per_month } (as POST /api/v1/joined/events; needs joined:write), audience_handover { audience } (let the account asking to take over your site have it at once; needs audiences:write) key_create { name, scopes, seal_to } (needs keys:write) and enrollment_token_create { name, aud, grants, lifetime_seconds?, max_uses?, expires_in_days?, seal_to } (as POST /api/v1/enrollment-tokens; needs credentials:issue); for both, seal_to is the public P-256 JWK the new secret is sealed to. For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
+  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) gate_remove { gate } (both need gates:write), role_member_add { role, device } (needs roles:write), list_replace { list, name?, and the whole new areas, tz and windows, or cidrs } and list_delete { list } (both need networks:write, for that list if the grant names lists), trust_policy_add (as POST /api/v1/workload/trust-policies) and trust_policy_remove { policy } (both need workload:write), joined_enable { sites } (as POST /api/v1/joined; needs joined:write), joined_events_enable { topic, sources, budget_microdollars_per_month } (as POST /api/v1/joined/events; needs joined:write), audience_handover { audience } (let the account asking to take over your site have it at once; needs audiences:write) key_create { name, scopes, audiences?, seal_to } (as POST /api/v1/keys; needs keys:write) and enrollment_token_create { name, aud, grants, lifetime_seconds?, max_uses?, expires_in_days?, seal_to } (as POST /api/v1/enrollment-tokens; needs credentials:issue); for both, seal_to is the public P-256 JWK the new secret is sealed to. For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
   { method: 'GET', path: `${V1}/change-requests`, access, handler, summary: 'Changes asked for: all of the account\'s from a dashboard session, otherwise only those this credential asked for. Kept 30 days after they expire.' },
   { method: 'GET', path: `${V1}/change-requests/:id`, access, handler, summary: 'One change you asked for: status pending, approved, applying, applied (with result), denied, failed (with error) or expired. Poll it, or stop and come back.' },
   { method: 'POST', path: `${V1}/change-requests/:id/collect`, access, handler, noStore: true, summary: 'Collect the secret a key_create or enrollment_token_create change made (an API key\'s or an enrollment token\'s), once, with the device credential that asked: { sealed_secret }, a compact JWE (ECDH-ES, A256GCM) sealed to the seal_to key. It is deleted as it is answered.' },
@@ -95,17 +95,18 @@ const CHANGE_KINDS = Object.freeze({
   key_create: {
     scope: 'keys:write',
     async prepare(env, account, params, auth) {
-      exactly(params, ['name', 'scopes', 'seal_to']);
-      const { name, scopes } = cleanKeyInput(params);
+      exactly(params, ['name', 'scopes', 'audiences', 'seal_to']);
+      const { name, scopes, audiences } = await cleanKeyInput(env, account, params);
       let seal_to;
       try { seal_to = await checkSealingKey(params.seal_to); } catch (error) { assert(false, 'invalid_change', `seal_to must be the public P-256 key (JWK) the secret is sealed to: ${error.message}`); }
       // A caller may ask for more than it holds, but never without the owner seeing that.
-      const wider = scopes.filter(scope => !canAccess(auth, scope));
-      return { params: { name, scopes, seal_to }, summary: `Create an API key “${name}” that can act for your whole account with ${scopes.join(', ')}${wider.length ? `. WIDER than the asker, which does not hold ${wider.join(', ')} itself` : ''}. Only the asker can read its secret` };
+      const wider = scopes.filter(scope => !(audiences ?? [undefined]).every(site => canAccess(auth, scope, site)));
+      const reach = audiences ? `only for ${audiences.join(', ')}` : 'for your whole account';
+      return { params: { name, scopes, ...(audiences ? { audiences } : {}), seal_to }, summary: `Create an API key “${name}” that can act ${reach} with ${scopes.join(', ')}${wider.length ? `. WIDER than the asker, which does not hold ${wider.join(', ')} itself` : ''}. Only the asker can read its secret` };
     },
-    async apply(env, account, { name, scopes, seal_to }, { id }) {
-      const { secret, ...key } = await makeKey(env, account, { name, scopes }, id.replace(/^chg_/, 'key_'));
-      return { id: key.id, name: key.name, scopes: key.scopes, sealed: await sealTo(seal_to, secret) };
+    async apply(env, account, { name, scopes, audiences, seal_to }, { id }) {
+      const { secret, ...key } = await makeKey(env, account, { name, scopes, audiences }, id.replace(/^chg_/, 'key_'));
+      return { id: key.id, name: key.name, scopes: key.scopes, ...(audiences ? { audiences } : {}), sealed: await sealTo(seal_to, secret) };
     }
   },
   role_member_add: {

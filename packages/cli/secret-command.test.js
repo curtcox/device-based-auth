@@ -176,6 +176,15 @@ it('gives an enrollment token to a command too, and revokes it when that fails',
   expect(printed.join('')).not.toContain('dbae_');
 }, 20000);
 
+it('limits a key to the sites named, never dropping an empty name', async () => {
+  await expect(create(command(), { scopes: 'authorize', aud: ['hashbin.org'] })).rejects.toThrow('You do not own hashbin.org');
+  await expect(create(command(), { scopes: 'authorize', aud: [''] })).rejects.toThrow();
+  expect((await call(env, 'GET', '/api/v1/keys', { auth: 'alice' })).body.items).toEqual([]);
+  profile.client.request = async () => ({ items: [{ id: 'key_a', created_at: 0, name: 'Server', scopes: ['authorize'], audiences: ['example.com'] }, { id: 'key_b', kind: 'oauth', created_at: 0, name: 'App', scopes: ['audiences:write'], audiences: ['example.com'] }] });
+  await run(['list']);
+  expect(printed.join('').match(/only example\.com/g)).toHaveLength(1);
+});
+
 it('takes the command after -- on the real command line', async () => {
   const dba = args => new Promise(done => { execFile(process.execPath, [new URL('./dba.js', import.meta.url).pathname, ...args], { env: { ...process.env, DBA_HOME: dir } }, (error, stdout, stderr) => done(stderr)); });
   expect(await dba(['keys', 'create', '--name', 'CI', '--scopes', 'authorize', '--', 'dba-no-such-program', '--json', '--unknown'])).toContain('There is no program "dba-no-such-program"');

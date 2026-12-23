@@ -74,7 +74,7 @@ const COMMANDS = {
   'hours-lists': { values: ['name', 'tz', 'windows', 'file', 'wait'], booleans: ['json'] },
   ca: { values: ['label', 'cn', 'o', 'out', 'file'], repeatable: ['audience'], booleans: ['json'] },
   net: { values: ['samples'], booleans: ['json'] },
-  keys: { values: ['name', 'scopes', 'out', 'wait'], booleans: ['json'], runs: true },
+  keys: { values: ['name', 'scopes', 'out', 'wait'], repeatable: ['aud'], booleans: ['json'], runs: true },
   'enrollment-tokens': { values: ['name', 'lifetime', 'max-uses', 'days', 'out', 'wait'], repeatable: ['aud', 'grant', 'action'], booleans: ['json'], runs: true },
   changes: { values: ['params', 'wait'], booleans: ['json'] },
   audiences: { values: ['wait', 'digest'], booleans: ['json', 'preview', 'allow', 'end'] },

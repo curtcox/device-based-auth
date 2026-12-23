@@ -340,3 +340,19 @@ test('sign-in rules: set one per site with a round-trip limit, tighten it and re
   await expect(page.locator('#flash')).toContainText('Removed the sign-in rule for cronly.org');
   await expect(page.locator('#sign-in-net-rules')).not.toContainText('cronly.org');
 });
+
+test('an API key can be limited to one of the account\'s sites', async ({ page }) => {
+  await signIn(page, 'operator');
+  await page.goto('/app.html#keys');
+  const name = uniqueName('site-key');
+  await page.getByLabel('Name', { exact: true }).first().fill(name);
+  await page.getByLabel('Only for these sites (optional)').fill('hashbin.org');
+  // The scope ticked at first reaches the whole account, so it is refused with the limit.
+  await page.getByRole('button', { name: 'Create key' }).click();
+  await expect(page.locator('#new-key')).toContainText('credentials:read would reach the whole account');
+  await page.locator('#key-form input[value="credentials:read"]').uncheck();
+  await page.locator('#key-form input[value="authorize"]').check();
+  await page.getByRole('button', { name: 'Create key' }).click();
+  await expect(page.locator('#key-secret')).toHaveText(/^dbak_/);
+  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('Works only for hashbin.org');
+});

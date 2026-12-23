@@ -14,8 +14,9 @@ export class AccountKeys {
   /**
    * An API key, or (with `oauth`) an app connected through the MCP OAuth flow, whose hash is the
    * digest of its current refresh token (src/api/mcp-oauth.js). Both count toward the 25.
+   * `audiences`: the only sites an API key may act for (absent: every site of the account).
    */
-  async op_create_key({ id, name, scopes, hash, oauth }, now) {
+  async op_create_key({ id, name, scopes, audiences, hash, oauth }, now) {
     let again = false;
     return this.tx(async tx => {
       again = false;
@@ -24,11 +25,11 @@ export class AccountKeys {
       if (same) { assert(same.hash === hash, 'key_exists', 'That key id is taken', 409); again = true; return visibleKey(same); }
       const keys = await tx.list({ prefix: 'key:' });
       assert([...keys.values()].filter(k => !k.revoked_at).length < 25, 'too_many_keys', 'At most 25 active API keys and connected apps; revoke one in the dashboard');
-      const key = { id, name, scopes, hash, created_at: now, ...(oauth ? { kind: 'oauth', oauth } : {}) };
-      await tx.put(`key:${id}`, key); await this.audit(tx, now, oauth ? 'app.connected' : 'key.created', { key_id: id, name, scopes });
+      const key = { id, name, scopes, ...(audiences ? { audiences } : {}), hash, created_at: now, ...(oauth ? { kind: 'oauth', oauth } : {}) };
+      await tx.put(`key:${id}`, key); await this.audit(tx, now, oauth ? 'app.connected' : 'key.created', { key_id: id, name, scopes, ...(audiences ? { audiences } : {}) });
       return visibleKey(key);
     }).then(async key => {
-      if (!again) await this.alert({ title: oauth ? 'App connected to your account' : 'API key created', body: `${oauth ? 'An app' : 'An API key'} “${noticeText(name)}” can now act for your devicebasedauth.org account (${scopes.join(', ')}).`, path: '#keys', tag: `key-${id}` }, now);
+      if (!again) await this.alert({ title: oauth ? 'App connected to your account' : 'API key created', body: `${oauth ? 'An app' : 'An API key'} “${noticeText(name)}” can now act for your devicebasedauth.org account (${scopes.join(', ')})${audiences ? `, only for ${noticeText(audiences.join(', '), 120)}` : ''}.`, path: '#keys', tag: `key-${id}` }, now);
       return key;
     });
   }
@@ -98,7 +99,7 @@ export class AccountKeys {
     if (rate) await this.op_rate_limit(rate, now);
     const key = await this.storage.get(`key:${id}`);
     assert(key && key.kind !== 'oauth' && !key.revoked_at && key.hash === hash, 'invalid_auth', 'This API key is complete but no longer accepted: it was revoked. Make a new one', 401, { reason: 'not_accepted' });
-    return { scopes: key.scopes };
+    return { scopes: key.scopes, ...(key.audiences ? { audiences: key.audiences } : {}) };
   }
 
   // ---- Enrollment tokens (B2) ---------------------------------------------------

@@ -23,8 +23,8 @@ export function circleReadBudget(auth, id) {
 // Circle disclosure controls and announced exits stay open while the dashboard's sign-in gate
 // holds a session (requireDashboardUnlocked): the circle itself may be what holds it.
 export const CIRCLE_ROUTES = [
-  { method: 'POST', path: '/api/v1/service-circles/status', access: 'authorize', handler: 'service-circle-status', billable: 'decision', noStore: true },
-  { method: 'POST', path: '/api/v1/service-circles/bind', access: 'authorize', handler: 'service-circle-bind', billable: 'trust_change', noStore: true },
+  { method: 'POST', path: '/api/v1/service-circles/status', access: 'authorize', bodyResource: 'audience', handler: 'service-circle-status', billable: 'decision', noStore: true },
+  { method: 'POST', path: '/api/v1/service-circles/bind', access: 'authorize', bodyResource: 'audience', handler: 'service-circle-bind', billable: 'trust_change', noStore: true },
   { method: 'GET', path: '/api/v1/circles/:id/services', access: SESSION, handler: 'circle-services' },
   { method: 'GET', path: '/api/v1/circles/:id/policy', access: 'circles:read', resource: 'id', noStore: true, handler: 'circle-policy', readBudget: 'circle' },
   { method: 'GET', path: '/api/v1/circles', access: SESSION, handler: 'circles' },

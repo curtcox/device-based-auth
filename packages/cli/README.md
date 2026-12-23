@@ -41,14 +41,15 @@ To register or change your own site, describe it in a file and run `dba audience
 enrolled device is enough, with no API key: see
 [Register your site](https://devicebasedauth.org/docs/site-setup.html).
 
-When something does need an API key, `dba keys create --name CI --scopes authorize -- COMMAND ARGS`
+When something does need an API key, `dba keys create --name CI --scopes authorize --aud example.com -- COMMAND ARGS`
 asks the owner for one and gives its secret straight to a command, such as `gh secret set
 DBA_API_KEY`: exactly, with no line end, on standard input and nowhere else. dba checks that the
 command exists before it asks. If the command then fails, or cannot be started, dba revokes the key
 and exits 1, since nothing is known to hold the secret. When the owner takes longer than `--wait`,
 `dba keys collect CHANGE -- COMMAND ARGS` finishes the job. Without a command the secret is kept in
 the OS secret store or `--out FILE`; `dba keys forget KEY` removes this computer's copy and leaves
-the key working. `dba enrollment-tokens` takes a command the same way.
+the key working. `--aud` limits the key to one of your sites; without it, the key works for all of
+them. `dba enrollment-tokens` takes a command the same way.
 
 In CI and cloud jobs, `dba workload token --policy wtp_…` needs no stored secret: it exchanges the
 job's own OIDC token (GitHub Actions with `permissions: id-token: write`, a Google Cloud metadata

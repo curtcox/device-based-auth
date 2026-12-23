@@ -10,8 +10,8 @@ import { pageIntro, labeled, checkLabel, withHelp, hint, describe } from './help
 import { agentKeysSection } from './dashboard-agent-keys.js';
 import { oauthClientsSection } from './dashboard-oauth-clients.js';
 
-/** The sites a connected app may change, as its owner chose when connecting it (nothing for other keys). */
-const siteLimits = key => key.audiences ? h('p', { class: 'small' }, 'May change only ', h('strong', {}, key.audiences.join(', ')), key.audience_limit_microdollars === undefined ? '.' : [', spending at most ', usd(key.audience_limit_microdollars), ' a month on them.']) : null;
+/** The only sites an API key may act for, or a connected app may change (nothing for one without a limit). */
+const siteLimits = key => key.audiences ? h('p', { class: 'small' }, key.kind === 'oauth' ? 'May change only ' : 'Works only for ', h('strong', {}, key.audiences.join(', ')), key.audience_limit_microdollars === undefined ? '.' : [', spending at most ', usd(key.audience_limit_microdollars), ' a month on them.']) : null;
 
 /** Account API-key scopes (src/services/first-party.js DBA_SCOPES). */
 const SCOPES = {
@@ -115,6 +115,8 @@ export async function keys() {
   const form = h('form', { class: 'stack', id: 'key-form' },
     labeled('Name', h('input', { name: 'name', value: 'API key', maxlength: 64, required: true }),
       'A label to tell keys apart, such as the server or script that uses it. It appears in this list and your security notices.'),
+    labeled('Only for these sites (optional)', h('input', { name: 'audiences', maxlength: 2000, placeholder: 'example.com', autocapitalize: 'none', spellcheck: 'false' }),
+      ['Limits the key to these of your sites, separated by commas: it then works for no other. Such a key can hold only the ', h('code', {}, 'authorize'), ' and ', h('code', {}, 'events:issue'), ' scopes. Left empty, it works for every site you own.']),
     h('fieldset', {}, h('legend', {}, 'Scopes'), scopesHelp, Object.entries(SCOPES).map(([scope, text]) =>
       checkLabel(describe(h('input', { type: 'checkbox', name: 'scope', value: scope, checked: scope === 'credentials:read' }), scopesHelp), h('code', {}, scope), text))),
     withHelp(h('button', { type: 'submit' }, 'Create key'),
@@ -123,8 +125,10 @@ export async function keys() {
     event.preventDefault();
     busy(form, async () => {
       const scopes = [...form.querySelectorAll('input[name="scope"]:checked')].map(i => i.value);
+      const typed = field(form, 'audiences').trim();
+      const audiences = typed ? { audiences: typed.split(/[\s,]+/).filter(Boolean) } : {};
       try {
-        const key = await api('/api/v1/keys', { method: 'POST', body: { name: field(form, 'name'), scopes } });
+        const key = await api('/api/v1/keys', { method: 'POST', body: { name: field(form, 'name'), scopes, ...audiences } });
         const list = await keys();
         replace(view, list);
         reveal($('#new-key'), notice('warn', h('p', {}, h('strong', {}, 'Copy this secret now. '), 'It is shown once and only its digest is stored.'),
@@ -149,7 +153,7 @@ export async function keys() {
       what: 'Create and revoke account API keys, agent keys for hosted AI agents, and OAuth clients for products that ask you for a client ID and secret.',
       why: 'Use an API key for your own servers and scripts that list, issue or revoke credentials, or ask for online decisions for your sites. For a key bound to one device, enroll the device instead.',
       more: [
-        'An API key acts for your whole account within its scopes, and what it issues is paid from your balance, so keep it out of code and logs. At most 25 API keys and connected apps can be active at once.',
+        'An API key acts for your whole account within its scopes, unless you limit it to some of your sites, and what it issues is paid from your balance, so keep it out of code and logs. At most 25 API keys and connected apps can be active at once.',
         h('p', {}, 'Read more in ', h('a', { href: '/docs/api/credentials.html' }, 'the credentials API'), ', ', h('a', { href: '/docs/concepts/agent-key.html' }, 'Agent key'), ' and ', h('a', { href: '/docs/agents.html' }, 'Agents'), '.')
       ]
     }),
@@ -161,7 +165,7 @@ export async function keys() {
         ['A CI job or a server that runs commands', ['An enrolled device, or an ', h('a', { href: '#tokens' }, 'enrollment token'), ' for many']],
         ['An AI agent', ['Its own sign-in (OAuth) to the MCP server, or an enrolled device']],
         ['Registering or changing your site', ['An enrolled device: ', h('a', { href: '/docs/site-setup.html' }, 'Register your site')]],
-        ['Your server asking for online decisions (/authorize)', 'An API key with only the authorize scope']
+        ['Your server asking for online decisions (/authorize)', 'An API key with only the authorize scope, limited to that site']
       ]),
       h('p', {}, 'To enroll a device that may change one site: '),
       h('pre', { class: 'code' }, KEYLESS_ENROLL)),

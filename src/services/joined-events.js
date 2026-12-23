@@ -117,6 +117,11 @@ async function siteJwks(env, site, now, { refresh = false } = {}) {
   }
 }
 
+const claimedSource = (env, claims) => JOINED_SITES.find(site => EVENT_SOURCES[site.name] && siteIssuers(env, site).has(claims?.iss));
+
+/** The source site an event says it is from, before its signature is checked; undefined when it names none. */
+export const receiptSource = (env, jws) => claimedSource(env, decodeJws(jws, SITE_EVENT_MAX_LENGTH).payload);
+
 /**
  * Verify an account event a source site already published, for cache invalidation. The caller is
  * the source's audience owner; the signature additionally proves the site's own event signer made it,
@@ -129,7 +134,7 @@ export async function verifyReceipt(env, jws, now = Date.now()) {
   assert(typeof jws === 'string' && jws.length <= SITE_EVENT_MAX_LENGTH, 'invalid_event', 'event must be one compact site-event JWS', 400);
   let claimed;
   try { claimed = decodeJws(jws, SITE_EVENT_MAX_LENGTH).payload; } catch { assert(false, 'invalid_event', 'event is not a compact JWS', 400); }
-  const site = JOINED_SITES.find(s => EVENT_SOURCES[s.name] && siteIssuers(env, s).has(claimed?.iss));
+  const site = claimedSource(env, claimed);
   assert(site, 'invalid_event', 'event is not from hashbin.org, cronly.org or subetha.us', 400);
   assert(ACCOUNT_ID.test(claimed.acct || ''), 'invalid_event', 'event names no DBA account', 400);
   const options = { issuer: claimed.iss, account: claimed.acct, now: Math.floor(now / 1000) };

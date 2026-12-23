@@ -20,6 +20,13 @@ export const EMA_SCOPE_TEXT = 'Let Claude register your Claude organization as a
 /** What an API key or connected app may hold: a leaked one must not be able to make or revoke keys. */
 export const KEY_SCOPES = Object.freeze(USER_SCOPES.filter(scope => scope !== 'keys:write'));
 
+/**
+ * What an API key limited to some sites (its `audiences`) may hold: the scopes whose every route
+ * names the site it acts for (`bodyResource` in the route table). Any other scope would reach the
+ * whole account.
+ */
+export const SITE_KEY_SCOPES = Object.freeze(['authorize', 'events:issue']);
+
 /** Parse and deduplicate the scopes of an API key; null when any is unknown. */
 export function parseScopes(input) {
   if (!Array.isArray(input) || input.length === 0 || input.some(scope => !KEY_SCOPES.includes(scope))) return null;
@@ -66,10 +73,23 @@ export function requireDashboardUnlocked(auth, route) {
 }
 
 /**
- * Does a key's or connected app's scope reach this resource? An app connected over MCP OAuth with
+ * Refuse a key limited to some sites (`auth.sites`) on a route any caller may use, unless the route
+ * says it takes one (`siteKeys`): such a route names no site to check the key against.
+ */
+export function requireSiteKeyRoute(auth, route) {
+  assert(!auth?.sites || route.access !== AUTHENTICATED || route.siteKeys === true, 'insufficient_scope', 'This API key is limited to its sites and does not allow this operation', 403);
+}
+
+/**
+ * Does a key's or connected app's scope reach this resource? A key limited to some sites reaches
+ * only those, and only with a scope that names one. An app connected over MCP OAuth with
  * audiences:write changes only the audiences its owner named at the consent (`auth.audiences`).
  */
-const scopeReaches = (auth, access, resource) => !!auth.scopes?.includes(access) && (access !== 'audiences:write' || !auth.audiences || auth.audiences.includes(resource));
+function scopeReaches(auth, access, resource) {
+  if (!auth.scopes?.includes(access)) return false;
+  if (auth.sites) return SITE_KEY_SCOPES.includes(access) && auth.sites.includes(resource);
+  return access !== 'audiences:write' || !auth.audiences || auth.audiences.includes(resource);
+}
 
 /** Check route access; undeclared access always denies. */
 export function canAccess(auth, access, resource) {

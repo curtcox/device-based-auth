@@ -144,7 +144,7 @@
 - dba:op/delete_api_v1_workload_trust_policies_id: DELETE /api/v1/workload/trust-policies/{id} https://devicebasedauth.org/docs/api/workload.html#delete_api_v1_workload_trust_policies_id
 - dba:op/get_api_public_config: GET /api/public/config https://devicebasedauth.org/docs/api/discovery-2.html#get_api_public_config
 - dba:op/get_api_v1_account: GET /api/v1/account https://devicebasedauth.org/docs/api/account.html#get_api_v1_account
-- dba:op/get_api_v1_account_recovery: GET /api/v1/account/recovery https://devicebasedauth.org/docs/api/account.html#get_api_v1_account_recovery
+- dba:op/get_api_v1_account_recovery: GET /api/v1/account/recovery https://devicebasedauth.org/docs/api/account-2.html#get_api_v1_account_recovery
 - dba:op/get_api_v1_account_settings: GET /api/v1/account/settings https://devicebasedauth.org/docs/api/account.html#get_api_v1_account_settings
 - dba:op/get_api_v1_address_lists: GET /api/v1/address-lists https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_address_lists
 - dba:op/get_api_v1_address_lists_id: GET /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_address_lists_id
@@ -738,6 +738,7 @@
 - dba:error/joined_required: joined_required https://devicebasedauth.org/docs/api/errors-4.html#joined_required
 - dba:error/key_exists: key_exists https://devicebasedauth.org/docs/api/errors-4.html#key_exists
 - dba:error/key_in_use: key_in_use https://devicebasedauth.org/docs/api/errors-4.html#key_in_use
+- dba:error/key_not_limited: key_not_limited https://devicebasedauth.org/docs/api/errors-4.html#key_not_limited
 - dba:error/launch_pending: launch_pending https://devicebasedauth.org/docs/api/errors-4.html#launch_pending
 - dba:error/ledger_refused: ledger_refused https://devicebasedauth.org/docs/api/errors-4.html#ledger_refused
 - dba:error/ledger_unavailable: ledger_unavailable https://devicebasedauth.org/docs/api/errors-4.html#ledger_unavailable
@@ -801,7 +802,7 @@
 - dba:error/operator_not_allowed: operator_not_allowed https://devicebasedauth.org/docs/api/errors-4.html#operator_not_allowed
 - dba:error/operator_unavailable: operator_unavailable https://devicebasedauth.org/docs/api/errors-4.html#operator_unavailable
 - dba:error/other_account_sign_in: other_account_sign_in https://devicebasedauth.org/docs/api/errors-4.html#other_account_sign_in
-- dba:error/other_way_in: other_way_in https://devicebasedauth.org/docs/api/errors-4.html#other_way_in
+- dba:error/other_way_in: other_way_in https://devicebasedauth.org/docs/api/errors-5.html#other_way_in
 - dba:error/output_limit_exceeded: output_limit_exceeded https://devicebasedauth.org/docs/api/errors-5.html#output_limit_exceeded
 - dba:error/own_change_request: own_change_request https://devicebasedauth.org/docs/api/errors-5.html#own_change_request
 - dba:error/pair_code_expired: pair_code_expired https://devicebasedauth.org/docs/api/errors-5.html#pair_code_expired
@@ -890,7 +891,7 @@
 - dba:error/too_many_links: too_many_links https://devicebasedauth.org/docs/api/errors-5.html#too_many_links
 - dba:error/too_many_memberships: too_many_memberships https://devicebasedauth.org/docs/api/errors-5.html#too_many_memberships
 - dba:error/too_many_mutes: too_many_mutes https://devicebasedauth.org/docs/api/errors-5.html#too_many_mutes
-- dba:error/too_many_policies: too_many_policies https://devicebasedauth.org/docs/api/errors-5.html#too_many_policies
+- dba:error/too_many_policies: too_many_policies https://devicebasedauth.org/docs/api/errors-6.html#too_many_policies
 - dba:error/too_many_receipts: too_many_receipts https://devicebasedauth.org/docs/api/errors-6.html#too_many_receipts
 - dba:error/too_many_rules: too_many_rules https://devicebasedauth.org/docs/api/errors-6.html#too_many_rules
 - dba:error/too_many_subscriptions: too_many_subscriptions https://devicebasedauth.org/docs/api/errors-6.html#too_many_subscriptions

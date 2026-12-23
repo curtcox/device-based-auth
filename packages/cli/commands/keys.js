@@ -5,6 +5,7 @@
  * input (`-- COMMAND`), and is never printed.
  */
 import { UsageError } from '../errors.js';
+import { audiencesFromOption } from '../enrollment.js';
 import { sealedSecrets, runSecretsCommand } from './sealed-secrets.js';
 import { out, usableDevice, accountAuth } from './profile.js';
 
@@ -14,8 +15,8 @@ const secrets = sealedSecrets({ command: 'keys', path: '/api/v1/keys', kind: 'ke
 
 async function create(profile, options, _id, program) {
   const scopes = String(options.scopes ?? '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!options.name || !scopes.length) throw new UsageError('Usage: dba keys create --name TEXT --scopes a,b [--out FILE] [--wait SECONDS] [-- COMMAND ARGS]');
-  return secrets.create(profile, options, { name: options.name, scopes }, program);
+  if (!options.name || !scopes.length) throw new UsageError('Usage: dba keys create --name TEXT --scopes a,b [--aud SITE] [--out FILE] [--wait SECONDS] [-- COMMAND ARGS]');
+  return secrets.create(profile, options, { name: options.name, scopes, ...(options.aud?.length ? { audiences: audiencesFromOption(options.aud) } : {}) }, program);
 }
 
 async function revokeCommand(profile, options, id) {
@@ -31,7 +32,9 @@ async function listCommand(profile, options) {
   if (options.json) { out(JSON.stringify({ items }, null, 2)); return 0; }
   if (!items.length) out('No API keys.');
   const state = k => k.revoked_at ? 'revoked' : k.kind === 'oauth' ? 'app' : 'active';
-  for (const k of items) out(`${k.id}  ${state(k)}  ${new Date(k.created_at).toISOString().slice(0, 10)}  ${clean(k.name)}  ${k.scopes.join(',')}`);
+  // An app's `audiences` are the sites it may change (POST /api/v1/keys never makes one of those).
+  const reach = k => k.audiences && k.kind !== 'oauth' ? `  only ${k.audiences.map(clean).join(',')}` : '';
+  for (const k of items) out(`${k.id}  ${state(k)}  ${new Date(k.created_at).toISOString().slice(0, 10)}  ${clean(k.name)}  ${k.scopes.join(',')}${reach(k)}`);
   return 0;
 }
 

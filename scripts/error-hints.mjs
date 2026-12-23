@@ -9,6 +9,7 @@ export const ERROR_HINTS = {
   ...GATE_AND_ACCOUNT_HINTS,
   insufficient_balance: { summary: 'The account cannot pay for this operation.', hint: 'Add credit on the dashboard (the response includes a deposit link), or quote first with ?dry_run=1.' },
   credential_required: { summary: 'The request has no credential.', hint: 'Send Authorization: DBA <credential> with a DPoP proof, an API key, or a session.' },
+  key_not_limited: { summary: 'The new key was stored without the sites it should be limited to, so its secret was not given out.', hint: 'Revoke the key named in your list and ask again in a minute.' },
   insufficient_scope: { summary: 'The credential or key does not allow this operation.', hint: 'Ask for a credential or key with the scope the operation names in its Access line.' },
   replayed_message: { hint: 'A device message can be allowed once. Have the sender sign a new one.' },
   wrong_addressee: { hint: 'The message names another receiver in `to`. Do not act on it; a receiver lists the device:… and role:… names it answers to in createVerifier({ names }).' },

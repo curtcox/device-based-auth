@@ -1520,7 +1520,7 @@
     {
       "name": "create_api_key",
       "title": "Ask for an API key",
-      "description": "Ask the account owner to approve a new API key. First check that one is needed: an enrolled device credential does most jobs without. The secret never passes through this tool: it is sealed to seal_to, a one-time public P-256 JWK whose private half stays with whoever collects it, once, at POST /api/v1/change-requests/{id}/collect with this same device credential. `dba keys create` does all of this and stores the secret; prefer it where there is a shell. Show the user approve_url. Charged change_request. Device credentials only.",
+      "description": "Ask the account owner to approve a new API key. First check that one is needed: an enrolled device credential does most jobs without. For a site's server that asks for decisions, pass audiences with that site only: the key then works for no other. The secret never passes through this tool: it is sealed to seal_to, a one-time public P-256 JWK whose private half stays with whoever collects it, once, at POST /api/v1/change-requests/{id}/collect with this same device credential. `dba keys create` does all of this and stores the secret; prefer it where there is a shell. Show the user approve_url. Charged change_request. Device credentials only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1528,6 +1528,12 @@
             "type": "string"
           },
           "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "audiences": {
             "type": "array",
             "items": {
               "type": "string"

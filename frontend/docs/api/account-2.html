@@ -18,7 +18,17 @@
 <h1>Account (2 of 2)</h1>
 <p class="lead">Your account, settings, API keys, history, deposits, sign-up and recovery.</p>
 <p>Parts: <a href="account.html">1</a> <strong>2</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_account_recovery"><code>POST /api/v1/account/recovery</code></a></li><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_account_recovery"><code>GET /api/v1/account/recovery</code></a></li><li><a href="#post_api_v1_account_recovery"><code>POST /api/v1/account/recovery</code></a></li><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_account_recovery" data-op="dba:op/get_api_v1_account_recovery">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/account/recovery</code></h2>
+<p>GET: how you could get back in after losing every device (recovery codes left; whether you accepted having no way back). POST {acknowledge_no_recovery:true}: accept that losing every device loses this account.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_account_recovery</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/account/recovery">Try it</a></p>
+</section>
 <section class="docs-op" id="post_api_v1_account_recovery" data-op="dba:op/post_api_v1_account_recovery">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/account/recovery</code></h2>
 <p>GET: how you could get back in after losing every device (recovery codes left; whether you accepted having no way back). POST {acknowledge_no_recovery:true}: accept that losing every device loses this account.</p>

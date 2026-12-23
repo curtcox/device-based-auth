@@ -125,7 +125,7 @@ export async function unconfirmCredential(route, env, auth) {
 }
 
 export async function whoami(env, auth) {
-  if (!auth.device) return { account: auth.account, kind: auth.kind, scopes: auth.scopes ?? null };
+  if (!auth.device) return { account: auth.account, kind: auth.kind, scopes: auth.scopes ?? null, ...(auth.sites ? { audiences: auth.sites } : {}) };
   const p = auth.device.payload;
   return { account: auth.account, kind: 'device', device_id: p.sub, cid: p.cid, jti: p.jti, aud: p.aud, exp: p.exp, grants: p.grants, descriptions: p.grants.map(describeGrant) };
 }

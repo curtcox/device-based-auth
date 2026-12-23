@@ -18,7 +18,8 @@ export const API_KEY_PREFIX = 'dbak_';
 /**
  * Authenticate: LocalDev (local only), a sign-in provider's session tokens (Clerk; optional), API keys (dbak_…), and
  * devicebasedauth.org's own device credentials ("Authorization: DBA" + DPoP) — DBA is its own
- * first relying party. Returns { account, session, scopes?, key_id?, device? }.
+ * first relying party. Returns { account, session, scopes?, sites?, key_id?, device? }; `sites` are
+ * the only audiences an API key made for some of them may act for.
  */
 export async function authenticate(request, env, { anyAudience = false, recovery = false } = {}) {
   const header = request.headers.get('Authorization') || '';
@@ -58,7 +59,7 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     // The signature says only whether this server made the string, so it tells nobody which keys exist.
     assert(payload && typeof payload.account === 'string' && typeof payload.id === 'string', 'invalid_auth', `Invalid API key: part of it is missing or was changed in copying (${token.length} characters arrived)`, 401, { reason: 'altered' });
     const key = await rpc(env.ACCOUNTS, payload.account, 'authenticate-key', { id: payload.id, hash: await digest(token), rate: { id: payload.id, limit: REQUEST_LIMITS.other } });
-    return { account: payload.account, key_id: payload.id, scopes: key.scopes, session: false, kind: 'key', rated: true };
+    return { account: payload.account, key_id: payload.id, scopes: key.scopes, ...(key.audiences ? { sites: key.audiences } : {}), session: false, kind: 'key', rated: true };
   }
   assert(false, 'auth_required', 'Authentication required', 401);
 }

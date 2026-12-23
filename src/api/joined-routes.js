@@ -1,3 +1,5 @@
+import { receiptSource } from '../services/joined-events.js';
+
 const V1 = '/api/v1';
 
 /**
@@ -14,6 +16,6 @@ export const JOINED_ROUTES = [
   { method: 'GET', path: `${V1}/joined/events`, access: 'joined:write', handler: 'joined-events' },
   { method: 'POST', path: `${V1}/joined/events`, access: 'joined:write', handler: 'joined-events', billable: 'issue' },
   { method: 'DELETE', path: `${V1}/joined/events`, access: 'joined:write', handler: 'joined-events' },
-  { method: 'POST', path: `${V1}/joined/event-token`, access: 'events:issue', handler: 'joined-event-token', billable: 'event_token' },
-  { method: 'POST', path: `${V1}/joined/event-receipt`, access: 'events:issue', handler: 'joined-event-receipt', billable: 'event_receipt' },
+  { method: 'POST', path: `${V1}/joined/event-token`, access: 'events:issue', bodyResource: 'source', handler: 'joined-event-token', billable: 'event_token' },
+  { method: 'POST', path: `${V1}/joined/event-receipt`, access: 'events:issue', bodyResource: (body, env) => receiptSource(env, body.event)?.name, handler: 'joined-event-receipt', billable: 'event_receipt' },
 ];

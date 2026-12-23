@@ -1,4 +1,4 @@
-import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, DASHBOARD_OPEN, DASHBOARD_UNLOCKED, canAccess, paysForReads, requireDashboardUnlocked } from './auth/scopes.js';
+import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, DASHBOARD_OPEN, DASHBOARD_UNLOCKED, canAccess, paysForReads, requireDashboardUnlocked, requireSiteKeyRoute } from './auth/scopes.js';
 import { requireAccess } from './auth/dba-net.js';
 import { authenticate } from './auth/middleware.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
@@ -79,6 +79,7 @@ const V1 = '/api/v1';
 // ('unlocked-while-gated', 'open-outside-network'; requireDashboardUnlocked), `recovery: true`
 // (accepts a recovery-renewal credential), `quote` (how a dry run prices it; api/dry-run.js),
 // `readBudget: 'circle'`, `cors: 'always'` and `wwwAuthenticate: 'oauth-resource'` (/mcp),
+// `siteKeys: true` (a key limited to some sites may use it though it names none),
 // `lifecycle: true` (Graph lifecycle notifications); src/index.test.js checks their values.
 export const API_ROUTES = [
   ...CIRCLE_ROUTES,
@@ -111,7 +112,7 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'POST', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'DELETE', path: `${V1}/enrollment-tokens/:id`, access: 'credentials:issue', handler: 'enrollment-tokens' },
-  { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami', dashboard: DASHBOARD_OPEN },
+  { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami', dashboard: DASHBOARD_OPEN, siteKeys: true },
   ...JOINED_ROUTES,
   ...RETIRED_ROUTES,
   ...ACCOUNT_DATA_ROUTES,
@@ -143,7 +144,7 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/net-test`, access: DEVICE, handler: 'net-test' },
   { method: 'POST', path: `${V1}/rtt`, access: PUBLIC, handler: 'rtt' },
   { method: 'POST', path: `${V1}/certificate`, access: DEVICE, handler: 'certificate', billable: 'token' },
-  { method: 'POST', path: `${V1}/authorize`, access: 'authorize', handler: 'authorize', billable: 'decision' },
+  { method: 'POST', path: `${V1}/authorize`, access: 'authorize', bodyResource: 'audience', handler: 'authorize', billable: 'decision' },
   { method: 'GET', path: `${V1}/step-ups`, access: SESSION, handler: 'step-ups' },
   { method: 'POST', path: `${V1}/step-ups/:id/approve`, access: SESSION, handler: 'step-up-decide' },
   { method: 'POST', path: `${V1}/step-ups/:id/deny`, access: SESSION, handler: 'step-up-decide' },
@@ -361,8 +362,9 @@ async function admit(request, env, path) {
 async function authorizedCaller(route, request, env) {
   let auth = authenticated.get(request) ?? null;
   if (!auth && route.access !== PUBLIC) auth = await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.recovery === true });
-  const named = route.bodyResource ? await bodyResource(request, route.bodyResource) : undefined;
+  const named = route.bodyResource ? await bodyResource(request, route.bodyResource, env) : undefined;
   await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : named);
+  requireSiteKeyRoute(auth, route);
   // The dashboard's network rule and its sign-in gate (task B7): see requireDashboardUnlocked.
   requireDashboardUnlocked(auth, route);
   return auth;
@@ -460,11 +462,13 @@ const worker = {
 
 /**
  * The resource a route names in its JSON body (`bodyResource`, e.g. an audience's `name`, lower-cased
- * as audience names are), read from a copy so the handler still reads the body. Unreadable → none.
+ * as audience names are), read from a copy so the handler still reads the body: a field's name, or
+ * a function of the body and env for one that is not a plain field. Unreadable → none.
  */
-async function bodyResource(request, field) {
+async function bodyResource(request, field, env) {
   try {
-    const value = (await readJson(request.clone(), 65536))[field];
+    const body = await readJson(request.clone(), 65536);
+    const value = typeof field === 'function' ? field(body, env) : body[field];
     return typeof value === 'string' ? value.toLowerCase() : undefined;
   } catch { return undefined; }
 }

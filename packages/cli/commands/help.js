@@ -195,10 +195,12 @@ Gates and confirmation:
                                             where the sign-in waits with --number.
   dba keys [list] [--json]                  The account's API keys (dba:keys:read). Most jobs need none:
                                             this device's own credential does them.
-  dba keys create --name TEXT --scopes a,b [--out FILE] [--wait SECONDS]
+  dba keys create --name TEXT --scopes a,b [--aud SITE] [--out FILE] [--wait SECONDS]
                                             Ask the owner for a key (dba:keys:write) and keep its secret in
                                             the OS secret store, or in a new private FILE, checked whole.
-  dba keys create --name TEXT --scopes a,b [--wait SECONDS] -- COMMAND ARGS
+                                            --aud limits it to one of your sites (repeat for more): such a
+                                            key can hold only the authorize and events:issue scopes.
+  dba keys create --name TEXT --scopes a,b [--aud SITE] [--wait SECONDS] -- COMMAND ARGS
                                             Give the secret to COMMAND instead, exactly, on its standard
                                             input and nowhere else, once the owner approves:
                                             dba keys create --name CI --scopes authorize -- gh secret set
