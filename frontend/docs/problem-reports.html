@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report a problem — devicebasedauth.org</title>
+<meta name="description" content="What a problem report from devicebasedauth.org's pages or the dba command holds, who can read it, how long it is kept, and how a server's operator turns reports on.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="application/json" id="dba-docs">{"id": "dba:guide/problem-reports", "kind": "guide", "summary": "What a problem report holds, who can read it, and how an operator turns reports on.", "links": {"explains": ["dba:concept/device"], "uses": ["dba:op/get_api_public_config"]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Report a problem</h1>
+<p class="lead">Tell the people who run this site that something went wrong. You see exactly what is sent, and nothing is sent until you agree.</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#holds">What a report holds</a></li>
+<li><a href="#readers">Who can read it</a></li>
+<li><a href="#terminal">From a terminal</a></li>
+<li><a href="#operators">Turning reports on</a></li>
+</ol></nav>
+<div class="docs-body">
+<p>Press <strong>Report a problem</strong> at the bottom of the <a href="/app.html">dashboard</a> or of the page you sign in, sign up, approve, recover or pair a device on, or accept the offer the page makes after something breaks. It works signed out. If there is no button, this server takes no reports.</p>
+<section id="holds">
+<h2>What a report holds</h2>
+<ul>
+<li>the release of the site or the command, the page's address without anything after <code>?</code> or <code>#</code>, your browser, language and screen size</li>
+<li>the last steps you took, by fixed names: which button you pressed, and whether you were signed in with a device or a sign-in provider</li>
+<li>the requests the page made to this site: the route without ids or names, how it ended, its error code and Cloudflare's request id</li>
+<li>errors: their kind, code and place in the program, not their text</li>
+<li>what you write yourself</li>
+</ul>
+<p>It never holds credentials, keys, enrollment requests, recovery or pairing codes, passkey data, or the part of a link after <code>#</code>. Those are not recorded, and ones you type are removed when they can be recognized. Nor does it hold your account id, or the names of your devices, sites and roles, unless you type them. Ordinary words cannot be recognized as private, so read the report before you send it.</p>
+</section>
+<section id="readers">
+<h2>Who can read it</h2>
+<p>The report is encrypted on your device to the key of the people who run the server, and carried by <a href="https://subetha.us">SubEtha</a>, which cannot open it. SubEtha sees when it was sent, its size, which topic it is for and your network address, which it keeps only as a keyed hash for less than two days. The report window says how many days a report is kept. To have one deleted sooner, give its number to the people who run the site. You can send 5 an hour and 20 a day from one device, free of charge.</p>
+</section>
+<section id="terminal">
+<h2>From a terminal</h2>
+<p><code>dba report</code> makes a report, and <code>dba</code> offers one after a command breaks. Both print the report and ask before sending. They need a person at the terminal: a script, an agent or a CI job is never asked, and nothing is sent. The command's name is in the report; its arguments are not.</p>
+</section>
+<section id="operators">
+<h2>Turning reports on</h2>
+<p>A server takes no reports until its operator gives it a topic of their own:</p>
+<ol>
+<li>Run <code>subetha reports init @you/dba-reports</code>. It keeps the private key on your device and prints the topic and the public key.</li>
+<li>Add the days the topic keeps a report, and set the result as the Worker variable <code>PROBLEM_REPORTS</code>. The deploy workflow reads it from the GitHub variable <code>DBA_PROBLEM_REPORTS</code>.</li>
+</ol>
+<pre class="code"><code>{ "topic": "@you/dba-reports", "key": { "kty": "EC", "crv": "P-256", "x": "…", "y": "…" }, "days": 30 }</code></pre>
+<p>A private key (<code>d</code>), an unknown field or a missing one turns reports off, and stops the deploy workflow. Never commit the topic: a fork would send its people's reports to you. Reading reports is described in <a href="https://subetha.us/docs/">SubEtha's guide</a>.</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

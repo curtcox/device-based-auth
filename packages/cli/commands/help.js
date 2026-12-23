@@ -274,6 +274,9 @@ Any credential:
                                             Scan local HTML/JS files for embedded vendor keys (error) and
                                             Claude/ChatGPT/AI Studio runtime calls to port before publishing.
 
+  dba report                                Report a problem to the people who run the server. It prints
+                                            exactly what would be sent and asks first.
+
 Renewal:
   headers, sign, curl, token, certificate and status --online renew the credential first once two thirds of
   its lifetime has passed (25 µ$ from the account's balance). If renewal fails they warn and use

@@ -44,8 +44,8 @@ const COMPLEXITY = {
 const NOT_COMPLEXITY = ['**/*.test.js', '**/*.test.mjs', '**/*.spec.js', 'frontend/tests/**', 'test-utils/**', 'docs/samples/**', 'docs/examples/**', 'src/vendor/**'];
 
 export default defineConfig([
-  // node_modules/ is ignored by default; the rest is generated or built.
-  globalIgnores(['frontend/sdk/', 'frontend/lib/', 'frontend/vendor/', '**/.wrangler/']),
+  // node_modules/ is ignored by default; the rest is generated, built, or vendored and pinned by its hash.
+  globalIgnores(['frontend/sdk/', 'frontend/lib/', 'frontend/vendor/', 'packages/cli/vendor/', '**/.wrangler/']),
   js.configs.recommended,
   {
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser, ...globals.node } },

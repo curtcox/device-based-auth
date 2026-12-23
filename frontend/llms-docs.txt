@@ -276,7 +276,7 @@ saying which of its devices may accept which sites from others. An account can a
 
 uses: dba:op/get_api_v1_devices
 see also: dba:concept/enrollment, dba:concept/attestation
-used by: dba:example/app-manifest, dba:example/device-gate, dba:example/devices, dba:example/list-credentials, dba:guide/accounts, dba:guide/certificates, dba:guide/devices
+used by: dba:example/app-manifest, dba:example/device-gate, dba:example/devices, dba:example/list-credentials, dba:guide/accounts, dba:guide/certificates, dba:guide/devices, dba:guide/problem-reports
 
 ### Device message (dba:concept/device-message)
 

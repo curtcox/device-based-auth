@@ -6,4 +6,6 @@ rmSync(to, { recursive: true, force: true }); mkdirSync(to, { recursive: true })
 for (const file of readdirSync(from).filter(f => f.endsWith('.js') && !f.endsWith('.test.js'))) {
   writeFileSync(`${to}/${file}`, `// Generated from packages/verify/src/${file} by scripts/sync-browser-lib.mjs. Do not edit.\n${readFileSync(`${from}/${file}`, 'utf8')}`);
 }
-console.log(`synced ${to}`);
+// The pages record problems by the same rules as the dba command.
+writeFileSync('frontend/lib/problem-recorder.js', `// Generated from packages/cli/problem-recorder.js by scripts/sync-browser-lib.mjs. Do not edit.\n${readFileSync('packages/cli/problem-recorder.js', 'utf8')}`);
+console.log(`synced ${to} and frontend/lib/problem-recorder.js`);

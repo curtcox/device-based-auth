@@ -99,7 +99,7 @@ function loadScript(src, data = {}) {
   script.src = src; script.crossOrigin = 'anonymous'; script.async = true;
   Object.assign(script.dataset, data);
   return new Promise((resolve, reject) => {
-    script.onload = resolve; script.onerror = () => reject(new Error('Could not load the sign-in service'));
+    script.onload = resolve; script.onerror = () => reject(Object.assign(new Error('Could not load the sign-in service'), { code: 'sign_in_unavailable' }));
     document.head.append(script);
   });
 }

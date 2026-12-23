@@ -35,6 +35,7 @@ jobs:
       EMAIL_PROVIDER: ${{ vars.DBA_EMAIL_PROVIDER }}
       SES_REGION: ${{ vars.DBA_SES_REGION }}
       EMAIL_FROM: ${{ vars.DBA_EMAIL_FROM }}
+      PROBLEM_REPORTS: ${{ vars.DBA_PROBLEM_REPORTS }}
       SES_ACCESS_KEY_ID: ${{ secrets.DBA_SES_ACCESS_KEY_ID }}
       SES_SECRET_ACCESS_KEY: ${{ secrets.DBA_SES_SECRET_ACCESS_KEY }}
     steps:
@@ -50,7 +51,7 @@ jobs:
       - run: npm run check:price-ceiling
       - run: npm test
       - run: node scripts/check-deployment-secrets.mjs
-      - run: npx wrangler deploy --var GIT_SHA:${{ github.sha }}
+      - run: npx wrangler deploy --var GIT_SHA:${{ github.sha }} ${PROBLEM_REPORTS:+--var "PROBLEM_REPORTS:$PROBLEM_REPORTS"}
       - run: node scripts/push-worker-secrets.mjs
       - run: node scripts/verify-production.mjs
         env:

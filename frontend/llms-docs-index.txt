@@ -59,6 +59,7 @@
 - dba:guide/named-lists: Named area and hours lists https://devicebasedauth.org/docs/named-lists.html
 - dba:guide/networks: Network rules and address lists https://devicebasedauth.org/docs/networks.html
 - dba:guide/owner-steps: Steps only you can do https://devicebasedauth.org/docs/owner-steps.html
+- dba:guide/problem-reports: Report a problem https://devicebasedauth.org/docs/problem-reports.html
 - dba:guide/site-setup: Register your site https://devicebasedauth.org/docs/site-setup.html
 - dba:guide/staging: Audience files and limited credentials https://devicebasedauth.org/docs/staging.html
 - dba:guide/static-web-apps: Static web apps https://devicebasedauth.org/docs/static-web-apps.html
@@ -1065,6 +1066,7 @@
 - dba:cli/recover: dba recover https://devicebasedauth.org/docs/api/cli.html#recover
 - dba:cli/relay: dba relay https://devicebasedauth.org/docs/api/cli.html#relay
 - dba:cli/renew: dba renew https://devicebasedauth.org/docs/api/cli.html#renew
+- dba:cli/report: dba report https://devicebasedauth.org/docs/api/cli.html#report
 - dba:cli/revoke: dba revoke https://devicebasedauth.org/docs/api/cli.html#revoke
 - dba:cli/roles: dba roles https://devicebasedauth.org/docs/api/cli.html#roles
 - dba:cli/sign: dba sign https://devicebasedauth.org/docs/api/cli.html#sign

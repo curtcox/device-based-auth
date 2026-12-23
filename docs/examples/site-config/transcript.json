@@ -424,6 +424,8 @@
      "push_public_key": "<secret>",
      "security_email": false,
      "circles": true,
+     "git_sha": "local",
+     "problem_reports": null,
      "cost_microdollars": 0
     }
    }

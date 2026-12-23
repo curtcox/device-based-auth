@@ -6,6 +6,10 @@
  */
 import { h, notice } from './html.js';
 
+let tell = () => {};
+/** Tells `listener` each error a page shows (problem-reports.js); a page without one loses nothing. */
+export function onErrorShown(listener) { tell = listener; }
+
 /** Codes explained step by step in a guide. */
 const GUIDES = {
   no_reverify_gate: '/docs/accounts.html#no-gate',
@@ -32,6 +36,7 @@ export function errorDocsLink(error) {
 
 /** An error's message and its docs link, as children for a notice. `prefix` says what failed. */
 export function errorText(error, prefix = '') {
+  tell(error);
   const message = String(error?.message || error);
   const link = errorDocsLink(error);
   return [`${prefix}${message}`, link ? [/[.!?]$/.test(message) ? ' ' : '. ', link, '.'] : null];

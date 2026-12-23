@@ -1,5 +1,7 @@
 // Fails the deploy before anything changes when a required secret is missing or malformed.
 // deploymentProblems() is tested in scripts/check-deployment-secrets.test.js.
+import { problemReportSettings } from '../src/services/problem-reports.js';
+
 const required = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'ISSUER_KEYS', 'TOKEN_SIGNING_KEY', 'OPERATOR_ACCOUNT'];
 // Clerk is an optional sign-in provider (PRINCIPLES.md §9.2, src/providers/sign-in/): all of it or none.
 const clerk = ['CLERK_SECRET_KEY', 'CLERK_PUBLISHABLE_KEY', 'CLERK_WEBHOOK_SECRET'];
@@ -45,6 +47,7 @@ const CHECKS = [
     ...allOrNone(env, EMAIL, `security email needs all of ${EMAIL.join(', ')}`),
     ...(env.EMAIL_PROVIDER && env.EMAIL_PROVIDER !== 'ses' ? ['EMAIL_PROVIDER must be "ses"'] : [])
   ],
+  env => env.PROBLEM_REPORTS && !problemReportSettings(env.PROBLEM_REPORTS) ? ['PROBLEM_REPORTS must be { topic, key, days } with only the public part of the key (docs/ops/deployment.md §7a)'] : [],
   env => (env.TOKEN_SIGNING_KEY || '').length < 32 ? ['TOKEN_SIGNING_KEY must be at least 32 characters'] : []
 ];
 

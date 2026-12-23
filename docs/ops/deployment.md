@@ -41,6 +41,7 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 | V `DBA_DORMANT_CLOSURE` | `DORMANT_CLOSURE` (`on` closes dormant accounts, D8; leave unset until legal approves the Terms and Privacy wording) | §8 |
 | V `DBA_DEPLOY_ENABLED` | — (push deploys on) | §5 |
 | S `ALERT_WEBHOOK_URL` | `ALERT_WEBHOOK_URL` | §7 |
+| V `DBA_PROBLEM_REPORTS` | `PROBLEM_REPORTS` (a variable, not a secret: clearing it turns reports off at the next deploy) | §7a |
 | V `DBA_COST_SAFETY_HARD_STOP` | `COST_SAFETY_HARD_STOP` (`true` stops the free endpoints) | §7 |
 
 The push skips empty values and never deletes a Worker secret, so clearing a GitHub variable does
@@ -284,6 +285,21 @@ transaction, at most once a minute, so a restored migration allowance appears wi
 Tally-only joined sharing was approved and accepted live on 2026-12-12 after fresh sign-in.
 The ledger summary is active and matches the reconciled shared/held credit; the three sibling
 sharing choices remain off. Production tally top-ups remain closed.
+
+## 7a. Problem reports (optional)
+
+"Report a problem" on the pages and `dba report` send an encrypted report to a SubEtha topic of the
+operator's ([what a report holds](../../frontend/docs/problem-reports.html)). Without this section
+there is no button and nothing is offered.
+
+1. Run `subetha reports init @you/dba-reports`. The private key stays on your device.
+2. Set the GitHub variable `DBA_PROBLEM_REPORTS` to one line of JSON: the topic and public key it
+   printed, and the days the topic keeps a report (1 to 90):
+   `{"topic":"@you/dba-reports","key":{"kty":"EC","crv":"P-256","x":"…","y":"…"},"days":30}`.
+   The deploy check refuses anything else, a private key (`d`) above all: the site publishes this.
+3. After the next deploy, `/app.html` shows the button in its footer. Send yourself a report.
+
+Never put the topic in `wrangler.toml`: a fork would send its people's reports to you.
 
 ## 8. Dormant accounts (D8; off)
 

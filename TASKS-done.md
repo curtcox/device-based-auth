@@ -144,6 +144,15 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
 - [x] Upgrade development, CI and deploys from Node 22 to Node 26 ^node-26 needs:js,tests due:2027-04-30 who:claude done:2026-12-22
   Node 22 is end of life on 2027-04-30. Change node-version in .github/workflows/, .devcontainer/devcontainer.json and AGENTS.md; decide separately whether the published packages (packages/verify, packages/cli) keep supporting Node 22+. Local unit, lint and browser tests passed on 26.15.1 on 2026-12-22
   Workflows, npm publishing, dev container and engines on 26 (f1f9b0f0); CI run 51063428229 and the production deploy passed on it. Published packages keep Node 22+, tested by the node-22 CI job
+- [x] Update wrangler, vitest, vite and Playwright to their current minor versions ^tool-minors needs:js,tests who:claude done:2026-12-22
+  Owner chose this in session 2026-12-22
+  wrangler 4.176.2, vitest 5.1.2, vite 8.4.5, Playwright 1.66.1; unit, browser, samples, examples and conformance suites passed locally on Node 26
+- [x] Update the GitHub Actions the workflows use to current major versions ^actions-majors needs:js,tests who:claude done:2026-12-22
+  Owner chose this in session 2026-12-22
+  CI, deploy and joined-stack passed on the new majors (runs 51068052547, 51068052553); the npm and PyPI publish workflows run only at a release and are not yet exercised
+- [x] Move @clerk/backend from 2 to 3 ^clerk-backend-3 needs:js,tests who:claude done:2026-12-22
+  Owner chose this in session 2026-12-22
+  3.41.0; tokens without azp or a session category are now refused; src/providers/sign-in/clerk.test.js runs Clerk's real verifier. A live Clerk sign-in was not tried
 
 ## Ecosystem principles
 

@@ -176,6 +176,10 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   hook in `.githooks/`, which also rejects big files committed and deleted again before a push.
 - **Errors** are JSON `{ error, code, ... }` with the right HTTP status; `402` for balance refusals.
 - **Secrets** never appear in logs, responses or the repo.
+- **Problem reports** ([what one holds](frontend/docs/problem-reports.html)) record fixed names, codes and
+  routes, never what someone typed, a message or an address's fragment. The rules are
+  `packages/cli/problem-recorder.js`, copied to `frontend/lib/` by `npm run docs:generate`; a new kind
+  of secret goes in its test.
 
 ## Work tracking
 

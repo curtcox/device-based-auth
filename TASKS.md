@@ -120,10 +120,11 @@ the detail.
   **Left**: live checks with a real Duo application, Okta org, phone TOTP app and Wallet mDL
 - [ ] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external
   SubEtha's client is on its main and live, 2026-12-23.
-- [/] "Report a problem": send a diagnostic log through SubEtha ^diagnostics needs:tests who:claude after:diag-ready
+- [x] "Report a problem": send a diagnostic log through SubEtha ^diagnostics needs:tests who:claude after:diag-ready done:2026-12-23
   Owner decisions 2026-12-22. An app sends a log only when the person agrees: they press "Report a problem", or accept the offer made after an error. They see exactly what will be sent first. Tokens, keys and message contents are always removed. Reports are encrypted on the sender's device; only the topic's owner, and agents the owner gives a read-only key, can read them. Everyone can report, signed in or not. An unpaid user can send 5 reports an hour and 20 a day from one device; a report sent in parts counts once.
   Use SubEtha's diagnostics client, with this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Cover sign-in, sign-up, approval, consent, recovery and pairing, and the CLI. Never record credentials, enrollment tickets, recovery codes, passkey data or anything in an address's fragment. The page must not load SubEtha code from another origin. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
   Claimed with --force: ^diag-ready is another project's to tick, and its client is live at https://subetha.us/sdk/v0.1.0/reports.js.
+  "Report a problem" is on the dashboard, sign-up, approval, consent, recovery, pairing, email-link and gate pages (frontend/js/problem-reports.js) and in the CLI (dba report, and an offer after a command breaks at a terminal). SubEtha's client v0.1.0 is vendored and pinned by its hash. Off until PROBLEM_REPORTS holds a topic, public key and days. Tests: frontend/tests/problem-reports.spec.js opens the sealed report signed out and finds none of the planted credential, enrollment ticket, recovery and pairing codes, passkey data or fragments; packages/cli/problem-recorder.test.js checks every route. Disclosed in /docs/problem-reports.html and the draft privacy policy. **Left for the owner**: make the topic with `subetha reports init @you/dba-reports` and set the GitHub variable DBA_PROBLEM_REPORTS (docs/ops/deployment.md §7a); the CLI's part ships with the next npm release (0.3.0).
 - [ ] Add a device by pointing it at one you have ^pair-devices
   Owner request 2026-12-22: "I have two personal devices that are in the same room on the same network. I should be able to use that fact to make this process easier. If nothing else, I should be able to point their screens and cameras at each other." The new device joins the account of the signed-in one. Owner decision: scanning only starts it; the signed-in device names the new one and asks for the passkey, or a plain Approve when the account has none.
   - [x] Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
@@ -309,18 +310,9 @@ the detail.
   Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
   - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt
 - [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
-- [x] Update wrangler, vitest, vite and Playwright to their current minor versions ^tool-minors needs:js,tests who:claude done:2026-12-22
-  Owner chose this in session 2026-12-22
-  wrangler 4.176.2, vitest 5.1.2, vite 8.4.5, Playwright 1.66.1; unit, browser, samples, examples and conformance suites passed locally on Node 26
-- [x] Update the GitHub Actions the workflows use to current major versions ^actions-majors needs:js,tests who:claude done:2026-12-22
-  Owner chose this in session 2026-12-22
-  CI, deploy and joined-stack passed on the new majors (runs 51068052547, 51068052553); the npm and PyPI publish workflows run only at a release and are not yet exercised
 - [x] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests who:claude done:2026-12-22
   Owner chose this in session 2026-12-22
   eslint.config.js lints the same files as before; complexity over 20 recorded in the ratchet (^complexity-recount); no-useless-assignment off by choice
-- [x] Move @clerk/backend from 2 to 3 ^clerk-backend-3 needs:js,tests who:claude done:2026-12-22
-  Owner chose this in session 2026-12-22
-  3.41.0; tokens without azp or a session category are now refused; src/providers/sign-in/clerk.test.js runs Clerk's real verifier. A live Clerk sign-in was not tried
 - [ ] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10
   ESLint 9+ counts ?. and default values; the code did not change. Largest: links.js op_verify_link, routes.js trimGithubEvent, openai-usage.js fetchOpenaiUsage (30 each)
   2026-12-22: 34 of 50 done. The 16 left are in released code (verify, cli, frame, docs kit), where any edit needs a new release; shrink each with that package's next release

@@ -35,6 +35,7 @@ import { keysCommand } from './commands/keys.js';
 import { changesCommand } from './commands/changes.js';
 import { caCommand } from './commands/ca.js';
 import { netCommand } from './commands/net.js';
+import { recordCommand, reportCommand, offerReport } from './commands/report.js';
 
 const COMMANDS = {
   enroll: { values: ['name', 'kind', 'lifetime', 'wait', 'token', 'invitation', 'account', 'site', 'link-home', 'key-store', 'confirm-every', 'confirm-timeout', 'confirm-on-timeout'], repeatable: ['aud', 'grant', 'action', 'confirm-by'], booleans: ['print-request', 'force', 'resume'] },
@@ -79,6 +80,7 @@ const COMMANDS = {
   changes: { values: ['params', 'wait'], booleans: ['json'] },
   audiences: { values: ['wait', 'digest'], booleans: ['json', 'preview', 'allow', 'end'] },
   location: { values: ['inside', 'tag', 'device-at', 'samples', 'file', 'checks', 'wait'], booleans: ['away', 'json'] },
+  report: {},
   help: {}
 };
 const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] };
@@ -86,27 +88,34 @@ const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] }
 // `dba status | head -2` closes the pipe early; that is the reader's choice, not an error.
 process.stdout.on('error', error => { if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0); else throw error; });
 
-const HANDLERS = { relay, changes: changesCommand, message: messageCommand, peer: peerCommand, 'sign-in': signInCommand, roles: rolesCommand, 'who-can': whoCanCommand, keys: keysCommand, 'enrollment-tokens': enrollmentTokensCommand, 'address-lists': addressListsCommand, 'area-lists': areaListsCommand, 'hours-lists': hoursListsCommand, ca: caCommand, net: netCommand, location: locationCommand, audiences: audiencesCommand, balances, 'site-events': siteEvents, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, statement, certificate, renew, revoke, workload: workloadCommand, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
+const HANDLERS = { relay, report: reportCommand, changes: changesCommand, message: messageCommand, peer: peerCommand, 'sign-in': signInCommand, roles: rolesCommand, 'who-can': whoCanCommand, keys: keysCommand, 'enrollment-tokens': enrollmentTokensCommand, 'address-lists': addressListsCommand, 'area-lists': areaListsCommand, 'hours-lists': hoursListsCommand, ca: caCommand, net: netCommand, location: locationCommand, audiences: audiencesCommand, balances, 'site-events': siteEvents, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, statement, certificate, renew, revoke, workload: workloadCommand, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
 
 async function main(argv) {
   const { globals, command, rest } = splitCommand(argv);
   if (!command || command === 'help' || (globals.help && command !== 'curl')) { out(HELP); return 0; }
-  if (command === 'curl') return curl(await loadProfile(globals), rest);
   const spec = COMMANDS[command];
-  if (!spec) throw new UsageError(`Unknown command "${command}"`);
+  if (!spec && command !== 'curl') throw new UsageError(`Unknown command "${command}"`);
+  if (command === 'curl') {
+    const profile = await loadProfile(globals);
+    recordCommand(profile, command, rest);
+    return curl(profile, rest);
+  }
   // `runs`: what follows `--` is another program's command line.
   const { own, command: program } = spec.runs ? splitProgram(rest) : { own: rest };
   const parsed = parseArgs(own, { values: [...(spec.values || []), ...GLOBAL.values], booleans: [...(spec.booleans || []), ...GLOBAL.booleans], repeatable: spec.repeatable || [] });
   if (parsed.options.help) { out(HELP); return 0; }
   for (const name of [...GLOBAL.values, 'no-renew']) if (parsed.options[name] !== undefined) globals[name] = parsed.options[name];
   // A command may return its exit status (dba audiences apply: 3 when someone must act).
-  const code = await HANDLERS[command](await loadProfile(globals), { ...parsed, program });
+  const profile = await loadProfile(globals);
+  recordCommand(profile, command, argv);
+  const code = await HANDLERS[command](profile, { ...parsed, program });
   return Number.isInteger(code) ? code : process.exitCode ?? 0;
 }
 
-main(process.argv.slice(2)).then(code => { process.exitCode = code; }, error => {
+main(process.argv.slice(2)).then(code => { process.exitCode = code; }, async error => {
+  process.exitCode = 1;
   if (error instanceof UsageError) note(`dba: ${error.message}\nRun \`dba help\` for usage.`);
   else if (error instanceof ApiError) note(`dba: ${error.message}${error.code ? ` (${error.code})` : ''}`);
   else note(`dba: ${error.stack || error.message}`);
-  process.exitCode = 1;
+  await offerReport(error);
 });
