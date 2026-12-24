@@ -316,6 +316,21 @@ the detail.
   ESLint 9+ counts ?. and default values; the code did not change. Largest: links.js op_verify_link, routes.js trimGithubEvent, openai-usage.js fetchOpenaiUsage (30 each)
   2026-12-22: 34 of 50 done. The 16 left are in released code (verify, cli, frame, docs kit), where any edit needs a new release; shrink each with that package's next release
   Waits for the next release of verify, cli, the frame and the docs kit
+- [ ] Sign in to the account asked for, or to none ^right-account
+  Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
+  - [ ] Approve a CLI release: npm's lacks --account and --site ^ra-release needs:release who:curt
+  - [ ] CLI: remember the profile's account; store no other's credential ^ra-cli needs:js,tests who:claude
+  - [ ] Server: refuse another account before opening or storing one ^ra-server needs:js,tests who:claude
+  - [ ] Pages: a wrong sign-in opens nothing ^ra-pages needs:js,tests who:claude after:ra-server
+  - [ ] Let a site name the account (OpenID Connect) ^ra-site needs:js,docs,tests who:claude after:ra-pages
+  - [ ] SDK: enroll() names the account, never drops it ^ra-sdk needs:js,tests who:claude
+  - [ ] Say before Approve that a site refuses this account ^ra-grantors needs:js,tests who:claude
+  - [ ] Remember a browser's accounts and how each signs in ^ra-remember needs:js,tests who:claude after:ra-pages
+  - [ ] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages
+  - [ ] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt
+  - [ ] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several
+  - [ ] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember
+  - [ ] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several
 
 
 ## Several approvers and stronger proof of the person

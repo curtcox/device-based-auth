@@ -1,0 +1,141 @@
+# Sign in to the account asked for, or to none
+
+Status: **planned 2026-12-24, nothing built.** Written to be picked up cold. Tasks: `^right-account` and its
+parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
+this is about the person who has two accounts anyway.
+
+## 1. Why
+
+Owner request 2026-12-24: a login should "either result in a login for a particular specified account or no
+login at all". Being signed in as an account that can do nothing there is worse than being refused: every step
+looks as if it worked, and a later one fails for a reason that names no cause. "Sign out, then sign in to the
+other account" is the advice given today, and it is far easier said than done.
+
+What happened that day, twice in a row: a command asked to enroll a computer, naming no account. The browser
+was signed in to the person's other account, and Approve succeeded. The command stored the credential and
+printed the account's id among its other output. The site then refused every request.
+
+## 2. What the owner decided (2026-12-24)
+
+1. **When to insist.** When a link, command or site names the account; and, when nothing does, on the account
+   this browser or command used before. Using another one then takes a deliberate choice.
+2. **An account already signed in stays.** A browser can hold several accounts at once. A request for B uses
+   B, and A is neither signed out nor changed.
+3. **Hints only where the account has been used.** A browser that has signed in to the account may say how
+   ("GitHub, @name"). Any other shows the account id and nothing more.
+
+## 3. The rule
+
+A request has at most one **expected account**: named (the request says so) or, failing that, remembered.
+It ends in exactly one of three ways:
+
+- signed in, or approved, as the expected account;
+- the person deliberately picks another account, which is possible only when the expected one was remembered;
+- nothing: no session kept, no account created, no credential issued or stored, nothing charged.
+
+"Continue with this one anyway" is never offered for a named account. The server is the control and the pages
+only say it sooner. Naming an account never shows whether it exists.
+
+**Remembering can entrench a mistake.** After the first wrong approval above, the wrong account is the one
+remembered. So: a named account always wins; the page says "this computer used this account before" and always
+offers another; and an account a site has refused is not remembered for that site.
+
+## 4. What there is today
+
+| Way in | Today | Gap |
+|---|---|---|
+| Enrollment that names an account (`requested_account`; `dba enroll --account`, `--site`) | Approving as another is refused, 409 `account_mismatch`; the page offers to switch | Built 2026-12-23, but npm's CLI is 0.2.0, without the options. Optional, so forgetting it changes nothing |
+| The same from a web page | The SDK's `enrollmentRequest()` copies known fields only, so a `requested_account` given to `enroll()` is dropped without a word | A site cannot name the account |
+| Switching on the approval page (`wrongAccount` in `frontend/js/approve.js`) | Signs the whole browser out. A browser that is one of the account's devices is told to use a private window | Against decision 2 |
+| Google or GitHub sign-in (`renderSignIn` in `frontend/js/auth.js`) | Any sign-in counts, whatever account it opens | The wrong button gives the wrong account, or a new one |
+| The server (`authenticate` in `src/auth/middleware.js`) | Runs the account's `init` as soon as the session is verified | A first sign-in opens an account before anything could refuse it |
+| A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `prompt=select_account` lets the person choose | Nothing lets the site say which account it needs |
+| A site that accepts only some accounts (`grantable_by`, [spec/grantors.md](../spec/grantors.md)) | Refused when issuing, 403 `grantor_not_accepted` | `src/api/readiness.js` does not check it, so the page offers Approve and it then fails |
+| Links to approve something (`/app.html#approvals`) | Name no account | Opened as another account, the list is simply empty |
+| The CLI after an enrollment | Stores what comes back and prints the account | Never compares it with what the profile used before |
+
+## 5. The parts
+
+Each needs tests that end in the third outcome of §3: nothing stored, on the server or in the browser.
+
+### `^ra-server`: refuse before anything is stored
+
+DBA's pages send the expected account with each request (a header, say `DBA-Account`). `authenticate` compares
+it with the account the session opens **before** `init`, and answers 409 `account_mismatch`. Cover a linked
+sign-in (`dba_account`), a device credential and local mode, and check that the sign-in provider's webhook
+creates nothing either. The header only narrows: it never selects an account the session does not open.
+
+### `^ra-pages`: the pages hold out for the expected account
+
+`renderSignIn` takes the expected account. After Google or GitHub returns, ask the server first; on a mismatch
+end that sign-in only, say "That opened a different account", and offer the other ways in. The page is signed
+in to nothing until the check passes. Reloading or going back must not get past it. Used by `approve.html`,
+`authorize.html`, `gate.html`, `pair.html` and the dashboard. `^md-show-account` is the display half.
+
+### `^ra-site`: a site can name the account
+
+- OpenID Connect already has the words. `claims` with an essential `sub` value, or `id_token_hint`: only that
+  account, else an error to the site. `login_hint`: a preference, treated like a remembered account.
+  `prompt=none`: answer at once or `login_required`. Check the current text of the standard before building.
+- The site gets a code only for that account; `oidcAuthorize` checks it again on the server.
+- Publish what is supported in the discovery document, and explain it in the docs for sites.
+
+### `^ra-sdk`: the browser SDK names it too
+
+`enroll({ account })` sends `requested_account`, and the credential that comes back is compared before it is
+saved. Refuse options the SDK does not know instead of dropping them. Following `^request-account`, allow "the
+account that owns this site".
+
+### `^ra-grantors`: say it before Approve
+
+Readiness reports a site that does not accept the signed-in account (`grantable_by`), and the page shows it in
+place of Approve. When exactly one account is accepted, treat it as named. Showing that id reveals nothing: the
+site's record is public.
+
+### `^ra-remember`: a browser remembers its accounts
+
+A list kept in this browser only: account id, how it signs in, the name shown there, when last used and for
+which site. Never sent to the server or to a site. It gives the remembered account of §3 and the hints of
+decision 3. "Forget this account" removes an entry; signing out does not. On a shared computer it shows who has
+used it, so say so and offer not to remember.
+
+### `^ra-cli`: a command remembers its account
+
+A profile keeps its account's id after `revoke`, `--force` and expiry, and the next `enroll` names it. Say so
+before waiting: "Only acct_… can approve this (the account this profile used before); `--any-account` to let
+another." `--account` and `--site` override it. Compare the credential's `acct` before storing it; on a
+mismatch store nothing and exit with an error. A first enrollment that names nothing prints that any account
+can approve it.
+
+### `^ra-links`: links say which account they are for
+
+Every link DBA makes for one account's owner (`approve_url`, emails, push, gate pages) carries the account's id
+in the fragment, so it stays out of logs and `Referer`. The page treats it as named.
+
+### `^ra-several-design`, `^ra-several`: several accounts in one browser
+
+Design first; it is the largest part and touches every page.
+
+- Device sign-ins: one SDK slot for each account in place of the single `dashboard` slot (`DEVICE_SLOT`).
+- Google and GitHub sign-ins: whether the provider allows several sessions at once, and what that costs
+  (`^ra-clerk-several`). If it does not, the fallback is a sign-in used for one request and then ended.
+- Which account a tab acts as: chosen per tab, shown in the header, and never changed by another tab.
+- Signing out: this account or all of them. Signing out of one never revokes another's device.
+- Pairing (`adoptDevice`, [spec/pairing.md](../spec/pairing.md) §4) revokes the account the browser was in.
+  With several it should add instead; `^pair-switch` follows from this.
+- Update the threat model: a page must not act as one account while showing another.
+
+Then replace **Switch account** and the private-window advice in `wrongAccount` with a choice of account.
+
+### `^ra-tests`: every way in, with the wrong account
+
+A table of tests, each way in (§4) × each start (signed out; signed in to the other account; a device of the
+other account; a Google or GitHub sign-in that has no account yet) × named or remembered. Each ends as the
+expected account or as nothing, and "nothing" is checked in the server's stores as well as on the page. Then
+add the real-device steps to `docs/ops/live-checks.md`.
+
+## 6. Order
+
+`^ra-release` and `^ra-cli` first: they stop the failure in §1 on their own. Then `^ra-server`, on which the
+pages, links and sites depend. The design for several accounts can go on beside them; until it is built,
+switching works as it does today.
