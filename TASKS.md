@@ -309,7 +309,7 @@ the detail.
   - [ ] Let a site name the account (OpenID Connect) ^ra-site needs:js,docs,tests who:claude after:ra-pages
   - [x] SDK: enroll() names the account, never drops it ^ra-sdk needs:js,tests who:claude done:2026-12-24
     SDK v1.14.0: enroll({ account | owner_of }); another account's credential is refused and not kept; unknown options are refused. Pairing honours requested_account before the code is spent
-  - [ ] Say before Approve that a site refuses this account ^ra-grantors needs:js,tests who:claude
+  - [/] Say before Approve that a site refuses this account ^ra-grantors needs:js,tests who:claude
   - [ ] Remember a browser's accounts and how each signs in ^ra-remember needs:js,tests who:claude after:ra-pages
   - [ ] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages
   - [ ] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt
