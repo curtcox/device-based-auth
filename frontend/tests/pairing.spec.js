@@ -1,7 +1,7 @@
 // Adding a device by pointing one at the other (spec/pairing.md): two browsers, each direction, by
 // camera and by typing. The camera is a canvas read by the vendored reader, as in Safari.
 import { test, expect } from '@playwright/test';
-import { uniqueName, signIn, separateVisitors } from './helpers.js';
+import { passkeysIn, registerPasskey, uniqueName, signIn, separateVisitors } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { cameraSeeing, pointAt } from './pair-camera.js';
 
@@ -139,13 +139,7 @@ test('a signed-in device moved to another account gives up its old credential', 
 
 test('a computer whose account has a passkey approves with one touch of it', async ({ page, browser, request }) => {
   const { owner, account, phone, context } = await twoDevices({ page, browser, request }, 'pair-passkey');
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasUserVerification: true, isUserVerified: true } });
-  await page.goto('/app.html#gates');
-  await page.locator('#gate-key-form').getByLabel('Label').fill('Touch ID');
-  await page.getByRole('button', { name: 'Register security key' }).click();
-  await expect(page.locator('#flash')).toContainText('is registered');
+  const keys = await registerPasskey(page, 'Touch ID');
   await phone.goto('/pair.html');
   await page.goto('/pair.html');
   await page.getByLabel('Or type the code from the other screen').fill(await codeOn(phone));
@@ -154,11 +148,7 @@ test('a computer whose account has a passkey approves with one touch of it', asy
   await expect(phone.locator('#pair-joined')).toBeVisible();
   // The phone is a device whose sign-in is not recent. It adds a tablet, once its own key says yes.
   await onAccount(phone, account);
-  const phoneCdp = await context.newCDPSession(phone);
-  await phoneCdp.send('WebAuthn.enable');
-  const other = await phoneCdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasUserVerification: true, isUserVerified: true } });
-  const { credentials } = await cdp.send('WebAuthn.getCredentials', { authenticatorId });
-  await phoneCdp.send('WebAuthn.addCredential', { authenticatorId: other.authenticatorId, credential: credentials[0] });
+  await passkeysIn(phone, keys);
   const tabletContext = await browser.newContext(); const tablet = await tabletContext.newPage();
   await tablet.goto('/pair.html');
   await phone.goto('/pair.html');

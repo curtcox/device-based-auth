@@ -58,6 +58,25 @@ export async function makeDevice(page) {
   await page.evaluate(() => localStorage.removeItem('dba-local-user'));
 }
 
+/** A device that keeps passkeys, in this page; with `from`, the ones another page's device has, as a passkey manager syncs them. */
+export async function passkeysIn(page, from) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasUserVerification: true, isUserVerified: true } });
+  const { credentials } = from ? await from.cdp.send('WebAuthn.getCredentials', { authenticatorId: from.authenticatorId }) : { credentials: [] };
+  for (const credential of credentials) await cdp.send('WebAuthn.addCredential', { authenticatorId, credential });
+  return { cdp, authenticatorId };
+}
+/** Register a passkey on the Gates page; returns the device that keeps it. */
+export async function registerPasskey(page, label) {
+  const keys = await passkeysIn(page);
+  await page.goto('/app.html#gates');
+  await page.locator('#gate-key-form').getByLabel('Label').fill(label);
+  await page.getByRole('button', { name: 'Register security key' }).click();
+  await expect(page.locator('#flash')).toContainText('is registered');
+  return keys;
+}
+
 /** Start an enrollment for a new (Node-side) device. Returns the start response body. */
 export async function startEnrollment(request, { aud = ['hashbin.org'], grants = [{ actions: ['hashbin:content:write'] }], manifest, confirm, account, name = 'Test device', kind = 'server' } = {}) {
   const pair = await generateKeyPair(false);

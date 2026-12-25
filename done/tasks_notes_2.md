@@ -294,3 +294,18 @@ Moved from TASKS.md.
 
 - todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
 - dba location receive + POST/GET /api/v1/location-handoffs (location_handoff, 49 µ$) + public upload; phone page Send to the CLI; sealing moved to packages/verify/src/sealed.js; src/location-handoffs.test.js, src/cost-counts-handoffs.test.js, packages/cli/location-receive.test.js, tools.spec.js
+
+## Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude done:2026-12-24
+
+- approve.html and authorize.html say "Signed in as …" and the account id in small print, and offer no way to change it there. Show it prominently, with how it is signed in, say when the account is new or empty, and add "Use another account". Tests: both pages, each kind of sign-in, and that switching keeps the request.
+- Both pages show the account id, how it is signed in, a warning when it was opened today or has no balance, and Use another account; frontend/tests/account-card.spec.js covers each kind of sign-in and that switching keeps the request
+
+## Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude done:2026-12-24
+
+- A first Google or GitHub sign-in creates an account at once. Offer "I already have an account" (link this sign-in from a device that is in it, or recover onto this one) before anything is stored.
+- A Google or GitHub sign-in without an account answers 409 account_not_opened and stores nothing; only POST /api/v1/account opens one, after the sign-in panel has asked (frontend/js/first-sign-in.js). Tests: src/named-account.test.js, frontend/tests/first-sign-in.spec.js
+
+## Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude done:2026-12-24
+
+- From a clean second browser, each ending in the same account id: Google, GitHub, a passkey, approval by another device, a recovery code, and a verified email address after its wait. Then the command line, and an app through the SDK. signup.spec.js covers only the recovery code in a second browser.
+- frontend/tests/join-account.spec.js: Google, GitHub, a synced passkey, a recovery code and an emailed link (its 72 hours simulated; the real wait is in src/email-recovery.test.js), each from a clean second browser. By a signed-in device: pairing.spec.js. Command line: packages/cli/account.test.js and enroll-account.test.js. SDK: enrollment.spec.js and packages/browser-sdk/account.test.js
