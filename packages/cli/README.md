@@ -23,7 +23,9 @@ dba revoke
 
 When you have several accounts, `dba enroll --account acct_…` lets only that one approve, and
 `--site example.com` the one that owns that registered site. The approval page names the account it
-needs and keeps the request while you switch to it.
+needs and keeps the request while you switch to it. A profile remembers the account it used, also
+after `dba revoke`, and the next `dba enroll` lets only that one approve; `--any-account` lets another.
+A credential from any account but the one asked for is refused and not saved.
 
 Enrollment and confirmation waits default to 15 minutes. Choose a server approval window and
 CLI wait of up to 96 hours with `--wait 345600` on `enroll` or `confirm`. Agent launch work uses

@@ -1,5 +1,5 @@
 /** The device's lifecycle: enroll, import, renew (and rotate) and revoke. */
-import { rm, rmdir } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError, ApiError } from '../errors.js';
@@ -10,7 +10,7 @@ import { newDeviceKey, tpmKeyFile, windowsTpmKeyFile, loadDeviceKey, keyStoreOpt
 import { describeCredential, shouldRenew, relativeTime } from '../credentials.js';
 import { TPM_BACKEND, TPM_PROTECTION, createTpmKey, tpmAttestation, tpmAvailable } from '../tpm.js';
 import { WINDOWS_TPM_BACKEND } from '../windows-tpm.js';
-import { out, note, readJsonFile, readTextFile, writePrivate, ensureDir, loadProfile, releaseKey, requireDevice, usableDevice, keyWithdrawn, credentialArgument } from './profile.js';
+import { out, note, readJsonFile, readTextFile, writePrivate, ensureDir, loadProfile, releaseKey, requireDevice, usableDevice, keyWithdrawn, credentialArgument, lastAccount, saveCredential, withAccount, writeConfig } from './profile.js';
 
 /**
  * A new device key, kept as `mode` says: made in the TPM for "tpm" (through tpm2-tools, or on
@@ -67,7 +67,7 @@ async function homeKey(profile, name) {
 }
 
 /** What a resumed enrollment already settled, so it cannot be given again. */
-const SETTLED_OPTIONS = ['force', 'token', 'invitation', 'account', 'site', 'link-home', 'lifetime', 'name', 'kind', 'key-store', 'print-request', 'confirm-every', 'confirm-timeout', 'confirm-on-timeout'];
+const SETTLED_OPTIONS = ['force', 'token', 'invitation', 'account', 'site', 'any-account', 'link-home', 'lifetime', 'name', 'kind', 'key-store', 'print-request', 'confirm-every', 'confirm-timeout', 'confirm-on-timeout'];
 const LIST_OPTIONS = ['aud', 'action', 'grant'];
 
 /** `dba enroll --resume`: the saved request and its key, waited for again. */
@@ -90,20 +90,34 @@ function enrollmentOffer(options) {
   return { token, invitation };
 }
 
-/** What --account and --site may not be combined with, checked before anything is asked or made. */
+/** What --account, --site and --any-account may not be combined with, checked before anything is asked or made. */
 function checkApprover(options, { token, invitation }) {
   const { account, site } = options;
-  if (account === undefined && site === undefined) return;
-  if (account !== undefined && site !== undefined) throw new UsageError('Name the approving account with --account or --site, not both');
-  if (token) throw new UsageError('With an enrollment token nobody approves this device: leave out --account and --site');
-  if (invitation) throw new UsageError('Only the account that made an invitation can approve it: leave out --account and --site');
+  const given = ['account', 'site', 'any-account'].filter(name => options[name] !== undefined);
+  if (!given.length) return;
+  if (given.length > 1) throw new UsageError('Say who may approve with one of --account, --site and --any-account, not both');
+  if (token) throw new UsageError('With an enrollment token nobody approves this device: leave out --account, --site and --any-account');
+  if (invitation) throw new UsageError('Only the account that made an invitation can approve it: leave out --account, --site and --any-account');
   if (account !== undefined && !/^[A-Za-z0-9_:-]{1,128}$/.test(account)) throw new UsageError('--account takes an account id, such as acct_…; the Account page shows it');
   if (site === '') throw new UsageError('--site takes the hostname of a registered site');
 }
 
-/** The account that must approve: the one named, or the owner of the site named; undefined for any. */
-async function approvingAccount(profile, { account, site }) {
-  if (site === undefined) return account;
+/**
+ * The account that must approve: the one named, the owner of the site named, or else the one this
+ * profile used before (`remembered`). None for any account, and when a token or an invitation
+ * settles it.
+ * @returns {Promise<{ account?: string, remembered?: true }>}
+ */
+async function approvingAccount(profile, options, { token, invitation }) {
+  if (options.account !== undefined) return { account: options.account };
+  if (options.site !== undefined) return { account: await siteOwner(profile, options.site) };
+  if (options['any-account'] || token || invitation) return {};
+  const account = await lastAccount(profile);
+  return account === undefined ? {} : { account, remembered: true };
+}
+
+/** The account that owns a registered site. */
+async function siteOwner(profile, site) {
   const { owner } = await profile.client.request('GET', `/api/v1/audiences/${encodeURIComponent(site.toLowerCase())}`);
   if (!owner) throw new Error(`The server did not say which account owns ${site}`);
   note(`${site} belongs to account ${owner}, so only that account can approve this device.`);
@@ -152,10 +166,9 @@ async function signedRequest(profile, options, plan, { key, saved, prior }) {
   return signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation, account, prior, confirm }));
 }
 
-/** Save an issued credential and describe it. */
-async function saveIssued(profile, credential, message) {
-  await writePrivate(profile.paths.credential, `${credential}\n`);
-  await rm(profile.paths.pending, { force: true });
+/** Save an issued credential and describe it. `expected`: the account that had to approve it. */
+async function saveIssued(profile, credential, message, expected) {
+  await saveCredential(profile, credential, { expected });
   out(message);
   out('');
   for (const line of describeCredential(inspectCredential(credential).payload)) out(line);
@@ -171,28 +184,37 @@ export async function enroll(profile, { options }) {
   // Replacing the key orphans the current credential, so never do it by accident.
   if (!options.force && await readTextFile(profile.paths.credential)) throw new UsageError(`This profile already has a credential (${profile.paths.credential}). Use --profile NAME for another device, or --force to replace it.`);
 
-  plan.account = await approvingAccount(profile, options);
+  Object.assign(plan, await approvingAccount(profile, options, plan));
+  const before = await lastAccount(profile);
   // Keep the key before asking, so an interrupted wait can still be finished with `dba import`,
   // and so the request can say where the key lives.
   const kept = await keepKey(profile, plan);
   const request = await signedRequest(profile, options, plan, kept);
   noteKeyPlace(profile, plan, kept);
   await rm(profile.paths.credential, { force: true });
-  await writePrivate(profile.paths.config, `${JSON.stringify({ ...profile.config, origin: profile.origin }, null, 2)}\n`);
-  if (options['print-request']) return out(request);
+  // `dba import` holds what comes back to the same account.
+  await writeConfig(profile, { accounts: withAccount(profile, before), requested_account: plan.account });
+  if (options['print-request']) { note(whoMayApprove({ ...plan, invited: Boolean(plan.invitation) })); return out(request); }
   if (plan.token) {
     const issued = await profile.client.request('POST', '/api/v1/enrollments/redeem', { body: { request, enrollment_token: plan.token } });
     return saveIssued(profile, issued.credential, 'Enrolled with the enrollment token. Saved the credential.');
   }
   const start = await profile.client.request('POST', '/api/v1/enrollments', { body: { request, approval_timeout_seconds: approvalWindow(waitSeconds) } });
   if (needsConfirmation(plan.grants)) start.needs_confirmation = true;
-  if (plan.account) start.account = plan.account;
+  Object.assign(start, { account: plan.account, remembered: plan.remembered, invited: Boolean(plan.invitation) });
   await writePrivate(profile.paths.pending, `${JSON.stringify({ kind: 'enroll', start }, null, 2)}\n`);
   return finishEnrollment(profile, kept.key, start, waitSeconds);
 }
 
 /** Approving a device that acts on devicebasedauth.org itself needs its owner to confirm it is them. */
 const needsConfirmation = grants => (grants || []).some(g => g.actions?.some(a => a === '*' || a.startsWith('dba:')));
+
+/** Who can approve a request, in a sentence. */
+function whoMayApprove({ account, remembered, invited }) {
+  if (invited) return 'Only the account that made the invitation can approve this.';
+  if (!account) return 'Any devicebasedauth.org account can approve this. To let only yours, run again with --force and --account acct_… or --site DOMAIN.';
+  return `Only account ${account} can approve this${remembered ? ' (the account this profile used before; --force --any-account lets another)' : ''}.`;
+}
 
 /** Pick up the same approval with the same key after a process or agent interruption. */
 async function finishEnrollment(profile, key, start, waitSeconds) {
@@ -201,9 +223,8 @@ async function finishEnrollment(profile, key, start, waitSeconds) {
     out('They can check that first on the Account page: https://devicebasedauth.org/app.html#account');
     out('');
   }
-  out(start.account
-    ? `Only account ${start.account} can approve this. Ask its owner to open this link while signed in to that account, check the grants and approve:`
-    : 'Ask the account owner to open this link while signed in to devicebasedauth.org, check the grants and approve:');
+  out(whoMayApprove(start));
+  out(`Ask ${start.account ? 'its' : 'the account'} owner to open this link while signed in to ${start.account ? 'that account' : 'devicebasedauth.org'}, check the grants and approve:`);
   out('');
   out(start.approval_url);
   out('');
@@ -214,7 +235,7 @@ async function finishEnrollment(profile, key, start, waitSeconds) {
     throw new ApiError({ denied: 'The owner denied this device.', expired: 'The enrollment request expired before anyone approved it.', timeout: 'Gave up waiting for approval.' }[result.status] || `Enrollment ended: ${result.status}`, `enrollment_${result.status}`);
   }
   if (!await credentialMatchesKey(result.credential, key)) throw new UsageError('The approved credential belongs to a different key.');
-  await saveIssued(profile, result.credential, 'Approved. Saved the credential.');
+  await saveIssued(profile, result.credential, 'Approved. Saved the credential.', start.account);
 }
 
 /** `dba import`: save a credential issued for this profile's key (after `enroll --print-request`). */
@@ -223,7 +244,7 @@ export async function importCredential(profile, { positionals }) {
   const file = await readJsonFile(profile.paths.key);
   if (!file) throw new UsageError(`No key in ${profile.paths.dir}. Run \`dba enroll --print-request\` first.`);
   if (!await credentialMatchesKey(credential, await loadDeviceKey(file, { secrets: profile.secrets, tpm: profile.tpm }))) throw new UsageError('That credential was issued for a different key (cnf.jkt does not match key.json).');
-  await writePrivate(profile.paths.credential, `${credential}\n`);
+  await saveCredential(profile, credential, { expected: profile.config.requested_account });
   for (const line of describeCredential(inspectCredential(credential).payload)) out(line);
 }
 
@@ -278,7 +299,8 @@ export async function renew(profile, { options }) {
 /** `dba revoke`: revoke this device's credential and delete its files. */
 export async function revoke(profile) {
   const device = await requireDevice(profile);
-  const { cid } = inspectCredential(device.credential).payload;
+  const { cid, acct } = inspectCredential(device.credential).payload;
+  const accounts = withAccount(profile, acct);
   try {
     await profile.client.request('POST', '/api/v1/self/revoke', { device, body: {} });
     out(`Revoked ${cid}.`);
@@ -290,6 +312,8 @@ export async function revoke(profile) {
   const key = await readJsonFile(profile.paths.key);
   await releaseKey(profile, key);
   for (const path of [profile.paths.pending, profile.paths.credential, profile.paths.confirmation, profile.paths.key, profile.paths.config, profile.paths.certificate, profile.paths.certificateKey, profile.paths.ca]) await rm(path, { force: true });
-  await rmdir(profile.paths.dir).catch(() => {});
-  out(`Deleted the key and credential in ${profile.paths.dir}.`);
+  // Only the account's id stays, so that enrolling again asks the same one; the saved origin goes.
+  profile.config = { accounts };
+  await writePrivate(profile.paths.config, `${JSON.stringify(profile.config, null, 2)}\n`);
+  out(`Deleted the key and credential in ${profile.paths.dir}. The next \`dba enroll\` there asks account ${acct} again, unless you give --account, --site or --any-account.`);
 }

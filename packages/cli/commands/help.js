@@ -28,7 +28,8 @@ Enroll this machine:
       approval page shows it filled in; the owner decides.
       [--account acct_… | --site DOMAIN] lets only that account approve: the one named, or the
       one that owns a registered site. The approval page says which account it needs, and offers
-      to switch when the browser is signed in to another.
+      to switch when the browser is signed in to another. A profile that had an account before
+      asks for that one again, also after \`dba revoke\`; --any-account lets any approve.
   dba enroll --resume [--wait SECONDS]
       Resume the saved enrollment with the same key and approval link after an interruption.
   dba enroll --token dbae_… [--aud …] [--action …] [--name …]

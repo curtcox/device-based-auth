@@ -4,7 +4,7 @@ import { secondsOption } from '../args.js';
 import { newDeviceKey, saveDeviceKey } from '../device-key.js';
 import { describeCredential } from '../credentials.js';
 import { tokenSource, workloadOidcToken, workloadExchangeBody } from '../workload.js';
-import { out, note, writePrivate, ensureDir } from './profile.js';
+import { out, note, writePrivate, ensureDir, saveCredential } from './profile.js';
 import { trustPoliciesCommand } from './trust-policies.js';
 
 /**
@@ -29,8 +29,7 @@ async function workloadToken(profile, { options }) {
   const saved = await saveDeviceKey(key, { mode: 'file' });
   await ensureDir(profile.paths.dir);
   await writePrivate(profile.paths.key, `${JSON.stringify(saved.file, null, 2)}\n`);
-  await writePrivate(profile.paths.credential, `${result.credential}\n`);
-  await writePrivate(profile.paths.config, `${JSON.stringify({ ...profile.config, origin: profile.origin }, null, 2)}\n`);
+  await saveCredential(profile, result.credential);
   for (const line of describeCredential(inspectCredential(result.credential).payload)) note(line);
   note(`Workload credential saved in ${profile.paths.dir} (cost ${result.cost_microdollars} µ$, charged to the policy owner).`);
   if (options.print) out(result.credential);

@@ -1,6 +1,6 @@
 # Sign in to the account asked for, or to none
 
-Status: **planned 2026-12-24, nothing built.** Written to be picked up cold. Tasks: `^right-account` and its
+Status: **planned 2026-12-24; `^ra-cli` is built.** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
 
@@ -52,7 +52,7 @@ offers another; and an account a site has refused is not remembered for that sit
 | A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `prompt=select_account` lets the person choose | Nothing lets the site say which account it needs |
 | A site that accepts only some accounts (`grantable_by`, [spec/grantors.md](../spec/grantors.md)) | Refused when issuing, 403 `grantor_not_accepted` | `src/api/readiness.js` does not check it, so the page offers Approve and it then fails |
 | Links to approve something (`/app.html#approvals`) | Name no account | Opened as another account, the list is simply empty |
-| The CLI after an enrollment | Stores what comes back and prints the account | Never compares it with what the profile used before |
+| The CLI after an enrollment | Asks for the account it used before, and refuses a credential of another | Built 2026-12-24, in the unreleased CLI 0.3.0 |
 
 ## 5. The parts
 
@@ -99,13 +99,13 @@ which site. Never sent to the server or to a site. It gives the remembered accou
 decision 3. "Forget this account" removes an entry; signing out does not. On a shared computer it shows who has
 used it, so say so and offer not to remember.
 
-### `^ra-cli`: a command remembers its account
+### `^ra-cli`: a command remembers its account (built 2026-12-24)
 
-A profile keeps its account's id after `revoke`, `--force` and expiry, and the next `enroll` names it. Say so
-before waiting: "Only acct_… can approve this (the account this profile used before); `--any-account` to let
-another." `--account` and `--site` override it. Compare the credential's `acct` before storing it; on a
-mismatch store nothing and exit with an error. A first enrollment that names nothing prints that any account
-can approve it.
+`config.json` keeps the account each server last gave this profile a credential from (`accounts`, by
+origin), also after `revoke`, `--force` and expiry, and the next `enroll` names it. `--account` and
+`--site` override it and `--any-account` lets any approve; an enrollment token or an invitation settles
+the account itself. The credential's `acct` is compared before anything is stored (`saveCredential` in
+`packages/cli/commands/profile.js`), by `import` too. Tests: `packages/cli/enroll-account.test.js`.
 
 ### `^ra-links`: links say which account they are for
 

@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { inspectCredential } from '@devicebasedauth/verify';
-import { UsageError } from '../errors.js';
+import { ApiError, UsageError } from '../errors.js';
 import { configPaths, resolveOrigin } from '../args.js';
 import { loadDeviceKey, forgetDeviceKey, osSecretStore } from '../device-key.js';
 import { createClient } from '../client.js';
@@ -105,6 +105,41 @@ export async function releaseKey(profile, file) {
     }
   }
   await forgetDeviceKey(file, { secrets: profile.secrets, tpm: profile.tpm });
+}
+
+/** Change config.json, always with the origin this profile talks to. An undefined field goes. */
+export async function writeConfig(profile, changes = {}) {
+  profile.config = { ...profile.config, origin: profile.origin, ...changes };
+  await writePrivate(profile.paths.config, `${JSON.stringify(profile.config, null, 2)}\n`);
+}
+
+/**
+ * The account this profile used last with this server, or undefined. It outlives the credential
+ * (`revoke`, --force, expiry), so the next enrollment can ask for the same one (todo/
+ * right_account.md `^ra-cli`). A profile from before accounts were kept has its credential's.
+ */
+export async function lastAccount(profile) {
+  const { accounts, origin } = profile.config;
+  if (accounts?.[profile.origin]) return accounts[profile.origin];
+  const credential = origin === profile.origin ? await readTextFile(profile.paths.credential) : null;
+  return credential ? inspectCredential(credential).payload.acct : undefined;
+}
+
+/** The profile's accounts by server, with `account` as this server's. */
+export const withAccount = (profile, account) => ({ ...profile.config.accounts, ...(account ? { [profile.origin]: account } : {}) });
+
+/**
+ * Keep an issued credential, and its account as this profile's. `expected` is the account that had
+ * to approve it: a credential of any other is refused, and nothing is stored.
+ */
+export async function saveCredential(profile, credential, { expected } = {}) {
+  const { acct, cid } = inspectCredential(credential).payload;
+  if (expected !== undefined && acct !== expected) throw new ApiError(`The credential is from account ${acct}, not ${expected}, so it was not saved. The owner of ${acct} should revoke ${cid}; then run \`dba enroll --force\`.`, 'account_mismatch');
+  const before = await lastAccount(profile);
+  await writePrivate(profile.paths.credential, `${credential}\n`);
+  await writeConfig(profile, { accounts: withAccount(profile, acct), requested_account: undefined });
+  await rm(profile.paths.pending, { force: true });
+  if (before !== undefined && before !== acct) note(`This profile now belongs to account ${acct}; before, it was ${before}'s.`);
 }
 
 /** The saved key and credential; a clear message when this profile has not enrolled yet. */
