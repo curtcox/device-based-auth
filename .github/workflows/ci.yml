@@ -1,8 +1,19 @@
 name: CI
-on: [push, pull_request, workflow_dispatch]
+# A push to main that passes is deployed by the last job. One run at a time per branch, the newest
+# waiting next, so an older commit can never be deployed over a newer one.
+on:
+  push:
+    # The task list alone changes nothing that is tested here or deployed; tasks.yml checks it.
+    paths-ignore: [TASKS.md, TASKS-done.md, 'done/tasks_notes*.md']
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -14,9 +25,6 @@ jobs:
       - run: npm run lint
       - run: npm run check:price-ceiling
       - run: npm test
-      - run: npm audit --omit=dev
-      # Published packages whose sources changed need a new version (not a reason to hold a deploy).
-      - run: node scripts/npm-release.mjs check
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -27,6 +35,24 @@ jobs:
           go-version: '1.24'
       - run: go vet ./... && test -z "$(gofmt -l .)" && go test -count=1 ./...
         working-directory: packages/verify-go
+      - run: npx wrangler deploy --dry-run --outdir /tmp/dba-build
+  samples:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install cryptography==44.0.0 requests==2.32.3
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.24'
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -53,11 +79,50 @@ jobs:
       # Runnable docs examples: each cell through the runner's priced fetch, uses/cost/quote checks
       # and the redacted transcript compared with docs/examples/*/transcript.json (B18 DX3).
       - run: npm run test:examples
-      - run: npx playwright install --with-deps chromium webkit
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
       # The service conformance suite over HTTP, frame protocol in Chromium (spec/service-conformance.md).
       - run: npm run test:conformance
-      - run: npm run test:e2e -- --trace off
-      - run: npx wrangler deploy --dry-run --outdir /tmp/dba-build
+  e2e:
+    # The browser tests, a third of the files on each machine.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e -- --trace off --shard=${{ matrix.shard }}/3
+  releases:
+    # About the published packages and their dependencies, so not a reason to hold a deploy.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev
+      # Published packages whose sources changed need a new version (not a reason to hold a deploy).
+      - run: node scripts/npm-release.mjs check
   node-22:
     # The published packages say "Node 22+": test them on it until its end of life (2027-04-30).
     runs-on: ubuntu-24.04
@@ -129,3 +194,10 @@ jobs:
           DBA_SAMPLES_STRICT: '1'
           DBA_SAMPLES_ONLY: ios,os-keychain.sh
           DBA_SAMPLES_OS_KEYCHAIN: '1'
+  deploy:
+    # Everything that tests the service has passed. The other jobs test published packages, client
+    # plugins and the iOS sample (scripts/workflow-gates.test.js lists them).
+    needs: [verify, samples, conformance, e2e, joined-stack]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

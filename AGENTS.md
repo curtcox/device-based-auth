@@ -62,7 +62,7 @@ integrations/        Rollout notes for the sibling sites
 scripts/             Generators, the file-size check, deploy helpers, verify-production
 test-utils/          In-memory Durable Object storage, R2, test env and device helpers
 todo/ done/          Plans in progress (each says where it stands) and finished plans
-.github/workflows/   CI (ci.yml) and the push-to-main deploy (deploy.yml); .githooks/ holds pre-push
+.github/workflows/   CI (ci.yml), which deploys main once it passes (deploy.yml); .githooks/ holds pre-push
 wrangler.toml        Production config (bindings, hourly cron, STATUS_SHARDS); wrangler.local.toml
                      is the dev:local one
 ```
@@ -92,7 +92,7 @@ job tests them on it). `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `npm run vectors:generate` | Rewrite evaluation vectors (signature vectors only with `--resign`). |
 | `npm run status` | List the tasks that are not done (`tasklines next --limit 0`). |
 
-Pushing to `main` deploys production (the GitHub variable `DBA_DEPLOY_ENABLED` is `true`; see
+Pushing to `main` deploys production once CI's tests of the service pass, about ten minutes later (the GitHub variable `DBA_DEPLOY_ENABLED` is `true`; see
 [`docs/ops/deployment.md`](docs/ops/deployment.md)). Work directly on `main`: commit and push
 without asking, in small commits. There is one real user (the owner), and easy iteration matters
 more than keeping the site up, so fix a broken deploy forward. This is money code, so run the

@@ -4,11 +4,28 @@ Everything below needs dashboard or credential access, so only the project owner
 (task L9). Code-side checks (`scripts/check-deployment-secrets.mjs`, `scripts/verify-production.mjs`)
 run in `.github/workflows/deploy.yml`.
 
-**Production state.** §1–§5 are done: production is live, every push to `main` deploys, and
+**Production state.** §1–§5 are done: production is live, every push to `main` that passes CI deploys
+([how](#how-a-push-is-deployed)), and
 payments were open on DBA's own Stripe Checkout until 2026-12-09, when money moved to tally (§4).
 Left (task L9, L14): tally's own deploy and DBA's service key (§4), a first real payment, the
 post-deploy checks in §3 and §4, and §6. The steps stay written
 for a fresh deploy (a new account, or rebuilding after a loss).
+
+## How a push is deployed
+
+`ci.yml` runs its jobs side by side, and its last one calls `deploy.yml` once the jobs that test the
+service have passed: unit tests and lint, samples and docs examples, conformance, browser tests, and the
+four sites together. Jobs about the published packages, client plugins and the iOS sample don't hold
+a deploy. One CI run at a time per branch, with only the newest push waiting, keeps an older commit
+from being deployed over a newer one; a push replaced while waiting shows as cancelled, and the
+newer run covers it. A push that changes only the task list runs neither.
+
+When production is broken and waiting costs more than it saves, deploy `main` by hand. This runs
+only lint, the size and price checks and the unit tests first:
+
+```bash
+gh workflow run deploy.yml --ref main
+```
 
 ## How configuration reaches the Worker
 

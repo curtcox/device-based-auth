@@ -1,13 +1,14 @@
 name: Deploy production
+# CI (ci.yml) calls this for a push to main once its tests pass. Run it by hand to deploy main
+# without waiting for them, to fix a broken production: it then runs the quick checks itself.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-concurrency:
-  group: dba-production
-  cancel-in-progress: false
+  workflow_call:
 jobs:
   deploy:
+    concurrency:
+      group: dba-production
+      cancel-in-progress: false
     # Deploys only when the owner has finished ops setup (task L9) and set DBA_DEPLOY_ENABLED.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DBA_DEPLOY_ENABLED == 'true')
     runs-on: ubuntu-24.04
@@ -45,11 +46,15 @@ jobs:
           node-version: '26'
           cache: npm
       - run: npm ci
-      # The same gate as ci.yml's verify job (scripts/workflow-gates.test.js keeps them in step).
+      # By hand only: the first checks of ci.yml's verify job (scripts/workflow-gates.test.js keeps them in step).
       - run: npm run check:file-sizes
+        if: github.event_name == 'workflow_dispatch'
       - run: npm run lint
+        if: github.event_name == 'workflow_dispatch'
       - run: npm run check:price-ceiling
+        if: github.event_name == 'workflow_dispatch'
       - run: npm test
+        if: github.event_name == 'workflow_dispatch'
       - run: node scripts/check-deployment-secrets.mjs
       - run: npx wrangler deploy --var GIT_SHA:${{ github.sha }} ${PROBLEM_REPORTS:+--var "PROBLEM_REPORTS:$PROBLEM_REPORTS"}
       - run: node scripts/push-worker-secrets.mjs

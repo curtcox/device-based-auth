@@ -15,3 +15,5 @@ jobs:
         with:
           node-version: '26'
       - run: npx --yes github:curtcox/todo#155fd140095286e1449c6c540c756ec7cb3953a2c71e76383761b6376a044c03 check --strict TASKS.md TASKS-done.md
+      # CI skips a push of only the task list, so its size is checked here.
+      - run: node scripts/check-file-sizes.mjs
