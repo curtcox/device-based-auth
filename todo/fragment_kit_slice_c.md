@@ -2,8 +2,9 @@
 
 Backlog **B20**. Requested 2026-12-06 by the Fragment Kit (its
 `todo/p2pmfa_notjustme_plan.md`, asks D-1…D-3; contract draft in its `docs/contracts.md`,
-"Services, Slice C"). **Nothing built.** Owner decisions on the kit side: N1–N5, accepted
-2026-12-06. Written to be picked up cold.
+"Services, Slice C"). **FK1, FK2, FK3 and FK5 are built and in production** (2026-12-13; `^B20` in
+[TASKS.md](../TASKS.md)); FK4 waits for notjustme.us to report spend. Owner decisions on the kit side: N1–N5,
+accepted 2026-12-06. Written to be picked up cold.
 
 ## Why
 
