@@ -53,7 +53,7 @@ jobs:
       # Runnable docs examples: each cell through the runner's priced fetch, uses/cost/quote checks
       # and the redacted transcript compared with docs/examples/*/transcript.json (B18 DX3).
       - run: npm run test:examples
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       # The service conformance suite over HTTP, frame protocol in Chromium (spec/service-conformance.md).
       - run: npm run test:conformance
       - run: npm run test:e2e -- --trace off

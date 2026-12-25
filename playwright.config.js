@@ -1,7 +1,7 @@
 // Browser tests for the static site in frontend/, against a real local Worker (wrangler dev,
 // local mode, fresh state per run). Set PW_CHROMIUM_PATH to use a preinstalled Chromium when the
 // installed @playwright/test version does not match the downloaded browser.
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,6 +14,8 @@ const TALLY_PORT = Number(process.env.DBA_E2E_TALLY_PORT || PORT + 5);
 // Workers re-load this file; reuse the directory the main process made (inherited env).
 process.env.DBA_E2E_STATE ||= mkdtempSync(join(tmpdir(), 'dba-e2e-'));
 
+const chromium = process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {};
+
 export default defineConfig({
   testDir: 'frontend/tests',
   timeout: 60000,
@@ -22,10 +24,13 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
-    browserName: 'chromium',
-    trace: 'off',
-    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}
+    trace: 'off'
   },
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium', launchOptions: chromium } },
+    // An iPhone as near as a computer comes to one: how devices join an account and live side by side.
+    { name: 'iphone', testMatch: /(join-account|side-by-side)\.spec\.js/, use: devices['iPhone 15'] }
+  ],
   // Money lives in tally: a fake one (scripts/fake-tally-server.mjs) stands in for it.
   webServer: [{
     command: `node scripts/fake-tally-server.mjs ${TALLY_PORT}`,
