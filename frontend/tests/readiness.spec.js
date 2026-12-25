@@ -101,7 +101,7 @@ for (const redirects of [false, true]) test(`a device browser confirms with Goog
   await expect(page.getByLabel('Device name')).toHaveValue('Admin box (renamed)');
   // The sign-in was only proof: it is ended, and the browser is still a device.
   expect(await page.evaluate(() => localStorage.getItem('stub-session'))).toBe('out');
-  await expect(page.locator('#approve-root')).toContainText('Signed in as This browser');
+  await expect(page.locator('#approve-root')).toContainText('is one of its devices.');
   await approveButton(page).click();
   await expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
 });

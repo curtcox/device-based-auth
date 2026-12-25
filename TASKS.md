@@ -134,8 +134,9 @@ the detail.
     Safari and the Home Screen app, each direction, and with the Mac's camera covered.
 - [ ] One account on every device: DBA alone, Google, GitHub ^multi-device
   Owner request 2026-12-22. A person's phone signed in with Google or GitHub and opened a second account instead of the one their computer uses; site sign-ins from it then went to the wrong account. The pages name the account only in small print.
-  - [/] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude
+  - [x] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude done:2026-12-24
     approve.html and authorize.html say "Signed in as …" and the account id in small print, and offer no way to change it there. Show it prominently, with how it is signed in, say when the account is new or empty, and add "Use another account". Tests: both pages, each kind of sign-in, and that switching keeps the request.
+    Both pages show the account id, how it is signed in, a warning when it was opened today or has no balance, and Use another account; frontend/tests/account-card.spec.js covers each kind of sign-in and that switching keeps the request
   - [ ] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude
     A first Google or GitHub sign-in creates an account at once. Offer "I already have an account" (link this sign-in from a device that is in it, or recover onto this one) before anything is stored.
   - [ ] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude
@@ -300,6 +301,7 @@ the detail.
   - [ ] Approve a CLI release: npm's lacks --account and --site ^ra-release needs:release who:curt
     Now also publishes verify 0.3.1, which cli 0.3.0 pins (one run of publish-npm.yml)
     Also has ^ra-cli: publish after 2026-12-24's commits
+    Published 2026-12-24 with the owner's go-ahead (workflow run 51719506348): verify 0.3.1 and cli 0.3.0 install cleanly and their signatures verify. Yours to tick
   - [x] CLI: remember the profile's account; store no other's credential ^ra-cli needs:js,tests who:claude done:2026-12-24
     A profile keeps its account per server, also after revoke; the next enroll names it, --any-account lets another, and a credential of any other account is refused unsaved; packages/cli/enroll-account.test.js
   - [x] Server: refuse another account before opening or storing one ^ra-server needs:js,tests who:claude done:2026-12-24

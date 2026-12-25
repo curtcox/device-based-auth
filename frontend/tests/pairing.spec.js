@@ -191,6 +191,7 @@ test('signing in to a site: a phone in the wrong account, or in none, ends there
   // In a stray account, on the site's own page.
   await signIn(phone, uniqueName('stray'));
   await phone.goto(`/authorize.html?${SITE}`);
+  await phone.getByText('Use another account', { exact: true }).click();
   await phone.getByRole('button', { name: 'Not this account? Use your other device' }).click();
   await expectHelp(phone, { intro: false });
   await addFromComputer();

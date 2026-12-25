@@ -6,6 +6,8 @@ import { uniqueName, fund, signIn, separateVisitors, startEnrollment } from './h
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
+// A stand-in may still be reading an answer when a test ends (see readiness.spec.js).
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
 separateVisitors();
 
 const GOOGLE = { name: 'Sign in with Google or GitHub' };

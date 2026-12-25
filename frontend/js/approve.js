@@ -7,7 +7,8 @@
 import { api } from './api.js';
 import { appApproval, readAppApproval } from './approve-app.js';
 import { confirmSection, readConfirm } from './approve-confirm.js';
-import { initAuth, signedInLabel } from './auth.js';
+import { accountCard } from './account-card.js';
+import { initAuth } from './auth.js';
 import { holdTo, otherAccountPanel, rememberUse, renderSignIn, switchAccount } from './sign-in.js';
 import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
@@ -153,11 +154,11 @@ function drawReadiness(form) {
 }
 
 /** The approval form's fields and buttons: device name, lifetime, editable grants, app and confirmation settings. */
-function approvalFormElement({ grantsText, problems, preview, privacy }) {
+function approvalFormElement({ card, grantsText, problems, preview, privacy }) {
   const [unit, amount] = bestUnit(info.lifetime_seconds);
   return h('form', { class: 'stack panel', id: 'approve-form' },
     h('h3', {}, 'Your decision'),
-    h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. The credential is charged to this account.'),
+    card,
     labeled('Device name', h('input', { name: 'device_name', value: info.device?.name || '', maxlength: 100 }),
       'Shown in your dashboard and written into the credential, so every site the device visits can read it: leave out anything private. Change it when the name the device gave is unclear; up to 100 characters.'),
     h('div', { class: 'row' },
@@ -182,7 +183,7 @@ function approvalForm() {
   const preview = h('ul', { class: 'english', id: 'edited-descriptions' });
   const problems = h('div', { class: 'problems', role: 'alert' });
   const privacy = h('div', { id: 'area-privacy' });
-  const form = approvalFormElement({ grantsText, problems, preview, privacy });
+  const form = approvalFormElement({ card: accountCard('It will own this credential and pay for it.', () => switchAccount(() => saveDraft(form))), grantsText, problems, preview, privacy });
   const out = h('div', { id: 'approve-result' });
   const readGrants = () => {
     const text = form.elements.grants.value;

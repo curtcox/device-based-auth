@@ -6,7 +6,8 @@
  */
 import { api } from './api.js';
 import { initAuth, signedInLabel, authMode } from './auth.js';
-import { holdTo, renderSignIn } from './sign-in.js';
+import { holdTo, renderSignIn, switchAccount } from './sign-in.js';
+import { accountCard } from './account-card.js';
 import { accountAsked, goBack, noteAnswer, otherAccountAsked, suggestionNote } from './authorize-account.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
@@ -306,6 +307,7 @@ async function appConsent() {
   replace(root, ready,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.client_name),
+      accountCard('The app will act for this account and spend from it.', () => switchAccount()),
       appIntro(client, site),
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),
@@ -315,7 +317,7 @@ async function appConsent() {
       limits.length ? [h('h3', {}, 'It may spend'), h('div', { id: 'connector-limits', class: 'stack' }, limits.map(l => l.el))] : null,
       othersSection(client, others),
       cost,
-      h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. You will return to ', h('span', { class: 'mono', id: 'return-origin' }, new URL(request.redirect_uri).origin), '.'),
+      h('p', { class: 'small muted' }, 'You will return to ', h('span', { class: 'mono', id: 'return-origin' }, new URL(request.redirect_uri).origin), '.'),
       h('p', { id: 'approve-waiting' }, `The button to allow ${client.client_name} appears here when the step at the top of this page is done. You can cancel at any time.`),
       appButtons(client, site, decide, cost)),
     out);
@@ -380,20 +382,20 @@ async function signInConsent(client, me, scopes) {
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.name, client.first_party ? [' ', badge('active', 'first party')] : null),
       client.description ? h('p', { id: 'client-description' }, client.description) : null,
+      accountCard(`${client.name} will know you as this account.`, () => [switchAccount(undefined, client.name), notThisAccount()]),
       request.sub ? null : suggestionNote(client, me.account, query.get('login_hint')),
       h('p', {}, `${client.name} wants to sign you in with your devicebasedauth.org account.`),
       h('h3', {}, 'It will receive'),
       dl(shared),
       h('ul', { class: 'small' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${SCOPE_TEXT[s] || 'unknown scope (the request will be refused)'}`))),
       claims.el,
-      h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), authMode() === 'device' ? '. Because you are using a device credential, the site learns which device you used.' : '.'),
+      authMode() === 'device' ? h('p', { class: 'small muted' }, 'Because you are using a device credential, the site learns which device you used.') : null,
       h('p', { class: 'small muted' }, 'You will return to ', h('span', { class: 'mono' }, new URL(request.redirect_uri).origin), '.'),
       confirms ? h('p', { id: 'approve-waiting' }, `The button to sign in to ${client.name} appears here when the step at the top of this page is done. You can cancel at any time.`) : null,
       choice(h('button', { type: 'button', id: 'allow', hidden: confirms, onclick: () => decide(true) }, `Sign in to ${client.name}`),
         `Sends you back to ${client.name} signed in, giving it your account id and only the optional details you chose above. What it receives cannot be taken back from here. The site pays for the sign-in, not you. If your account requires an approval for signing in, you are asked for it first.`,
         h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'),
-        `Sends you back to ${client.name} without signing in or sharing anything; it is told you declined. Cancel if you did not just try to sign in there.`),
-      notThisAccount()),
+        `Sends you back to ${client.name} without signing in or sharing anything; it is told you declined. Cancel if you did not just try to sign in there.`)),
     out);
   if (confirms) confirmFirst(ready, `${client.name} asks for proof from the last 10 minutes that it is you. It is told when you confirmed.`);
 }

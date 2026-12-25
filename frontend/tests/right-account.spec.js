@@ -156,7 +156,7 @@ test('a site that does not accept this account says so in place of Approve, and 
   await expect(approveButton(page)).toBeHidden();
   await expectHelp(page);
   await page.getByLabel('Device name').fill('Renamed box');
-  await page.getByRole('button', { name: 'Switch account' }).click();
+  await page.locator('#readiness').getByRole('button', { name: 'Switch account' }).click();
   await useLocal(page, second);
   await expect(page.getByLabel('Device name')).toHaveValue('Renamed box');
   await approveButton(page).click();
