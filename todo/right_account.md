@@ -1,6 +1,6 @@
 # Sign in to the account asked for, or to none
 
-Status: **in progress since 2026-12-24; `^ra-cli` and `^ra-server` are built.** Written to be picked up cold. Tasks: `^right-account` and its
+Status: **in progress since 2026-12-24; `^ra-cli`, `^ra-server`, `^ra-sdk` and `^ra-pages` are built.** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
 
@@ -46,9 +46,9 @@ offers another; and an account a site has refused is not remembered for that sit
 |---|---|---|
 | Enrollment that names an account (`requested_account`; `dba enroll --account`, `--site`) | Approving as another is refused, 409 `account_mismatch`; the page offers to switch | Built 2026-12-23, but npm's CLI is 0.2.0, without the options. Optional, so forgetting it changes nothing |
 | The same from a web page | `enroll({ account })` or `enroll({ owner_of })`, and an option the SDK does not know is refused | Built 2026-12-24, SDK v1.14.0 |
-| Switching on the approval page (`wrongAccount` in `frontend/js/approve.js`) | Signs the whole browser out. A browser that is one of the account's devices is told to use a private window | Against decision 2 |
-| Google or GitHub sign-in (`renderSignIn` in `frontend/js/auth.js`) | Any sign-in counts, whatever account it opens | The wrong button gives the wrong account, or a new one |
-| The server (`authenticate` in `src/auth/middleware.js`) | Compares `DBA-Account` with the account the caller opens before that account is asked anything | Built 2026-12-24; no page sends it yet (`^ra-pages`) |
+| Switching on the approval page (`otherAccountPanel` in `frontend/js/sign-in.js`) | Signs the whole browser out. A browser that is one of the account's devices is told to use a private window | Against decision 2 |
+| Any sign-in on a page (`renderSignIn` in `frontend/js/sign-in.js`) | On a page held to one account, another one is ended at once | Built 2026-12-24; only the approval page has an account to hold to so far |
+| The server (`authenticate` in `src/auth/middleware.js`) | Compares `DBA-Account` with the account the caller opens before that account is asked anything | Built 2026-12-24 |
 | A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `prompt=select_account` lets the person choose | Nothing lets the site say which account it needs |
 | A site that accepts only some accounts (`grantable_by`, [spec/grantors.md](../spec/grantors.md)) | Refused when issuing, 403 `grantor_not_accepted` | `src/api/readiness.js` does not check it, so the page offers Approve and it then fails |
 | Links to approve something (`/app.html#approvals`) | Name no account | Opened as another account, the list is simply empty |
@@ -70,12 +70,20 @@ Clerk's webhook opens no account any more; it only updates one that exists. The 
 request it accepts, and the verified address is read from Clerk's API then (again at most hourly while Clerk
 does not answer). Tests: `src/named-account.test.js`.
 
-### `^ra-pages`: the pages hold out for the expected account
+### `^ra-pages`: the pages hold out for the expected account (built 2026-12-24)
 
-`renderSignIn` takes the expected account. After Google or GitHub returns, ask the server first; on a mismatch
-end that sign-in only, say "That opened a different account", and offer the other ways in. The page is signed
-in to nothing until the check passes. Reloading or going back must not get past it. Used by `approve.html`,
-`authorize.html`, `gate.html`, `pair.html` and the dashboard. `^md-show-account` is the display half.
+`holdTo(account)` in `frontend/js/sign-in.js`, called after `initAuth()`, makes every request of the page carry
+the account and asks the server whether the sign-in is that one. The page is signed in to nothing until it is.
+
+- A sign-in begun on the page that opens another account is ended, and the panel says so. That includes one
+  that left the page and came back (`dba-sign-in-started` in this tab's storage, for 15 minutes).
+- An account signed in before is left alone: the page shows which one it is, and how to switch.
+- Pairing from the panel names the account in the new key's request, so no device of another can add it.
+
+`approve.html` uses it for `requested_account`. The rest have nothing yet that names an account; the parts that
+give them one call `holdTo` with it: `authorize.html` in `^ra-site`, the dashboard and `pair.html` in
+`^ra-links`. `gate.html` signs nobody in. Tests: `frontend/tests/right-account.spec.js`. `^md-show-account` is the
+display half.
 
 ### `^ra-site`: a site can name the account
 

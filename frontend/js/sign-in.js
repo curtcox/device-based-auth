@@ -1,0 +1,141 @@
+/**
+ * The sign-in panel of every page, and what holds a page to the one account it is for
+ * (todo/right_account.md `^ra-pages`): a sign-in that opens another account is ended at once, and
+ * the page is signed in to nothing until the server has said it is the right one.
+ */
+import { api } from './api.js';
+import { authMode, dropSignIn, expectAccount, expectedAccount, getConfig, providerSignIn, setLocalUser, signOut } from './auth.js';
+import { h, copyButton, replace, notice } from './html.js';
+import { pageIntro, labeled, withHelp } from './help.js';
+import { errorNotice } from './errors.js';
+import { useAnotherDevice } from './pair-new.js';
+
+/** When this tab began a sign-in for the expected account: signing in may leave the page and come back. */
+const STARTED = 'dba-sign-in-started';
+const STARTED_FOR_MS = 15 * 60000;
+/** The other account that a sign-in begun here opened before the page came back, for the panel to say. */
+let refused = null;
+
+function noteStart() { try { sessionStorage.setItem(STARTED, String(Date.now())); } catch { /* private mode: a reload then reads as signed in before */ } }
+function forgetStart() { try { sessionStorage.removeItem(STARTED); } catch { /* nothing stored */ } }
+function startedHere() { try { return Date.now() - Number(sessionStorage.getItem(STARTED)) < STARTED_FOR_MS; } catch { return false; } }
+
+/** The account this browser is signed in to when it is not the expected one, else null. The server compares them before it opens either. */
+async function otherAccount() {
+  try { await api('/api/v1/whoami'); return null; }
+  catch (error) { if (error.code === 'account_mismatch') return error.details.account; throw error; }
+}
+
+/**
+ * Hold this page to one account; without one, to none in particular. Call it after initAuth().
+ * An account this browser was signed in to already stays signed in; a sign-in begun on this page
+ * that came back with another account is ended.
+ * @param {string|null} account
+ * @returns {Promise<{ mode: string|null, other: string|null }>} mode: how it is signed in to that
+ *   account, null when it is not; other: the different account it is signed in to
+ */
+export async function holdTo(account) {
+  expectAccount(account);
+  if (!account || !authMode()) return { mode: authMode(), other: null };
+  let other;
+  try { other = await otherAccount(); }
+  catch (error) { if (error.status === 401) return { mode: null, other: null }; throw error; }
+  if (other && authMode() !== 'device' && startedHere()) { await dropSignIn(); refused = other; other = null; }
+  forgetStart();
+  return { mode: other || refused ? null : authMode(), other };
+}
+
+/**
+ * For a page held to one account while the browser is signed in to another. Signing out ends a
+ * password or provider sign-in and comes back; for a browser that is one of that account's devices
+ * it would revoke the device, so there the link goes to another window instead.
+ */
+export function otherAccountPanel(current) {
+  return h('section', { class: 'panel', id: 'other-account-signed-in' }, h('h2', {}, 'Use the account this request names'),
+    h('p', {}, 'Only account ', h('strong', { class: 'mono' }, expectedAccount()), ' can approve it, and this browser is signed in to ', h('span', { class: 'mono' }, current), '.'),
+    authMode() === 'device'
+      ? [h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this request in a private window or another browser instead, and sign in to the account it needs there.'),
+        withHelp(copyButton('Copy this request’s link', () => location.href), 'Copies the address of this page, with the request in it. Opening it does nothing by itself: only the account it names can approve it.')]
+      : withHelp(h('button', { type: 'button', class: 'secondary', id: 'switch-account', onclick: () => signOut() }, 'Switch account'),
+        'Signs this browser out and comes back to this request, so you can sign in to the account it needs. The request stays open.'));
+}
+
+/** What the panel says after a sign-in opened another account than the page is for. */
+const refusal = other => notice('warn', h('p', { id: 'sign-in-refused' }, h('strong', {}, 'That is a different account. '),
+  'It was ', h('span', { class: 'mono' }, other), ', and this page is only for ', h('strong', { class: 'mono' }, expectedAccount()), '. You are signed out again, and nothing was created or changed. Try another way in below.'));
+
+/** The panel's opening words. */
+function panelIntro(intro, local) {
+  if (!intro) return null;
+  return pageIntro({
+    what: intro,
+    why: local
+      ? 'This is a local development server: pick an account name to act as that account. Nothing here touches real money.'
+      : 'Sign in to reach your account. A browser you made into one of your devices signs in by itself and never shows this.',
+    more: [
+      'There are several ways in. A browser that holds one of your dashboard device credentials signs in by itself. A new one joins the account of a device you already have when you point one at the other\'s screen. An account with a Google or GitHub sign-in uses that. An account that has lost every device gets back in on the recovery page, with a recovery code, a passkey or another device, or its verified email address.',
+      h('p', {}, 'How accounts, devices and recovery fit together: ', h('a', { href: '/docs/accounts.html' }, 'Accounts'), '.')
+    ]
+  });
+}
+
+/** Ways in that leave this page. Making a new account is no way into the one a page is for. */
+function alternatives() {
+  return h('p', { class: 'muted small', id: 'sign-in-alternatives' },
+    expectedAccount() ? null : ['New here? Sign in with Google or GitHub to create an account, or ', h('a', { href: '/signup.html' }, 'create one with only this browser'), ' and a card. '],
+    'Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.');
+}
+
+/** Local development: an account is a name. */
+function localForm(arrived) {
+  const name = h('input', { name: 'user', value: 'developer', required: true, pattern: '[a-zA-Z0-9_\\-]{1,128}', autocomplete: 'username' });
+  const use = h('button', { type: 'submit' }, 'Use local account');
+  const form = h('form', { class: 'stack', id: 'local-sign-in' },
+    labeled('Local account name', name, 'Any name of 1–128 letters, digits, "-" or "_". Each name is its own account on this server; type the same name again to come back to it.'),
+    withHelp(use, 'Signs this browser in as that account, with no password. The name is kept in this browser until you sign out.'),
+    h('p', { class: 'muted small' }, 'Local development mode: accounts are names, and credit comes from the free development deposit.'));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (expectedAccount()) noteStart();
+    try { setLocalUser(name.value.trim()); } catch (error) { form.append(errorNotice(error)); return; }
+    arrived();
+  });
+  return form;
+}
+
+/** Google or GitHub, through Clerk. */
+async function providerButton(arrived) {
+  const account = expectedAccount();
+  const open = await providerSignIn(arrived);
+  const button = h('button', { type: 'button', onclick: () => { if (account) noteStart(); open(); } }, 'Sign in with Google or GitHub');
+  return [withHelp(button, `Opens the sign-in window, run for us by Clerk, and brings you back to this page. ${account
+    ? `If it opens another account than ${account}, you are signed out again and no account is created. Use this only if that account has a Google or GitHub sign-in.`
+    : 'The first time, this creates your account. If you have an account that uses only its devices, this opens it only after you link the sign-in on the Account page.'}`),
+  h('p', { class: 'muted small' }, 'After your first sign-in you can make this browser a device and sign in with it instead.')];
+}
+
+/**
+ * Render a sign-in panel into a container. Calls onSignedIn once signed in, to the account the
+ * page is for when it is for one (holdTo).
+ * @param {HTMLElement} container
+ * @param {{ title?: string, intro?: string, onSignedIn: () => void }} options
+ */
+export async function renderSignIn(container, { title = 'Sign in', intro = '', onSignedIn }) {
+  const config = await getConfig();
+  const said = h('div', { role: 'alert' }, refused ? refusal(refused) : null);
+  const arrived = async () => {
+    replace(said);
+    if (!expectedAccount()) return onSignedIn();
+    try {
+      const other = await otherAccount();
+      if (!other) { forgetStart(); return onSignedIn(); }
+      await dropSignIn(); replace(said, refusal(other));
+    } catch (error) { replace(said, errorNotice(error)); await dropSignIn(); }
+    forgetStart();
+  };
+  const panel = h('section', { class: 'panel sign-in' }, h('h2', {}, title), said, panelIntro(intro, config.local), useAnotherDevice({ onSignedIn: arrived }));
+  replace(container, panel, alternatives());
+  if (config.local) { panel.append(localForm(arrived)); return; }
+  if (!config.clerk_publishable_key) { panel.append(notice('warn', 'Sign-in is being configured. Please check back soon.')); return; }
+  try { panel.append(...await providerButton(arrived)); } catch (error) { panel.append(errorNotice(error)); }
+}

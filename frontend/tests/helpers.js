@@ -35,6 +35,21 @@ export async function signIn(page, name) {
   await expect(page.getByRole('heading', { name: 'Credentials', exact: true })).toBeVisible();
 }
 
+/** Make this browser the owner's dashboard device and forget the local sign-in. */
+export async function becomeDashboardDevice(page, owner) {
+  await signIn(page, owner);
+  await makeDevice(page);
+}
+/** Make this signed-in browser a device of its account, and forget the local sign-in. */
+export async function makeDevice(page) {
+  const popupEvent = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Use this browser as a device for the dashboard' }).click();
+  const popup = await popupEvent;
+  await popup.getByRole('button', { name: /^Approve for/ }).click();
+  await expect(popup.getByText('You can close this window')).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem('dba-local-user'));
+}
+
 /** Start an enrollment for a new (Node-side) device. Returns the start response body. */
 export async function startEnrollment(request, { aud = ['hashbin.org'], grants = [{ actions: ['hashbin:content:write'] }], manifest, confirm, account, name = 'Test device', kind = 'server' } = {}) {
   const pair = await generateKeyPair(false);

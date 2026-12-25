@@ -7,11 +7,9 @@
  *  2. clerk  — a Clerk session (production), sent as `Authorization: Bearer <session token>`.
  *  3. local  — local development only: an account name kept in localStorage and sent as
  *     `Authorization: LocalDev <name>`. The server refuses it outside local mode.
+ *
+ * The panel that offers these, and what holds a page to one account, are in sign-in.js.
  */
-import { h, replace, notice } from './html.js';
-import { pageIntro, labeled, withHelp } from './help.js';
-import { errorNotice } from './errors.js';
-
 const LOCAL_KEY = 'dba-local-user';
 // Clerk refuses sign-in from clerk-js versions it calls outdated (v5 stopped working in November
 // 2026). Since v6 the sign-in UI is a separate package that registers its constructor on window.
@@ -27,6 +25,7 @@ let clerk = null;
 let device = null;
 let mode = null;
 let localName = null;
+let expected = null;
 
 /** GET /api/public/config, fetched once per page. */
 export function getConfig() {
@@ -36,6 +35,13 @@ export function getConfig() {
   });
   return configPromise;
 }
+
+/**
+ * The one account this page is for (todo/right_account.md §3), or null. Every signed-in request then
+ * says so (DBA-Account), and the server refuses it before a sign-in to another account opens it.
+ */
+export function expectAccount(account) { expected = account || null; }
+export const expectedAccount = () => expected;
 
 function store() { try { return window.localStorage; } catch { return null; } }
 
@@ -75,12 +81,14 @@ export async function dashboardDevice(name = DEVICE_SLOT) {
 
 /**
  * Sign this browser in with a credential approved for the key in another slot (pair-new.js),
- * leaving the account it was in: that credential is revoked, then its key forgotten.
+ * leaving the account it was in: that credential is revoked, then its key forgotten. A credential of
+ * another account than this page is for changes nothing.
  */
 export async function adoptDevice(slot, credential) {
+  await slot.keep(credential, expected);
   const dba = await dashboardDevice();
   if (await dba.ready()) await dba.revoke().catch(() => dba.forget());
-  dba.state = { ...slot.state, credential };
+  dba.state = { ...slot.state };
   await dba.save(); await slot.forget();
   device = dba; mode = 'device';
 }
@@ -148,6 +156,11 @@ export function currentDevice() { return mode === 'device' ? device : null; }
  * @param {string} url absolute URL
  */
 export async function authHeaders(method, url) {
+  const signedIn = await signInHeaders(method, url);
+  return expected && signedIn.Authorization ? { ...signedIn, 'DBA-Account': expected } : signedIn;
+}
+
+async function signInHeaders(method, url) {
   if (mode === 'device' && device) return device.headers(method, url);
   if (mode === 'clerk' && clerk?.session) { const token = await clerk.session.getToken(); return token ? { Authorization: `Bearer ${token}` } : {}; }
   if (mode === 'local' && localName) return { Authorization: `LocalDev ${localName} ${localSession()}` };
@@ -188,7 +201,7 @@ export async function handleUnauthorized() {
  */
 export async function reauthenticate() {
   if (mode !== 'clerk' || !clerk) return false;
-  await clerk.signOut();
+  await clerk.signOut(() => {});
   location.reload();
   return true;
 }
@@ -234,12 +247,38 @@ export async function clerkSignInToken({ fresh }) {
 /** End the sign-in that clerkSignInToken used; the device stays signed in. */
 export async function endClerkSession() { if (mode === 'device' && clerk?.user) await clerk.signOut(() => {}); }
 
+/**
+ * Offer Google or GitHub on this page: returns what opens the sign-in window. `onSignIn` hears each
+ * person who arrives, also when signing in left the page and came back to it.
+ */
+export async function providerSignIn(onSignIn) {
+  clerk ||= await loadClerk((await getConfig()).clerk_publishable_key);
+  let here = false;
+  clerk.addListener(({ user }) => {
+    if (!user) { here = false; return; }
+    if (here) return;
+    here = true; mode = 'clerk'; onSignIn();
+  });
+  return () => clerk.openSignIn({ fallbackRedirectUrl: location.href, forceRedirectUrl: location.href });
+}
+
+/** End a sign-in just made, and only it: no device is revoked, and the page stays where it is. */
+export async function dropSignIn() {
+  if (mode === 'clerk') await clerk.signOut(() => {});
+  if (mode === 'local') forgetLocalUser();
+  mode = null;
+}
+
+function forgetLocalUser() {
+  try { store()?.removeItem(LOCAL_KEY); store()?.removeItem(`${LOCAL_KEY}:session`); } catch { /* nothing stored */ }
+  localName = null; localSessionId = null;
+}
+
 /** Sign out. A device-credential session revokes its own credential (free) and forgets the key. */
 export async function signOut() {
   if (mode === 'device' && device) { try { await device.revoke(); } catch { await device.forget().catch(() => {}); } }
-  else if (mode === 'clerk' && clerk) await clerk.signOut();
-  try { store()?.removeItem(LOCAL_KEY); store()?.removeItem(`${LOCAL_KEY}:session`); } catch { /* nothing stored */ }
-  localName = null; mode = null; device = null; localSessionId = null;
+  else if (mode === 'clerk' && clerk) await clerk.signOut(() => {});
+  forgetLocalUser(); mode = null; device = null;
   location.reload();
 }
 
@@ -259,49 +298,3 @@ export async function enrollDashboardDevice(name) {
 
 /** Preload the SDK so a later click can open the approval popup without delay. */
 export function preloadSdk() { sdk().catch(() => {}); }
-
-/**
- * Render a sign-in panel into a container. Resolves (and calls onSignedIn) once signed in.
- * @param {HTMLElement} container
- * @param {{ title?: string, intro?: string, onSignedIn: () => void }} options
- */
-export async function renderSignIn(container, { title = 'Sign in', intro = '', onSignedIn }) {
-  const config = await getConfig();
-  const panel = h('section', { class: 'panel sign-in' }, h('h2', {}, title), intro ? pageIntro({
-    what: intro,
-    why: config.local
-      ? 'This is a local development server: pick an account name to act as that account. Nothing here touches real money.'
-      : 'Sign in to reach your account. A browser you made into one of your devices signs in by itself and never shows this.',
-    more: [
-      'There are several ways in. A browser that holds one of your dashboard device credentials signs in by itself. A new one joins the account of a device you already have when you point one at the other\'s screen. An account with a Google or GitHub sign-in uses that. An account that has lost every device gets back in on the recovery page, with a recovery code, a passkey or another device, or its verified email address.',
-      h('p', {}, 'How accounts, devices and recovery fit together: ', h('a', { href: '/docs/accounts.html' }, 'Accounts'), '.')
-    ]
-  }) : null);
-  replace(container, panel, h('p', { class: 'muted small', id: 'sign-in-alternatives' }, 'New here? Sign in with Google or GitHub to create an account, or ', h('a', { href: '/signup.html' }, 'create one with only this browser'), ' and a card. Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'));
-  const { useAnotherDevice } = await import('./pair-new.js');
-  panel.append(useAnotherDevice({ onSignedIn }));
-  if (config.local) {
-    const name = h('input', { name: 'user', value: 'developer', required: true, pattern: '[a-zA-Z0-9_\\-]{1,128}', autocomplete: 'username' });
-    const use = h('button', { type: 'submit' }, 'Use local account');
-    const form = h('form', { class: 'stack', id: 'local-sign-in' },
-      labeled('Local account name', name, 'Any name of 1–128 letters, digits, "-" or "_". Each name is its own account on this server; type the same name again to come back to it.'),
-      withHelp(use, 'Signs this browser in as that account, with no password. The name is kept in this browser until you sign out.'),
-      h('p', { class: 'muted small' }, 'Local development mode: accounts are names, and credit comes from the free development deposit.'));
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      try { setLocalUser(form.elements.user.value.trim()); onSignedIn(); }
-      catch (error) { form.append(errorNotice(error)); }
-    });
-    panel.append(form);
-    return;
-  }
-  if (!config.clerk_publishable_key) { panel.append(notice('warn', 'Sign-in is being configured. Please check back soon.')); return; }
-  try { clerk ||= await loadClerk(config.clerk_publishable_key); }
-  catch (error) { panel.append(errorNotice(error)); return; }
-  const button = h('button', { type: 'button' }, 'Sign in with Google or GitHub');
-  button.addEventListener('click', () => clerk.openSignIn({ fallbackRedirectUrl: location.href, forceRedirectUrl: location.href }));
-  panel.append(withHelp(button, 'Opens the sign-in window, run for us by Clerk, and brings you back to this page. The first time, this creates your account. If you have an account that uses only its devices, this opens it only after you link the sign-in on the Account page.'),
-    h('p', { class: 'muted small' }, 'After your first sign-in you can make this browser a device and sign in with it instead.'));
-  let done = false;
-  clerk.addListener(({ user }) => { if (user && !done) { done = true; mode = 'clerk'; onSignedIn(); } });
-}

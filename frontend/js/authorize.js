@@ -5,7 +5,8 @@
  * client_id dbamcp_…) asking to use the account through the MCP server like an API key.
  */
 import { api } from './api.js';
-import { initAuth, renderSignIn, signedInLabel, authMode } from './auth.js';
+import { initAuth, signedInLabel, authMode } from './auth.js';
+import { renderSignIn } from './sign-in.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';

@@ -7,8 +7,9 @@
 import { api } from './api.js';
 import { appApproval, readAppApproval } from './approve-app.js';
 import { confirmSection, readConfirm } from './approve-confirm.js';
-import { authMode, initAuth, renderSignIn, signedInLabel, signOut } from './auth.js';
-import { h, $, copyButton, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
+import { initAuth, signedInLabel } from './auth.js';
+import { holdTo, otherAccountPanel, renderSignIn } from './sign-in.js';
+import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
 import { githubPagesOwner, matchesLinkedGithubLogin } from './github-pages.js';
@@ -124,26 +125,10 @@ function restoreDraft(form) {
   }
 }
 
-/**
- * Signed in to another account than the only one that can approve. Signing out ends a password or
- * provider sign-in and comes back to this request; for a browser that is one of the account's
- * devices it would revoke that device, so there the link goes to another window instead.
- */
-function wrongAccount(needed, current, form) {
-  const which = h('p', {}, 'Only account ', h('strong', { class: 'mono' }, needed), ' can approve it, and this browser is signed in to ', h('span', { class: 'mono' }, current), '.');
-  if (authMode() === 'device') {
-    return [which, h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this request in a private window or another browser instead, and sign in to the account it needs there.'),
-      withHelp(copyButton('Copy this request’s link', () => location.href), 'Copies the address of this page, with the request in it. Opening it does nothing by itself: only the account it names can approve it.')];
-  }
-  return [which, withHelp(h('button', { type: 'button', class: 'secondary', id: 'switch-account', onclick: () => { saveDraft(form); return signOut(); } }, 'Switch account'),
-    'Signs this browser out and comes back to this request, so you can sign in to the account it needs. The request stays open, and what you changed below is kept in this tab.')];
-}
-
 /** Draw what approving still needs, or that it is ready. */
 function drawReadiness(form) {
   return (state, refresh) => {
     const left = state.needs.map(n => ({
-      account: () => ['Use the account this request names', wrongAccount(n.account, state.account, form)],
       sites: () => ['The site has to register first', h('p', {}, `${n.message}. Only its owner can fix this; there is nothing for you to do here.`), checkAgain(refresh)],
       credit: () => ['Add credit', h('p', {}, `Approving costs ${money(state.price_microdollars)} and your balance is ${money(state.balance_microdollars)}. `, h('a', { href: '/app.html#account', target: '_blank', rel: 'noopener', id: 'add-credit' }, 'Add credit on your Account page'), ', then come back here.'), checkAgain(refresh)],
       confirmation: () => ['Confirm it is you', h('p', {}, info.manifest ? 'This app’s spending is checked in the background, so approving it needs proof from the last 10 minutes that it is you.' : 'This device asks for permissions on devicebasedauth.org itself, so approving it needs proof from the last 10 minutes that it is you.'),
@@ -228,6 +213,8 @@ function approvalForm() {
     load: () => api('/api/v1/enrollments/readiness', { method: 'POST', body: { request: ticket, ...edits() } }).catch(error => {
       // Decided in another window, perhaps where the owner went to confirm it is them.
       if (error.code === 'already_decided' && !deciding) { watch.stop(); replace(readyBox); replace(root, describe(), notice('info', h('span', { id: 'decided-elsewhere' }, `${error.message}. Nothing more to do here.`))); }
+      // Signed in to another account meanwhile, in another tab: this page is for one account only.
+      if (error.code === 'account_mismatch') { watch.stop(); saveDraft(form); location.reload(); }
       throw error;
     }),
     draw: drawReadiness(form),
@@ -316,7 +303,7 @@ const closeButton = () => withHelp(h('button', { type: 'button', class: 'seconda
 
 async function boot() {
   if (!ticket) { replace(root, notice('error', 'This page needs an enrollment request. Open the link the device showed you.')); return; }
-  const [{ mode }, described] = await Promise.all([initAuth(), api('/api/v1/enrollments/describe', { method: 'POST', body: { request: ticket }, auth: false }).catch(error => ({ error }))]);
+  const [, described] = await Promise.all([initAuth(), api('/api/v1/enrollments/describe', { method: 'POST', body: { request: ticket }, auth: false }).catch(error => ({ error }))]);
   if (described.error) {
     replace(root, (described.error.code === 'invalid_enrollment' ? notice('error', 'This enrollment request is invalid or has expired. Ask the device to start again.') : errorNotice(described.error)));
     return;
@@ -327,10 +314,12 @@ async function boot() {
     replace(root, summary, notice('warn', `This request was already ${info.status}. Nothing more to do here.`));
     return;
   }
+  const { mode, other } = await holdTo(info.requested_account);
   // Signed out, the sign-in panel says what this page is for, so the page's own intro waits.
   const intro = $('#approve-intro');
   const showForm = () => { replace(signInArea); intro.hidden = false; replace(root, readyBox, summary, approvalForm()); markOwnGithubPages(); };
   if (mode) showForm();
+  else if (other) replace(root, otherAccountPanel(other), summary);
   else {
     intro.hidden = true;
     replace(root, summary);

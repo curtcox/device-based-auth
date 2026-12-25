@@ -3,7 +3,8 @@ import { asLocal } from './helpers.js';
 
 /**
  * A stand-in for Clerk, which signs people in with Google or GitHub: the page sees production's
- * configuration, and the local server sees `owner`. A session starts stale; signing in makes it fresh.
+ * configuration, and the local server sees `owner` (or what it returns, for someone who picks
+ * another Google account the next time). A session starts stale; signing in makes it fresh.
  */
 export async function googleSession(page, owner, { redirects = false } = {}) {
   await page.route('**/api/public/config', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), local: false, clerk_publishable_key: 'pk_test_stub' } }); });
@@ -13,14 +14,15 @@ export async function googleSession(page, owner, { redirects = false } = {}) {
     window.Clerk ||= {
       load: async () => {}, get user() { return state() === 'out' ? null : { primaryEmailAddress: { emailAddress: 'owner@example.com' } }; },
       session: { getToken: async () => state() }, addListener(f) { listeners.push(f); return () => {}; },
-      signOut: async () => { localStorage.setItem('stub-session', 'out'); },
+      signOut: async () => { localStorage.setItem('stub-session', 'out'); for (const f of listeners) f({ user: null }); },
       openSignUp() { this.openSignIn(); },
       openSignIn() { localStorage.setItem('stub-session', 'fresh'); if (${redirects}) return location.reload(); for (const f of listeners) f({ user: this.user }); }
     };` }));
   const asOwner = async route => {
+    const name = typeof owner === 'function' ? owner() : owner;
     const headers = route.request().headers();
     const session = headers.authorization?.replace('Bearer ', '');
-    if (session) Object.assign(headers, asLocal(owner), { authorization: asLocal(owner).Authorization });
+    if (session) Object.assign(headers, asLocal(name), { authorization: asLocal(name).Authorization });
     const response = await route.fetch({ headers });
     const path = new URL(route.request().url()).pathname;
     const stale = { status: 'sign_in_again', confirmed_until: null, max_age_minutes: 10, gates: [], first_passkey: null, ways: { google_or_github: true, recovery_codes_left: 0, recovery_email: null } };

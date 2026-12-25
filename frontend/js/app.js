@@ -6,7 +6,8 @@
  * This is the entry point: it maps each #hash to its page module and boots sign-in. The shared
  * shell (state, flash messages, the account strip and the router) is dashboard.js.
  */
-import { initAuth, renderSignIn, preloadSdk } from './auth.js';
+import { initAuth, preloadSdk } from './auth.js';
+import { renderSignIn } from './sign-in.js';
 import { $, replace } from './html.js';
 import { state, setViews, render, refreshStrip, clearFlash, errorBox, flash, flashError } from './dashboard.js';
 import { resumeSignIn, CONFIRMED_EVENT } from './confirm-sign-in.js';

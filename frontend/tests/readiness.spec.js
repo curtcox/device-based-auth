@@ -1,7 +1,7 @@
 // What a decision needs is said before it is asked for (^approve-readiness), for an account with a
 // Google or GitHub sign-in and for one that uses DBA alone.
 import { test, expect } from '@playwright/test';
-import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment } from './helpers.js';
+import { uniqueName, fund, signIn, asLocal, becomeDashboardDevice, makeDevice, separateVisitors, startEnrollment } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
@@ -13,20 +13,6 @@ separateVisitors();
 
 const ADMIN = { name: 'Admin box', aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:audiences:write'] }, { actions: ['dba:credentials:read'] }] };
 const approveButton = page => page.getByRole('button', { name: /^Approve for/ });
-
-/** Make this browser the owner's dashboard device and forget the local sign-in. */
-async function becomeDashboardDevice(page, owner) {
-  await signIn(page, owner);
-  await makeDevice(page);
-}
-async function makeDevice(page) {
-  const popupEvent = page.waitForEvent('popup');
-  await page.getByRole('button', { name: 'Use this browser as a device for the dashboard' }).click();
-  const popup = await popupEvent;
-  await approveButton(popup).click();
-  await expect(popup.getByText('You can close this window')).toBeVisible();
-  await page.evaluate(() => localStorage.removeItem('dba-local-user'));
-}
 
 test('Google or GitHub: approving asks to sign in again first, and keeps the request and its edits', async ({ page, request }) => {
   const owner = uniqueName('google');
@@ -190,39 +176,5 @@ test('the Account page says whether this browser can confirm it is you', async (
   await makeDevice(page);
   await page.reload();
   await expect(page.locator('#confirmation-lead')).toContainText('Not ready: nothing set up can confirm this browser');
-  await expectHelp(page);
-});
-
-test('a request for one account names it, and keeps itself and its edits while the browser switches', async ({ page, request }) => {
-  const [needed, other] = [uniqueName('needed'), uniqueName('other')];
-  await fund(request, needed); await fund(request, other);
-  const start = await startEnrollment(request, { account: needed, name: 'Build box' });
-  // Signed out, the page says which account to sign in to.
-  await page.goto(`/approve.html#${start.request}`);
-  await expect(page.locator('#approve-sign-in')).toContainText(`Only account ${needed} can approve it`);
-  await page.getByLabel('Local account name').fill(other);
-  await page.getByRole('button', { name: 'Use local account' }).click();
-  await expect(page.locator('#readiness')).toContainText(`Only account ${needed} can approve it, and this browser is signed in to ${other}.`);
-  await expect(approveButton(page)).toBeHidden();
-  await expectHelp(page);
-  await page.getByLabel('Device name').fill('Build box (renamed)');
-  await page.getByRole('button', { name: 'Switch account' }).click();
-  await page.getByLabel('Local account name').fill(needed);
-  await page.getByRole('button', { name: 'Use local account' }).click();
-  await expect(page.locator('#readiness')).toHaveCount(0);
-  await expect(page.getByLabel('Device name')).toHaveValue('Build box (renamed)');
-  await approveButton(page).click();
-  await expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
-});
-
-test('a browser that is a device of another account is not signed out, which would revoke it', async ({ page, request }) => {
-  const [needed, other] = [uniqueName('needed'), uniqueName('device')];
-  await fund(request, other);
-  await becomeDashboardDevice(page, other);
-  const start = await startEnrollment(request, { account: needed });
-  await page.goto(`/approve.html#${start.request}`);
-  await expect(page.locator('#readiness')).toContainText('signing out here would revoke it');
-  await expect(page.getByRole('button', { name: 'Copy this request’s link' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Switch account' })).toHaveCount(0);
   await expectHelp(page);
 });

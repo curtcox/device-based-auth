@@ -6,7 +6,8 @@
 import { h, $, replace, notice } from './html.js';
 import { withHelp } from './help.js';
 import { errorNotice } from './errors.js';
-import { initAuth, renderSignIn, signedInLabel } from './auth.js';
+import { initAuth, signedInLabel } from './auth.js';
+import { renderSignIn } from './sign-in.js';
 import { addDevice } from './pair-add.js';
 import { joinAccount } from './pair-new.js';
 import { readPairing } from './pair-scan.js';

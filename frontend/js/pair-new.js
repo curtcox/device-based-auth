@@ -7,7 +7,7 @@ import { api } from './api.js';
 import { h, replace, notice } from './html.js';
 import { withHelp } from './help.js';
 import { errorNotice } from './errors.js';
-import { dashboardDevice, adoptDevice } from './auth.js';
+import { dashboardDevice, adoptDevice, expectedAccount } from './auth.js';
 import { codeView, repeat } from './pair-code.js';
 
 const call = (path, body) => api(`/api/v1/pairings${path}`, { method: 'POST', body, auth: false });
@@ -20,11 +20,12 @@ function deviceName() {
   return `${kind} (${browser})`;
 }
 
-/** A fresh key, and its signed request. */
+/** A fresh key, and its signed request. It names the account when the page is for one, so no other device can add it. */
 async function newKey() {
   const slot = await dashboardDevice('pairing');
   await slot.forget();
-  return { slot, request: await slot.enrollmentRequest({ device: { name: deviceName() } }) };
+  const account = expectedAccount();
+  return { slot, request: await slot.enrollmentRequest({ device: { name: deviceName() }, ...(account ? { account } : {}) }) };
 }
 
 /**

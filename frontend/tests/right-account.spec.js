@@ -1,0 +1,124 @@
+// A page for one account ends signed in to that account, or to none (todo/right_account.md
+// `^ra-pages`): a sign-in that opens another is ended, and one that was there before is left alone.
+import { test, expect } from '@playwright/test';
+import { uniqueName, fund, signIn, asLocal, becomeDashboardDevice, separateVisitors, startEnrollment } from './helpers.js';
+import { expectHelp } from './help-check.js';
+import { googleSession } from './google.js';
+
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
+
+separateVisitors();
+
+const GOOGLE = { name: 'Sign in with Google or GitHub' };
+const approveButton = page => page.getByRole('button', { name: /^Approve for/ });
+const refused = page => page.locator('#sign-in-refused');
+const approved = page => expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
+async function useLocal(page, name) {
+  await page.getByLabel('Local account name').fill(name);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+}
+/** Two funded accounts, and a request only the first may approve. */
+async function requestFor(request) {
+  const [needed, other] = [uniqueName('needed'), uniqueName('other')];
+  await fund(request, needed); await fund(request, other);
+  return { needed, other, start: await startEnrollment(request, { account: needed, name: 'Build box' }) };
+}
+
+test('signing in to another account is refused and leaves nothing behind, also after a reload', async ({ page, request }) => {
+  const { needed, other, start } = await requestFor(request);
+  await page.goto(`/approve.html#${start.request}`);
+  await expect(page.locator('#approve-sign-in')).toContainText(`Only account ${needed} can approve it`);
+  await expect(page.locator('#sign-in-alternatives')).not.toContainText('create an account');
+  await useLocal(page, other);
+  await expect(refused(page)).toContainText(`It was ${other}, and this page is only for ${needed}`);
+  await expectHelp(page);
+  await expect(page.locator('#approve-form')).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('dba-local-user')))).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Use local account' })).toBeVisible();
+  await expect(page.locator('#approve-form')).toHaveCount(0);
+  await useLocal(page, needed);
+  await approveButton(page).click();
+  await approved(page);
+});
+
+test('an account signed in before stays signed in until the person switches', async ({ page, request }) => {
+  const { needed, other, start } = await requestFor(request);
+  await signIn(page, other);
+  await page.goto(`/approve.html#${start.request}`);
+  await expect(page.locator('#other-account-signed-in')).toContainText(`Only account ${needed} can approve it, and this browser is signed in to ${other}.`);
+  await expect(page.locator('#request-summary')).toContainText('Build box');
+  await expect(page.locator('#approve-form')).toHaveCount(0);
+  await expectHelp(page);
+  await page.reload();
+  await expect(page.locator('#other-account-signed-in')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('dba-local-user'))).toBe(other);
+  await page.getByRole('button', { name: 'Switch account' }).click();
+  await useLocal(page, needed);
+  await approveButton(page).click();
+  await approved(page);
+});
+
+test('Google or GitHub: a page left open goes no further when another tab changes the account', async ({ page, request }) => {
+  const { needed, other, start } = await requestFor(request);
+  let person = needed;
+  await page.addInitScript(() => { if (!localStorage.getItem('stub-session')) localStorage.setItem('stub-session', 'fresh'); });
+  await googleSession(page, () => person);
+  await page.goto(`/approve.html#${start.request}`);
+  await expect(approveButton(page)).toBeVisible();
+  // The tabs of a browser share one session, so this page's next request is the other person's.
+  person = other;
+  await page.getByLabel('Lifetime').fill('2');
+  await expect(page.locator('#other-account-signed-in')).toContainText(other);
+  await expect(approveButton(page)).toHaveCount(0);
+});
+
+test('a browser that is a device of another account is not signed out, which would revoke it', async ({ page, request }) => {
+  const { other, start } = await requestFor(request);
+  await becomeDashboardDevice(page, other);
+  await page.goto(`/approve.html#${start.request}`);
+  await expect(page.locator('#other-account-signed-in')).toContainText('signing out here would revoke it');
+  await expect(page.getByRole('button', { name: 'Copy this request’s link' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Switch account' })).toHaveCount(0);
+  await expectHelp(page);
+});
+
+for (const redirects of [false, true]) test(`Google or GitHub: the wrong one is ended and the right one works${redirects ? ', when signing in leaves the page' : ''}`, async ({ page, request }) => {
+  const { needed, other, start } = await requestFor(request);
+  let person = other;
+  await page.addInitScript(() => { if (!localStorage.getItem('stub-session')) localStorage.setItem('stub-session', 'out'); });
+  await googleSession(page, () => person, { redirects });
+  await page.goto(`/approve.html#${start.request}`);
+  await expect(page.getByRole('button', GOOGLE)).toHaveAccessibleDescription(new RegExp(`another account than ${needed}, you are signed out again and no account is created`));
+  await page.getByRole('button', GOOGLE).click();
+  await expect(refused(page)).toContainText(other);
+  await expect(page.locator('#approve-form')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('stub-session'))).toBe('out');
+  person = needed;
+  await page.getByRole('button', GOOGLE).click();
+  await approveButton(page).click();
+  await approved(page);
+});
+
+test('Google or GitHub: a sign-in from before this page is not ended by it', async ({ page, request }) => {
+  const { other, start } = await requestFor(request);
+  await page.addInitScript(() => { if (!localStorage.getItem('stub-session')) localStorage.setItem('stub-session', 'fresh'); });
+  await googleSession(page, other);
+  await page.goto(`/approve.html#${start.request}`);
+  await expect(page.locator('#other-account-signed-in')).toContainText(other);
+  expect(await page.evaluate(() => localStorage.getItem('stub-session'))).toBe('fresh');
+});
+
+test('a device of another account cannot put this browser on it from a page for one account', async ({ page, request }) => {
+  const { needed, other, start } = await requestFor(request);
+  await page.goto(`/approve.html#${start.request}`);
+  await page.getByRole('button', { name: 'Use a device you already have' }).click();
+  const code = await page.locator('#pair-code').textContent();
+  const as = async (name, path) => request.post(`/api/v1/pairings/${path}`, { headers: asLocal(name), data: { code } });
+  expect(await (await as(other, 'claim')).json()).toMatchObject({ code: 'account_mismatch' });
+  await expect(page.locator('#pair-code')).toHaveText(code);
+  expect((await as(needed, 'claim')).ok()).toBe(true);
+  await expect(page.locator('#pair-number')).toBeVisible();
+  expect((await as(needed, 'approve')).ok()).toBe(true);
+  await expect(approveButton(page)).toBeVisible();
+});
