@@ -16,7 +16,7 @@ import { escapeHtml } from '../src/escape.js';
 import { llmsDocs, llmsDocsIndex } from './llms.mjs';
 import { coverageReport, coverageBody } from './coverage.mjs';
 
-export const KIT_VERSION = '1.0.13';
+export const KIT_VERSION = '1.0.14';
 export { shard, SHARD_BYTES };
 const LIST_PAGES = { error: ['errors', 'Error codes', 'Every error code the API returns, its HTTP status and what to do.'], price: ['prices', 'Prices', 'Every priced operation, in integer micro-dollars (µ$).'], tool: ['tools', 'MCP tools', 'Every tool on the MCP server.'], cli: ['cli', 'CLI commands', 'Every command of the CLI.'], vendor: ['vendors', 'Vendors', 'Each vendor and what of it the site uses.'] };
 

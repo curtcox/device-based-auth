@@ -117,6 +117,19 @@ export function createPricedFetch(options) {
       nonces.set(origin, nonce);
     }
   }
+  /** Ask the site its price (a dry run) and the reader to confirm it when it is over the allowance; notes both in `entry`. */
+  async function agreePrice(operation, { method, url, init, entry }) {
+    const dry = new URL(url); dry.searchParams.set('dry_run', '1');
+    const response = await call(method, dry.href, init);
+    const quote = await response.json().catch(() => ({}));
+    entry.quote_cost = costOf(response);
+    if (!response.ok || quote.dry_run !== true) throw new RunStopped(`The price quote failed (${response.status} ${quote.code || ''})`.trim(), 'quote_failed', { status: response.status, body: quote });
+    const price = quote.price_microdollars;
+    entry.quoted = price;
+    if (price <= allowance) { allowance -= price; return; }
+    const details = { operation: operation.id, price_microdollars: price, balance_microdollars: quote.balance_microdollars ?? null, sufficient: quote.sufficient ?? null, site: siteOf(url), method, url, allowance_left: allowance };
+    if (!(await confirm(details))) throw new RunStopped(`Not sent: you did not confirm ${operation.id} for ${price} µ$`, 'not_confirmed', { operation: operation.id });
+  }
   async function pricedFetch(input, init = {}) {
     const url = new URL(String(input)).href;
     const method = (init.method || 'GET').toUpperCase();
@@ -125,17 +138,7 @@ export function createPricedFetch(options) {
     const entry = { method, url, operation: operation?.id || null, status: null, quoted: null, charged: 0 };
     try {
       if (operation?.billable) {
-        const dry = new URL(url); dry.searchParams.set('dry_run', '1');
-        const quoteResponse = await call(method, dry.href, init);
-        const quote = await quoteResponse.json().catch(() => ({}));
-        entry.quote_cost = costOf(quoteResponse);
-        if (!quoteResponse.ok || quote.dry_run !== true) throw new RunStopped(`The price quote failed (${quoteResponse.status} ${quote.code || ''})`.trim(), 'quote_failed', { status: quoteResponse.status, body: quote });
-        entry.quoted = quote.price_microdollars;
-        const site = siteOf(url);
-        const details = { operation: operation.id, price_microdollars: quote.price_microdollars, balance_microdollars: quote.balance_microdollars ?? null, sufficient: quote.sufficient ?? null, site, method, url, allowance_left: allowance };
-        if (quote.price_microdollars > allowance) {
-          if (!(await confirm(details))) throw new RunStopped(`Not sent: you did not confirm ${operation.id} for ${quote.price_microdollars} µ$`, 'not_confirmed', { operation: operation.id });
-        } else allowance -= quote.price_microdollars;
+        await agreePrice(operation, { method, url, init, entry });
         init = { ...init, headers: { ...(init.headers || {}), 'Idempotency-Key': init.headers?.['Idempotency-Key'] || newKey() } };
       }
       const response = await call(method, url, init);

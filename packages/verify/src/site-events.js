@@ -1,6 +1,7 @@
 // Shared event envelopes. Keys and expected issuer/account come from trusted receiver config.
-import { decodeJws, verifyJws, signJws } from './jose.js';
+import { signJws } from './jose.js';
 import { VerificationError, CLOCK_SKEW } from './credential.js';
+import { openSignedNotice } from './signed-notice.js';
 
 export const SITE_EVENT_TYP = 'site-event+jwt';
 export const SITE_EVENT_MAX_AGE = 600;
@@ -26,21 +27,9 @@ export function validateSiteEventPayload(payload) {
   return problems;
 }
 
-/** The trusted keys a header names: none unless its kid is a short string. */
-const trustedKeys = (jwks, kid) => typeof kid === 'string' && kid.length > 0 && kid.length <= 128 && Array.isArray(jwks?.keys) ? jwks.keys.filter(key => key?.kid === kid) : [];
-
 /** Verify one bounded envelope with explicit trusted keys, emitting site and recipient account. No HTTP. */
 export async function verifySiteEvent(jws, { jwks, issuer, account, now = Math.floor(Date.now() / 1000) } = {}) {
-  let decoded;
-  try { decoded = decodeJws(jws, SITE_EVENT_MAX_LENGTH); } catch { fail('invalid_format', 'Site event is not a bounded compact JWS'); }
-  const { header, payload } = decoded;
-  if (header.typ !== SITE_EVENT_TYP) fail('wrong_type', `Expected typ ${SITE_EVENT_TYP}`);
-  if (header.crit !== undefined || header.b64 !== undefined) fail('invalid_format', 'Unsupported JWS extension');
-  const keys = trustedKeys(jwks, header.kid);
-  if (keys.length !== 1) fail('unknown_kid', 'Expected one trusted key for the event kid');
-  let valid = false;
-  try { valid = await verifyJws(jws, keys[0], SITE_EVENT_MAX_LENGTH); } catch { /* Malformed trusted key fails closed. */ }
-  if (!valid) fail('invalid_signature', 'Site event signature does not verify');
+  const { header, payload } = await openSignedNotice(jws, { typ: SITE_EVENT_TYP, maxLength: SITE_EVENT_MAX_LENGTH, jwks, label: 'Site event' });
   if (!origin(issuer) || payload.iss !== issuer) fail('wrong_issuer', 'Site event is not from the configured issuer');
   const problems = validateSiteEventPayload(payload);
   if (problems.length) fail('invalid_claims', problems.join('; '));

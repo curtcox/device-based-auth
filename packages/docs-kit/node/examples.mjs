@@ -29,6 +29,20 @@ export const parseHttpCell = parseHttp;
 
 const FIELD_VALUE = value => typeof value === 'string' || typeof value === 'boolean' || (Array.isArray(value) && value.every(item => typeof item === 'string'));
 
+const nonEmptyString = value => typeof value === 'string' && value !== '';
+const matches = (value, pattern) => typeof value === 'string' && pattern.test(value);
+const HANDOFF_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
+/** What each member of a handoff must be: whether it is, and the words for when it is not. */
+const HANDOFF_RULES = [
+  [(h, stepCount) => Number.isInteger(h.after) && h.after >= 0 && h.after < stepCount - 1, '.after is the index of a step that has a later step to read the result back'],
+  [h => nonEmptyString(h.title), '.title is required'],
+  [h => matches(h.page, /^\/[a-z0-9-]+\.html#[a-z-]+$/), '.page is a dashboard page such as /app.html#gates'],
+  [h => matches(h.form, /^[a-z0-9-]+$/), '.form is the id of the form on that page'],
+  [h => Boolean(h.fields) && typeof h.fields === 'object' && Object.values(h.fields).every(FIELD_VALUE), '.fields maps field names to strings, booleans or lists of strings'],
+  [h => HANDOFF_METHODS.includes(h.api?.method) && matches(h.api.path, /^\/api\//), '.api is the call the form makes: { method, path, body }']
+];
+
 /**
  * Check an example's dashboard handoffs (§5.2): after which step, the dashboard page and form the
  * reader completes, the fields it is prefilled with (templates over ctx.state, never secrets), and
@@ -38,18 +52,9 @@ const FIELD_VALUE = value => typeof value === 'string' || typeof value === 'bool
 export function handoffProblems(slug, handoffs, stepCount) {
   if (handoffs === undefined) return [];
   if (!Array.isArray(handoffs)) return [`${slug}: handoffs is an array`];
-  const problems = [];
-  handoffs.forEach((handoff, index) => {
-    const at = `${slug}: handoffs[${index}]`;
-    if (!Number.isInteger(handoff?.after) || handoff.after < 0 || handoff.after >= stepCount - 1) problems.push(`${at}.after is the index of a step that has a later step to read the result back`);
-    if (typeof handoff?.title !== 'string' || !handoff.title) problems.push(`${at}.title is required`);
-    if (typeof handoff?.page !== 'string' || !/^\/[a-z0-9-]+\.html#[a-z-]+$/.test(handoff.page)) problems.push(`${at}.page is a dashboard page such as /app.html#gates`);
-    if (typeof handoff?.form !== 'string' || !/^[a-z0-9-]+$/.test(handoff.form)) problems.push(`${at}.form is the id of the form on that page`);
-    if (!handoff?.fields || typeof handoff.fields !== 'object' || !Object.values(handoff.fields).every(FIELD_VALUE)) problems.push(`${at}.fields maps field names to strings, booleans or lists of strings`);
-    const api = handoff?.api;
-    if (!api || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(api.method) || typeof api.path !== 'string' || !api.path.startsWith('/api/')) problems.push(`${at}.api is the call the form makes: { method, path, body }`);
-  });
-  return problems;
+  return handoffs.flatMap((handoff, index) => HANDOFF_RULES
+    .filter(([holds]) => !holds(handoff ?? {}, stepCount))
+    .map(([, problem]) => `${slug}: handoffs[${index}]${problem}`));
 }
 
 /**

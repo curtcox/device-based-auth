@@ -72,6 +72,21 @@ export function createOidcClient({ clientId, redirectUri, issuer = 'https://devi
     return { url: url.toString(), state };
   }
 
+  /** The issuer's key with this kid, reading its JWKS again once for one published since. */
+  async function issuerKey(kid, uri) {
+    jwks ||= await getJson(uri);
+    const known = () => jwks.keys?.find(k => k.kid === kid);
+    if (!known()) jwks = await getJson(uri);
+    return known();
+  }
+
+  /** Whether an ID token's claims are for this client and this sign-in (OpenID Connect Core §3.1.3.7). */
+  function claimsAccepted(payload, { iss, nonce }) {
+    const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    return payload.iss === iss && audiences.includes(clientId) && (audiences.length === 1 || payload.azp === clientId)
+      && payload.nonce === nonce && !(payload.exp < now() - 60);
+  }
+
   async function finish(params, saved) {
     const p = params instanceof URLSearchParams ? params : new URLSearchParams(params);
     if (p.get('error')) throw Object.assign(new Error(`Sign-in was not completed: ${p.get('error')}`), { code: p.get('error') });
@@ -81,12 +96,9 @@ export function createOidcClient({ clientId, redirectUri, issuer = 'https://devi
     const tokens = await response.json();
     if (!response.ok) throw Object.assign(new Error(tokens.error_description || 'Token exchange failed'), { code: tokens.error });
     const { header, payload } = decodeJws(tokens.id_token);
-    jwks ||= await getJson(c.jwks_uri);
-    let key = jwks.keys?.find(k => k.kid === header.kid);
-    if (!key) { jwks = await getJson(c.jwks_uri); key = jwks.keys?.find(k => k.kid === header.kid); }
+    const key = await issuerKey(header.kid, c.jwks_uri);
     if (!key || !await verifyJws(tokens.id_token, key)) throw Object.assign(new Error('ID token signature is invalid'), { code: 'invalid_id_token' });
-    const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (payload.iss !== c.issuer || !audiences.includes(clientId) || (Array.isArray(payload.aud) && payload.aud.length > 1 && payload.azp !== clientId) || payload.nonce !== saved.nonce || payload.exp < now() - 60) throw Object.assign(new Error('ID token claims are invalid'), { code: 'invalid_id_token' });
+    if (!claimsAccepted(payload, { iss: c.issuer, nonce: saved.nonce })) throw Object.assign(new Error('ID token claims are invalid'), { code: 'invalid_id_token' });
     return payload;
   }
 

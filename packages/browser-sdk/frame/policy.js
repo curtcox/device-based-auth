@@ -158,6 +158,26 @@ function bodyBytes(body) {
   return -1;
 }
 
+/** The request's URL when it is a string that names one, with no user name or password; else null. */
+function destination(value) {
+  if (typeof value !== 'string') return null;
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  return url.username || url.password ? null : url;
+}
+
+/** Whether the credential's audiences include this origin: over HTTPS, or loopback for a `development` embedder. */
+function mayReach(url, { payload, development, selfAudience }) {
+  if (url.protocol !== 'https:' && !(development && url.protocol === 'http:')) return false;
+  return (payload?.aud || []).some(name => name !== selfAudience && (development || !isLoopbackAudience(name)) && audienceOrigin(name) === url.origin);
+}
+
+/** Why a body may not be sent, or null: its size must be known, within the limit, and none on a GET. */
+function bodyRefusal(size, method) {
+  if (size > LIMITS.requestBody) return 'limit_exceeded';
+  return size < 0 || (size > 0 && method === 'GET') ? 'forbidden_destination' : null;
+}
+
 /**
  * Check a `request` against the policy (§5.1) for a credential payload. Returns { code } when
  * refused, else { url, method, headers, body } ready for fetch. `development` embedders may also
@@ -166,18 +186,15 @@ function bodyBytes(body) {
 export function checkRequest(message, { payload, development = false, selfOrigin, selfAudience = 'devicebasedauth.org' }) {
   const method = typeof message.method === 'string' ? message.method.toUpperCase() : '';
   if (!METHODS.includes(method)) return { code: 'forbidden_destination' };
-  let url;
-  try { url = new URL(message.url); } catch { return { code: 'forbidden_destination' }; }
-  if (typeof message.url !== 'string' || url.username || url.password) return { code: 'forbidden_destination' };
+  const url = destination(message.url);
+  if (!url) return { code: 'forbidden_destination' };
   if (url.origin === selfOrigin) return checkSelfRequest(message, { url, method, payload, selfOrigin, selfAudience });
-  const allowed = (payload?.aud || []).filter(name => name !== selfAudience && (development || !isLoopbackAudience(name))).map(audienceOrigin);
-  if (!allowed.includes(url.origin) || !(url.protocol === 'https:' || (development && url.protocol === 'http:'))) return { code: 'forbidden_destination' };
+  if (!mayReach(url, { payload, development, selfAudience })) return { code: 'forbidden_destination' };
   const headers = checkHeaders(message.headers);
   if (headers.code) return headers;
   const size = bodyBytes(message.body);
-  if (size < 0) return { code: 'forbidden_destination' };
-  if (size > LIMITS.requestBody) return { code: 'limit_exceeded' };
-  if (size > 0 && method === 'GET') return { code: 'forbidden_destination' };
+  const refused = bodyRefusal(size, method);
+  if (refused) return { code: refused };
   return { url: url.href, method, headers: headers.headers, body: size > 0 ? message.body : undefined };
 }
 

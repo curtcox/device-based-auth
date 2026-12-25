@@ -320,12 +320,16 @@ export class FrameSession {
       await this.deliver(id, response, { streaming, signal: controller.signal });
     } catch (error) {
       gate.end();
-      if (controller.signal.aborted || error?.name === 'AbortError') { if (told) this.error('aborted', id); }
-      else this.error(error?.code === 'no_credential' ? 'not_connected' : 'network_error', id);
+      const aborted = controller.signal.aborted || error?.name === 'AbortError';
+      if (!aborted) this.sendFailed(id, error);
+      else if (told) this.error('aborted', id);
     } finally {
       this.open.delete(id);
     }
   }
+
+  /** Report a request that never got a response. */
+  sendFailed(id, error) { this.error(error?.code === 'no_credential' ? 'not_connected' : 'network_error', id); }
 
   /** While a gate decides, the frame shows it and reports gate_pending; end() undoes that once. */
   gateWatch() {

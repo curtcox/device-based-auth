@@ -29,7 +29,7 @@ cards itself). What is done and what is left: [TASKS.md](TASKS.md).
 | The service (Cloudflare Worker + Durable Objects), vendor adapters in `src/providers/` | [src/](src/) |
 | `@devicebasedauth/verify`: zero-dependency verifier and site helpers | [packages/verify/](packages/verify/) |
 | Python and Go verifiers (same vectors) | [packages/verify-python/](packages/verify-python/), [packages/verify-go/](packages/verify-go/) |
-| Embeddable frame for web apps (`/frame/v1.8/`) and browser SDK for a site's own origin (`/sdk/v1.13.0/dba.js`, SRI-pinnable) | [packages/browser-sdk/](packages/browser-sdk/) |
+| Embeddable frame for web apps (`/frame/v1.9/`) and browser SDK for a site's own origin (`/sdk/v1.13.0/dba.js`, SRI-pinnable) | [packages/browser-sdk/](packages/browser-sdk/) |
 | `dba` command-line tool | [packages/cli/](packages/cli/) |
 | AI-client plugin and skills; Apps Script and Looker Studio connectors | [packages/plugin/](packages/plugin/), [packages/apps-script/](packages/apps-script/), [packages/looker-studio/](packages/looker-studio/) |
 | Website: dashboard, approval page, developer tools, docs, pricing | [frontend/](frontend/) |

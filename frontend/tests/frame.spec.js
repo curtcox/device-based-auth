@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { separateVisitors, signIn, fund, uniqueName, asLocal, startEnrollment } from './helpers.js';
 import { generateKeyPair, exportPublicJwk, signJws } from '../../packages/verify/src/index.js';
+import { dirFor, releaseOf } from '../../scripts/build-frame.mjs';
 
 separateVisitors();
 test.describe.configure({ mode: 'serial' });
@@ -13,7 +14,7 @@ test.use({ launchOptions: { args: ['--host-resolver-rules=MAP app.test 127.0.0.1
 
 const FRAME = 'http://localhost:8787/frame/v1/';
 // The newest release, for behaviour that 1.0 does not have.
-const LATEST = 'http://localhost:8787/frame/v1.8/';
+const LATEST = `http://localhost:8787/frame/${dirFor(releaseOf())}/`;
 let embedder; let audience; let embedderPort; let audiencePort; let namespace;
 const seen = []; const streams = [];
 
@@ -282,7 +283,7 @@ test('asks for a new approval after the device was revoked in DBA', async ({ pag
   // While it is good, a reload connects without asking.
   await page.reload();
   await until(page, 'ready');
-  expect((await last(page, 'ready')).release).toBe('1.8');
+  expect((await last(page, 'ready')).release).toBe(releaseOf());
   await page.evaluate(g => window.send({ type: 'connect', grants: g }), grants());
   await until(page, 'connected');
   expect(await last(page, 'show')).toBeUndefined();

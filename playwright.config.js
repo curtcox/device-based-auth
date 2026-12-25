@@ -6,9 +6,11 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// DBA_E2E_PORT lets two runs share a machine (the fake tally listens 5 ports above it).
+// DBA_E2E_PORT lets two runs share a machine, but some tests need the local server's own origin
+// (APP_ORIGIN in wrangler.local.toml), port 8787. When only the fake tally's port is taken (a
+// sibling's test stack listens on 8790-8793), set DBA_E2E_TALLY_PORT and keep 8787.
 const PORT = Number(process.env.DBA_E2E_PORT || 8787);
-const TALLY_PORT = PORT + 5;
+const TALLY_PORT = Number(process.env.DBA_E2E_TALLY_PORT || PORT + 5);
 // Workers re-load this file; reuse the directory the main process made (inherited env).
 process.env.DBA_E2E_STATE ||= mkdtempSync(join(tmpdir(), 'dba-e2e-'));
 

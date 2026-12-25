@@ -3,17 +3,7 @@
   "checks": {
     "name-keyed-branching": {},
     "duplication": {},
-    "complexity": {
-      "packages/browser-sdk/frame/policy.js": 2,
-      "packages/browser-sdk/frame/session.js": 1,
-      "packages/docs-kit/node/examples.mjs": 3,
-      "packages/docs-kit/src/runner-core.js": 3,
-      "packages/verify/src/dbsc.js": 1,
-      "packages/verify/src/leaked-keys.js": 3,
-      "packages/verify/src/net.js": 2,
-      "packages/verify/src/site.js": 2,
-      "packages/verify/src/statement.js": 4
-    },
+    "complexity": {},
     "max-statements": {},
     "max-lines-per-function": {},
     "max-depth": {},

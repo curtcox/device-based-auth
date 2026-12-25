@@ -286,15 +286,17 @@ the detail.
 - [x] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests who:claude done:2026-12-22
   Owner chose this in session 2026-12-22
   eslint.config.js lints the same files as before; complexity over 20 recorded in the ratchet (^complexity-recount); no-useless-assignment off by choice
-- [/] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10 who:claude
+- [x] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10 who:claude done:2026-12-24
   ESLint 9+ counts ?. and default values; the code did not change. Largest: links.js op_verify_link, routes.js trimGithubEvent, openai-usage.js fetchOpenaiUsage (30 each)
   2026-12-22: 34 of 50 done. The 16 left are in released code (verify, cli, frame, docs kit), where any edit needs a new release; shrink each with that package's next release
   Waits for the next release of verify, cli, the frame and the docs kit
   2026-12-24: cli 0.3.0 is not on npm yet, so its 8 files can shrink now; verify, the frame and the docs kit still wait
   Owner 2026-12-24: release verify 0.3.1, frame 1.9 and docs kit 1.0.14 for these now
+  All 50 functions under the limit; every lint baseline is empty. verify 0.3.1, frame 1.9, docs kit 1.0.14. Old and new code compared on 300,000 random inputs. npm publish of verify 0.3.1 and cli 0.3.0 waits on ^ra-release
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
   - [ ] Approve a CLI release: npm's lacks --account and --site ^ra-release needs:release who:curt
+    Now also publishes verify 0.3.1, which cli 0.3.0 pins (one run of publish-npm.yml)
   - [ ] CLI: remember the profile's account; store no other's credential ^ra-cli needs:js,tests who:claude
   - [ ] Server: refuse another account before opening or storing one ^ra-server needs:js,tests who:claude
   - [ ] Pages: a wrong sign-in opens nothing ^ra-pages needs:js,tests who:claude after:ra-server

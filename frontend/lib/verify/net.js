@@ -161,25 +161,33 @@ const resolved = (found, name, member) => isObject(found) && Object.hasOwn(found
 
 const webhookAllows = (answers, id) => isObject(answers) && Object.hasOwn(answers, id) && answers[id] === true;
 
+/** The lists and names of an address rule, with what the verifier resolved for each. */
+function addressSources(a, context) {
+  return {
+    lists: (a.lists || []).map(l => ({ id: l.id, found: resolved(context.address_lists, l.id, 'cidrs') })),
+    names: (a.dns?.names || []).map(name => { const found = resolved(context.dns, name, 'addrs'); return { name, found, valid: Boolean(found) && (a.dns.dnssec !== true || found.dnssec === true) }; })
+  };
+}
+
+/** What could not be resolved, and so could not allow the address. */
+function unresolvedReasons({ lists, names }) {
+  return [
+    ...lists.filter(l => !l.found).map(l => `address_list_unavailable:${l.id}`),
+    ...names.filter(n => !n.valid).map(n => (n.found ? `dns_unvalidated:${n.name}` : `dns_unresolved:${n.name}`))
+  ];
+}
+
 function checkAddresses(a, address, context, reasons, online) {
   if (typeof address !== 'string' || address === '') { reasons.push('address_unavailable'); return; }
-  const listOf = id => resolved(context.address_lists, id, 'cidrs');
-  const answerOf = name => resolved(context.dns, name, 'addrs');
-  const dnsOk = answer => answer && (a.dns.dnssec !== true || answer.dnssec === true);
+  const sources = addressSources(a, context);
   const allowed = (a.cidrs || []).some(c => ipInCidr(address, c))
-    || (a.lists || []).some(l => listOf(l.id)?.cidrs.some(c => ipInCidr(address, c)))
-    || (a.dns?.names || []).some(n => { const answer = answerOf(n); return dnsOk(answer) && answer.addrs.some(x => sameIp(address, x)); });
+    || sources.lists.some(l => l.found?.cidrs.some(c => ipInCidr(address, c)))
+    || sources.names.some(n => n.valid && n.found.addrs.some(x => sameIp(address, x)));
   if (allowed) return;
   // Only devicebasedauth.org can ask the webhook, so offline the grant becomes online-only.
   if (a.webhook && !context.online) { online.address_webhook = a.webhook; return; }
   if (a.webhook && webhookAllows(context.address_webhook, a.webhook)) return;
-  reasons.push('address_not_allowed');
-  for (const l of a.lists || []) if (!listOf(l.id)) reasons.push(`address_list_unavailable:${l.id}`);
-  for (const n of a.dns?.names || []) {
-    const answer = answerOf(n);
-    if (!answer) reasons.push(`dns_unresolved:${n}`);
-    else if (!dnsOk(answer)) reasons.push(`dns_unvalidated:${n}`);
-  }
+  reasons.push('address_not_allowed', ...unresolvedReasons(sources));
 }
 
 function joinOr(items) {
