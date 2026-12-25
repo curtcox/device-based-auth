@@ -123,21 +123,13 @@ the detail.
 - [ ] Add a device by pointing it at one you have ^pair-devices
   Owner request 2026-12-22: "I have two personal devices that are in the same room on the same network. I should be able to use that fact to make this process easier. If nothing else, I should be able to point their screens and cameras at each other." The new device joins the account of the signed-in one. Owner decision: scanning only starts it; the signed-in device names the new one and asks for the passkey, or a plain Approve when the account has none.
   - [x] Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
-    Either screen can show the code and either camera can read it, since a computer may have no camera. It must work inside an app opened from the Home Screen on iPhone: that keeps its own sign-in, and the phone's Camera app opens Safari instead, so scan from within the page or show the code there. A short typed code for when no camera works. Codes are single use and last about two minutes. Cover a photographed code, a code sent by a stranger to be approved (the approver sees who is asking, and what it will be able to do), and a device already in another account. Reuse the enrollment and approval that exist, and spec/local-channels.md where it fits. Update the threat model.
-    spec/pairing.md: both directions, the Home Screen app, typed codes, who may approve and the threats. (2026-12-22)
   - [x] Pair by code: server and SDK ^pair-core needs:js,tests who:claude after:pair-design done:2026-12-22
-    Tests: used twice, expired, approved by the wrong account, refused, approved while the new device is offline, and rate limits on guessing the typed code.
-    src/api/pairing.js, one object per code; src/pairing.test.js. The SDK needed no change: the pages are on this origin and use its keys and signed request. (2026-12-22)
   - [x] "Add a device" and "I have another device" pages ^pair-pages needs:js,tests who:claude after:pair-core done:2026-12-22
-    On the sign-in, sign-up and recovery pages, and on the dashboard. First choice on each, before Google, GitHub or recovery. Tests in two browser contexts, with a fake camera, in each direction.
-    Devices page, /pair.html and first on every sign-in panel; frontend/tests/pairing.spec.js, each direction by camera and by typing, read by the QR reader Safari gets. Signing up and recovering reach it through the dashboard's sign-in panel. (2026-12-22)
   - [ ] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages
     When both are on the same network, the signed-in device can list the new one's request, so there is nothing to scan: the person checks that both show the same number, then approves. Being on the same network only says whom to ask and never lets anyone in. The new device must learn nothing about who else is on the network (a cafe or office shares one address). Falls back to the code when the addresses differ.
   - [ ] Move a device that is in a stray account ^pair-switch needs:js,tests who:claude after:pair-pages
     Pairing signs the device out of the other account and says so. If the Google or GitHub sign-in used there can be linked to this account, offer that in the same step.
   - [x] Return to the site that asked ^pair-return needs:js,tests who:claude after:pair-pages done:2026-12-22
-    Pairing begun from a site's sign-in ends signed in at that site, with nothing to retype.
-    Pairing on /authorize.html goes on to the site that asked; prompt=select_account opens the choice at once. (2026-12-22)
   - [ ] Try it on a real iPhone and Mac ^pair-real needs:ops who:curt after:pair-pages,pair-switch,pair-return
     Safari and the Home Screen app, each direction, and with the Mac's camera covered.
 - [ ] One account on every device: DBA alone, Google, GitHub ^multi-device
@@ -217,6 +209,7 @@ the detail.
     Seeded v32: lets a device or connected client turn a topic's problem reports on, with the owner approving each change. Before subetha.us offers it, so no client asks for a scope unknown here.
   - [ ] Bring the gateway's copy of subetha's tools up to date ^gateway-subetha-tools needs:js,tests who:claude
     spec/tools/subetha.us.json lacks subetha's alert setup and report settings tools and its topic tools' new scope. sync-tool-catalogs.mjs brings them into /mcp/all, where clients could then manage topics, endpoints and tokens: decide which belong in the gateway first. gateway.test.js expects subetha's topic tools to be unreachable. The file is 62 KiB of 64.
+    Owner 2026-12-24: offer only the read-only new tools a DBA scope covers; the rest stay out
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).
@@ -260,50 +253,31 @@ the detail.
   - [x] Say which account must approve a command's request ^request-account needs:js,tests who:claude done:2026-12-23
   - [ ] Run a site from another of its owner's accounts ^site-delegate needs:docs,js,tests who:claude
     Design only: [todo/site_delegate.md](todo/site_delegate.md). Awaits the owner: takeover does not cover built-in sites; naming a second account is recommended
+    Owner 2026-12-24: build option 2 as proposed: no settings changes, 7-day wait, one delegate per site
   Finished parts: [done/tasks_notes_2.md](done/tasks_notes_2.md)
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
   - [x] Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops done:2026-12-21
-    The exact settings and the page for each package are in docs/ops/deployment.md §6; the workflow file is publish-npm.yml, the environment npm
-    Owner approved in session 2026-12-21; verify 0.3.0 and CLI 0.2.0 are on npm
   - [x] Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup done:2026-12-21
-    Verified npm currently serves CLI 0.1.0 and verifier 0.2.0. npm-release check --strict passed and pack built and tested verifier 0.3.0 plus CLI 0.2.0 in an empty install. Waiting on both npm trusted publishers and owner approval to dispatch publish-npm.yml.
-    Owner approved in session 2026-12-21; npm serves @devicebasedauth/verify 0.3.0 and @devicebasedauth/cli 0.2.0
   - [x] Turn on linked sites' events by change request, from the CLI and MCP ^site-events-requests needs:js,docs,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
-    Change kind joined_events_enable (topic, sources and budget approved together; carried out once); GET/DELETE /api/v1/joined/events with joined:write and no approval; dba site-events show|share|stop; MCP site_events, share_site_events, stop_site_events
   - [x] Make enrollment tokens by change request, from the CLI and MCP ^enrollment-token-requests needs:js,docs,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
-    Change kind enrollment_token_create (src/api/token-changes.js), sealed secret collected once; dba enrollment-tokens; MCP list/create/revoke_enrollment_token; src/enrollment-token-changes.test.js, packages/cli/enrollment-tokens.test.js
   - [x] Hand a phone's location samples to the CLI, sealed to its key ^location-sample-handoff needs:js,docs,tests who:claude done:2026-12-21
-    todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
-    dba location receive + POST/GET /api/v1/location-handoffs (location_handoff, 49 µ$) + public upload; phone page Send to the CLI; sealing moved to packages/verify/src/sealed.js; src/location-handoffs.test.js, src/cost-counts-handoffs.test.js, packages/cli/location-receive.test.js, tools.spec.js
 - [ ] Devices as principals: devices check each other; sites and owners authorize them ^device-principals
   - [x] Who may grant a site's actions; device key ids; optional owner links ^dp-grantors needs:js,docs,tests who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Peer authentication between two devices, any transport ^dp-peer needs:js,docs,tests after:dp-messages who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   [todo/device_principals.md](todo/device_principals.md)
   - [x] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt done:2026-12-20
     Approved by the owner in session 2026-12-20
   - [x] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude done:2026-12-20
-    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt
 - [ ] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons
   Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
@@ -317,6 +291,7 @@ the detail.
   2026-12-22: 34 of 50 done. The 16 left are in released code (verify, cli, frame, docs kit), where any edit needs a new release; shrink each with that package's next release
   Waits for the next release of verify, cli, the frame and the docs kit
   2026-12-24: cli 0.3.0 is not on npm yet, so its 8 files can shrink now; verify, the frame and the docs kit still wait
+  Owner 2026-12-24: release verify 0.3.1, frame 1.9 and docs kit 1.0.14 for these now
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
   - [ ] Approve a CLI release: npm's lacks --account and --site ^ra-release needs:release who:curt

@@ -249,3 +249,48 @@ Moved from TASKS.md.
 ## Say which account must approve a command's request ^request-account needs:js,tests who:claude done:2026-12-23
 
 - dba enroll --account and --site put requested_account in the request; the approval page names the account, offers to switch and keeps the request and edits, and never revokes a device browser; packages/cli/enroll-account.test.js, frontend/tests/readiness.spec.js
+
+## Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
+
+- Either screen can show the code and either camera can read it, since a computer may have no camera. It must work inside an app opened from the Home Screen on iPhone: that keeps its own sign-in, and the phone's Camera app opens Safari instead, so scan from within the page or show the code there. A short typed code for when no camera works. Codes are single use and last about two minutes. Cover a photographed code, a code sent by a stranger to be approved (the approver sees who is asking, and what it will be able to do), and a device already in another account. Reuse the enrollment and approval that exist, and spec/local-channels.md where it fits. Update the threat model.
+- spec/pairing.md: both directions, the Home Screen app, typed codes, who may approve and the threats. (2026-12-22)
+
+## Pair by code: server and SDK ^pair-core needs:js,tests who:claude after:pair-design done:2026-12-22
+
+- Tests: used twice, expired, approved by the wrong account, refused, approved while the new device is offline, and rate limits on guessing the typed code.
+- src/api/pairing.js, one object per code; src/pairing.test.js. The SDK needed no change: the pages are on this origin and use its keys and signed request. (2026-12-22)
+
+## "Add a device" and "I have another device" pages ^pair-pages needs:js,tests who:claude after:pair-core done:2026-12-22
+
+- On the sign-in, sign-up and recovery pages, and on the dashboard. First choice on each, before Google, GitHub or recovery. Tests in two browser contexts, with a fake camera, in each direction.
+- Devices page, /pair.html and first on every sign-in panel; frontend/tests/pairing.spec.js, each direction by camera and by typing, read by the QR reader Safari gets. Signing up and recovering reach it through the dashboard's sign-in panel. (2026-12-22)
+
+## Return to the site that asked ^pair-return needs:js,tests who:claude after:pair-pages done:2026-12-22
+
+- Pairing begun from a site's sign-in ends signed in at that site, with nothing to retype.
+- Pairing on /authorize.html goes on to the site that asked; prompt=select_account opens the choice at once. (2026-12-22)
+
+## Set up the trusted publisher for both packages on npmjs.com ^npm-publisher-setup who:curt needs:ops done:2026-12-21
+
+- The exact settings and the page for each package are in docs/ops/deployment.md §6; the workflow file is publish-npm.yml, the environment npm
+- Owner approved in session 2026-12-21; verify 0.3.0 and CLI 0.2.0 are on npm
+
+## Release the CLI with keys, gates, changes and audience commands; npm still has 0.1.0 without them ^cli-release needs:js,tests after:npm-publisher-setup done:2026-12-21
+
+- Verified npm currently serves CLI 0.1.0 and verifier 0.2.0. npm-release check --strict passed and pack built and tested verifier 0.3.0 plus CLI 0.2.0 in an empty install. Waiting on both npm trusted publishers and owner approval to dispatch publish-npm.yml.
+- Owner approved in session 2026-12-21; npm serves @devicebasedauth/verify 0.3.0 and @devicebasedauth/cli 0.2.0
+
+## Turn on linked sites' events by change request, from the CLI and MCP ^site-events-requests needs:js,docs,tests who:claude done:2026-12-21
+
+- todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
+- Change kind joined_events_enable (topic, sources and budget approved together; carried out once); GET/DELETE /api/v1/joined/events with joined:write and no approval; dba site-events show|share|stop; MCP site_events, share_site_events, stop_site_events
+
+## Make enrollment tokens by change request, from the CLI and MCP ^enrollment-token-requests needs:js,docs,tests who:claude done:2026-12-21
+
+- todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
+- Change kind enrollment_token_create (src/api/token-changes.js), sealed secret collected once; dba enrollment-tokens; MCP list/create/revoke_enrollment_token; src/enrollment-token-changes.test.js, packages/cli/enrollment-tokens.test.js
+
+## Hand a phone's location samples to the CLI, sealed to its key ^location-sample-handoff needs:js,docs,tests who:claude done:2026-12-21
+
+- todo/owner_requests.md, "Owner steps that still need the dashboard, part 2"
+- dba location receive + POST/GET /api/v1/location-handoffs (location_handoff, 49 µ$) + public upload; phone page Send to the CLI; sealing moved to packages/verify/src/sealed.js; src/location-handoffs.test.js, src/cost-counts-handoffs.test.js, packages/cli/location-receive.test.js, tools.spec.js
