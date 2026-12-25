@@ -20,7 +20,9 @@ QR code of a link and as text to type.
 | **Yours shows** | a signed-in device: `POST /api/v1/pairings/offer` | the new one: `…/join { code, request }` | `/pair.html#join-XXXX-XXXX` |
 
 `request` is the `dba-enroll+jwt` of every enrollment, signed by the new device's key. Its `aud` and
-`grants` are ignored: pairing only ever makes a dashboard device. After either call the two devices
+`grants` are ignored: pairing only ever makes a dashboard device. With `requested_account` it joins that
+account or none: a signed-in device of another is refused (`409 account_mismatch`, with the last four
+characters of that account's id as `account_ending`) before the code is spent. After either call the two devices
 are tied together and the rest is the same:
 
 1. The new device polls `…/wait { ticket }`, with the ticket only it was given.

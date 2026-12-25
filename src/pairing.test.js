@@ -92,6 +92,21 @@ describe('pairing (spec/pairing.md)', () => {
     expect(told).not.toHaveProperty('credential');
   });
 
+  it('a new device that names its account pairs with no other, and the code stays good for the right one', async () => {
+    const phone = await newShows({ requested_account: 'alice' });
+    expect(await post('/claim', { code: phone.code }, { auth: 'stranger' })).toMatchObject({ status: 409, body: { code: 'account_mismatch', expected_account: 'alice' } });
+    expect((await waited(phone.ticket)).body.status).toBe('open');
+    expect((await alice('/claim', { code: phone.code })).status).toBe(200);
+    await alice('/approve', { code: phone.code });
+    expect(inspectCredential((await waited(phone.ticket)).body.credential).payload.acct).toBe('alice');
+    // The other way round; the new device learns only the end of the other account's id.
+    const offered = (await alice('/offer')).body;
+    const refused = await post('/join', { code: offered.code, request: (await phoneRequest({ requested_account: 'bob' })).request });
+    expect(refused).toMatchObject({ status: 409, body: { code: 'account_mismatch', expected_account: 'bob', account_ending: 'lice' } });
+    expect(JSON.stringify(refused.body)).not.toContain('alice');
+    expect((await post('/join', { code: offered.code, request: (await phoneRequest({ requested_account: 'alice' })).request })).status).toBe(200);
+  });
+
   it('waits ten minutes for a decision, then forgets everything', async () => {
     const phone = await newShows();
     await alice('/claim', { code: phone.code });

@@ -45,7 +45,7 @@ offers another; and an account a site has refused is not remembered for that sit
 | Way in | Today | Gap |
 |---|---|---|
 | Enrollment that names an account (`requested_account`; `dba enroll --account`, `--site`) | Approving as another is refused, 409 `account_mismatch`; the page offers to switch | Built 2026-12-23, but npm's CLI is 0.2.0, without the options. Optional, so forgetting it changes nothing |
-| The same from a web page | The SDK's `enrollmentRequest()` copies known fields only, so a `requested_account` given to `enroll()` is dropped without a word | A site cannot name the account |
+| The same from a web page | `enroll({ account })` or `enroll({ owner_of })`, and an option the SDK does not know is refused | Built 2026-12-24, SDK v1.14.0 |
 | Switching on the approval page (`wrongAccount` in `frontend/js/approve.js`) | Signs the whole browser out. A browser that is one of the account's devices is told to use a private window | Against decision 2 |
 | Google or GitHub sign-in (`renderSignIn` in `frontend/js/auth.js`) | Any sign-in counts, whatever account it opens | The wrong button gives the wrong account, or a new one |
 | The server (`authenticate` in `src/auth/middleware.js`) | Compares `DBA-Account` with the account the caller opens before that account is asked anything | Built 2026-12-24; no page sends it yet (`^ra-pages`) |
@@ -85,11 +85,12 @@ in to nothing until the check passes. Reloading or going back must not get past 
 - The site gets a code only for that account; `oidcAuthorize` checks it again on the server.
 - Publish what is supported in the discovery document, and explain it in the docs for sites.
 
-### `^ra-sdk`: the browser SDK names it too
+### `^ra-sdk`: the browser SDK names it too (built 2026-12-24)
 
-`enroll({ account })` sends `requested_account`, and the credential that comes back is compared before it is
-saved. Refuse options the SDK does not know instead of dropping them. Following `^request-account`, allow "the
-account that owns this site".
+`enroll({ account })` sends `requested_account`, and `owner_of: 'example.com'` the account that owns that site.
+The credential that comes back is compared before it is saved. Options the SDK does not know are refused
+(`packages/browser-sdk/enrollment-request.js`). Pairing honours the name too: a code is not spent on a device of
+another account ([spec/pairing.md](../spec/pairing.md) §1). Tests: `enroll-account.test.js` beside the SDK.
 
 ### `^ra-grantors`: say it before Approve
 

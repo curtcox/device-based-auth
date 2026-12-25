@@ -70,7 +70,7 @@ async function requestLineage(payload, jwk, env) {
  * lifetimeRequested }. return_origin and requested_by (the web page that asked through the
  * embeddable frame, spec/frame.md §8) are each an https origin, or http on a loopback host.
  */
-export async function readEnrollRequest(jws, { defaults, env, allowManifest = false } = {}) {
+export async function readEnrollRequest(jws, { defaults, env, allowManifest = false, allowAccount = allowManifest } = {}) {
   const { jwk, payload: asked } = await openEnrollRequest(jws);
   // With an enrollment token the template supplies aud and grants the request leaves out.
   let payload = { ...asked, aud: asked.aud ?? defaults?.aud, grants: asked.grants ?? defaults?.grants };
@@ -90,7 +90,8 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
   assert(Number.isSafeInteger(lifetime) && lifetime >= LIFETIME.min && lifetime <= LIFETIME.max, 'invalid_lifetime', 'lifetime_seconds out of range');
   const returnOrigin = requestOrigin(payload, 'return_origin');
   const requestedBy = requestOrigin(payload, 'requested_by');
-  assert(allowManifest || (payload.revocation_observers === undefined && payload.requested_account === undefined), 'invalid_request', 'Broker account binding and revocation observers require interactive enrollment');
+  assert(allowManifest || payload.revocation_observers === undefined, 'invalid_request', 'Revocation observers require interactive enrollment');
+  assert(allowAccount || payload.requested_account === undefined, 'invalid_request', 'Naming the account that must approve (requested_account) requires interactive enrollment');
   checkConfirmProposal(payload.confirm, allowManifest);
   const observers = enrollmentObservers(payload.revocation_observers, requestedBy, payload.aud);
   const account = requestedAccount(payload.requested_account);

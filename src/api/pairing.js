@@ -39,10 +39,23 @@ function networkOf(request) {
   return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':');
 }
 
-/** The new device, from its signed request; what it asks for is ignored (it becomes a dashboard device). */
+/**
+ * The new device, from its signed request; what it asks for is ignored (it becomes a dashboard
+ * device), except the one account it may join (`requested_account`), if it names one.
+ */
 async function newDevice(jws, env) {
-  const { jwk, payload, lifetime, attestation } = await readEnrollRequest(jws, { env, defaults: { aud: [appAudience(env)], grants: DASHBOARD_GRANTS } });
-  return { jwk, lifetime, attestation, device: cleanDevice(payload.device) };
+  const { jwk, payload, lifetime, attestation, account } = await readEnrollRequest(jws, { env, allowAccount: true, defaults: { aud: [appAudience(env)], grants: DASHBOARD_GRANTS } });
+  return { jwk, lifetime, attestation, device: cleanDevice(payload.device), ...(account ? { account } : {}) };
+}
+
+/**
+ * A new device that names its account pairs with no other: refused before the code is spent. Either
+ * side may hear this, and the new one may know only the end of the other's account id.
+ */
+function requireWantedAccount(joining, account) {
+  const wanted = joining?.account;
+  if (!wanted || !account || wanted === account) return;
+  assert(false, 'account_mismatch', `The new device is only for account ${wanted}, and the signed-in device is on another one, ending in ${accountEnding(account)}`, 409, { expected_account: wanted, account_ending: accountEnding(account) });
 }
 
 const waitTicket = (env, code, id) => signToken(TICKET, { code, id, exp: seconds(Date.now() + PAIRING_LIMITS.keepMs) }, env.TOKEN_SIGNING_KEY);
@@ -76,6 +89,7 @@ export async function joinPairing(request, env) {
   const body = await readJson(request, 32768);
   const code = readCode(body.code);
   const joining = await newDevice(body.request, env);
+  requireWantedAccount(joining, (await pairing(env, code, 'pair-get'))?.account);
   const entry = await pairing(env, code, 'pair-read', { kind: 'offer', network: networkOf(request), patch: { joining, number: twoDigits() } });
   return { status: 'read', ticket: await waitTicket(env, code, entry.id), interval: POLL_INTERVAL, ...readBy(entry) };
 }
@@ -85,6 +99,7 @@ export async function claimPairing(request, env, auth) {
   const { code: typed } = await readJson(request, 1024);
   const code = readCode(typed);
   await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: 'pair-claim', limit: PAIRING_LIMITS.claimsPerMinute, window_ms: MINUTE });
+  requireWantedAccount((await pairing(env, code, 'pair-get'))?.joining, auth.account);
   const entry = await pairing(env, code, 'pair-read', { kind: 'request', network: networkOf(request), patch: { account: auth.account, by: nameOf(auth), number: twoDigits() } });
   return approverView(env, auth, code, entry);
 }

@@ -19,15 +19,12 @@ import { createMessage } from '../verify/src/message.js';
 import { createPeer } from '../verify/src/peer.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '../verify/src/server-net.js';
+import { approvalSeconds, checkEnrollment, signEnrollmentRequest } from './enrollment-request.js';
+import { DBAError } from './error.js';
 
-export const VERSION = '1.13.0';
+export const VERSION = '1.14.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
-
-function approvalSeconds(timeoutMs) {
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 96 * 3600000) throw new DBAError('Approval timeout must be positive and at most 96 hours', 'invalid_timeout');
-  return Math.ceil(timeoutMs / 1000);
-}
 
 /** The nonce a request's DPoP proof carried, or undefined. */
 const proofNonce = headers => headers.DPoP ? decodeJws(headers.DPoP).payload.nonce : undefined;
@@ -48,11 +45,6 @@ async function idb(mode, fn) {
       tx.oncomplete = () => resolve(request?.result); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
     });
   } finally { db.close(); }
-}
-
-/** An error carrying the server's machine-readable code. */
-export class DBAError extends Error {
-  constructor(message, code, details = {}) { super(message); this.code = code; Object.assign(this, details); }
 }
 
 /** The longest delay setTimeout honours. */
@@ -164,25 +156,27 @@ export class DBA {
   /**
    * Ask the account owner to approve this device. Opens the approval page in a popup (call from a
    * click handler so it is not blocked) and resolves with the credential.
-   * @param {object} request { aud: string[], grants: object[], device?: {name, kind}, lifetime_seconds?, link_home? }
+   * @param {object} request { aud: string[], grants: object[], device?: {name, kind}, lifetime_seconds?, confirm?, manifest?, link_home?, account?, owner_of? }
    *   link_home: another DBA slot on this page holding a credential. This slot takes its key, and
    *   the account that issued its credential is named as the device's home (spec/home-links.md).
+   *   account: the only account that may approve; owner_of: the same, as the owner of that registered site.
+   *   A credential from any other account is refused (account_mismatch) and not kept.
    * @param {object} [options] { popup: true, onApprovalUrl(url), timeoutMs, enrollmentToken }
    *   timeoutMs sets both the server approval window and local wait (default 15 minutes, up to 96 hours).
    *   enrollmentToken: a dbae_… token the owner created (kiosks, fleets); the credential is issued
    *   at once without a popup, and aud/grants may be left out to take the token's.
    */
-  async enroll(request, { popup = true, onApprovalUrl, timeoutMs = 15 * 60000, enrollmentToken } = {}) {
-    // A browser can enforce only server latency (net.server, B10 N7): refuse the rest up front.
-    if ((request?.grants || []).some(g => g?.net?.server?.addresses || g?.net?.server?.route)) throw new DBAError('A browser cannot check server addresses or relays (net.server.addresses, net.server.route); enroll this device without them', 'server_rules_unenforceable');
-    const approval_timeout_seconds = approvalSeconds(timeoutMs);
-    if (request?.link_home) await this.useKeyOf(request.link_home);
-    const signed = await this.enrollmentRequest(request);
+  async enroll(request = {}, options = {}) {
+    const { popup = true, onApprovalUrl, timeoutMs = 15 * 60000, enrollmentToken } = options;
+    const approval_timeout_seconds = checkEnrollment(request, { ...options, timeoutMs });
+    const { owner_of, ...asked } = request;
+    if (owner_of) asked.account = await this.ownerOf(owner_of);
+    if (request.link_home) await this.useKeyOf(request.link_home);
+    const signed = await this.enrollmentRequest(asked);
     if (enrollmentToken) {
       // Pre-approved by the owner (a kiosk or fleet): issued at once, no approval popup.
       const issued = await this.api('/api/v1/enrollments/redeem', { method: 'POST', body: { request: signed, enrollment_token: enrollmentToken } });
-      this.state.credential = issued.credential; await this.save();
-      return issued.credential;
+      return this.keep(issued.credential);
     }
     const started = await this.api('/api/v1/enrollments', { method: 'POST', body: { request: signed, approval_timeout_seconds } });
     const win = popup ? window.open(started.approval_url, 'devicebasedauth-approve', 'popup,width=520,height=760') : null;
@@ -209,8 +203,22 @@ export class DBA {
       };
       setTimeout(poll, (started.interval || 3) * 1000);
     });
-    this.state.credential = result.credential; await this.save();
-    return result.credential;
+    return this.keep(result.credential, asked.account);
+  }
+
+  /** The account that owns a registered site, from its public record. */
+  async ownerOf(site) {
+    const { owner } = await this.api(`/api/v1/audiences/${encodeURIComponent(site.toLowerCase())}`);
+    if (!owner) throw new DBAError(`The server did not say which account owns ${site}`, 'unknown_owner');
+    return owner;
+  }
+
+  /** Keep a new credential in this slot, unless it is of another account than the one asked for. */
+  async keep(credential, expected) {
+    const { acct } = inspectCredential(credential).payload;
+    if (expected && acct !== expected) throw new DBAError(`Account ${acct} approved this device, and only ${expected} was asked to; its credential was not kept`, 'account_mismatch', { account: acct, expected_account: expected });
+    this.state.credential = credential; await this.save();
+    return credential;
   }
 
   /** Take another slot's key, for a second credential on the same device (link_home). */
@@ -224,11 +232,7 @@ export class DBA {
   }
 
   /** An enrollment request (dba-enroll+jwt) signed by this slot's key. */
-  async enrollmentRequest(request = {}) {
-    const { privateKey, publicJwk } = await this.key();
-    const device = { name: defaultDeviceName(), kind: 'browser', ...request.device, key_protection: 'webcrypto-nonextractable' };
-    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...(request.aud ? { aud: request.aud } : {}), ...(request.grants ? { grants: request.grants } : {}), ...(request.manifest ? { manifest: request.manifest, requested_by: location.origin } : {}), device, ...(request.lifetime_seconds ? { lifetime_seconds: request.lifetime_seconds } : {}), ...(request.confirm ? { confirm: request.confirm } : {}), ...(request.link_home ? { prior_credential: request.link_home.credential, link_home: true } : {}), return_origin: location.origin }, privateKey);
-  }
+  async enrollmentRequest(request = {}) { return signEnrollmentRequest(request, await this.key()); }
 
   /** A fresh key for a new identity, refusing to drop a credential that still works. */
   async freshKey(replace) {
@@ -524,11 +528,4 @@ export class DBA {
   static inspect(jws) { return inspectCredential(jws); }
 }
 
-function defaultDeviceName() {
-  const ua = navigator.userAgent;
-  const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
-  return `${browser}${os ? ` on ${os}` : ''} (${location.host})`;
-}
-
-export { describeGrant };
+export { describeGrant, DBAError };
