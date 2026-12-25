@@ -306,7 +306,7 @@ the detail.
     DBA-Account header, checked for every kind of sign-in before the account's object is called (409 account_mismatch); Clerk's webhook opens no account, the first accepted request does and reads the address from Clerk. src/named-account.test.js
   - [/] Pages: a wrong sign-in opens nothing ^ra-pages needs:js,tests who:claude after:ra-server
   - [ ] Let a site name the account (OpenID Connect) ^ra-site needs:js,docs,tests who:claude after:ra-pages
-  - [ ] SDK: enroll() names the account, never drops it ^ra-sdk needs:js,tests who:claude
+  - [/] SDK: enroll() names the account, never drops it ^ra-sdk needs:js,tests who:claude
   - [ ] Say before Approve that a site refuses this account ^ra-grantors needs:js,tests who:claude
   - [ ] Remember a browser's accounts and how each signs in ^ra-remember needs:js,tests who:claude after:ra-pages
   - [ ] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages
