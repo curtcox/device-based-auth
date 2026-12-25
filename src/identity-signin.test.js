@@ -129,9 +129,9 @@ describe('vendor sign-in adapters (VX7)', () => {
     const fakeJwt = payload => `${b64u(new TextEncoder().encode(JSON.stringify({ alg: 'RS256' })))}.${b64u(new TextEncoder().encode(JSON.stringify(payload)))}.sig`;
     const seen = { openaiRevoked: [], anthropicRevoked: [], anthropicAssertion: null };
     let openaiClaims = null; let anthropicClaims = null;
-    env.DBA_WORKLOAD_KEYS = wlKeys;
     env.OPENAI_SIGNIN_CLIENT_ID = 'oa_client_1';
     env.ANTHROPIC_OAUTH_CLIENT_ID = 'cl_client_1';
+    env.WORKLOAD_KEYS = wlKeys;
     env.PROVIDER_FLAGS = JSON.stringify({ github_app: true, microsoft_operator_app: true, google_operator_client: true, openai_signin: true, anthropic_signin: true });
     env.PROVIDER_FETCH = async (url, init) => {
       const href = String(url);

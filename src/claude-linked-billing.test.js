@@ -25,8 +25,8 @@ beforeEach(async () => {
     workloadKeys = JSON.stringify([{ kid: 'wl-1', alg: 'ES256', jwk: await crypto.subtle.exportKey('jwk', pair.privateKey) }]);
   }
   env = await testEnv({
-    DBA_WORKLOAD_KEYS: workloadKeys,
     ANTHROPIC_OAUTH_CLIENT_ID: CLIENT_ID,
+    WORKLOAD_KEYS: workloadKeys,
     DBA_OPERATOR_PAYERS: JSON.stringify({ anthropic: { organization_id: 'org_dba_operator' } }),
     PROVIDER_FLAGS: JSON.stringify({ anthropic_linked_billing: true, anthropic_wif: true })
   });

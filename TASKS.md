@@ -309,6 +309,8 @@ the detail.
     33 helpers shared; scripts/copied-helpers.mjs and its test find the next copy
   - [x] Share the CLI's copied helpers (clean, day, print) with its next release ^cli-copied-helpers who:claude needs:js,tests done:2026-12-25
     packages/cli/text.js, printResult, one base64; the check covers the CLI, and a test that npm packs every module. Goes out with cli 0.3.1
+  - [x] Claude sign-in and Linked billing look for the workload keys under a name the Worker never gets. List every setting the Worker reads, with a test ^worker-settings who:claude needs:js,docs,tests done:2026-12-25
+    Read as WORKLOAD_KEYS now; docs/ops/vendor-settings.md; scripts/worker-settings.test.js holds code, deploy and docs together
 
 
 ## Several approvers and stronger proof of the person

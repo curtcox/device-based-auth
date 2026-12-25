@@ -63,7 +63,8 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 
 The push skips empty values and never deletes a Worker secret, so clearing a GitHub variable does
 not undo it: set it to another value (`DBA_LAUNCH_APPROVED=false`) or run
-`npx wrangler secret delete NAME`. One optional setting has no GitHub mapping and is set by
+`npx wrangler secret delete NAME`. The vendor integrations' settings are in
+[vendor-settings.md](vendor-settings.md). One other optional setting has no GitHub mapping and is set by
 hand with `npx wrangler secret put NAME`: `COST_SAFETY_BRAKE_CENTS` (the brake's monthly
 projection limit, default 2500 = $25, which is what the [loss budget](loss-budget.md) allows). `GIT_SHA` is set by the deploy itself. Settings
 that exist only for local work (`STATUS_PUBLISH_DELAY_MS`, and the attestation test roots and

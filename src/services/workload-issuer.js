@@ -29,6 +29,9 @@ async function localKeys() {
   return keys;
 }
 
+/** Does this server have workload keys to sign with (WORKLOAD_KEYS; local mode makes its own)? */
+export const workloadIssuerConfigured = env => Boolean(env.WORKLOAD_KEYS) || env.ENVIRONMENT === 'local';
+
 /** The configured workload keys (throws 503 workload_issuer_unconfigured when there are none). */
 async function workloadKeys(env) {
   const source = env.WORKLOAD_KEYS ?? (env.ENVIRONMENT === 'local' ? 'local' : '');

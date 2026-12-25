@@ -25,7 +25,7 @@ const SEAL_CONTEXT = account => ({ account, gateId: 'claude-linked-billing' });
 
 function requireLinkedBilling(env) {
   assert(linkedBillingEnabled(env), 'feature_disabled', 'Claude Linked billing is turned off on this server (flag anthropic_linked_billing)', 503);
-  assert(linkedBillingConfigured(env), 'feature_not_configured', 'Claude Linked billing is not configured on this server (ANTHROPIC_OAUTH_CLIENT_ID, DBA_OPERATOR_PAYERS, DBA_WORKLOAD_KEYS, GATE_SEALING_KEYS)', 503);
+  assert(linkedBillingConfigured(env), 'feature_not_configured', 'Claude Linked billing is not configured on this server (ANTHROPIC_OAUTH_CLIENT_ID, DBA_OPERATOR_PAYERS, WORKLOAD_KEYS, GATE_SEALING_KEYS)', 503);
 }
 
 /** GET /api/v1/claude/linked-billing: whether it is offered, and this account's connection. */

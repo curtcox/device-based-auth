@@ -10,7 +10,7 @@
  */
 import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
-import { mintWorkloadJwt, operatorSubject } from '../../services/workload-issuer.js';
+import { mintWorkloadJwt, operatorSubject, workloadIssuerConfigured } from '../../services/workload-issuer.js';
 import microsoftDescriptor from '../microsoft.js';
 import { actionFor } from '../registry.js';
 import { HOUR_SECONDS } from '../../utils/time.js';
@@ -27,7 +27,7 @@ const ALLOWED_HOSTS = new Set(microsoftDescriptor.audience.hosts);
 
 /** True when the Microsoft operator app has a client id plus either workload keys (FIC) or a fallback secret. */
 export function msOperatorConfigured(env) {
-  return Boolean(env.MS_OPERATOR_CLIENT_ID && (env.MS_OPERATOR_CLIENT_SECRET || env.WORKLOAD_KEYS || env.ENVIRONMENT === 'local'));
+  return Boolean(env.MS_OPERATOR_CLIENT_ID && (env.MS_OPERATOR_CLIENT_SECRET || workloadIssuerConfigured(env)));
 }
 
 /**

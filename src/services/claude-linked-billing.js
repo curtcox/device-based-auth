@@ -9,7 +9,7 @@
 import { assert } from '../utils/errors.js';
 import { flagEnabled } from '../providers/registry.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
-import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
+import { mintWorkloadJwt, operatorSubject, workloadIssuerConfigured } from './workload-issuer.js';
 import { operatorToken } from './broker-operator.js';
 import { vendorUserId } from './broker.js';
 import { b64u } from '../../packages/verify/src/jose.js';
@@ -41,7 +41,7 @@ export const linkedBillingEnabled = env => flagEnabled(env, 'anthropic_linked_bi
 
 /** True when all operator bindings needed for Linked billing are configured. */
 export function linkedBillingConfigured(env) {
-  return Boolean(env.ANTHROPIC_OAUTH_CLIENT_ID && env.GATE_SEALING_KEYS && env.DBA_WORKLOAD_KEYS && operatorAnthropicTarget(env));
+  return Boolean(env.ANTHROPIC_OAUTH_CLIENT_ID && env.GATE_SEALING_KEYS && workloadIssuerConfigured(env) && operatorAnthropicTarget(env));
 }
 
 /** True when Linked billing is both enabled and configured. */
