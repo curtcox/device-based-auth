@@ -32,10 +32,10 @@ import { decodeJws } from '../../../packages/verify/src/jose.js';
 import google from './google.js';
 import { FORM_WATCH_RE } from './watch-google-forms.js';
 import { SUBSCRIPTION_RE, eventsItem, subscriptionInstall } from './watch-google-events.js';
+import { cut } from '../../utils/vendor-fields.js';
 
 const GOOGLE_CONFIGURATION = 'https://accounts.google.com/.well-known/openid-configuration';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
-const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
 
 /** The push URL, which is also the token's audience. */
 const pushUrl = env => `${issuerName(env)}/api/v1/google/push`;

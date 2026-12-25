@@ -6,9 +6,9 @@
  * SES_SECRET_ACCESS_KEY. Without them no email is queued or charged. env.EMAIL_FETCH replaces
  * fetch in tests.
  */
+import { hex } from '../utils/bytes.js';
 
 const te = new TextEncoder();
-const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
 
 async function sha256Hex(data) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? te.encode(data) : data)));

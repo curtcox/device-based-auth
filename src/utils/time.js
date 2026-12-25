@@ -12,3 +12,9 @@ export const WEEK = 7 * DAY;
 export const MINUTE_SECONDS = 60;
 export const HOUR_SECONDS = 60 * MINUTE_SECONDS;
 export const DAY_SECONDS = 24 * HOUR_SECONDS;
+
+/** The UTC month an instant falls in, "2026-12": what monthly caps and allowances count by. */
+export const monthOf = ms => new Date(ms).toISOString().slice(0, 7);
+
+/** An instant as an owner reads it in a notice: "2026-12-25 14:05 UTC". */
+export const utcMinute = ms => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;

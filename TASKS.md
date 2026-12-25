@@ -305,7 +305,8 @@ the detail.
     scripts/markdown-links.test.js checks files and headings; the three old status rows are one file in done/
   Found 2026-12-25 by comparing exports, flags, prices and environment variables with what reads them
   - [ ] Stop pruning mcpsub: rows in account-do.js: the last ones ended by 2027-01-02 ^mcpsub-prune who:claude needs:js start:2027-01-04
-  - [/] One copy of each small helper in src/ and the pages, and a check that finds the next copy ^copied-helpers who:claude needs:js,tests
+  - [x] One copy of each small helper in src/ and the pages, and a check that finds the next copy ^copied-helpers who:claude needs:js,tests done:2026-12-25
+    33 helpers shared; scripts/copied-helpers.mjs and its test find the next copy
   - [ ] Share the CLI's copied helpers (clean, day, print) with its next release ^cli-copied-helpers who:claude needs:js,tests
 
 

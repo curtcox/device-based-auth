@@ -4,7 +4,7 @@ import { randomId } from '../../utils/ids.js';
 import { emailConfigured, emailLine, sendEmail } from '../../services/email.js';
 import { NOTICE_INTERVAL_MS } from '../../services/push.js';
 import { scheduleCompaction } from './shared.js';
-import { MINUTE } from '../../utils/time.js';
+import { MINUTE, utcMinute } from '../../utils/time.js';
 import { dashboardLink } from '../../utils/dashboard-link.js';
 
 /** Wait before the second and third attempt when SES did not take a message. */
@@ -137,27 +137,26 @@ export class AccountEmail {
         const cred = await tx.get(`cred:${e.cid}`);
         const device = await tx.get(`device:${e.device_id || cred?.device_id}`);
         const aud = (e.aud || cred?.aud || []).join(', ');
-        lines.push(`- ${utc(e.at)}  ${e.type === 'credential.rotated' ? 'rotated' : 'issued'}  ${emailLine(device?.name, 64) || 'a device'} for ${emailLine(aud, 120)}  (${e.cid})`);
+        lines.push(`- ${utcMinute(e.at)}  ${e.type === 'credential.rotated' ? 'rotated' : 'issued'}  ${emailLine(device?.name, 64) || 'a device'} for ${emailLine(aud, 120)}  (${e.cid})`);
       }
       const more = events.length > DIGEST_LINES ? `\n…and ${events.length - DIGEST_LINES}${events.length === DIGEST_SCAN ? '+' : ''} more.` : '';
       const count = `${events.length}${events.length === DIGEST_SCAN ? '+' : ''}`;
       const id = randomId('mail', 10);
       await tx.put(`mailq:${new Date(now).toISOString()}:${id}`, {
         id, subject: `${count} credential${events.length === 1 ? '' : 's'} issued or rotated`,
-        text: emailBody(this.env, { body: `Credentials issued or moved to a new key on your account since ${utc(digest.since)}:\n\n${lines.join('\n')}${more}`, link: dashboardLink(this.env, '#credentials', account), at: now, account }),
+        text: emailBody(this.env, { body: `Credentials issued or moved to a new key on your account since ${utcMinute(digest.since)}:\n\n${lines.join('\n')}${more}`, link: dashboardLink(this.env, '#credentials', account), at: now, account }),
         at: now, send_at: now, attempts: 0
       });
     });
   }
 }
 
-const utc = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
 /** Plain text: what happened, when, where to look, and why this email came. */
 function emailBody(env, { body, link, at, account }) {
   return [
     body, '',
-    `When: ${utc(at)}`,
+    `When: ${utcMinute(at)}`,
     `Review: ${link}`, '',
     'If this was not you, sign in, revoke what you do not recognise, and change your sign-in.', '',
     '--',

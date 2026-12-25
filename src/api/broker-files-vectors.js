@@ -12,9 +12,9 @@ import { assert, isObject } from '../utils/errors.js';
 import { checkLink, linkParam, listQuery, noOtherMembers, readBrokerJson } from '../services/broker-input.js';
 import { requireModelGrant } from './broker.js';
 import { jsonInit, linkAnswer, linkExchange, linkRefusal, payThroughLink } from './broker-link.js';
+import { OPENAI_FILE_ID } from '../services/broker-ids.js';
 
 const VS_ID = /^vs_[A-Za-z0-9_-]{4,120}$/;
-const OPENAI_FILE_ID = /^file-[A-Za-z0-9_-]{4,120}$/;
 const CLAUDE_FILE_ID = /^file_[A-Za-z0-9_-]{4,120}$/;
 const FILENAME_RE = /^[A-Za-z0-9._-]{1,128}$/;
 const MAX_CLAUDE_FILE_BYTES = 10 * 1024 * 1024;

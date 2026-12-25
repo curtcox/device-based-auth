@@ -18,6 +18,7 @@ import { children, parseOne, expectTag, decodeOid, concat, integerHex, decodeTim
 import { unb64u } from '../../packages/verify/src/jose.js';
 import { parseCertificate, basicConstraints, requireCaChain, requireRootedChain, signedByAny } from './x509-verify.js';
 import { DAY, HOUR, MINUTE, HOUR_SECONDS } from '../utils/time.js';
+import { equalBytes, fromBase64 } from '../utils/bytes.js';
 
 /**
  * Microsoft TPM Root Certificate Authority 2014 (RSA-4096, valid 2014-12-10 to 2039-12-10),
@@ -49,9 +50,7 @@ const MAX_CHAIN = 5;
 const MAX_PART_BYTES = 8192;
 const SKEW_MS = 5 * MINUTE;
 
-const invalid = message => new ApiError(400, 'invalid_attestation', `TPM attestation rejected: ${message}`);
-const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
-const equalBytes = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+export const invalid = message => new ApiError(400, 'invalid_attestation', `TPM attestation rejected: ${message}`);
 const digest = async (hash, bytes) => new Uint8Array(await crypto.subtle.digest(hash, bytes));
 
 /** The root certificate's SubjectPublicKeyInfo (DER). */

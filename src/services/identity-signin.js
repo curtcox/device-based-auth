@@ -31,12 +31,12 @@ import githubAdapter, { GITHUB_USER_AGENT } from '../providers/platform/github.j
 import microsoftAdapter, { MS_USER_AGENT, msOperatorClientAuth, msOperatorConfigured } from '../providers/platform/microsoft.js';
 import googleAdapter, { GOOGLE_USER_AGENT } from '../providers/platform/google.js';
 import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
-import { LINKED_BILLING_AUDIENCE, LINKED_BILLING_ISSUER } from './claude-linked-billing.js';
+import { LINKED_BILLING_AUDIENCE, LINKED_BILLING_ISSUER, pkceChallenge } from './claude-linked-billing.js';
 import { b64u, decodeJws } from '../../packages/verify/src/jose.js';
 import { MINUTE } from '../utils/time.js';
+import { UUID } from '../utils/ids.js';
 
 export const LINK_STATE_MS = 10 * MINUTE;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MSA_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 const DBA_UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
@@ -44,10 +44,6 @@ const audIncludes = (aud, expected) => aud === expected || (Array.isArray(aud) &
 const form = (body, ua) => ({ method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': ua }, body: new URLSearchParams(body).toString() });
 const cut = (v, len = 200) => typeof v === 'string' && v ? v.slice(0, len) : undefined;
 const jsonOf = res => res.json().catch(() => ({}));
-
-async function challengeOf(verifier) {
-  return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
-}
 
 /**
  * Who an ID token received directly from the vendor's token endpoint names, after checking its
@@ -221,7 +217,7 @@ export async function startIdentityLink(request, env, auth) {
   const nonce = b64u(crypto.getRandomValues(new Uint8Array(16)));
   const expires_at = Date.now() + LINK_STATE_MS;
   await rpc(env.ACCOUNTS, auth.account, 'identity-link-start', { state, record: { provider: body.provider, verifier, nonce, redirect_uri: redirectUri, expires_at } });
-  return { provider: body.provider, state, expires_at, redirect_uri: redirectUri, authorize_url: signin.authorizeUrl(env, { state, nonce, challenge: await challengeOf(verifier), redirectUri }) };
+  return { provider: body.provider, state, expires_at, redirect_uri: redirectUri, authorize_url: signin.authorizeUrl(env, { state, nonce, challenge: await pkceChallenge(verifier), redirectUri }) };
 }
 
 /** `POST /api/v1/identities/link/finish { state, code }`: read the vendor's proof and link it. */

@@ -7,8 +7,8 @@
 import { api } from './api.js';
 import { h } from './html.js';
 import { checkLabel, labeled, hint } from './help.js';
+import { store } from './storage.js';
 
-const store = () => { try { return window.localStorage; } catch { return null; } };
 const keyFor = site => `dba-share:${site}`;
 function remembered(site) { try { return JSON.parse(store()?.getItem(keyFor(site))) || {}; } catch { return {}; } }
 function remember(site, share) { try { store()?.setItem(keyFor(site), JSON.stringify(share)); } catch { /* storage is full or off: ask again next time */ } }

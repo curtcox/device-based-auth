@@ -9,7 +9,8 @@
  */
 import { h, $, replace, notice, copyButton, jsonBlock, money, dl } from '../html.js';
 import { initAuth, authHeaders, signedInLabel, authMode } from '../auth.js';
-import { labeled, checkLabel, buttonHelp } from '../help.js';
+import { labeled, checkLabel } from '../help.js';
+import { copyRow, shellQuote } from './common.js';
 
 const form = $('#explorer-form');
 const out = $('#explorer-result');
@@ -138,17 +139,14 @@ function buildUrl() {
 }
 
 /** A row of buttons with a hint for each (frontend/js/help.js). */
-const copyRow = pairs => [h('div', { class: 'actions' }, pairs.map(([button]) => button)), buttonHelp(pairs)];
-
-const quote = text => `'${text.replaceAll("'", "'\\''")}'`;
 
 /** A curl command a developer can run with their own key (never with this page's sign-in). */
 function curlCommand(method, url, body) {
   const parts = ['curl', '-sS'];
   if (method !== 'GET') parts.push('-X', method);
   if (form.elements.auth.value !== 'none') parts.push('-H', '"Authorization: ApiKey $DBA_API_KEY"');
-  if (body !== undefined) parts.push('-H', quote('Content-Type: application/json'), '-d', quote(JSON.stringify(body)));
-  parts.push(quote(url));
+  if (body !== undefined) parts.push('-H', shellQuote('Content-Type: application/json'), '-d', shellQuote(JSON.stringify(body)));
+  parts.push(shellQuote(url));
   return parts.join(' ');
 }
 

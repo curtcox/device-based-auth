@@ -5,7 +5,7 @@
 import { api } from './api.js';
 import { h, usd, date, notice } from './html.js';
 import { withHelp } from './help.js';
-import { state, enc, flash, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
+import { state, enc, errorBox, confirmButton, busy, refreshStrip, reveal, done } from './dashboard.js';
 
 const pathOf = name => `/api/v1/audience-takeovers/${enc(name)}`;
 const checkPrice = () => state.config.prices.read;
@@ -19,8 +19,6 @@ const PROOF_PROBLEMS = {
   account_mismatch: 'The proof the site publishes names another account.', hostname_mismatch: 'The proof the site publishes is for another domain.',
   invalid_or_expired_challenge: 'The proof the site publishes has expired: each one works for 15 minutes.'
 };
-
-const done = async text => { await refreshStrip(); await render(); flash('success', text); };
 
 /** Ask for the site, or finish taking it, and show in `out` what to do next. */
 async function takeOver(name, out) {

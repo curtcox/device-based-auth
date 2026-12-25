@@ -7,7 +7,7 @@ import { scheduleCompaction } from './shared.js';
 import { FIRST_PARTY } from '../../services/first-party.js';
 import { CONNECTOR_LIFETIME, MAX_CONNECTORS, siteNamespace } from '../../services/connectors.js';
 import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
-import { DAY_SECONDS } from '../../utils/time.js';
+import { DAY_SECONDS, monthOf } from '../../utils/time.js';
 
 /** A record's grant for one site (its actions are all in that site's namespace). */
 const siteGrant = (record, site) => { const ns = siteNamespace(record, site); return record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`))); };
@@ -237,7 +237,7 @@ export class AccountGateway {
 }
 
 const visibleAgentKey = (r, now = Date.now()) => {
-  const month = new Date(now).toISOString().slice(0, 7);
+  const month = monthOf(now);
   const spent = r.agent_key?.spend?.month === month ? r.agent_key.spend.microdollars : 0;
   return { cid: r.cid, name: r.client_name, sites: r.aud, actions: r.grants.flatMap(g => g.actions), created_at: r.created_at, expires_at: r.exp, revoked_at: r.revoked_at ?? null,
     cap_microdollars: r.agent_key?.cap ?? null, spent_this_month_microdollars: spent };

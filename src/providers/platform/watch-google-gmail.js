@@ -19,6 +19,7 @@
 import { assert } from '../../utils/errors.js';
 import { googleCall } from './google-call.js';
 import { DAY, HOUR } from '../../utils/time.js';
+import { cut, listOf } from '../../utils/vendor-fields.js';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users';
 const RENEW_WINDOW_MS = 36 * HOUR;
@@ -29,8 +30,6 @@ const READONLY = 'https://www.googleapis.com/auth/gmail.readonly';
 export const GMAIL_EVENTS = Object.freeze(['gmail.message.added']);
 const MAILBOX_RE = /^mailbox:([^@\s:/?#]{1,64}@[A-Za-z0-9.-]{4,253})$/;
 
-const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
-const list = v => Array.isArray(v) ? v : [];
 const userPath = source => `${GMAIL}/${encodeURIComponent(source.id)}`;
 
 /** `mailbox:<email>` → the source, or null when it is not a mailbox. */
@@ -64,7 +63,7 @@ const opened = (res, source, now) => ({
 
 function headersOf(message) {
   const out = {};
-  for (const h of list(message?.payload?.headers)) {
+  for (const h of listOf(message?.payload?.headers)) {
     const name = String(h?.name || '').toLowerCase();
     if (['from', 'subject', 'date'].includes(name) && !out[name]) out[name] = cut(h.value, 200);
   }
@@ -76,7 +75,7 @@ async function messageItem(env, token, watch, m) {
   const item = { id: cut(m.id, 100), ...(m.threadId ? { thread_id: cut(m.threadId, 100) } : {}) };
   try {
     const full = await googleCall(env, token, `${userPath(watch.source)}/messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date&fields=id,threadId,labelIds,internalDate,payload/headers`);
-    Object.assign(item, headersOf(full), { label_ids: list(full.labelIds).slice(0, 10).map(l => cut(String(l), 60)) });
+    Object.assign(item, headersOf(full), { label_ids: listOf(full.labelIds).slice(0, 10).map(l => cut(String(l), 60)) });
     if (Number(full.internalDate)) item.received_at = new Date(Number(full.internalDate)).toISOString();
   } catch (err) {
     item.item_unavailable = String(err.code || 'error').slice(0, 64);
@@ -116,7 +115,7 @@ export default {
     try {
       for (let n = 0; n < MAX_PAGES; n++) {
         const data = await googleCall(env, token, `${userPath(watch.source)}/history?startHistoryId=${encodeURIComponent(c.history_id)}&historyTypes=messageAdded&labelId=INBOX&maxResults=${MAX_CHANGES}${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
-        const messages = list(data.history).flatMap(h => list(h?.messagesAdded)).map(a => a?.message).filter(m => typeof m?.id === 'string');
+        const messages = listOf(data.history).flatMap(h => listOf(h?.messagesAdded)).map(a => a?.message).filter(m => typeof m?.id === 'string');
         for (const message of messages) if (!added.some(m => m.id === message.id)) added.push(message);
         if (typeof data.historyId === 'string') latest = data.historyId.slice(0, 40);
         page = typeof data.nextPageToken === 'string' ? data.nextPageToken.slice(0, 2048) : null;

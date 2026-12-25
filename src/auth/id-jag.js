@@ -13,9 +13,10 @@
  */
 import { decodeJws } from '../../packages/verify/src/jose.js';
 import { verifyJwt } from '../../packages/verify/src/jwt.js';
-import { assert, ApiError } from '../utils/errors.js';
+import { assert } from '../utils/errors.js';
 import { issuerJwks } from '../services/oidc-keys.js';
 import { HOUR_SECONDS } from '../utils/time.js';
+import { refuse } from './assertions.js';
 
 export const JWT_BEARER = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 const ID_JAG_TYP = 'oauth-id-jag+jwt';
@@ -31,8 +32,6 @@ export function cleanAssertionIssuer(input) {
   assert(url.protocol === 'https:' && !url.search && !url.hash && !url.username && !url.password && !url.port && url.href.replace(/\/$/, '') === input.replace(/\/$/, ''), 'invalid_issuer', 'issuer must be a plain https URL (no port, query or fragment), written as the assertions name it');
   return { issuer: input, kind: CLAUDE_ISSUER.test(input) ? 'claude' : 'idp' };
 }
-
-const refuse = description => new ApiError(400, 'invalid_grant', description);
 
 /** The unverified issuer of an assertion, for the registry lookup that must come first. */
 export function assertionIssuer(assertion) {

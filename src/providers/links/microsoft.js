@@ -9,8 +9,8 @@
 import { assert } from '../../utils/errors.js';
 import { postForm, vendorJson, lifetimeOf } from './http.js';
 import { MINUTE } from '../../utils/time.js';
+import { UUID } from '../../utils/ids.js';
 
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SCOPES = { graph: 'https://graph.microsoft.com/.default', foundry: 'https://ai.azure.com/.default', management: 'https://management.azure.com/.default' };
 
 export default {
@@ -24,8 +24,8 @@ export default {
   cleanTarget(body) {
     const t = body.target ?? {};
     const tid = String(t.tenant_id ?? '').toLowerCase(); const cid = String(t.client_id ?? '').toLowerCase();
-    assert(GUID.test(tid) && GUID.test(cid), 'invalid_link', 'target.tenant_id and target.client_id must be the directory (tenant) id and the application (client) id, both GUIDs');
-    assert(t.subscription_id === undefined || GUID.test(String(t.subscription_id).toLowerCase()), 'invalid_link', 'target.subscription_id must be a GUID');
+    assert(UUID.test(tid) && UUID.test(cid), 'invalid_link', 'target.tenant_id and target.client_id must be the directory (tenant) id and the application (client) id, both GUIDs');
+    assert(t.subscription_id === undefined || UUID.test(String(t.subscription_id).toLowerCase()), 'invalid_link', 'target.subscription_id must be a GUID');
     assert(t.foundry_resource === undefined || /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/.test(String(t.foundry_resource)), 'invalid_link', 'target.foundry_resource must be your Foundry (Azure AI Services) resource name, e.g. my-foundry');
     return { tenant_id: tid, client_id: cid, ...(t.subscription_id ? { subscription_id: String(t.subscription_id).toLowerCase() } : {}), ...(t.foundry_resource ? { foundry_resource: String(t.foundry_resource) } : {}) };
   },

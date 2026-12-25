@@ -20,3 +20,6 @@ export const PROVENANCE_SITE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0
 
 /** Could this be an account id? (Not whether there is such an account.) */
 export const isAccountId = value => typeof value === 'string' && /^[A-Za-z0-9_:-]{1,128}$/.test(value);
+
+/** A lowercase UUID (Microsoft writes tenant, application and object ids as one). */
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

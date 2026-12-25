@@ -1,12 +1,11 @@
 import { rpc } from '../../utils/rpc.js';
-import { MINUTE } from '../../utils/time.js';
+import { MINUTE, utcMinute } from '../../utils/time.js';
 import { TAKEOVER_LIMITS } from '../../utils/limits.js';
 import { scheduleCompaction } from './shared.js';
 
 // How long after a takeover starts to finish the alarm checks that this account heard the end of it.
 const CLOSING_CHECK_MS = 10 * MINUTE;
 
-const utc = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 const reminderAt = t => t.due_at - TAKEOVER_LIMITS.reminderMs;
 
 /** What the owner sees of requests to take over its sites. */
@@ -42,7 +41,7 @@ export class AccountAudienceTakeover {
   announceTakeover(audience, { to, due_at }, now) {
     return this.tellTakeover({
       title: `Another account asks to take over ${audience}`, tag: `takeover-${audience}`,
-      body: `The account ${to} proved that it runs ${audience}, a site registered to your account. From ${utc(due_at)} it can take the site over, and every credential your account issued for it is then revoked. To keep the site, refuse on the Audiences page before then. If you gave the domain away, do nothing.`
+      body: `The account ${to} proved that it runs ${audience}, a site registered to your account. From ${utcMinute(due_at)} it can take the site over, and every credential your account issued for it is then revoked. To keep the site, refuse on the Audiences page before then. If you gave the domain away, do nothing.`
     }, now);
   }
 

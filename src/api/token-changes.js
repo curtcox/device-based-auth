@@ -4,7 +4,7 @@ import { describeGrant, grantsNarrow } from '../../packages/verify/src/grants.js
 import { requireDbaActionsWithinScopes } from '../auth/reverify.js';
 import { checkSealingKey, sealTo } from '../../packages/verify/src/sealed.js';
 import { makeEnrollmentToken, tokenInput } from './enrollment-tokens.js';
-import { exactly } from './change-text.js';
+import { exactly, plural } from './change-text.js';
 
 /**
  * The change kind that makes an enrollment token (todo/owner_requests.md, ^enrollment-token-requests),
@@ -15,7 +15,6 @@ import { exactly } from './change-text.js';
 
 const FIELDS = ['name', 'aud', 'grants', 'lifetime_seconds', 'max_uses', 'expires_in_days', 'seal_to'];
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** A credential lifetime in the largest whole unit. */
 const lasting = seconds => seconds % 86400 === 0 ? plural(seconds / 86400, 'day') : seconds % 3600 === 0 ? plural(seconds / 3600, 'hour') : plural(seconds, 'second');
 

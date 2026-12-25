@@ -18,11 +18,11 @@ import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { MS_USER_AGENT } from './microsoft.js';
 import { LINK_INSTANCE } from './provider-ids.js';
 import { DIRECTORY_LIMITS, directoryRoute, cleanGroups, addMember } from './directory-sync.js';
+import { UUID } from '../../utils/ids.js';
+import { listOf } from '../../utils/vendor-fields.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0/';
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PERMISSION = 'GroupMember.Read.All';
-const list = v => Array.isArray(v) ? v : [];
 
 async function graphGet(env, token, url) {
   assert(url.startsWith(GRAPH), 'directory_refused', 'Graph answered a next page off graph.microsoft.com', 502);
@@ -50,9 +50,9 @@ async function readMembers(env, token, groupId) {
     let page;
     try { page = await graphGet(env, token, url); }
     catch (err) { if (err.code === 'directory_not_found') return { members, complete: true }; throw err; }
-    for (const m of list(page.value)) {
+    for (const m of listOf(page.value)) {
       const sub = String(m.id ?? '').toLowerCase();
-      if (!GUID.test(sub) || (m.userType !== undefined && m.userType !== null && m.userType !== 'Member')) continue;
+      if (!UUID.test(sub) || (m.userType !== undefined && m.userType !== null && m.userType !== 'Member')) continue;
       addMember(members, sub, m.accountEnabled !== false, true);
     }
     url = page['@odata.nextLink']; pages++;
@@ -66,7 +66,7 @@ export const entraDirectoryAdapter = {
   identity: (org, sub) => ({ provider: 'microsoft', instance: org, subject: sub }),
 
   cleanInput(body) {
-    return { groups: cleanGroups(body?.groups, g => GUID.test(g), 'group object ids', 'an Entra group object id (a GUID)') };
+    return { groups: cleanGroups(body?.groups, g => UUID.test(g), 'group object ids', 'an Entra group object id (a GUID)') };
   },
 
   /** The link must be the owner's live Azure link of kind graph. */

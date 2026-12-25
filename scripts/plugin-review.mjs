@@ -1,8 +1,6 @@
 // B17 VX8: a common directory review kit, with explicit unrun evidence for every host.
 import { readFileSync } from 'node:fs';
-import { GATEWAY_URL } from './plugin-builds.mjs';
-
-const json = value => `${JSON.stringify(value, null, 2)}\n`;
+import { GATEWAY_URL, json } from './plugin-builds.mjs';
 
 /** Build public review instructions/cases and a separate editable live-evidence template. */
 export function pluginReview(plugin) {

@@ -138,7 +138,9 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   a feature is not built until something in production calls it. Drop the `export`, or the code if
   nothing uses it.
 - **Don't copy code:** `npm run lint` runs jscpd (70 tokens) and holds duplicated lines per file
-  to the baseline; extract what two places share instead of pasting it.
+  to the baseline; extract what two places share instead of pasting it. A function or pattern that
+  is too short for it may not be written twice either (`node scripts/copied-helpers.mjs` lists them, a test
+  fails): look in `src/utils/` and `frontend/js/html.js` before writing a small helper.
 - **Split a file at a concept, not at a size.** When the file-size check fires, move out a whole
   area (its routes, handlers and tests), not the second half of a list.
 - **Functions stay small:** complexity 20, 40 statements, 80 lines, nesting 4, 6 parameters

@@ -6,7 +6,7 @@
 import { api } from '../api.js';
 import { h, $, replace, notice, copyButton, pretty } from '../html.js';
 import { validateGrant, describeGrant, DAYS, generateKeyPair, signJws } from '/lib/verify/index.js';
-import { timeZones, localZone, zonedToEpoch, listOrUndefined, numberOrUndefined } from './common.js';
+import { timeZones, localZone, zonedToEpoch, listOrUndefined, numberOrUndefined, shellQuote } from './common.js';
 import { isPreciseArea, coarsenArea, PRECISE_AREA_WARNING } from '../places.js';
 import { withHelp, buttonHelp, describe, hint } from '../help.js';
 
@@ -221,8 +221,6 @@ function showAreaPrivacy() {
       build();
     } }, 'Use coarse areas (about 1 km)'), 'Rounds each precise area\'s centre to two decimal places and widens its radius to at least 1 km, still covering the area you drew. You can edit the result.')));
 }
-
-const shellQuote = text => `'${text.replaceAll("'", "'\\''")}'`;
 
 function build() {
   const grant = readGrant();

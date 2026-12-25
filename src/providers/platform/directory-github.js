@@ -21,6 +21,7 @@ import { flagEnabled } from '../registry.js';
 import githubAdapter, { GITHUB_USER_AGENT, signAppJwt } from './github.js';
 import { DIRECTORY_LIMITS, directoryRoute, addMember } from './directory-sync.js';
 import { providerDoName } from './provider-ids.js';
+import { listOf } from '../../utils/vendor-fields.js';
 
 const API = 'https://api.github.com';
 const INSTANCE = githubAdapter.defaultInstance;
@@ -29,7 +30,6 @@ const DIGITS = /^[0-9]{1,20}$/;
 /** GitHub pages hold 100; one run reads at most 100 pages (10 000 rows), as the other adapters. */
 const PAGE_SIZE = 100;
 const PAGE_BUDGET = 100;
-const list = v => Array.isArray(v) ? v : [];
 const doName = id => providerDoName('github', INSTANCE, id);
 
 /** A narrowed installation token: `members: read` only, never handed out. */
@@ -64,7 +64,7 @@ async function readUsers(env, token, path, budget) {
   while (url && budget.pages > 0) {
     budget.pages--;
     const { data, next } = await githubGet(env, token, url);
-    for (const u of list(data)) if (DIGITS.test(String(u?.id ?? '')) && u.type !== 'Bot') users.push(String(u.id));
+    for (const u of listOf(data)) if (DIGITS.test(String(u?.id ?? '')) && u.type !== 'Bot') users.push(String(u.id));
     url = next;
   }
   return { users, complete: !url };
@@ -106,7 +106,7 @@ async function findTeam(env, token, login, id, budget) {
   while (url && budget.pages > 0) {
     budget.pages--;
     const { data, next } = await githubGet(env, token, url);
-    const team = list(data).find(t => String(t?.id) === id);
+    const team = listOf(data).find(t => String(t?.id) === id);
     if (team) return { slug: String(team.slug) };
     url = next;
   }

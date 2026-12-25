@@ -13,6 +13,7 @@ import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { applyEntraWatchRoster } from './entra-watch-roster.js';
 import { MINUTE } from '../../utils/time.js';
+import { cut } from '../../utils/vendor-fields.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
@@ -43,7 +44,6 @@ function memberChanges(delta) {
 }
 
 // The few fields an event carries about the changed item (the J7 data stays ≤ 2 KiB).
-const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
 const when = t => cut(t?.dateTime ? `${t.dateTime}${t.timeZone && t.timeZone !== 'UTC' ? ` ${t.timeZone}` : ''}` : t, 64);
 const FETCH = {
   mail: {

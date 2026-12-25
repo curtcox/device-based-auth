@@ -3,12 +3,12 @@ import { rpc } from '../utils/rpc.js';
 import { checkLink, readBrokerJson } from '../services/broker-input.js';
 import { requireModelGrant } from './broker.js';
 import { jsonInit, linkAnswer, linkExchange, payThroughLink } from './broker-link.js';
+import { PAGE } from '../services/broker-ids.js';
 
 const FAMILY = 'claude-agents';
 const AGENT_ID = /^agent_[A-Za-z0-9]{1,100}$/;
 const ENVIRONMENT_ID = /^env_[A-Za-z0-9]{1,100}$/;
 const SESSION_ID = /^sesn_[A-Za-z0-9]{1,100}$/;
-const PAGE = /^[A-Za-z0-9_=-]{1,512}$/;
 // Events a session may start with (Managed Agents accepts no other kinds in initial_events).
 const START_EVENTS = ['user.message', 'user.define_outcome'];
 // Members that would hand the agent credentials, files or a different configuration: off until a

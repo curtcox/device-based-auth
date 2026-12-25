@@ -12,12 +12,13 @@
 import { b64u, unb64u, jwkThumbprint } from '../../packages/verify/src/jose.js';
 import { assert, ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, decodeSmallInt, concat } from './der.js';
-import { parseCertificate, requireCaChain, signedBy } from './x509-verify.js';
+import { parseCertificate, requireCaChain, signedBy, invalid } from './x509-verify.js';
 import { verifyAppleAttestation, appleClientData, appleRootSpki } from './apple-attestation.js';
 import { verifyTpmAttestation, tpmQualifyingData, microsoftTpmRootSpki, tpmRevokedSerials } from './tpm-attestation.js';
 import { tpmEkAnchors, finishTpmActivation, ACTIVATION_PREFIX } from './tpm-activation.js';
 import { verifyToken } from '../auth/tokens.js';
 import { HOUR, MINUTE, HOUR_SECONDS } from '../utils/time.js';
+import { equalBytes, hex } from '../utils/bytes.js';
 
 /**
  * SHA-256 of the SubjectPublicKeyInfo of each Google hardware attestation root, from
@@ -40,7 +41,6 @@ const BOOT_STATES = { 0: 'verified', 1: 'self_signed', 2: 'unverified', 3: 'fail
 // AuthorizationList tags (Android KeyMint): purpose, algorithm, ecCurve, origin, rootOfTrust.
 const TAG = { purpose: 1, algorithm: 2, ecCurve: 10, origin: 702, rootOfTrust: 704, attestationApplicationId: 709 };
 const ANDROID_PACKAGE = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/;
-const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /**
  * The app that asked the Keystore for the key, from attestationApplicationId (KeyMint tag 709):
@@ -63,8 +63,6 @@ function androidAppId(element) {
     return ANDROID_PACKAGE.test(name) && id.length <= 200 ? id : null;
   } catch { return null; }
 }
-
-const invalid = message => new ApiError(400, 'invalid_attestation', `Key attestation rejected: ${message}`);
 
 const sha256b64 = async bytes => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))));
 
@@ -101,7 +99,6 @@ function jwkSpki(jwk) {
   const prefix = Uint8Array.of(0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00);
   return concat(prefix, point);
 }
-const equalBytes = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 let revocationCache = null;
 

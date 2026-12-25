@@ -13,16 +13,16 @@
  */
 import { assert } from '../../utils/errors.js';
 import { postForm, vendorJson, lifetimeOf, VendorError, TOKEN_EXCHANGE, JWT_TOKEN_TYPE, ACCESS_TOKEN_TYPE } from './http.js';
+import { isLocalHost } from '../../utils/public-host.js';
 
 const PROFILE = /^[A-Za-z0-9._:/@-]{1,128}$/;
 const TTL = /^[1-9][0-9]{0,3}[smh]$/;
-const LOCAL_HOST = host => host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1';
 const IP_LITERAL = host => /^[0-9.]+$/.test(host) || host.startsWith('[');
 
 /** The broker's origin: https, a host name (no address, credentials, port or path). Local development also takes http://localhost. */
 function cleanBroker(value, env) {
   let u; try { u = new URL(String(value ?? '')); } catch { assert(false, 'invalid_link', 'target.broker must be the broker\'s URL, such as https://cloudflare-sts-api.example.workers.dev'); }
-  const local = env?.ENVIRONMENT === 'local' && LOCAL_HOST(u.hostname);
+  const local = env?.ENVIRONMENT === 'local' && isLocalHost(u.hostname);
   assert(u.protocol === 'https:' || (local && u.protocol === 'http:'), 'invalid_link', 'target.broker must use https');
   assert(!u.username && !u.password && !u.search && !u.hash && (u.pathname === '/' || u.pathname === ''), 'invalid_link', 'target.broker is an origin only: no path, query, fragment or credentials');
   assert(local || (!u.port && !IP_LITERAL(u.hostname) && u.hostname.includes('.')), 'invalid_link', 'target.broker must be a public host name on the default port');

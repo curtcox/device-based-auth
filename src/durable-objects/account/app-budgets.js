@@ -2,8 +2,8 @@ import { assert } from '../../utils/errors.js';
 import { charge, readBalance, saveBalance } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { JOINED_SITES, fetchJoinedSummary } from '../../services/joined.js';
+import { monthOf } from '../../utils/time.js';
 
-const monthOf = now => new Date(now).toISOString().slice(0, 7);
 
 const nextMonth = now => Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1);
 const sharingChanged = error => error.code === 'sharing_changed';

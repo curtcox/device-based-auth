@@ -11,10 +11,9 @@ import { checkLink, linkParam, noOtherMembers, onlyParams, readBrokerJson } from
 import { extractRequestedTools, parseAllowedServerTools } from '../services/broker-tools.js';
 import { requireModelGrant } from './broker.js';
 import { jsonInit, linkAnswer, linkExchange, payThroughLink } from './broker-link.js';
+import { MODEL, PAGE } from '../services/broker-ids.js';
 
-const MODEL = /^[a-z0-9][a-z0-9.:@_-]{0,99}$/;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
-const PAGE = /^[A-Za-z0-9_=-]{1,512}$/;
 const MAX_REALTIME_TTL_S = 120;
 const REALTIME_SESSION_KEYS = new Set(['type', 'model', 'instructions', 'audio', 'output_modalities', 'max_output_tokens', 'tools', 'tool_choice']);
 const USAGE_GROUP_BY = {

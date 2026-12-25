@@ -1,4 +1,12 @@
 /** Helpers shared by the developer tools. */
+import { h } from '../html.js';
+import { buttonHelp } from '../help.js';
+
+/** Text as one argument of a shell command. */
+export const shellQuote = text => `'${text.replaceAll("'", "'\\''")}'`;
+
+/** A row of copy buttons with the help of each: pairs of [button, help]. */
+export const copyRow = pairs => [h('div', { class: 'actions' }, pairs.map(([button]) => button)), buttonHelp(pairs)];
 
 /** IANA time zones known to this browser (UTC first). */
 export function timeZones() {

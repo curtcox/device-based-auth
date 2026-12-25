@@ -15,3 +15,6 @@ export async function rpc(namespace, id, op, args = {}) {
   }
   return data;
 }
+
+/** An operation of the one RegistryDO, which holds what must be unique across accounts. */
+export const registry = (env, op, args) => rpc(env.REGISTRY, 'global', op, args);

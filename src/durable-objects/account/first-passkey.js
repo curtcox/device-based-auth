@@ -3,7 +3,7 @@ import { assert } from '../../utils/errors.js';
 import { gateActive, gateKey } from '../gates.js';
 import { noticeText } from '../../services/push.js';
 import { REVERIFY_KINDS } from './shared.js';
-import { DAY, HOUR } from '../../utils/time.js';
+import { DAY, HOUR, utcMinute } from '../../utils/time.js';
 
 /** How long a first passkey added without a confirmation waits before it counts. */
 const FIRST_PASSKEY_WAIT_MS = 72 * HOUR;
@@ -13,7 +13,6 @@ const REMINDER_MS = DAY;
 /** What a client sees of a waiting passkey: what it is, when it starts and which browser added it. */
 export const visibleFirstPasskey = wait => ({ gate: wait.gate, label: wait.label, requested_at: wait.requested_at, active_at: wait.active_at, added_by: { cid: wait.cid, name: wait.device_name ?? null } });
 
-const utc = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
 /** The gates that can confirm the owner without the device `device_id`, as phrases. */
 async function otherGates(tx, device_id, except) {
@@ -75,7 +74,7 @@ export class AccountFirstPasskey {
 
   async announceFirstPasskey({ label, active_at, id }, now) {
     const by = (await this.storage.get('profile'))?.first_passkey?.device_name;
-    await this.alert({ title: 'A passkey will be able to confirm changes to your account', body: `“${noticeText(label)}”${by ? `, added by the browser “${noticeText(by)}”,` : ''} starts on ${utc(active_at)}. After that it can approve new devices and let a new browser into your account. If you did not add it, cancel it on the Gates page now, then revoke the browser that asked.`, url: `${this.env.APP_ORIGIN || ''}/docs/accounts.html#first-passkey-warning`, tag: `first-passkey-${id}` }, now);
+    await this.alert({ title: 'A passkey will be able to confirm changes to your account', body: `“${noticeText(label)}”${by ? `, added by the browser “${noticeText(by)}”,` : ''} starts on ${utcMinute(active_at)}. After that it can approve new devices and let a new browser into your account. If you did not add it, cancel it on the Gates page now, then revoke the browser that asked.`, url: `${this.env.APP_ORIGIN || ''}/docs/accounts.html#first-passkey-warning`, tag: `first-passkey-${id}` }, now);
   }
 
   /** Alarm: remind, then start the passkey, unless the browser that asked was revoked. Returns the next time. */

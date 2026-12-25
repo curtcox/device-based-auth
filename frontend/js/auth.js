@@ -10,6 +10,7 @@
  *
  * The panel that offers these, and what holds a page to one account, are in sign-in.js.
  */
+import { store } from './storage.js';
 const LOCAL_KEY = 'dba-local-user';
 // Clerk refuses sign-in from clerk-js versions it calls outdated (v5 stopped working in November
 // 2026). Since v6 the sign-in UI is a separate package that registers its constructor on window.
@@ -42,8 +43,6 @@ export function getConfig() {
  */
 export function expectAccount(account) { expected = account || null; }
 export const expectedAccount = () => expected;
-
-function store() { try { return window.localStorage; } catch { return null; } }
 
 /** The local development account name, or null. */
 export function localUser() { try { return store()?.getItem(LOCAL_KEY) || null; } catch { return null; } }

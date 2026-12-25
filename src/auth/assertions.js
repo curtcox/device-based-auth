@@ -16,6 +16,7 @@ import { verifyJwt } from '../../packages/verify/src/jwt.js';
 import { ApiError } from '../utils/errors.js';
 import { issuerJwks } from '../services/oidc-keys.js';
 import { DAY_SECONDS } from '../utils/time.js';
+import { UUID } from '../utils/ids.js';
 
 export const TOKEN_EXCHANGE = 'urn:ietf:params:oauth:grant-type:token-exchange';
 export const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token';
@@ -24,7 +25,6 @@ export const SUBJECT_TOKEN_TYPES = Object.freeze(['urn:ietf:params:oauth:token-t
 export const ASSERTION_TOKEN_SECONDS = 900;
 // Entra access tokens last 60–90 minutes; nothing this path accepts should be older than a day.
 const MAX_ASSERTION_LIFETIME = DAY_SECONDS;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ENTRA_ISSUER = /^https:\/\/login\.microsoftonline\.com\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/v2\.0$/;
 
 const audiences = (env, name) => String(env[name] ?? '').split(',').map(a => a.trim()).filter(Boolean);
@@ -61,7 +61,8 @@ const ASSERTION_ADAPTERS = Object.freeze([
 /** Is any assertion kind configured (for discovery's grant_types_supported)? */
 export const assertionsEnabled = env => ASSERTION_ADAPTERS.some(a => a.audiences(env).length);
 
-const refuse = description => new ApiError(400, 'invalid_grant', description);
+/** A refusal of a presented assertion, as RFC 7523 words it. */
+export const refuse = description => new ApiError(400, 'invalid_grant', description);
 
 /**
  * Verify a subject token and return the linked identity it names: { kind, identity }. Throws

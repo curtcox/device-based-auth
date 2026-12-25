@@ -5,8 +5,8 @@
  */
 import { assert, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
+import { UUID } from '../utils/ids.js';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL = /^[^\s@<>"\p{Cc}]{1,64}@[A-Za-z0-9.-]{1,189}$/u;
 
 /**

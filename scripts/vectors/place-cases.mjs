@@ -1,6 +1,6 @@
 // Hand-written polygon area cases (spec/evaluation.md §3.4). Expectations are worked out by hand:
 // each location sits well inside or outside, never on an edge.
-const t = iso => Math.floor(Date.parse(iso) / 1000);
+import { t } from './time.mjs';
 const W = ['hashbin:content:write'];
 const NOW = t('2026-11-18T15:00:00Z');
 const ctx = location => ({ now: NOW, action: 'hashbin:content:write', resource: 'doc-1', location });

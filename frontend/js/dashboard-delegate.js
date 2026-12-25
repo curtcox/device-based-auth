@@ -5,13 +5,12 @@
 import { api } from './api.js';
 import { h, usd, date, field } from './html.js';
 import { withHelp, labeled } from './help.js';
-import { state, enc, flash, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
+import { state, enc, errorBox, confirmButton, busy, reveal, done } from './dashboard.js';
 
 const pathOf = name => `/api/v1/audience-delegates/${enc(name)}`;
 /** Each account is told four times: when it is asked for, accepted, started and ended. */
 const NOTICES = 8;
 const askPrice = () => state.config.prices.audience + NOTICES * state.config.prices.notice;
-const done = async text => { await refreshStrip(); await render(); flash('success', text); };
 const LIVE = ['asked', 'waiting', 'active'];
 
 const endButton = (name, { label, question, help, said }) =>

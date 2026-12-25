@@ -1,5 +1,6 @@
 import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
+import { monthOf } from '../../utils/time.js';
 
 /** Checks and charges on connector records (task B17), shared by the gateway and MCP tasks. */
 
@@ -42,7 +43,7 @@ export async function chargeConnector(tx, cid, record, { kind, amount }, now) {
   const cap = record.agent_key?.cap ?? null;
   let spend = null;
   if (cap !== null) {
-    const month = new Date(now).toISOString().slice(0, 7);
+    const month = monthOf(now);
     spend = record.agent_key.spend?.month === month ? record.agent_key.spend : { month, microdollars: 0 };
     assert(spend.microdollars + amount <= cap, 'agent_key_cap_reached', `This agent key has spent ${spend.microdollars} of its ${cap} µ$ cap for ${month}; raise the cap or wait for next month`, 402);
   }

@@ -1,22 +1,21 @@
 import { rpc } from '../../utils/rpc.js';
-import { MINUTE } from '../../utils/time.js';
+import { MINUTE, utcMinute } from '../../utils/time.js';
 import { scheduleCompaction } from './shared.js';
 
-const day = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 const CAN = 'It can ask for the site’s online decisions, bind circles and send its events, and pays for what it asks. It cannot change the site’s settings.';
 
 /** What each account is told, by its side and the step: title, body, and the audit entry's type. */
 const NOTICES = Object.freeze({
   owner: {
     asked: ({ audience, account }) => ['audience.delegate_asked', `You asked ${account} to act for ${audience}`, `The account ${account} was asked to act for ${audience}. ${CAN} It starts 7 days after it accepts. If you did not ask for this, end it on the Audiences page and check your account.`],
-    accepted: ({ audience, account, since }) => ['audience.delegate_accepted', `${account} may soon act for ${audience}`, `The account ${account} accepted. From ${day(since)} it may act for ${audience}. ${CAN} To stop it, end this on the Audiences page.`],
+    accepted: ({ audience, account, since }) => ['audience.delegate_accepted', `${account} may soon act for ${audience}`, `The account ${account} accepted. From ${utcMinute(since)} it may act for ${audience}. ${CAN} To stop it, end this on the Audiences page.`],
     started: ({ audience, account }) => ['audience.delegate_started', `${account} may now act for ${audience}`, `From now on the account ${account} may act for ${audience}. ${CAN} You can end this at any time on the Audiences page.`],
     ended: ({ audience, account }) => ['audience.delegate_ended', `${account} does not act for ${audience}`, `The account ${account} was named to act for ${audience}. That has ended: it may not act for the site.`]
   },
   delegate: {
     // A type of its own: anyone can ask, so it is not one of the account's own security changes.
     asked: ({ audience, owner }) => ['audience.delegation_offered', `You are asked to act for ${audience}`, `The account ${owner}, which owns ${audience}, asks your account to act for that site. You would pay for the online decisions and events you ask for. Accept or decline on the Audiences page; if you do not know them, do nothing.`],
-    accepted: ({ audience, since }) => ['audience.delegate_accepted', `You accepted to act for ${audience}`, `From ${day(since)} your account may act for ${audience}, and pays for what it asks. If this was not you, end it on the Audiences page and check your account.`],
+    accepted: ({ audience, since }) => ['audience.delegate_accepted', `You accepted to act for ${audience}`, `From ${utcMinute(since)} your account may act for ${audience}, and pays for what it asks. If this was not you, end it on the Audiences page and check your account.`],
     started: ({ audience }) => ['audience.delegate_started', `Your account may now act for ${audience}`, `From now on your account may act for ${audience}, and pays for what it asks. You can end this at any time on the Audiences page.`],
     ended: ({ audience }) => ['audience.delegate_ended', `Your account no longer acts for ${audience}`, `Your account was named to act for ${audience}. That has ended, and requests it makes for the site are refused.`]
   }

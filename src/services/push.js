@@ -8,6 +8,7 @@
 import { b64u, unb64u } from '../../packages/verify/src/jose.js';
 import { assert } from '../utils/errors.js';
 import { HOUR, DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
+import { isLocalHost } from '../utils/public-host.js';
 
 /** At most this many browsers per account get notices (bounds what one issuance sends). */
 export const MAX_SUBSCRIPTIONS = 5;
@@ -22,7 +23,6 @@ const VAPID_LIFETIME_S = 12 * HOUR_SECONDS;
 // can never point DBA's requests at an arbitrary host.
 const PUSH_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'];
 const PUSH_HOST_SUFFIXES = ['.notify.windows.com', '.push.apple.com'];
-const isLocalHost = host => host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1';
 const encoder = new TextEncoder();
 
 /**

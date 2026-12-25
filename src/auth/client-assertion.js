@@ -17,14 +17,13 @@ import { ApiError } from '../utils/errors.js';
 import { issuerName } from '../services/issuer.js';
 import { cimdClient, fetchCapped } from './cimd.js';
 import { MINUTE, HOUR_SECONDS } from '../utils/time.js';
+import { unb64u, unb64uJson } from '../../packages/verify/src/jose.js';
 
 export const ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 const MAX_LIFETIME_S = HOUR_SECONDS; const SKEW_S = 60; const REFETCH_MS = MINUTE;
 const keySets = new Map();
 
 const refuse = message => { throw new ApiError(401, 'invalid_client', message); };
-const b64uBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-const b64uJson = s => JSON.parse(new TextDecoder().decode(b64uBytes(s)));
 
 const ALGS = {
   RS256: { import: { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, verify: { name: 'RSASSA-PKCS1-v1_5' }, kty: 'RSA' },
@@ -46,7 +45,7 @@ async function keysFor(env, url, now, fresh = false) {
 function openAssertion(assertion) {
   const parts = assertion.split('.');
   if (parts.length !== 3) refuse('client_assertion is not a compact JWS');
-  try { return { header: b64uJson(parts[0]), payload: b64uJson(parts[1]), signature: parts[2], data: new TextEncoder().encode(`${parts[0]}.${parts[1]}`) }; }
+  try { return { header: unb64uJson(parts[0]), payload: unb64uJson(parts[1]), signature: parts[2], data: new TextEncoder().encode(`${parts[0]}.${parts[1]}`) }; }
   catch { return refuse('client_assertion is not a JWS'); }
 }
 
@@ -96,7 +95,7 @@ export async function verifyClientAssertion(env, { clientId, type, assertion, no
   checkClaims(env, payload, clientId, now);
   const candidates = await candidateKeys(env, client.assertion.jwks_uri, header, now);
   let signature;
-  try { signature = b64uBytes(encoded); } catch { refuse('client_assertion signature is not base64url'); }
+  try { signature = unb64u(encoded); } catch { refuse('client_assertion signature is not base64url'); }
   for (const jwk of candidates.slice(0, 5)) if (await verifiesWith(jwk, alg, signature, data)) return;
   refuse('client_assertion signature does not verify against the client\'s keys');
 }

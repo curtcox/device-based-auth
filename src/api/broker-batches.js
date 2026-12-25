@@ -12,9 +12,8 @@ import { BROKER_MAX_TOKENS } from '../services/broker.js';
 import { checkLink, linkParam, listQuery, noOtherMembers, readBrokerJson } from '../services/broker-input.js';
 import { requireModelGrant } from './broker.js';
 import { jsonInit, linkAnswer, linkExchange, payThroughLink } from './broker-link.js';
+import { OPENAI_FILE_ID, MODEL } from '../services/broker-ids.js';
 
-const FILE_ID = /^file-[A-Za-z0-9_-]{4,120}$/;
-const MODEL_RE = /^[a-z0-9][a-z0-9.:@_-]{0,99}$/;
 const CUSTOM_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const BATCH_ID_RE = {
   'openai-batches': /^batch_[A-Za-z0-9_-]{4,120}$/,
@@ -29,7 +28,7 @@ function cleanOpenaiBatchCreate(input) {
   const { link, input_file_id: inputFileId, endpoint, completion_window: windowVal = '24h', metadata, ...rest } = input;
   noOtherMembers(rest);
   checkLink(link);
-  assert(typeof inputFileId === 'string' && FILE_ID.test(inputFileId), 'invalid_request', 'input_file_id must be an OpenAI file id (file-…)');
+  assert(typeof inputFileId === 'string' && OPENAI_FILE_ID.test(inputFileId), 'invalid_request', 'input_file_id must be an OpenAI file id (file-…)');
   assert(typeof endpoint === 'string' && OPENAI_ENDPOINTS.has(endpoint), 'invalid_request', `endpoint must be one of ${[...OPENAI_ENDPOINTS].join(', ')}`);
   assert(windowVal === '24h', 'invalid_request', 'completion_window must be "24h"');
   let cleanMeta;
@@ -69,7 +68,7 @@ function cleanClaudeBatchCreate(input) {
     for (const key of Object.keys(p)) {
       assert(!CLAUDE_FORBIDDEN.has(key), 'invalid_request', `requests[${i}].params.${key} is not allowed through the broker`);
     }
-    assert(typeof p.model === 'string' && MODEL_RE.test(p.model), 'invalid_model', `requests[${i}].params.model must name a model`);
+    assert(typeof p.model === 'string' && MODEL.test(p.model), 'invalid_model', `requests[${i}].params.model must name a model`);
     assert(Number.isSafeInteger(p.max_tokens) && p.max_tokens >= 1 && p.max_tokens <= BROKER_MAX_TOKENS, 'invalid_max_tokens', `requests[${i}].params.max_tokens must be 1–${BROKER_MAX_TOKENS}`);
     assert(Array.isArray(p.messages) && p.messages.length >= 1, 'invalid_request', `requests[${i}].params.messages must be a non-empty array`);
     maxByModel.set(p.model, Math.max(maxByModel.get(p.model) ?? 0, p.max_tokens));

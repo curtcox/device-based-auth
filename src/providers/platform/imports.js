@@ -35,6 +35,7 @@ import { validateProvenancePayload } from '../../../packages/verify/src/provenan
 import { evaluateProviderAccess } from './access.js';
 import { withProviderHold } from './hold.js';
 import { PROXY_BASE_BYTES, PROXY_MAX_BYTES, checkThrottle, chooseInstallation, parseThrottleUntil, requireAdapterEnabled, vendorTokenFor } from './core.js';
+import { hex } from '../../utils/bytes.js';
 
 const MAX_IMPORT_CALLS = 3;
 const JSON_LIMIT = 256 * 1024;
@@ -333,7 +334,6 @@ const googleSources = (ctx, src) => (src.media_item_id !== undefined || src.pick
 
 const SOURCES = Object.freeze({ github: githubSources, microsoft: microsoftSource, google: googleSources });
 
-const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** POST /api/v1/<vendor>/import { site, source, installation_id? } → the bytes, with DBA-Provenance. */
 export async function importSource(adapter, request, env, auth) {

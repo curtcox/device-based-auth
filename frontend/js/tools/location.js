@@ -15,6 +15,7 @@ import { withHelp } from '../help.js';
 import { locationSample, parseSamples, samplesText, reliabilityReport, reliabilityCheckErrors, suggestChecks, SAMPLE_NAME, grantAddressLists, grantNamedLists, createAddressListResolver, createAreaListResolver, createHoursListResolver, sealTo } from '/lib/verify/index.js';
 import { errorNotice } from '../errors.js';
 import { deviceName } from '../device-name.js';
+import { store } from '../storage.js';
 
 const SAMPLES_KEY = 'dba-location-samples';
 const CHECKS_KEY = 'dba-location-checks';
@@ -26,7 +27,6 @@ const form = $('#sample-form');
 const checksBox = $('#checks');
 let device = null;
 
-function store() { try { return window.localStorage; } catch { return null; } }
 function load(key, fallback) { try { return JSON.parse(store()?.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; } }
 function keep(key, value) { try { store()?.setItem(key, JSON.stringify(value)); return true; } catch { return false; } }
 

@@ -2,14 +2,13 @@ import { assert } from '../../utils/errors.js';
 import { charge, readBalance } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { scheduleCompaction } from './shared.js';
-import { DAY } from '../../utils/time.js';
+import { DAY, monthOf } from '../../utils/time.js';
 
 /**
  * Service credentials an owner's consent issues to devicebasedauth.org itself (the joined view and
  * site events): charged and counted as issuances, and renewed while they are used.
  */
 
-const monthOf = now => new Date(now).toISOString().slice(0, 7);
 
 /** Refuse when the account has issued its daily limit of credentials. */
 export async function requireIssueAllowance(account, tx, now) {

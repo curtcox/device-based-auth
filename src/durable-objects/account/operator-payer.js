@@ -2,7 +2,7 @@ import { randomId } from '../../utils/ids.js';
 import { charge, readBalance, requireFunds, settleBy, money } from '../ledger.js';
 import { localFunds, leaseShort } from '../tally.js';
 import { requireCredentialBudget } from './links.js';
-import { MINUTE } from '../../utils/time.js';
+import { MINUTE, monthOf } from '../../utils/time.js';
 
 /**
  * Operator-paid model calls (task B17 VX10 payer `balance`; src/services/broker-operator.js):
@@ -14,7 +14,6 @@ import { MINUTE } from '../../utils/time.js';
  */
 export const HOLD_STALE_MS = 15 * MINUTE;
 const holdKey = id => `bhold:${id}`;
-const monthOf = now => new Date(now).toISOString().slice(0, 7);
 
 /** A capped credential's month spend moved by `delta` (a hold counts until it is settled). */
 async function moveCredentialSpend(tx, cid, delta, now) {

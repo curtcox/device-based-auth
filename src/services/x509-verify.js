@@ -14,7 +14,7 @@ const SIGNATURE_ALGORITHMS = {
   '1.2.840.10045.4.3.4': { name: 'ECDSA', hash: 'SHA-512' }
 };
 const CURVES = { '1.2.840.10045.3.1.7': ['P-256', 32], '1.3.132.0.34': ['P-384', 48], '1.3.132.0.35': ['P-521', 66] };
-const invalid = message => new ApiError(400, 'invalid_attestation', `Key attestation rejected: ${message}`);
+export const invalid = message => new ApiError(400, 'invalid_attestation', `Key attestation rejected: ${message}`);
 
 /** Parse the parts of an X.509 certificate this check needs. */
 export function parseCertificate(der) {

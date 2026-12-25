@@ -6,7 +6,7 @@ import { readBalance, requireFunds } from '../ledger.js';
 import { cleanEmailAddress, emailConfigured, emailLine } from '../../services/email.js';
 import { recentRecoveryStarts, withRecoveryStart } from './recovery.js';
 import { ownsEmail } from './provider-sign-ins.js';
-import { DAY, HOUR } from '../../utils/time.js';
+import { DAY, HOUR, utcMinute } from '../../utils/time.js';
 import { EMAIL_RECOVERY_WAIT_MS, EMAIL_LINK_MS } from '../../utils/limits.js';
 
 // A recovery that waited its time can be completed this long; a cancelled one is kept a day so the
@@ -16,7 +16,6 @@ const CANCELLED_KEEP_MS = DAY;
 // Email recoveries anyone may start per account per hour (each emails the owner).
 const EMAIL_RECOVERIES_PER_HOUR = 3;
 
-const utc = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 const linkUrl = (env, token) => `${env.APP_ORIGIN || ''}/email-link.html#${token}`;
 const emailKey = id => `emailrec:${id}`;
 
@@ -163,7 +162,7 @@ export class AccountEmailAddress {
       await this.scheduleWake(tx, next.until);
       return next;
     });
-    await this.alert({ title: 'Your account will be recovered by email', body: `The recovery link was used: “${row.device_name}” gets into your account at ${utc(row.ready_at)}. If that is not you, cancel it now on the Account page.`, path: '#account', tag: `email-recovery-${id}` }, now);
+    await this.alert({ title: 'Your account will be recovered by email', body: `The recovery link was used: “${row.device_name}” gets into your account at ${utcMinute(row.ready_at)}. If that is not you, cancel it now on the Account page.`, path: '#account', tag: `email-recovery-${id}` }, now);
     return { status: 'waiting', ready_at: row.ready_at };
   }
 

@@ -21,3 +21,6 @@ export function isPublicHost(hostname) {
   if (!/^[\d.]+$/.test(host)) return true;
   return parseIp(host) !== null && !NOT_PUBLIC.some(cidr => ipInCidr(host, cidr));
 }
+
+/** Is a hostname this computer's own? What local mode lets a URL use without https. */
+export const isLocalHost = host => host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1';

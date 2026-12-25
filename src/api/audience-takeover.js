@@ -3,7 +3,7 @@
  * ^audience-reclaim): prove the domain, wait while its owner is told and may refuse, prove it again.
  */
 import { assert } from '../utils/errors.js';
-import { rpc } from '../utils/rpc.js';
+import { rpc, registry } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { TAKEOVER_LIMITS } from '../utils/limits.js';
 import { grantSpendCap } from '../auth/scopes.js';
@@ -19,7 +19,6 @@ const V1 = '/api/v1';
 const NOTICES = 3;
 
 const isRunning = takeover => takeover.state === 'waiting' || takeover.state === 'ready';
-const registry = (env, op, args) => rpc(env.REGISTRY, 'global', op, args);
 
 /** The most one call can cost: checking the proof, then starting (or finishing) the takeover. */
 export const takeoverMaxPrice = () => price('read') + price('audience') + NOTICES * price('notice');

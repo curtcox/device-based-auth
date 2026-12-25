@@ -13,6 +13,8 @@ import { signInSection } from './dashboard-sign-ins.js';
 import { identitiesSection } from './dashboard-identities.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint } from './help.js';
 import { deviceName } from './device-name.js';
+import { store } from './storage.js';
+import { unb64u } from '/lib/verify/index.js';
 
 // ---------------------------------------------------------------------------------------------
 // Account
@@ -49,25 +51,23 @@ function settingsForm(settings) {
 // Security notices (Web Push, master plan §10)
 
 const PUSH_ID = 'dba.push.subscription';
-const pushStore = () => { try { return window.localStorage; } catch { return null; } };
 const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
 /** Subscribe this browser and register it with the account. */
 async function enablePush(name) {
   if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked for this site in the browser settings.');
   const registration = await navigator.serviceWorker.register('/sw.js');
   await navigator.serviceWorker.ready;
-  const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(state.config.push_public_key) });
+  const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(state.config.push_public_key) });
   const added = await api('/api/v1/push-subscriptions', { method: 'POST', body: { subscription: subscription.toJSON(), name } });
-  pushStore()?.setItem(PUSH_ID, added.id);
+  store()?.setItem(PUSH_ID, added.id);
   return added;
 }
 
 async function disablePush(item) {
   await api(`/api/v1/push-subscriptions/${enc(item.id)}`, { method: 'DELETE' });
-  if (pushStore()?.getItem(PUSH_ID) === item.id) {
-    pushStore()?.removeItem(PUSH_ID);
+  if (store()?.getItem(PUSH_ID) === item.id) {
+    store()?.removeItem(PUSH_ID);
     try { await (await (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription())?.unsubscribe(); } catch { /* already gone */ }
   }
 }
@@ -75,7 +75,7 @@ async function disablePush(item) {
 function pushSection(subscriptions) {
   const intro = h('p', { class: 'muted' }, 'Get a notification in this browser when a credential, API key or enrollment token is issued on your account, so a stolen sign-in cannot add devices unnoticed. Credentials that can act on your account, API keys and enrollment tokens are announced at once; other issuances at most once an hour, with a count. Free, up to 5 browsers.');
   if (!state.config.push_public_key) return [intro, h('p', { class: 'muted' }, 'Security notices are not configured on this server.')];
-  const mine = pushStore()?.getItem(PUSH_ID);
+  const mine = store()?.getItem(PUSH_ID);
   const out = h('div', { id: 'push-result' });
   const offHelp = hint(h('strong', {}, 'Turn off'), ': that browser stops getting security notices. Every subscribed browser is told, so notices cannot be silenced unnoticed. Turn it on again from that browser.');
   const rows = (subscriptions?.items || []).map(s => [

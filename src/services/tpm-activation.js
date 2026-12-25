@@ -26,9 +26,10 @@ import { ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, decodeOid, concat, seq, oid, tlv, bits } from './der.js';
 import { b64u, jwkThumbprint } from '../../packages/verify/src/jose.js';
 import { parseCertificate, signedBy, basicConstraints } from './x509-verify.js';
-import { reader, parseTpmPublic, parseCertInfo, tpmManufacturer, tpmObjectName, REQUIRED_ATTRIBUTES, requireTpmBound, parseTpmCrl } from './tpm-attestation.js';
+import { reader, parseTpmPublic, parseCertInfo, tpmManufacturer, tpmObjectName, REQUIRED_ATTRIBUTES, requireTpmBound, parseTpmCrl, invalid } from './tpm-attestation.js';
 import { TPM_EK_ANCHORS } from './tpm-ek-anchors.js';
 import { HOUR, HOUR_SECONDS } from '../utils/time.js';
+import { equalBytes, fromBase64 } from '../utils/bytes.js';
 
 const RSA_ENCRYPTION = '1.2.840.113549.1.1.1';
 const RSAES_OAEP = '1.2.840.113549.1.1.7';
@@ -45,10 +46,7 @@ const CREDENTIAL_BLOB_MAGIC = Uint8Array.of(0xba, 0xdc, 0xc0, 0xde, 0, 0, 0, 1);
 export const ACTIVATION_PREFIX = 'dbatpm_';
 const ACTIVATION_SECONDS = 600;
 
-const invalid = message => new ApiError(400, 'invalid_attestation', `TPM attestation rejected: ${message}`);
-const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 const toBase64 = bytes => btoa(String.fromCharCode(...bytes));
-const equalBytes = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const u16 = n => Uint8Array.of(n >> 8, n & 255);
 const u32 = n => Uint8Array.of(n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255);
 const enc = new TextEncoder();

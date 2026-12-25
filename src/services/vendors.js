@@ -6,6 +6,7 @@
  * own domains so a gate cannot point DBA at anything else.
  */
 import { assert } from '../utils/errors.js';
+import { hex } from '../utils/bytes.js';
 
 export const POLL_INTERVAL_MS = 5000;
 export const MAX_POLLS = 24;
@@ -34,7 +35,6 @@ export function cleanVendorInput(body) {
   return { config: { org_url: url.origin, user_id: body.user_id, factor_id: body.factor_id }, secret: body.api_token };
 }
 
-const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
 // RFC 3986 encoding, as Duo canonicalizes parameters.
 const rfc3986 = value => encodeURIComponent(value).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 

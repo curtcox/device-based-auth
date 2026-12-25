@@ -29,6 +29,7 @@ import { signSiteEvent } from '../../../packages/verify/src/site-events.js';
 import { signStandardWebhook } from '../../../packages/verify/src/standard-webhooks.js';
 import { isPublicHost } from '../../utils/public-host.js';
 import { MINUTE } from '../../utils/time.js';
+import { cut } from '../../utils/vendor-fields.js';
 
 const ROUTE_EVENT_ATTEMPTS = 2;
 const ROUTE_EVENT_MAX_AGE_MS = 10 * MINUTE;
@@ -150,7 +151,6 @@ function githubRef(payload) {
  * Never forwards unbounded vendor JSON or arbitrary bodies.
  */
 export function trimGithubEvent(event, deliveryId, instId, payload) {
-  const cut = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : undefined;
   const num = v => v !== undefined && v !== null ? String(v) : undefined;
   const numbered = item => item?.number ? { number: Number(item.number), title: cut(item.title, 180) } : {};
   const ref = githubRef(payload);

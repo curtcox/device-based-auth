@@ -8,10 +8,10 @@
  */
 import { assert } from '../../utils/errors.js';
 import { flagEnabled } from '../registry.js';
+import { UUID } from '../../utils/ids.js';
 
 const DEFAULT_ENTRA_AUDIENCE = 'api://devicebasedauth.org';
 const DEFAULT_ENTRA_ROLE = 'Workload.Exchange';
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ROLE = /^[A-Za-z0-9._-]{1,100}$/;
 const KINDS = ['managed_identity', 'service_principal', 'agent_identity'];
 const XMS_ACT_FCT = /^[0-9A-Za-z._ -]{1,100}$/;
@@ -26,9 +26,9 @@ export default {
     assert(Object.keys(m).every(k => ALLOWED_KEYS.has(k)), 'invalid_policy', `Entra match accepts only ${[...ALLOWED_KEYS].join(', ')}`);
     const tid = String(m.tenant_id ?? '').toLowerCase();
     const oid = String(m.object_id ?? '').toLowerCase();
-    assert(GUID.test(tid) && GUID.test(oid), 'invalid_policy', 'match.tenant_id and match.object_id must be Entra GUIDs (tid and oid; display names are not matched)');
+    assert(UUID.test(tid) && UUID.test(oid), 'invalid_policy', 'match.tenant_id and match.object_id must be Entra GUIDs (tid and oid; display names are not matched)');
     const azp = m.azp === undefined ? undefined : String(m.azp).toLowerCase();
-    assert(azp === undefined || GUID.test(azp), 'invalid_policy', 'match.azp must be an Entra application (client) id GUID');
+    assert(azp === undefined || UUID.test(azp), 'invalid_policy', 'match.azp must be an Entra application (client) id GUID');
     const role = m.role === undefined ? DEFAULT_ENTRA_ROLE : String(m.role);
     assert(ROLE.test(role), 'invalid_policy', 'match.role must be an app role value such as Workload.Exchange');
     assert(m.kind === undefined || KINDS.includes(m.kind), 'invalid_policy', `match.kind must be one of ${KINDS.join(', ')}`);

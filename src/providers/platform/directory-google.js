@@ -12,6 +12,7 @@ import { rpc } from '../../utils/rpc.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { LINK_INSTANCE } from './provider-ids.js';
 import { DIRECTORY_LIMITS, directoryRoute, cleanGroups, addMember } from './directory-sync.js';
+import { listOf } from '../../utils/vendor-fields.js';
 
 const API = 'https://admin.googleapis.com/admin/directory/v1';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
@@ -20,7 +21,6 @@ const EMAIL_RE = /^[^@\s:/?#]{1,64}@([a-z0-9.-]{4,253})$/;
 const GROUP_ID_RE = /^[0-9a-z]{6,40}$/;
 const CUSTOMER_RE = /^C[0-9a-z]{5,20}$/;
 const SUB_RE = /^[0-9]{1,255}$/;
-const list = v => Array.isArray(v) ? v : [];
 const domainOf = email => EMAIL_RE.exec(String(email ?? '').toLowerCase())?.[1];
 
 async function dirCall(env, token, path) {
@@ -54,7 +54,7 @@ async function readMembers(env, token, groupId, domains) {
     let page;
     try { page = await dirCall(env, token, `groups/${encodeURIComponent(groupId)}/members?${q}`); }
     catch (err) { if (err.code === 'directory_not_found') return { members, complete: true }; throw err; }
-    for (const m of list(page.members)) {
+    for (const m of listOf(page.members)) {
       if (m.type !== 'USER' || !SUB_RE.test(String(m.id ?? ''))) continue;
       addMember(members, String(m.id), m.status === undefined || m.status === 'ACTIVE', domains.has(domainOf(m.email)));
     }

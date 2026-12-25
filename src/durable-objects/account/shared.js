@@ -1,5 +1,5 @@
 import { assert } from '../../utils/errors.js';
-import { DAY } from '../../utils/time.js';
+import { DAY, monthOf } from '../../utils/time.js';
 
 /**
  * Constants and record helpers shared by the AccountDO (account-do.js) and its operation groups
@@ -34,7 +34,7 @@ export async function scheduleCompaction(tx, now) {
  * was really charged, to call in the same transaction.
  */
 export async function spendWithin(tx, budget, field, amount, now, message = "This credential has reached its grant's monthly spending limit on audience changes; the owner can make this change, or wait for the next UTC month") {
-  const month = new Date(now).toISOString().slice(0, 7);
+  const month = monthOf(now);
   // A connected app's record has no expiry of its own; a credential's does.
   const { key_id, cid } = budget;
   const row = key_id ? `key:${key_id}` : `cred:${cid}`;

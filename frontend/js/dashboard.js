@@ -113,13 +113,15 @@ export async function busy(form, fn) {
   try { return await fn(); } finally { buttons.forEach(b => { b.disabled = false; }); }
 }
 
+/** After a change that shows on the whole page: draw it again and say what happened. */
+export const done = async text => { await refreshStrip(); await render(); flash('success', text); };
+
 // ---------------------------------------------------------------------------------------------
 // The account strip and routing
 
 /** What the owner sees on every dashboard page while another account asks for one of its sites. */
 function takeoverWarning({ audience, to, due_at, allowed_at }) {
   const path = `/api/v1/audience-takeovers/${enc(audience)}`;
-  const done = async text => { await refreshStrip(); await render(); flash('success', text); };
   const refuseHelp = hint(`Refuse if you still run ${audience} or do not know who asks. The site stays yours, and nobody can ask for it again for 7 days.`);
   const handHelp = hint('Hand it over only if you know that this account is meant to have the site. It does not have to wait any longer, and you cannot take the site back yourself.');
   return notice('warn', h('span', { class: 'takeover-warning', dataset: { audience } },

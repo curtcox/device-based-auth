@@ -1,6 +1,6 @@
 // Hand-written named area and hours list cases (spec/evaluation.md §3.3, §3.4; done/named_area_lists.md).
 // The verifier resolves lists into context.area_lists and context.hours_lists before evaluating.
-const t = iso => Math.floor(Date.parse(iso) / 1000);
+import { t } from './time.mjs';
 const W = ['hashbin:content:write'];
 const NOW = t('2026-11-18T15:00:00Z'); // Wednesday 09:00 in America/Chicago, Thursday 00:00 in Asia/Tokyo
 const U = id => `https://status.devicebasedauth.org/v1/${id.startsWith('arl_') ? 'areas' : 'hours'}/${id}`;

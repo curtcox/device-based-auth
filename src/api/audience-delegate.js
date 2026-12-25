@@ -4,7 +4,7 @@
  * until either ends it. src/services/site-delegate.js is the one check of it.
  */
 import { assert, readJson } from '../utils/errors.js';
-import { rpc } from '../utils/rpc.js';
+import { rpc, registry } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { DELEGATE_LIMITS } from '../utils/limits.js';
 import { grantSpendCap } from '../auth/scopes.js';
@@ -19,7 +19,6 @@ const POWERS = 'ask for its online decisions, bind circles and send its events. 
 
 export const delegateMaxPrice = () => price('audience') + NOTICES * price('notice');
 
-const registry = (env, op, args) => rpc(env.REGISTRY, 'global', op, args);
 const tell = (env, to, step, { name, owner, account, since }) => rpc(env.ACCOUNTS, to, 'audience-delegate-told', { audience: name, owner, account, step, ...(since ? { since } : {}) });
 
 /** Whom the owner names: checked against the site, and the request already waiting for them, if any. */

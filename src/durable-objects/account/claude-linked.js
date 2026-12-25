@@ -6,11 +6,10 @@ import {
   LINKED_BILLING_CHECK_INTERVAL_MS, LINKED_BILLING_DISCLOSURE, LINKED_BILLING_STATE_MS,
   checkLinkedBillingConnection, linkedBillingOffered
 } from '../../services/claude-linked-billing.js';
-import { HOUR } from '../../utils/time.js';
+import { HOUR, monthOf } from '../../utils/time.js';
 
 const RECORD_KEY = 'clink';
 const STATE_PREFIX = 'clinkstate:';
-const monthOf = now => new Date(now).toISOString().slice(0, 7);
 
 function monthSpend(row, now) {
   const month = monthOf(now);

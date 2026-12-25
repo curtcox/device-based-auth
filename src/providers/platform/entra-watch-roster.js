@@ -11,10 +11,10 @@ import { rpc } from '../../utils/rpc.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { recordMembership, rosterName } from '../../services/rosters.js';
 import { DAY_SECONDS } from '../../utils/time.js';
+import { UUID } from '../../utils/ids.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0/';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const FACT_TTL_S = 3 * DAY_SECONDS;
 const MAX_PAGES = 3;
 const SOURCE = 'entra.graph.watch';
@@ -35,7 +35,7 @@ async function graphListMembers(env, token, groupId) {
     const page = await res.json().catch(() => ({}));
     for (const m of Array.isArray(page.value) ? page.value : []) {
       const oid = String(m?.id ?? '').toLowerCase();
-      if (!GUID.test(oid)) continue;
+      if (!UUID.test(oid)) continue;
       if (m.userType !== undefined && m.userType !== null && m.userType !== 'Member') continue;
       if (m.accountEnabled === false) continue;
       active.add(oid);
@@ -70,7 +70,7 @@ function factWriter(env, tenantId) {
 /** The GUID a watch's resource names, or null. */
 function watchedId(watch, pattern) {
   const id = pattern.exec(watch.source.resource || '')?.[1].toLowerCase() ?? '';
-  return GUID.test(id) ? id : null;
+  return UUID.test(id) ? id : null;
 }
 
 /** Users the roster holds as members of the group whom Graph no longer lists. */
@@ -78,7 +78,7 @@ async function departedMembers(env, tenantId, group, active) {
   const { members } = await rpc(env.ROSTERS, rosterName('entra', tenantId), 'roster-members', { group });
   const prefix = `microsoft|${tenantId}|`;
   return (members || []).map(row => String(row.identity || '')).filter(identity => identity.startsWith(prefix))
-    .map(identity => identity.slice(prefix.length).toLowerCase()).filter(oid => GUID.test(oid) && !active.has(oid));
+    .map(identity => identity.slice(prefix.length).toLowerCase()).filter(oid => UUID.test(oid) && !active.has(oid));
 }
 
 async function applyGroupWatch(env, token, tenantId, watch, item) {
@@ -89,7 +89,7 @@ async function applyGroupWatch(env, token, tenantId, watch, item) {
   if (Array.isArray(delta) && delta.length > 0) {
     for (const entry of delta) {
       const oid = String(entry?.id ?? '').toLowerCase();
-      if (GUID.test(oid)) await facts.set(oid, !entry.removed, groupId);
+      if (UUID.test(oid)) await facts.set(oid, !entry.removed, groupId);
     }
   } else {
     // Thin notification without members@delta: read current transitive user members and reconcile.
@@ -124,7 +124,7 @@ async function applyUserWatch(env, tenantId, watch, item) {
  */
 export async function applyEntraWatchRoster(env, token, watch, item, install) {
   const tenantId = String(install?.target?.tenant_id || item?.data?.tenant_id || '').toLowerCase();
-  if (!GUID.test(tenantId)) return null;
+  if (!UUID.test(tenantId)) return null;
   if (watch?.source?.kind === 'group') return applyGroupWatch(env, token, tenantId, watch, item);
   if (watch?.source?.kind === 'user') return applyUserWatch(env, tenantId, watch, item);
   return null;

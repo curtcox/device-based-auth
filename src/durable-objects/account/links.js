@@ -11,7 +11,7 @@ import { sealProviderSecret, unsealProviderSecret } from '../../services/sealing
 import { BROKER_RESPONSE_TTL_MS, chooseLink, FAMILIES } from '../../services/broker.js';
 import { withLinkEventPayment, linkEpoch } from './link-events.js';
 import { mintWorkloadJwt, workloadIssuer, linkSubject, probeSubject, MAX_SUBJECT_BYTES } from '../../services/workload-issuer.js';
-import { DAY, HOUR, HOUR_SECONDS } from '../../utils/time.js';
+import { DAY, HOUR, HOUR_SECONDS, monthOf } from '../../utils/time.js';
 
 const MAX_LINKS = 50;
 const PROBE_INTERVAL_MS = 7 * DAY;
@@ -30,8 +30,6 @@ const linkSealScope = link => ({ provider: link.provider, instance: 'link', inst
  * broad). Vendor access tokens live only in this object's memory, never in storage.
  * Mixed into AccountDO (account-do.js): `this` is the account's object.
  */
-/** The UTC month of a time: "2026-11". */
-const monthOf = now => new Date(now).toISOString().slice(0, 7);
 
 /**
  * What a link cost this month in DBA's own fees (link_token and broker_fee, VX10 spend rows); the

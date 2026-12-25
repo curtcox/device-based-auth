@@ -16,6 +16,7 @@
 import { assert } from '../../utils/errors.js';
 import { googleCall } from './google-call.js';
 import { DAY } from '../../utils/time.js';
+import { cut } from '../../utils/vendor-fields.js';
 
 const FORMS = 'https://forms.googleapis.com/v1/forms';
 export const FORM_RE = /^form:([A-Za-z0-9_-]{1,200})$/;
@@ -24,7 +25,6 @@ export const FORM_WATCH_RE = /^g([0-9]{1,40})-[a-z0-9]{12}$/;
 const MAX_CHANGES = 25;
 const MAX_PAGES = 3;
 
-const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
 const watchesPath = form => `${FORMS}/${encodeURIComponent(form)}/watches`;
 
 /** The operator topic Forms publishes to; 503 until the operator Google project exists (D35). */

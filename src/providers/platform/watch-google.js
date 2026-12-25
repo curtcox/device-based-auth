@@ -17,6 +17,7 @@ import forms, { FORM_RE } from './watch-google-forms.js';
 import workspaceEvents, { EVENTS_API_EVENTS, isEventsSource, parseEventsSource } from './watch-google-events.js';
 import gmail, { GMAIL_EVENTS, parseMailboxSource } from './watch-google-gmail.js';
 import { HOUR } from '../../utils/time.js';
+import { cut } from '../../utils/vendor-fields.js';
 
 const ID = '[A-Za-z0-9@._%+-]{1,200}';
 
@@ -32,7 +33,6 @@ const SOURCES = {
 // Meet spaces send `chat.message.created`, `meet.transcript.fileGenerated`, ….
 const GOOGLE_ROUTE_EVENTS = new Set(['*', 'exists', 'not_exists', 'update', 'add', 'remove', 'trash', 'untrash', 'change', 'response', ...EVENTS_API_EVENTS, ...GMAIL_EVENTS]);
 
-const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
 const MAX_CHANGES = 25;
 const MAX_PAGES = 3;
 const FIRST_SYNC_PAGES = 4;

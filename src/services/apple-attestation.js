@@ -15,6 +15,7 @@ import { children, parseOne, expectTag, concat } from './der.js';
 import { decodeCbor } from './cbor.js';
 import { parseCertificate, requireRootedChain } from './x509-verify.js';
 import { MINUTE } from '../utils/time.js';
+import { equalBytes, fromBase64 } from '../utils/bytes.js';
 
 /**
  * Apple App Attestation Root CA (P-384, valid 2020-03-18 to 2045-03-15), SHA-256 fingerprint
@@ -33,9 +34,7 @@ const MAX_OBJECT_BYTES = 16384;
 const SKEW_MS = 5 * MINUTE;
 
 const invalid = message => new ApiError(400, 'invalid_attestation', `App attestation rejected: ${message}`);
-const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-const equalBytes = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /** The root certificate's SubjectPublicKeyInfo (DER). */
 export function appleRootSpki() { return parseCertificate(fromBase64(APPLE_APP_ATTEST_ROOT)).spki; }

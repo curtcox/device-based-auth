@@ -19,7 +19,8 @@ export function parseSkill(text) {
   return { name: meta.name, description: meta.description, body: match[2] };
 }
 
-const json = value => `${JSON.stringify(value, null, 2)}\n`;
+/** A JSON file as the generators write it. */
+export const json = value => `${JSON.stringify(value, null, 2)}\n`;
 const tomlString = value => `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
 /** Each skill's SKILL.md under `prefix`/skills/. */

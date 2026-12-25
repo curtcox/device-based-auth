@@ -4,8 +4,7 @@
  */
 import { h, $, replace, notice, copyButton, dl, jsonBlock } from '../html.js';
 import { generateKeyPair, exportPublicJwk, jwkThumbprint, createProof, inspectCredential, decodeJws } from '/lib/verify/index.js';
-import { numberOrUndefined } from './common.js';
-import { buttonHelp } from '../help.js';
+import { numberOrUndefined, copyRow, shellQuote } from './common.js';
 
 const form = $('#signer-form');
 const out = $('#signer-result');
@@ -24,9 +23,6 @@ async function generate() {
 }
 
 /** A row of copy buttons with a hint for each (frontend/js/help.js). */
-const copyRow = pairs => [h('div', { class: 'actions' }, pairs.map(([button]) => button)), buttonHelp(pairs)];
-
-const quote = text => `'${text.replaceAll("'", "'\\''")}'`;
 
 async function sign(event) {
   event?.preventDefault();
@@ -47,7 +43,7 @@ async function sign(event) {
   const location = lat !== undefined && lon !== undefined ? { lat, lon, ...(numberOrUndefined(form.elements.acc.value) !== undefined ? { acc_m: numberOrUndefined(form.elements.acc.value) } : {}), t: now } : undefined;
   const proof = await createProof({ privateKey: key.privateKey, publicJwk: key.publicJwk, method, url, credential, nonce: form.elements.nonce.value.trim() || undefined, location, now });
   const headers = [...(credential ? [`Authorization: DBA ${credential}`] : []), `DPoP: ${proof}`];
-  const curl = ['curl', ...(method === 'GET' ? [] : ['-X', method]), ...headers.flatMap(line => ['-H', quote(line)]), quote(url)].join(' ');
+  const curl = ['curl', ...(method === 'GET' ? [] : ['-X', method]), ...headers.flatMap(line => ['-H', shellQuote(line)]), shellQuote(url)].join(' ');
   const decoded = decodeJws(proof);
   replace(out,
     warnings.map(w => notice('warn', w)),

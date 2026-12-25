@@ -5,8 +5,8 @@ import { orgCases } from './org-cases.mjs';
 import { placeCases } from './place-cases.mjs';
 import { namedListCases } from './named-list-cases.mjs';
 import { roleCases } from './role-cases.mjs';
+import { t } from './time.mjs';
 
-const t = iso => Math.floor(Date.parse(iso) / 1000);
 const W = ['hashbin:content:write'];
 const WED_1500Z = t('2026-11-18T15:00:00Z'); // Wednesday 09:00 in America/Chicago (CST, UTC-6)
 const ctx = (extra = {}) => ({ now: WED_1500Z, action: 'hashbin:content:write', resource: 'doc-1', ...extra });

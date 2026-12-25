@@ -1,5 +1,6 @@
 import { assert } from '../utils/errors.js';
 import { tallyAccount, localFunds, leaseShort } from './tally.js';
+import { monthOf } from '../utils/time.js';
 
 /** Validate money at the boundary; balances are never floating point. */
 export function money(value) {
@@ -8,7 +9,6 @@ export function money(value) {
 }
 
 const day = now => new Date(now).toISOString().slice(0, 10);
-const month = now => new Date(now).toISOString().slice(0, 7);
 const ledgerKey = (at, id) => `ledger:${new Date(at).toISOString()}:${id}`;
 
 /**
@@ -31,7 +31,7 @@ function stored(state) {
  */
 async function rollPeriods(tx, row, now, flush) {
   const over = (summary, period) => Boolean(summary) && summary.period !== period;
-  const dayOver = over(row.day, day(now)); const monthOver = over(row.month, month(now));
+  const dayOver = over(row.day, day(now)); const monthOver = over(row.month, monthOf(now));
   if (dayOver) {
     const { period, aggregates } = row.day;
     const at = Date.parse(`${period}T23:59:59.999Z`);
@@ -43,7 +43,7 @@ async function rollPeriods(tx, row, now, flush) {
   }
   if (monthOver) { if (flush) await tx.put(`month:${row.month.period}`, row.month); row.month = null; }
   row.day ||= { period: day(now), aggregates: {} };
-  row.month ||= { period: month(now), spent_microdollars: 0, by_kind: {}, counts: {} };
+  row.month ||= { period: monthOf(now), spent_microdollars: 0, by_kind: {}, counts: {} };
   return dayOver || monthOver;
 }
 

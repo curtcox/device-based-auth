@@ -30,6 +30,7 @@ import { JOINED_SITES } from './joined.js';
 import { joinedEndpoint } from './joined-local-origins.js';
 import { LEAKED_KEYS_MAX, LEAKED_KEY_LABELS, signLeakedKeys } from '../../packages/verify/src/leaked-keys.js';
 import { HOUR, MINUTE } from '../utils/time.js';
+import { fromBase64 } from '../utils/bytes.js';
 
 export const GITHUB_SCANNING_KEYS_URL = 'https://api.github.com/meta/public_keys/secret_scanning';
 /** Secrets in one GitHub request (GitHub batches; anything beyond is refused whole). */
@@ -57,7 +58,6 @@ let keyCache = null;
 /** Forget cached GitHub keys (tests). */
 export function forgetScanningKeys() { keyCache = null; }
 
-const fromBase64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 async function loadKeys(env, now) {
   const response = await vendorFetch(env)(GITHUB_SCANNING_KEYS_URL, { redirect: 'manual', signal: AbortSignal.timeout(5000), headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'devicebasedauth.org' } });

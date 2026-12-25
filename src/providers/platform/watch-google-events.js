@@ -21,6 +21,7 @@ import { providerDoName } from './provider-ids.js';
 import { googleCall } from './google-call.js';
 import { pubsubTopic } from './watch-google-forms.js';
 import { DAY } from '../../utils/time.js';
+import { cut } from '../../utils/vendor-fields.js';
 
 const API = 'https://workspaceevents.googleapis.com/v1';
 const ID = '[A-Za-z0-9_-]{1,200}';
@@ -48,7 +49,6 @@ const KINDS = {
 export const EVENTS_API_EVENTS = Object.freeze(Object.values(KINDS).flatMap(k => Object.keys(k.events)));
 const ROUTE_EVENT = Object.fromEntries(Object.values(KINDS).flatMap(k => Object.entries(k.events).map(([name, type]) => [type, name])));
 
-const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
 const indexName = id => providerDoName('google', 'subscriptions', id);
 
 /** The source a route names, or null when it is not a Workspace Events source. */

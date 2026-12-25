@@ -7,6 +7,7 @@ import { tlv, seq, set, octets, bits, utf8, bool, explicit, integer, oid, childr
 import { spki, pem } from './x509.js';
 import { parseCertificate, basicConstraints, signedBy } from './x509-verify.js';
 import { DAY, MINUTE } from '../utils/time.js';
+import { equalBytes, hex } from '../utils/bytes.js';
 
 /** Bounds on an uploaded chain: the signed CA certificate and up to 4 parents. */
 export const CA_CHAIN = Object.freeze({ maxCerts: 5, maxCertBytes: 8192, maxPemBytes: 16384, minRemainingMs: DAY, skewMs: 5 * MINUTE });
@@ -17,7 +18,6 @@ const OID = {
   clientAuth: '1.3.6.1.5.5.7.3.2', anyExtendedKeyUsage: '2.5.29.37.0'
 };
 const NAME_ATTRIBUTES = { '2.5.4.3': 'CN', '2.5.4.10': 'O', '2.5.4.11': 'OU', '2.5.4.6': 'C', '2.5.4.8': 'ST', '2.5.4.7': 'L' };
-const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
 const invalid = (check, message) => new ApiError(400, 'ca_chain_invalid', `The certificate chain was refused: ${message}`, { check });
 
 /** A new issuing CA key pair (P-256): { privateKey, publicJwk, privateJwk } (the JWK is sealed by the caller). */
@@ -74,7 +74,6 @@ export function nameText(nameDer) {
   } catch { return '(unreadable name)'; }
 }
 
-const equalBytes = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 function keyCertSign(cert) {
   const value = cert.extensions.get(OID.keyUsage);
