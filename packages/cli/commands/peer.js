@@ -10,10 +10,10 @@ import { out, note, usableDevice } from './profile.js';
 import { advertise, browse } from './mdns.js';
 import { qrChannel } from './local-qr.js';
 import { bleCentral, blePeripheral } from './local-ble.js';
+import { cleanText } from '../text.js';
 
 const EXPECT = '[--peer device:dk_…|role:role_…,…] [--action ACTION [--res RESOURCE]] [--audience SITE] [--json]';
 const USAGE = `Usage: dba peer listen [--port N] [--host ADDRESS] [--lan|--qr|--ble] [--as NAME,…] [--once] ${EXPECT}\n       dba peer connect URL|--lan|--qr|--ble ${EXPECT}`;
-const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
 const MAX_BODY = 65536; const MAX_WAITING = 100; const WAIT_MS = 120000;
 
 /** The options of createPeer for this device and what the command line expects of the other. */
@@ -51,8 +51,8 @@ async function checkMessage(side, { message, credential }) {
 function report(result, { json }) {
   const { allow, code, message, from, account, reasons, claims } = result;
   if (json) return out(JSON.stringify({ allow, code, ...(message ? { message } : {}), from, account, reasons, ...(claims ? { claims } : {}) }));
-  out(`${allow ? 'Accepted' : 'Refused'}${from ? ` ${from} (account ${clean(account)})` : ''}: ${clean(code)}${message ? ` (${clean(message)})` : ''}`);
-  if (claims) out(`It asks: ${clean(claims.act)}${claims.res ? ` on ${clean(claims.res)}` : ''}${claims.body === undefined ? '' : `, with ${clean(JSON.stringify(claims.body))}`}`);
+  out(`${allow ? 'Accepted' : 'Refused'}${from ? ` ${from} (account ${cleanText(account)})` : ''}: ${cleanText(code)}${message ? ` (${cleanText(message)})` : ''}`);
+  if (claims) out(`It asks: ${cleanText(claims.act)}${claims.res ? ` on ${cleanText(claims.res)}` : ''}${claims.body === undefined ? '' : `, with ${cleanText(JSON.stringify(claims.body))}`}`);
 }
 
 /**
@@ -128,7 +128,7 @@ async function converse(side, channel, role, options) {
 /** What the other device said about this one. */
 function heard(answer) {
   if (answer?.allow === true) note('The other device accepted this one.');
-  else note(`The other device refused this one: ${clean(answer?.code)}`);
+  else note(`The other device refused this one: ${cleanText(answer?.code)}`);
   return answer?.allow === true ? 0 : 1;
 }
 
@@ -193,7 +193,7 @@ async function connect(profile, options, url, { fetch, send, lines, show, ble, m
 async function shake(side, options, target, send) {
   const peer = createPeer(side);
   const started = await postLocal(target, { hello: peer.hello() }, send);
-  if (!started.ok) throw new UsageError(`The other device would not start: ${clean(started.answer.error ?? started.answer.code)}`);
+  if (!started.ok) throw new UsageError(`The other device would not start: ${cleanText(started.answer.error ?? started.answer.code)}`);
   const result = await peer.finish(started.answer.answer);
   report(result, options);
   if (!result.allow) return 1;

@@ -1,10 +1,9 @@
 /** `dba ca`: the account's own certificate authorities for device client certificates (task B6). */
 import { UsageError } from '../errors.js';
 import { accountAuth, out, readTextFile, writePrivate } from './profile.js';
+import { day } from '../text.js';
 
 const USAGE = 'dba ca list | show ID | create --label LABEL [--cn NAME] [--o ORG] [--audience SITE]... [--out FILE] | upload ID --file CHAIN.pem | delete ID';
-
-const day = seconds => new Date(seconds * 1000).toISOString().slice(0, 10);
 
 /** One line per CA: id, state, certificate end, issued count, label. */
 export function formatCas(items) {

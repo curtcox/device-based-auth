@@ -8,9 +8,9 @@ import { UsageError } from '../errors.js';
 import { audiencesFromOption } from '../enrollment.js';
 import { sealedSecrets, runSecretsCommand } from './sealed-secrets.js';
 import { out, usableDevice, accountAuth } from './profile.js';
+import { cleanText, day } from '../text.js';
 
 const KEY_ID = /^key_[A-Za-z0-9]{1,64}$/;
-const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
 const secrets = sealedSecrets({ command: 'keys', path: '/api/v1/keys', kind: 'key_create', what: 'API key', file: 'api-key', field: 'key_id', id: KEY_ID, placeholder: 'KEY' });
 
 async function create(profile, options, _id, program) {
@@ -23,7 +23,7 @@ async function revokeCommand(profile, options, id) {
   if (!KEY_ID.test(id ?? '')) throw new UsageError('Usage: dba keys revoke KEY');
   const revoked = await profile.client.request('DELETE', `/api/v1/keys/${encodeURIComponent(id)}`, { device: await usableDevice(profile) });
   await profile.secrets?.remove(id).catch(() => {});
-  if (options.json) out(JSON.stringify(revoked, null, 2)); else out(`Revoked ${id} (${clean(revoked.name)}). Requests made with it are refused from now on.`);
+  if (options.json) out(JSON.stringify(revoked, null, 2)); else out(`Revoked ${id} (${cleanText(revoked.name)}). Requests made with it are refused from now on.`);
   return 0;
 }
 
@@ -33,8 +33,8 @@ async function listCommand(profile, options) {
   if (!items.length) out('No API keys.');
   const state = k => k.revoked_at ? 'revoked' : k.kind === 'oauth' ? 'app' : 'active';
   // An app's `audiences` are the sites it may change (POST /api/v1/keys never makes one of those).
-  const reach = k => k.audiences && k.kind !== 'oauth' ? `  only ${k.audiences.map(clean).join(',')}` : '';
-  for (const k of items) out(`${k.id}  ${state(k)}  ${new Date(k.created_at).toISOString().slice(0, 10)}  ${clean(k.name)}  ${k.scopes.join(',')}${reach(k)}`);
+  const reach = k => k.audiences && k.kind !== 'oauth' ? `  only ${k.audiences.map(cleanText).join(',')}` : '';
+  for (const k of items) out(`${k.id}  ${state(k)}  ${day(k.created_at / 1000)}  ${cleanText(k.name)}  ${k.scopes.join(',')}${reach(k)}`);
   return 0;
 }
 

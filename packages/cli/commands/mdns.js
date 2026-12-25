@@ -4,11 +4,11 @@
  * heard is a hint from a stranger; the handshake decides who it is.
  */
 import { createSocket } from 'node:dgram';
+import { DEVICE_KEY_ID } from '@devicebasedauth/verify';
 
 export const SERVICE = '_dba-peer._tcp.local';
 const GROUP = '224.0.0.251'; const PORT = 5353; const TTL = 120;
 const TYPE = { A: 1, PTR: 12, TXT: 16, SRV: 33 };
-const DEVICE = /^dk_[A-Za-z0-9_-]{43}$/;
 
 const nameBytes = name => Buffer.concat([...name.split('.').flatMap(label => { const b = Buffer.from(label); return [Buffer.from([b.length]), b]; }), Buffer.from([0])]);
 const u16 = n => { const b = Buffer.alloc(2); b.writeUInt16BE(n); return b; };
@@ -93,7 +93,7 @@ export function browse({ wait = 3000, group = GROUP, mdnsPort = PORT } = {}) {
       for (const { target } of heard.answers.filter(a => a.type === TYPE.PTR && same(a.name, SERVICE) && a.target)) {
         const of = type => heard.answers.find(a => a.type === type && same(a.name, target));
         const device = of(TYPE.TXT)?.texts?.find(t => t.startsWith('device='))?.slice(7); const port = of(TYPE.SRV)?.port;
-        if (port && DEVICE.test(device ?? '')) found.set(`${from.address}:${port}`, { device, address: from.address, port });
+        if (port && DEVICE_KEY_ID.test(device ?? '')) found.set(`${from.address}:${port}`, { device, address: from.address, port });
       }
     });
     const ask = () => socket.send(encodePacket({ id, questions: [{ name: SERVICE, type: TYPE.PTR }] }), mdnsPort, group, error => { if (error) finish(() => reject(error)); });

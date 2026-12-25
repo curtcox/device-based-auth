@@ -161,10 +161,10 @@ export async function tpmAttestation(open, blobs, { post }) {
     const nv = await session.run('tpm2_nvread', [EK_CERT_NV_INDEX, '-o', 'ek.crt']);
     const ekCertificate = nv.code === 0 ? await session.read('ek.crt') : null;
     if (!ekCertificate?.length) throw new TpmError('this TPM has no RSA EK certificate (NV index 0x01c00002) to prove it is genuine');
-    const b64 = async name => { const bytes = await session.read(name); if (!bytes) throw new TpmError(`tpm2-tools wrote no ${name}`); return b64Bytes(bytes); };
+    const b64 = async name => { const bytes = await session.read(name); if (!bytes) throw new TpmError(`tpm2-tools wrote no ${name}`); return toBase64(bytes); };
     const { challenge } = await post('/api/v1/enrollments/attestation-challenge', {});
     const activation = await post('/api/v1/enrollments/tpm-activation', {
-      challenge, ek_certificate: b64Bytes(ekCertificate), ak_pub_area: await b64('ak.pub'), pub_area: await b64('key.pub'), cert_info: await b64('certify.bin'), sig: await b64('certify.sig')
+      challenge, ek_certificate: toBase64(ekCertificate), ak_pub_area: await b64('ak.pub'), pub_area: await b64('key.pub'), cert_info: await b64('certify.bin'), sig: await b64('certify.sig')
     });
     await session.write('credential.blob', Uint8Array.from(atob(activation.credential_blob), c => c.charCodeAt(0)));
     await tool(session, 'tpm2_startauthsession', ['--policy-session', '-S', 'session.ctx']);
@@ -179,7 +179,7 @@ export async function tpmAttestation(open, blobs, { post }) {
   });
 }
 
-function b64Bytes(bytes) {
+export function toBase64(bytes) {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);

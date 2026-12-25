@@ -18,6 +18,11 @@ import { windowsTpm } from '../windows-tpm.js';
 
 /** Print a line of the command's output (stdout). */
 export const out = line => process.stdout.write(`${line}\n`);
+/** A command's result: the value as JSON with --json, its lines otherwise. The exit status, 0. */
+export function printResult(options, value, lines) {
+  for (const line of options.json ? [JSON.stringify(value, null, 2)] : lines) out(line);
+  return 0;
+}
 /** Print a line of commentary (stderr), so stdout stays parseable. */
 export const note = line => process.stderr.write(`${line}\n`);
 

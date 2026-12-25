@@ -19,6 +19,7 @@
  */
 import { b64u, unb64u } from '@devicebasedauth/verify';
 import { powershellEncoded } from './powershell.js';
+import { toBase64 } from './tpm.js';
 
 export const WINDOWS_TPM_BACKEND = 'windows-tpm';
 export const WINDOWS_TPM_NAME = 'the TPM (Windows Platform Crypto Provider)';
@@ -87,11 +88,6 @@ export function eccPublicBlobJwk(bytes) {
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
-function toBase64(bytes) {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
-}
 
 /**
  * The Windows TPM for a profile: { backend, name, create(), signer(name, publicJwk), remove(name) }.

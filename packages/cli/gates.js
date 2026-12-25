@@ -6,8 +6,7 @@
 import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError } from './errors.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS, approvalWindow } from './approval-wait.js';
-
-export const cleanText = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
+import { cleanText } from './text.js';
 
 /** Does this credential need a current confirmation (it was issued with `confirm`)? */
 export function needsConfirmation(payload) {

@@ -1,5 +1,5 @@
 import { UsageError } from '../errors.js';
-import { accountAuth, out } from './profile.js';
+import { accountAuth, printResult } from './profile.js';
 import { changeOrAsk } from './changes.js';
 
 const PATH = '/api/v1/joined/events';
@@ -7,8 +7,6 @@ const USAGE = 'dba site-events [show] [--json] | share SITE=TYPE[,TYPE…]… --
 const CENTS = /^\d{1,3}(\.\d{1,2})?$/;
 
 const dollars = microdollars => `$${(microdollars / 1e6).toFixed(2)}`;
-const print = (options, value, lines) => { for (const line of options.json ? [JSON.stringify(value, null, 2)] : lines) out(line); };
-const writer = profile => accountAuth(profile, 'joined:write');
 
 /** SITE=TYPE,TYPE arguments as the sources the API takes. */
 function sourcesFrom(args) {
@@ -37,18 +35,18 @@ function showLines(state) {
 
 const ACTIONS = {
   async show(profile, options) {
-    const state = await profile.client.request('GET', PATH, await writer(profile));
-    print(options, state, showLines(state));
+    const state = await profile.client.request('GET', PATH, await accountAuth(profile, 'joined:write'));
+    printResult(options, state, showLines(state));
   },
   async share(profile, options, args) {
     if (!options.topic) throw new UsageError(`--topic is the subetha topic to publish to, such as @me/alerts. Usage: ${USAGE}`);
     const body = { topic: options.topic, sources: sourcesFrom(args), budget_microdollars_per_month: budgetFrom(options.budget) };
-    const made = await changeOrAsk(profile, await writer(profile), options, { method: 'POST', path: PATH, body, kind: 'joined_events_enable' });
+    const made = await changeOrAsk(profile, await accountAuth(profile, 'joined:write'), options, { method: 'POST', path: PATH, body, kind: 'joined_events_enable' });
     if (typeof made === 'number') return made;
-    return print(options, made, [`Site events on: ${Object.keys(made.sources).join(', ')} publish to ${made.topic}, up to ${dollars(made.budget_microdollars_per_month)} a month. See them with: dba site-events`]);
+    return printResult(options, made, [`Site events on: ${Object.keys(made.sources).join(', ')} publish to ${made.topic}, up to ${dollars(made.budget_microdollars_per_month)} a month. See them with: dba site-events`]);
   },
   async stop(profile, options) {
-    print(options, await profile.client.request('DELETE', PATH, await writer(profile)), ['Site events stopped: no site may publish to your topic now.']);
+    printResult(options, await profile.client.request('DELETE', PATH, await accountAuth(profile, 'joined:write')), ['Site events stopped: no site may publish to your topic now.']);
   }
 };
 

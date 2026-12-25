@@ -7,10 +7,10 @@ import { UsageError, ApiError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { out, note, usableDevice } from './profile.js';
+import { cleanText } from '../text.js';
 
 const USAGE = 'Usage: dba sign-in URL [--wait SECONDS] [--json]\nURL is the address the site\'s "Sign in with devicebasedauth.org" opens (…/oauth/authorize?client_id=…)';
 const FIELDS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'acr_values', 'claims', 'id_token_hint', 'sub'];
-const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
 
 /** The site's authorization request in a sign-in address at `origin`. */
 export function signInRequest(address, origin) {
@@ -30,7 +30,7 @@ export async function signInCommand(profile, { options, positionals: [address] }
     const result = await profile.client.request('POST', '/api/v1/device-sign-in', { body, device });
     if (result.redirect) {
       if (options.json) out(JSON.stringify({ allow: !result.denied, ...(result.denied ? { code: result.denied } : {}), redirect: result.redirect }));
-      else if (result.denied) out(`Refused: ${clean(result.denied)} (${clean(new URL(result.redirect).searchParams.get('error_description'))})`);
+      else if (result.denied) out(`Refused: ${cleanText(result.denied)} (${cleanText(new URL(result.redirect).searchParams.get('error_description'))})`);
       else out(result.redirect);
       if (!result.denied && !options.json) note(`Open this address in the browser that asked, within a minute, to finish signing in to ${body.client_id}.`);
       return result.denied ? 1 : 0;

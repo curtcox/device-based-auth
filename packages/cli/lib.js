@@ -8,6 +8,7 @@
  */
 export * from './errors.js';
 export * from './args.js';
+export * from './text.js';
 export * from './enrollment.js';
 export * from './device-key.js';
 export * from './client.js';

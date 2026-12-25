@@ -10,10 +10,10 @@ import { secondsOption } from '../args.js';
 import { audiencesFromOption, grantsFromOptions } from '../enrollment.js';
 import { sealedSecrets, runSecretsCommand } from './sealed-secrets.js';
 import { out, usableDevice } from './profile.js';
+import { cleanText, day } from '../text.js';
 
 const TOKEN_ID = /^etk_[A-Za-z0-9]{1,64}$/;
 const PATH = '/api/v1/enrollment-tokens';
-const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
 const secrets = sealedSecrets({ command: 'enrollment-tokens', path: PATH, kind: 'enrollment_token_create', what: 'enrollment token', file: 'enrollment-token', field: 'token_id', id: TOKEN_ID, placeholder: 'TOKEN' });
 const USAGE = 'Usage: dba enrollment-tokens create --aud SITE (--action A… | --grant JSON) [--name TEXT] [--lifetime SECONDS] [--max-uses N] [--days N] [--out FILE] [--wait SECONDS] [-- COMMAND ARGS]';
 
@@ -41,7 +41,7 @@ async function revokeCommand(profile, options, id) {
   if (!TOKEN_ID.test(id ?? '')) throw new UsageError('Usage: dba enrollment-tokens revoke TOKEN');
   const revoked = await profile.client.request('DELETE', `${PATH}/${encodeURIComponent(id)}`, { device: await usableDevice(profile) });
   await profile.secrets?.remove(id).catch(() => {});
-  if (options.json) out(JSON.stringify(revoked, null, 2)); else out(`Revoked ${id} (${clean(revoked.name)}). No more devices enroll with it; those it enrolled keep their credentials.`);
+  if (options.json) out(JSON.stringify(revoked, null, 2)); else out(`Revoked ${id} (${cleanText(revoked.name)}). No more devices enroll with it; those it enrolled keep their credentials.`);
   return 0;
 }
 
@@ -49,7 +49,7 @@ async function listCommand(profile, options) {
   const { items } = await profile.client.request('GET', PATH, { device: await usableDevice(profile) });
   if (options.json) { out(JSON.stringify({ items }, null, 2)); return 0; }
   if (!items.length) out('No enrollment tokens.');
-  for (const t of items) out(`${t.id}  ${t.state}  ${t.uses}/${t.max_uses} used  until ${new Date(t.expires_at).toISOString().slice(0, 10)}  ${clean(t.name)}  ${t.template.aud.map(clean).join(',')}`);
+  for (const t of items) out(`${t.id}  ${t.state}  ${t.uses}/${t.max_uses} used  until ${day(t.expires_at / 1000)}  ${cleanText(t.name)}  ${t.template.aud.map(cleanText).join(',')}`);
   return 0;
 }
 

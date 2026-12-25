@@ -1,5 +1,5 @@
 import { UsageError } from '../errors.js';
-import { accountAuth, out } from './profile.js';
+import { accountAuth, printResult } from './profile.js';
 import { changeOrAsk } from './changes.js';
 
 const PATH = '/api/v1/joined';
@@ -23,27 +23,24 @@ function thresholdsFrom(args) {
   }));
 }
 
-const print = (options, value, lines) => { for (const line of options.json ? [JSON.stringify(value, null, 2)] : lines) out(line); };
-const writer = profile => accountAuth(profile, 'joined:write');
-
 const ACTIONS = {
   async read(profile, options) {
     const result = await profile.client.request('GET', `${PATH}${options.fresh ? '?fresh=1' : ''}`, await accountAuth(profile, 'joined:read'));
-    print(options, result, [`Joined balances (${result.state}) — total ${usd(result.total_balance_microdollars)}`,
+    printResult(options, result, [`Joined balances (${result.state}) — total ${usd(result.total_balance_microdollars)}`,
       ...result.sites.map(siteLine), ...result.errors.map(error => `${error.site}: ${error.code}`)]);
   },
   async share(profile, options, sites) {
     if (!sites.length) throw new UsageError(`Usage: ${USAGE}`);
-    const made = await changeOrAsk(profile, await writer(profile), options, { method: 'POST', path: PATH, body: { sites }, kind: 'joined_enable' });
+    const made = await changeOrAsk(profile, await accountAuth(profile, 'joined:write'), options, { method: 'POST', path: PATH, body: { sites }, kind: 'joined_enable' });
     if (typeof made === 'number') return made;
-    return print(options, made, [`Sharing balances on ${made.sites.join(', ')}. See them with: dba balances`]);
+    return printResult(options, made, [`Sharing balances on ${made.sites.join(', ')}. See them with: dba balances`]);
   },
   async alert(profile, options, args) {
-    const made = await profile.client.request('PATCH', PATH, { ...await writer(profile), body: { thresholds: thresholdsFrom(args) } });
-    print(options, made, args.length ? [`Alerts saved. Each hourly check costs ${made.check_price_microdollars} µ$.`] : ['Alerts are off.']);
+    const made = await profile.client.request('PATCH', PATH, { ...await accountAuth(profile, 'joined:write'), body: { thresholds: thresholdsFrom(args) } });
+    printResult(options, made, args.length ? [`Alerts saved. Each hourly check costs ${made.check_price_microdollars} µ$.`] : ['Alerts are off.']);
   },
   async stop(profile, options) {
-    print(options, await profile.client.request('DELETE', PATH, await writer(profile)), ['Stopped sharing balances on every site.']);
+    printResult(options, await profile.client.request('DELETE', PATH, await accountAuth(profile, 'joined:write')), ['Stopped sharing balances on every site.']);
   }
 };
 

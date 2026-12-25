@@ -11,12 +11,12 @@ import { out, usableDevice } from './profile.js';
 import { nearby, postLocal } from './peer.js';
 import { printQr } from './local-qr.js';
 import { bleCentral } from './local-ble.js';
+import { cleanText } from '../text.js';
 
 const SIGN = 'Usage: dba message sign --act ACTION --to AUDIENCE|device:dk_…|role:role_… [--res RESOURCE] [--via ADDRESS] [--body FILE|-] [--ttl SECONDS] [--qr]';
 const VERIFY = 'Usage: dba message verify [FILE|-] --audience SITE [--as NAME,…] [--json]';
 const SEND = 'Usage: dba message send [FILE|-] URL|--lan [--peer device:dk_…]|--ble';
 const read = (path, readStdin) => path === '-' ? readStdin() : readFile(path, 'utf8');
-const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
 
 async function sign(profile, options, readStdin) {
   if (!options.act || !options.to) throw new UsageError(SIGN);
@@ -49,7 +49,7 @@ async function deliver(options, positionals, { readStdin, send, ble, mdns }) {
     }
     ({ answer } = await postLocal(target, { message }, send));
   }
-  out(answer?.allow === true ? 'Accepted' : `Refused: ${clean(answer?.code)}`);
+  out(answer?.allow === true ? 'Accepted' : `Refused: ${cleanText(answer?.code)}`);
   return answer?.allow === true ? 0 : 1;
 }
 
@@ -71,8 +71,8 @@ async function verify(profile, options, path, { readStdin, fetch }) {
   const { allow, code, message: why, action, resource, from, account, reasons, claims } = await verifier.verifyMessage(given.message, given.credential);
   if (options.json) out(JSON.stringify({ allow, code, ...(why ? { message: why } : {}), action, resource, from, account, reasons, claims }, null, 2));
   else {
-    out(`${allow ? 'Allowed' : 'Refused'}: ${clean(code)}${why ? ` (${clean(why)})` : ''}`);
-    if (claims) out(`From ${from} (account ${clean(account)}), to ${claims.to}: ${clean(action)}${resource ? ` on ${clean(resource)}` : ''}`);
+    out(`${allow ? 'Allowed' : 'Refused'}: ${cleanText(code)}${why ? ` (${cleanText(why)})` : ''}`);
+    if (claims) out(`From ${from} (account ${cleanText(account)}), to ${claims.to}: ${cleanText(action)}${resource ? ` on ${cleanText(resource)}` : ''}`);
     if (allow) out('Not checked here: whether this message was used before. A service that acts on messages must remember them.');
   }
   return allow ? 0 : 1;

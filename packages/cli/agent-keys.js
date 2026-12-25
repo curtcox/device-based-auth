@@ -4,7 +4,7 @@
  * that from its own gates (POST /api/v1/session/reverify), which `reverifyDevice` waits for.
  */
 import { UsageError, ApiError } from './errors.js';
-import { cleanText } from './gates.js';
+import { cleanText, day } from './text.js';
 
 const CID = /^crd_[0-9A-Za-z]{8,32}$/;
 const MAX_DAYS = 90;
@@ -47,7 +47,6 @@ export function agentKeyId(cid, usage) {
 }
 
 const usd = micro => `$${(micro / 1_000_000).toFixed(micro % 10_000 ? 6 : 2).replace(/(\.\d\d\d*?)0+$/, '$1')}`;
-const day = seconds => new Date(seconds * 1000).toISOString().slice(0, 10);
 
 /** One line per agent key: id, state, name, sites, expiry and month spend against its cap. */
 export function formatAgentKeys(items, now = Date.now()) {

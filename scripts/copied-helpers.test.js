@@ -1,12 +1,12 @@
 /** Helpers written out twice (scripts/copied-helpers.mjs): none today, and the check finds the next one. */
 import { describe, it, expect } from 'vitest';
-import { copies, helperSources } from './copied-helpers.mjs';
+import { copies, helperSources, SCOPES } from './copied-helpers.mjs';
 
 const CUT = "(value, len = 200) => typeof value === 'string' ? value.slice(0, len) : undefined";
 
 describe('copied helpers', () => {
   it('has one copy of each helper: import it, or move it to a module both can import', () => {
-    expect(copies(helperSources())).toEqual([]);
+    for (const dirs of SCOPES) expect(copies(helperSources(dirs)), dirs.join(', ')).toEqual([]);
   });
 
   it('finds the same function and the same pattern under another name', () => {

@@ -11,11 +11,11 @@ import { UsageError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { qrText } from './local-qr.js';
 import { out, note, ensureDir, readTextFile, usableDevice } from './profile.js';
+import { cleanText } from '../text.js';
 
 const PATH = '/api/v1/location-handoffs';
 const DEFAULT_WAIT_SECONDS = 900;
 const POLL_MS = 3000;
-const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
 const names = list => Array.isArray(list) && list.every(n => typeof n === 'string' && SAMPLE_NAME.test(n));
 /** A sample as the report reads it; anything else the phone sent is dropped. */
 const usable = s => s && typeof s === 'object' && !Array.isArray(s) && Number.isFinite(s.at) && names(s.inside) && (s.tags === undefined || names(s.tags));
@@ -25,7 +25,7 @@ export function newSamples(text, existing) {
   const seen = new Set(parseSamples(existing).map(s => JSON.stringify(s)));
   const added = parseSamples(text).filter(s => usable(s) && !seen.has(JSON.stringify(s)) && seen.add(JSON.stringify(s)));
   const byDevice = {};
-  for (const s of added) { const device = typeof s.device === 'string' ? clean(s.device).slice(0, 64) : 'no device'; byDevice[device] = (byDevice[device] ?? 0) + 1; }
+  for (const s of added) { const device = typeof s.device === 'string' ? cleanText(s.device).slice(0, 64) : 'no device'; byDevice[device] = (byDevice[device] ?? 0) + 1; }
   return { added, byDevice };
 }
 

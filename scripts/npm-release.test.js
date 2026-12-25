@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PACKAGES, changedFiles, manifestOf, publishedTarball } from './npm-release.mjs';
 
@@ -24,6 +24,13 @@ describe('npm releases', () => {
   it('publishes the verifier the CLI pins, before the CLI', () => {
     expect(PACKAGES).toEqual(['verify', 'cli']);
     expect(manifestOf('cli').dependencies['@devicebasedauth/verify']).toBe(manifestOf('verify').version);
+  });
+
+  it('packs every module of the CLI, and names no file that is gone', () => {
+    const dir = new URL('../packages/cli/', import.meta.url);
+    const packed = manifestOf('cli').files;
+    expect(packed.filter(path => !existsSync(new URL(path, dir)))).toEqual([]);
+    expect(readdirSync(dir).filter(name => name.endsWith('.js') && !name.endsWith('.test.js') && !packed.includes(name))).toEqual([]);
   });
 
   it('publishes from main only, with no npm token', () => {

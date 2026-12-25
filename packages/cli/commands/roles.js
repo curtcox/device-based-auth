@@ -2,16 +2,16 @@
 import { UsageError } from '../errors.js';
 import { out, accountAuth } from './profile.js';
 import { changeOrAsk } from './changes.js';
+import { DEVICE_KEY_ID } from '@devicebasedauth/verify';
 
 const USAGE = 'dba roles list | show ROLE | create --name NAME [--max N] [--devices dk_…,dk_…] | add ROLE DEVICE [--wait SECONDS] | remove ROLE DEVICE | delete ROLE';
-const DEVICE = /^dk_[A-Za-z0-9_-]{43}$/;
 const pathOf = (...parts) => ['/api/v1/roles', ...parts.map(encodeURIComponent)].join('/');
 /** A role's id, as given or in the role:<id> form grants and messages use. */
 const roleId = text => String(text ?? '').replace(/^role:/, '');
 /** A device key id, as given or in the device:<id> form. */
 function deviceId(text) {
   const dk = String(text ?? '').replace(/^device:/, '');
-  if (!DEVICE.test(dk)) throw new UsageError(`"${text ?? ''}" is not a device key id (dk_…); \`dba who-can\` and \`dba whoami\` show them`);
+  if (!DEVICE_KEY_ID.test(dk)) throw new UsageError(`"${text ?? ''}" is not a device key id (dk_…); \`dba who-can\` and \`dba whoami\` show them`);
   return dk;
 }
 

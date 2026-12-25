@@ -4,6 +4,7 @@
  */
 import { inspectCredential, describeGrant } from '@devicebasedauth/verify';
 import { UsageError } from './errors.js';
+import { cleanText } from './text.js';
 
 /** "in 3 days", "2 hours ago": enough precision to decide whether to renew. */
 export function relativeTime(seconds, now = Math.floor(Date.now() / 1000)) {
@@ -18,9 +19,8 @@ const iso = seconds => new Date(seconds * 1000).toISOString().replace('.000Z', '
 /** The line saying what attested the device's key, or none. The vendor's text loses control characters. */
 function attestationLines(attestation) {
   if (!attestation || typeof attestation !== 'object') return [];
-  const clean = text => String(text).replace(/[\p{Cc}\p{Cf}]/gu, '');
-  const details = [attestation.format, attestation.tpm_manufacturer && `TPM manufacturer ${attestation.tpm_manufacturer}`, attestation.app_id && `app ${attestation.app_id}`].filter(Boolean).map(clean);
-  return [`Attested:  ${clean(attestation.security_level ?? '?')} key (${details.join(', ')})`];
+  const details = [attestation.format, attestation.tpm_manufacturer && `TPM manufacturer ${attestation.tpm_manufacturer}`, attestation.app_id && `app ${attestation.app_id}`].filter(Boolean).map(cleanText);
+  return [`Attested:  ${cleanText(attestation.security_level ?? '?')} key (${details.join(', ')})`];
 }
 
 /**
@@ -62,8 +62,7 @@ export function listQuery({ status, audience, device, cursor } = {}) {
  */
 export function formatCredentialList(items, now = Math.floor(Date.now() / 1000)) {
   if (!items.length) return ['No credentials.'];
-  const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
-  const rows = items.map(c => [clean(c.cid), clean(c.state), clean(c.device?.name || c.device_id), (c.aud || []).map(clean).join(','), Number.isSafeInteger(c.exp) ? `${c.exp > now ? 'expires' : 'expired'} ${relativeTime(c.exp, now)}` : '']);
+  const rows = items.map(c => [cleanText(c.cid), cleanText(c.state), cleanText(c.device?.name || c.device_id), (c.aud || []).map(cleanText).join(','), Number.isSafeInteger(c.exp) ? `${c.exp > now ? 'expires' : 'expired'} ${relativeTime(c.exp, now)}` : '']);
   const header = ['CREDENTIAL', 'STATE', 'DEVICE', 'SITES', 'EXPIRY'];
   const widths = header.map((h, i) => Math.min(40, Math.max(h.length, ...rows.map(r => r[i].length))));
   const fit = (text, width) => (text.length > width ? `${text.slice(0, width - 1)}…` : text).padEnd(width);
