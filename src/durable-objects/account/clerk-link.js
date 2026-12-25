@@ -1,32 +1,16 @@
 import { assert } from '../../utils/errors.js';
-import { readBalance } from '../ledger.js';
-import { gateActive } from '../gates.js';
-import { RECOVERY_KINDS } from './recovery.js';
-import { anySignIn, linkedSignIns, opensFor, ownSignIn, withoutEmailOf, withSignIns } from './provider-sign-ins.js';
+import { linkedSignIns, opensFor, ownSignIn, withoutEmailOf, withSignIns } from './provider-sign-ins.js';
 import { LINKED_SIGN_INS } from '../../utils/limits.js';
 
 /**
  * Google and GitHub sign-ins (Clerk users) linked to an account, and an account that stops using
  * Clerk (done/clerk_free_accounts.md §3.6, task B9, ^md-several-signins). The profile lists those
  * whose sessions may act as this account; the middleware checks it on every such session, so a
- * stale or forged `dba_account` claim is refused. A Clerk user's own (empty) account remembers
- * `linked_to`, so deleting the Clerk user reaches the account it was linked to. Mixed into
+ * stale or forged `dba_account` claim is refused. A Clerk user's own account remembers `linked_to`
+ * (moved-sign-in.js), so deleting the Clerk user reaches the account it was linked to. Mixed into
  * AccountDO (account-do.js): `this` is the account's Durable Object.
  */
 export class AccountClerkLink {
-  /**
-   * Does this (Clerk user's own) account hold anything: money, credentials, or a link to an
-   * account other than `for_account` (a link to it is a retry after Clerk failed)?
-   */
-  async op_clerk_history({ for_account }) {
-    const profile = await this.storage.get('profile');
-    if (!profile) return { has_history: false };
-    // Money in its DBA allowance (tally) counts as history.
-    const balance = (await readBalance(this.storage, Date.now(), { flush: false })).balance_microdollars;
-    const any = async prefix => (await this.storage.list({ prefix, limit: 1 })).size > 0;
-    return { has_history: balance > 0 || (!!profile.linked_to && profile.linked_to !== for_account) || await any('ledger:') || await any('cred:') || await any('key:') };
-  }
-
   /** Let Clerk user `sub` sign in to this account. */
   async op_clerk_link({ sub }, now) {
     await this.tx(async tx => {
@@ -42,34 +26,10 @@ export class AccountClerkLink {
     return { linked: true };
   }
 
-  /** The sign-ins that open this account; `own`: the one it began with. */
+  /** The sign-ins that open this account; `own`: the one it began with. `moved_to`: the account that one opens now. */
   async op_clerk_sign_ins() {
     const profile = await this.storage.get('profile');
-    return { items: [...(ownSignIn(profile) ? [{ sub: profile.account, own: true, linked_at: profile.created_at }] : []), ...linkedSignIns(profile).map(s => ({ sub: s.sub, own: false, linked_at: s.linked_at ?? null }))] };
-  }
-
-  /** On a Clerk user's own account: remember which account its sign-in opens. */
-  async op_clerk_mark_linked({ account, linked_to }, now) {
-    await this.tx(async tx => {
-      const profile = (await tx.get('profile')) || { account, created_at: now, never_opened: true };
-      await tx.put('profile', { ...profile, linked_to });
-    });
-    return { ok: true };
-  }
-
-  /**
-   * On a Clerk user's own account: its sign-in no longer opens `from`. Forgotten, so the sign-in
-   * can be linked to another account later (op_clerk_history counts a link elsewhere as history).
-   */
-  async op_clerk_unmark_linked({ from }) {
-    await this.tx(async tx => {
-      const profile = await tx.get('profile');
-      if (!profile || profile.linked_to !== from) return;
-      const { linked_to: _gone, ...rest } = profile;
-      // Only the link made this record: without it the sign-in has no account, as before.
-      await (profile.never_opened ? tx.delete('profile') : tx.put('profile', rest));
-    });
-    return { ok: true };
+    return { items: [...(ownSignIn(profile) ? [{ sub: profile.account, own: true, linked_at: profile.created_at }] : []), ...linkedSignIns(profile).map(s => ({ sub: s.sub, own: false, linked_at: s.linked_at ?? null }))], moved_to: profile?.linked_to ?? null };
   }
 
   /**
@@ -93,15 +53,6 @@ export class AccountClerkLink {
     });
     await this.alert({ title: 'A sign-in was unlinked from your account', body: 'That Google or GitHub sign-in no longer opens your account.', path: '#account', tag: `clerk-unlinked-${now}` }, now);
     return result;
-  }
-
-  /** Can the owner of an account with this profile get in? */
-  async otherWayIn(tx, profile, now) {
-    if (anySignIn(profile)) return true;
-    if (((await tx.get('recovery'))?.hashes?.length ?? 0) > 0) return true;
-    if (profile.email_source === 'verified' && profile.email) return true;
-    if ([...(await tx.list({ prefix: 'gate:' })).values()].some(g => gateActive(g) && RECOVERY_KINDS.includes(g.kind))) return true;
-    return [...(await tx.list({ prefix: 'cred:' })).values()].some(c => !c.revoked_at && c.exp * 1000 > now && c.grants?.some(g => g.actions?.includes('dba:session')));
   }
 
   /**

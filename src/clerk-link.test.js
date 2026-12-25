@@ -96,7 +96,7 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
     expect((await link('user_x', { dba_account: 'acct_ANOTHER0000000000000000000' })).body.code).toBe('clerk_user_linked');
     await rpc(env.ACCOUNTS, 'user_old', 'init', { account: 'user_old' });
     await setFunds(env, 'user_old', 1_000_000);
-    expect((await link('user_old')).body.code).toBe('clerk_user_has_account');
+    expect((await link('user_old')).body.code).toBe('other_account_needs_way_in');
     // An empty account the new user's first sign-in opened is fine.
     await rpc(env.ACCOUNTS, 'user_fresh', 'init', { account: 'user_fresh', email: 'fresh@example.com' });
     expect((await link('user_fresh')).body.linked).toBe(true);

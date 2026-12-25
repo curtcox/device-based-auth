@@ -40,7 +40,7 @@ export const BODIES = {
   'recover-email-link': { type: 'object', required: ['token'], properties: { token: { type: 'string' } } },
   'account-email': { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email' } } },
   'email-verify': { type: 'object', required: ['token'], properties: { token: { type: 'string' } } },
-  'clerk-link': { type: 'object', required: ['session_token'], properties: { session_token: { type: 'string', description: 'The Clerk session token of the sign-in to link (from Clerk\'s browser SDK after signing in).' } } },
+  'clerk-link': { type: 'object', required: ['session_token'], properties: { session_token: { type: 'string', description: 'The Clerk session token of the sign-in to link (from Clerk\'s browser SDK after signing in).' }, leave: { type: 'boolean', description: 'true: the sign-in may leave an account of its own that was used; nothing in that account moves.' } } },
   recover: { type: 'object', required: ['request'], properties: { account: { type: 'string' }, email: { type: 'string', format: 'email' }, via: { enum: ['code', 'gate', 'email'] }, code: { type: 'string', maxLength: 40 }, request: jws } },
   'recover-complete': { type: 'object', required: ['ticket'], properties: { ticket: { type: 'string', description: 'The rcv_… ticket from POST /api/v1/recover with via gate.' } } },
   'account-recovery': { type: 'object', properties: { acknowledge_no_recovery: { const: true }, cancel_email_recovery: { type: 'string' } } },

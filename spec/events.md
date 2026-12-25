@@ -141,7 +141,7 @@ from the audit trail. DBA sends one entry per event today; receivers MUST accept
 | `recovery_codes.created`, `recovery_code.used`, `recovery.approved`, `recovery.email_confirmed`, `recovery.email_completed` | New or used recovery codes, and recoveries |
 | `key.created`, `key.leaked`, `app.connected`, `connector.created`, `connector.extended`, `agent_key.created`, `enrollment_token.created` | An API key, app, AI client, agent key or enrollment token |
 | `credential.issued`, `credential.rotated`, `device.reinstated` | A credential with `dba:*` actions issued or moved to a new key; a revoked device brought back |
-| `account.clerk_linked`, `account.clerk_unlinked`, `account.email_changed`, `identity.linked`, `identity.unlinked` | Sign-ins, the security email address and vendor identities |
+| `account.clerk_linked`, `account.clerk_unlinked`, `account.sign_in_moved`, `account.sign_in_returned`, `account.email_changed`, `identity.linked`, `identity.unlinked` | Sign-ins (also the account's own one moved to another account, or back), the security email address and vendor identities |
 | `trust_policy.created`, `assertion_issuer.added` | A workload trust policy or sign-in issuer |
 | `settings.changed` | A limit was raised, or security emails were turned down |
 | `audience.takeover_requested`, `audience.takeover_allowed`, `audience.taken_over` | Another account asked for one of the account's sites, was let have it, or has it now |
