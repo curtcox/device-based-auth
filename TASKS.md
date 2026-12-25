@@ -290,6 +290,15 @@ the detail.
   - [ ] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember
   - [ ] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several
   - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
+- [ ] Declared but not wired: remove what nothing uses, and flag the next one ^unwired
+  - [/] Withdraw MCP event subscriptions from the gateway: charged for, never delivered ^mcp-events-withdraw who:claude needs:js,tests,docs
+    Owner 2026-12-25 in session: withdraw rather than build the delivery; git keeps the code
+  - [ ] Remove the unused Copilot payload builders and the two flags no code reads ^dead-vendor-code who:claude needs:js,tests,docs
+    Owner 2026-12-25 in session: remove all three (copilot-connector.js, entra_flexible_fic, google_workspace_scaled_tier)
+  - [ ] Fail on src/ code that only tests use, and on a flag nothing reads ^test-only-code who:claude needs:js,tests after:mcp-events-withdraw,dead-vendor-code
+  - [ ] Hold scripts, pages and test helpers to the unused-exports check ^unused-exports-wide who:claude needs:js,tests
+  - [ ] Fix the broken links between Markdown files, and test them ^markdown-links who:claude needs:docs,tests
+  Found 2026-12-25 by comparing exports, flags, prices and environment variables with what reads them
 
 
 ## Several approvers and stronger proof of the person
