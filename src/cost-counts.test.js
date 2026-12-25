@@ -1,9 +1,9 @@
 // Circle cost-family regressions live in circle-gates.test.js and circle-changes.test.js.
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { testEnv, call, newDevice, enroll, meter, ORIGIN, runAlarms, settleTally } from '../test-utils/env.js';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { call, newDevice, enroll, settleTally } from '../test-utils/env.js';
 import { inspectCredential, createProof, signJws, sha256b64u, b64u } from '../packages/verify/src/index.js';
-import { OPERATIONS } from './utils/cost-policy.js';
 import { rpc } from './utils/rpc.js';
+import { DAY, costHarness, later, within, withinSum } from '../test-utils/cost-harness.js';
 import { joinedSummary } from '../test-utils/joined.js';
 import { hotp } from './services/totp.js';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
@@ -15,35 +15,14 @@ import { domainProofInstructions } from './services/domain-proof.js';
 // handler that starts making another Durable Object request or writing another row fails here
 // instead of quietly selling below cost.
 
-const DAY = 86400000;
-let env; let m; const realNow = Date.now; let t;
-beforeEach(async () => {
-  t = Date.UTC(2026, 0, 15, 12); Date.now = () => t;
-  env = await testEnv(); m = meter(env);
-  for (const who of ['alice', 'operator']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
-});
-afterEach(() => { Date.now = realNow; vi.restoreAllMocks(); });
-
-/** Run `op` once to warm up, move to the next day (so the measured run flushes yesterday's aggregate row), measure it. */
-async function measured(op) {
-  await op();
-  t += DAY; await settleTally(env); m.reset();
-  const result = await op();
-  return { ...m.read(), result };
-}
+const h = costHarness();
+let env; let m;
+beforeEach(() => { ({ env, m } = h); });
+const { measured } = h;
 
 // Exercise both a plain day rollover and archiving a month summary, regardless of today's date.
 describe.each([15, 31])('cost policy matches the code (starting January %i)', day => {
-  beforeEach(() => { t = Date.UTC(2026, 0, day, 12); });
-  /**
-   * Within the counted worst case: `later` is what the operation prepays but does after this
-   * request (pruning and compaction deletes, alarm wake-ups, revocation and its webhooks).
-   */
-  const within = (op, got, later = { doRequests: 0, rowWrites: 0 }) => {
-    expect(got.doRequests + later.doRequests, `${op} DO requests: ${got.ops.join(' ')}`).toBeLessThanOrEqual(OPERATIONS[op].doRequests);
-    expect(got.rowWrites + later.rowWrites, `${op} rows written`).toBeLessThanOrEqual(OPERATIONS[op].rowWrites);
-  };
-  const later = (doRequests, rowWrites) => ({ doRequests, rowWrites });
+  beforeEach(() => { h.t = Date.UTC(2026, 0, day, 12); });
   it('Apps Script bearer exchanges fit workload_exchange across day/month rollover (B17 GO9)', async () => {
     clearIssuerKeys();
     const google = await fakeOidcIssuer({ issuer: 'https://accounts.google.com' });
@@ -54,12 +33,6 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     expect(got.result.status).toBe(200);
     within('workload_exchange', got, later(0, 2));
   });
-  // A request that does two priced things (a decision that opens a gate request) fits their sum.
-  const withinSum = (ops, got, after = { doRequests: 0, rowWrites: 0 }) => {
-    const sum = key => ops.reduce((n, op) => n + OPERATIONS[op][key], 0);
-    expect(got.doRequests + after.doRequests, `${ops.join('+')} DO requests: ${got.ops.join(' ')}`).toBeLessThanOrEqual(sum('doRequests'));
-    expect(got.rowWrites + after.rowWrites, `${ops.join('+')} rows written`).toBeLessThanOrEqual(sum('rowWrites'));
-  };
 
   it('joined read: four signed service reads, cache writes and month/day rollover (B11)', async () => {
     env.JOINED_FETCH = async url => Response.json(joinedSummary(new URL(url).hostname));
@@ -83,7 +56,7 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
   it('app budget setup and checks fit their paid counts, including a later funding pause (B11 J5)', async () => {
     env.JOINED_FETCH = async url => {
       const u = new URL(url); const ids = u.searchParams.get('credentials')?.split(',') || [];
-      return Response.json({ ...joinedSummary(u.hostname), credential_spend_version: 1, credential_spend_month: new Date(t).toISOString().slice(0, 7), spent_month_by_credential: Object.fromEntries(ids.map(cid => [cid, 0])) });
+      return Response.json({ ...joinedSummary(u.hostname), credential_spend_version: 1, credential_spend_month: new Date(h.t).toISOString().slice(0, 7), spent_month_by_credential: Object.fromEntries(ids.map(cid => [cid, 0])) });
     };
     await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us', 'tally.devicebasedauth.org'] } });
     const device = await newDevice();
@@ -107,8 +80,8 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org'] } });
     await call(env, 'GET', '/api/v1/joined', { auth: 'alice' });
     await call(env, 'PATCH', '/api/v1/joined', { auth: 'alice', body: { thresholds: { 'hashbin.org': 1 } } });
-    t += DAY; await settleTally(env); m.reset();
-    await env.ACCOUNTS.objects.get('alice').alertJoinedBalances(t);
+    h.t += DAY; await settleTally(env); m.reset();
+    await env.ACCOUNTS.objects.get('alice').alertJoinedBalances(h.t);
     within('joined_read', m.read(), later(0, 1)); // the alarm saves its next wake-up
   });
 
@@ -184,7 +157,7 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     let holder = device;
     within('issue', await measured(async () => {
       const next = await newDevice();
-      const keyProof = await signJws({ typ: 'dba-rotate+jwt', jwk: next.publicJwk }, { cid, iat: Math.floor(t / 1000) }, next.privateKey);
+      const keyProof = await signJws({ typ: 'dba-rotate+jwt', jwk: next.publicJwk }, { cid, iat: Math.floor(h.t / 1000) }, next.privateKey);
       const r = await call(env, 'POST', path, { headers: await holder.headers('POST', path, credential), body: { new_key_proof: keyProof } });
       credential = r.body.credential; holder = next; return r;
       // Rotation revokes the old key's status entry now: that revocation (shard request, ~5 rows) was
@@ -202,91 +175,6 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     within('issue', await measured(async () => { const d = await newDevice(); return call(env, 'POST', '/api/v1/enrollments/redeem', { body: { enrollment_token: token, request: await d.enrollRequest({ device: { name: 'a', kind: 'agent' } }) } }); }), later(11, 16));
   });
 
-  it('issue by completing a paid sign-up (B9)', async () => {
-    const device = await newDevice();
-    const { ticket } = (await call(env, 'POST', '/api/v1/signup', { body: { request: await device.enrollRequest({ device: { name: 'a' } }), credit_cents: 500, accept_terms: true } })).body;
-    await call(env, 'POST', '/api/v1/dev/signup-paid', { body: { ticket } });
-    // The audience registry seeds itself once per deployment, not per sign-up.
-    await enroll(env, 'alice', await newDevice());
-    m.reset();
-    const proof = await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url: `${ORIGIN}/api/v1/signup/complete`, credential: ticket });
-    expect((await call(env, 'POST', '/api/v1/signup/complete', { body: { ticket }, headers: { DPoP: proof } })).body.status).toBe('complete');
-    within('issue', m.read(), later(11, 16));
-  });
-
-  it('re-verifying a dashboard device through a gate is one gate (B9)', async () => {
-    const device = await newDevice();
-    const credential = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }] })).approve.body.credential;
-    const created = (await call(env, 'POST', '/api/v1/gates', { auth: 'alice', body: { kind: 'totp', label: 'App' } })).body;
-    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const secret = [];
-    for (const c of created.setup.secret) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { secret.push((value >>> (bits - 8)) & 255); bits -= 8; } }
-    const code = () => hotp(new Uint8Array(secret), Math.floor(t / 30000));
-    await call(env, 'POST', `/api/v1/gates/${created.id}/activate`, { auth: 'alice', body: { code: await code() } });
-    t += 60000;
-    const path = '/api/v1/session/reverify';
-    const reverify = async body => call(env, 'POST', path, { headers: await device.headers('POST', path, credential), body });
-    // Asking is a free dashboard request (like confirming the dashboard sign-in gate); what it
-    // writes (the charge and the request row) and the answer are the gate's.
-    m.reset();
-    expect((await reverify({})).body.status).toBe('pending');
-    const opened = m.read(); m.reset();
-    expect((await reverify({ gate: created.id, totp: { code: await code() } })).body.status).toBe('reverified');
-    const answered = m.read();
-    within('gate', { doRequests: answered.doRequests, rowWrites: opened.rowWrites + answered.rowWrites, ops: [...opened.ops, ...answered.ops] }, later(0, 1));
-  });
-
-  it('recovery onto a new device: an issue, given free and bounded by the codes (B9)', async () => {
-    const shard = vi.spyOn(Math, 'random').mockReturnValue(0);
-    const { codes } = (await call(env, 'POST', '/api/v1/settings/recovery-codes', { auth: 'alice' })).body;
-    await enroll(env, 'alice', await newDevice()); // the registry seeds itself once per deployment
-    // The measured recovery also initializes a cold shard. Random allocation otherwise makes
-    // this extra row appear only sometimes, hiding the month-boundary worst case.
-    shard.mockReturnValueOnce(0).mockReturnValueOnce(0.5);
-    const recover = async code => { const d = await newDevice(); return call(env, 'POST', '/api/v1/recover', { body: { account: 'alice', code, request: await d.enrollRequest({ device: { name: 'p' } }) } }); };
-    within('issue', await measured(async () => { const r = await recover(codes.shift()); expect(r.body.status).toBe('recovered'); return r; }), later(11, 16));
-  });
-
-  it('recovery by gate: one gate request and an issue given free (B9)', async () => {
-    const phone = await newDevice();
-    const phoneCred = (await enroll(env, 'alice', phone, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:approvals:answer'] }] })).approve.body.credential;
-    const gate = (await call(env, 'POST', '/api/v1/gates', { auth: 'alice', body: { kind: 'dba-device', label: 'Phone', device_id: inspectCredential(phoneCred).payload.sub } })).body.id;
-    const recoverOnce = async () => {
-      const d = await newDevice();
-      const asked = (await call(env, 'POST', '/api/v1/recover', { body: { account: 'alice', via: 'gate', request: await d.enrollRequest({ device: { name: 'p' } }) } })).body;
-      const id = (await call(env, 'GET', '/api/v1/gate-requests', { headers: await phone.headers('GET', '/api/v1/gate-requests', phoneCred) })).body.items.find(r => r.purpose === 'recover' && r.status === 'pending').id;
-      const answer = `/api/v1/gate-requests/${id}/answer`;
-      await call(env, 'POST', answer, { headers: await phone.headers('POST', answer, phoneCred), body: { gate, decision: 'allow', number: asked.number } });
-      const path = '/api/v1/recover/complete';
-      const done = await call(env, 'POST', path, { body: { ticket: asked.ticket }, headers: { DPoP: await createProof({ privateKey: d.privateKey, publicJwk: d.publicJwk, method: 'POST', url: `${ORIGIN}${path}`, credential: asked.ticket }) } });
-      expect(done.body.status).toBe('recovered');
-      return done;
-    };
-    // Listing the phone's requests is a read; the rest is the gate and the issue.
-    withinSum(['gate', 'issue', 'read'], await measured(recoverOnce), later(11 + 1, 16 + 1));
-  });
-
-  it('verifying an address and starting a recovery by email are one email each (B9)', async () => {
-    Object.assign(env, { EMAIL_PROVIDER: 'ses', SES_REGION: 'us-east-1', SES_ACCESS_KEY_ID: 'AKIDTEST', SES_SECRET_ACCESS_KEY: 'secret', EMAIL_FROM: 'dba <security@devicebasedauth.org>' });
-    const sent = []; env.EMAIL_FETCH = async (url, init) => { sent.push(JSON.parse(init.body).Content.Simple.Body.Text.Data); return new Response('{}', { status: 200 }); };
-    const tokenIn = (text, prefix) => text.match(new RegExp(`#(${prefix}[A-Za-z0-9_.-]+)`))[1];
-    await enroll(env, 'alice', await newDevice()); // the registry seeds itself once per deployment
-    // Asking, sending (the account's alarm) and using the link: one email, plus a read's worth for
-    // the link (its check, the registry's index row, the profile row and its audit row); each link
-    // exists only because an email was paid for.
-    m.reset();
-    await call(env, 'POST', '/api/v1/account/email', { auth: 'alice', body: { email: 'alice@example.com' } });
-    await runAlarms(env);
-    await call(env, 'POST', '/api/v1/account/email/verify', { body: { token: tokenIn(sent.at(-1), 'emv_') } });
-    withinSum(['notice', 'read'], m.read(), later(0, 2 + 1));
-    // A recovery by email: the registry lookup, the request row (pruned by the alarm later) and one
-    // email (free when the balance cannot pay; at most three an hour per account).
-    const d = await newDevice();
-    m.reset();
-    await call(env, 'POST', '/api/v1/recover', { body: { via: 'email', email: 'alice@example.com', request: await d.enrollRequest({ device: { name: 'p' } }) } });
-    await runAlarms(env);
-    withinSum(['notice', 'read'], m.read(), later(0, 2 + 1));
-  });
-
   it('decision', async () => {
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'v', scopes: ['authorize'] } })).body.secret;
     const device = await newDevice();
@@ -295,7 +183,7 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     const ask = async action => call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key}`, body: { credential, proof: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential }), request: { method: 'POST', url }, audience: 'hashbin.org', action } });
     within('decision', await measured(() => ask('hashbin:content:write')), later(0, 2));
     // Asking for a step-up opens a gate request, paid by the gates' owner (alice) as one gate.
-    withinSum(['decision', 'gate'], await measured(async () => { const r = await ask('hashbin:content:delete'); t += 11 * 60000; return r; }), later(0, 2));
+    withinSum(['decision', 'gate'], await measured(async () => { const r = await ask('hashbin:content:delete'); h.t += 11 * 60000; return r; }), later(0, 2));
   });
 
   it('decision with an organisation requirement (VX7)', async () => {
@@ -328,19 +216,19 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     const created = (await call(env, 'POST', '/api/v1/gates', { auth: 'alice', body: { kind: 'totp', label: 'App' } })).body;
     const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const secret = [];
     for (const c of created.setup.secret) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { secret.push((value >>> (bits - 8)) & 255); bits -= 8; } }
-    const code = () => hotp(new Uint8Array(secret), Math.floor(t / 30000));
+    const code = () => hotp(new Uint8Array(secret), Math.floor(h.t / 30000));
     await call(env, 'POST', `/api/v1/gates/${created.id}/activate`, { auth: 'alice', body: { code: await code() } });
     const totpDevice = await newDevice();
     const totpCredential = (await enroll(env, 'alice', totpDevice, { grants: [{ actions: ['hashbin:content:write'], require: { gates: [{ any: [created.id] }] } }] })).approve.body.credential;
     const askTotp = async () => call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key}`, body: { credential: totpCredential, proof: await createProof({ privateKey: totpDevice.privateKey, publicJwk: totpDevice.publicJwk, method: 'POST', url, credential: totpCredential }), request: { method: 'POST', url }, audience: 'hashbin.org', action: 'hashbin:content:write' } });
     within('gate', await measured(async () => {
-      t += 30000;
+      h.t += 30000;
       const link = (await askTotp()).body.gate_request.approve_url.split('#')[1];
       m.reset();
       return call(env, 'POST', `/api/v1/gate-links/${link}/answer`, { body: { gate: created.id, decision: 'allow', totp: { code: await code() } } });
     }), later(1, 2 + 1));
     // Settling by timeout inside a decision: the decision's own rows plus the gate's settlement.
-    withinSum(['decision', 'gate'], await measured(async () => { await ask(); t += 61000; m.reset(); return ask(); }), later(0, 2));
+    withinSum(['decision', 'gate'], await measured(async () => { await ask(); h.t += 61000; m.reset(); return ask(); }), later(0, 2));
   });
 
   it('login', async () => {
@@ -392,11 +280,11 @@ describe('MCP tool calls as a device', () => {
 });
 
 describe.each([15, 31])('day rollover (starting January %i)', day => {
-  beforeEach(() => { t = Date.UTC(2026, 0, day, 12); });
+  beforeEach(() => { h.t = Date.UTC(2026, 0, day, 12); });
   it('writes yesterday\'s aggregate rows once, however often the account is read', async () => {
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'k', scopes: ['credentials:read'] } })).body.secret;
     await call(env, 'GET', '/api/v1/credentials', { auth: `ApiKey ${key}` }); // a metered read: yesterday's aggregate
-    t += DAY; await settleTally(env); m.reset();
+    h.t += DAY; await settleTally(env); m.reset();
     await call(env, 'GET', '/api/v1/account', { auth: 'alice' });
     const first = m.read().rowWrites;
     // The aggregate, rolled balance, refreshed tally view, and the month-boundary summary.

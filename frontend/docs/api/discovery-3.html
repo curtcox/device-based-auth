@@ -18,7 +18,21 @@
 <h1>Discovery, keys and status (3 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <strong>3</strong> <a href="discovery-4.html">4</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#get_api_v1_audience_delegates"><code>GET /api/v1/audience-delegates</code></a></li><li><a href="#post_api_v1_audience_delegates_name"><code>POST /api/v1/audience-delegates/{name}</code></a></li><li><a href="#delete_api_v1_audience_delegates_name"><code>DELETE /api/v1/audience-delegates/{name}</code></a></li><li><a href="#post_api_v1_audience_delegates_name_accept"><code>POST /api/v1/audience-delegates/{name}/accept</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#delete_api_v1_area_lists_id"><code>DELETE /api/v1/area-lists/{id}</code></a></li><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#get_api_v1_audience_delegates"><code>GET /api/v1/audience-delegates</code></a></li><li><a href="#post_api_v1_audience_delegates_name"><code>POST /api/v1/audience-delegates/{name}</code></a></li><li><a href="#delete_api_v1_audience_delegates_name"><code>DELETE /api/v1/audience-delegates/{name}</code></a></li><li><a href="#post_api_v1_audience_delegates_name_accept"><code>POST /api/v1/audience-delegates/{name}/accept</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li></ul></nav>
+<section class="docs-op" id="delete_api_v1_area_lists_id" data-op="dba:op/delete_api_v1_area_lists_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/area-lists/{id}</code></h2>
+<p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
+<p>Requires scope <code>networks:write</code> (API key), a signed-in session, or a device credential with <code>dba:networks:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:write (API key), a session, or a device credential with dba:networks:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_area_lists_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/area-lists/{id}">Try it</a></p>
+</section>
 <section class="docs-op" id="get_api_v1_hours_lists" data-op="dba:op/get_api_v1_hours_lists">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/hours-lists</code></h2>
 <p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
@@ -380,56 +394,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_pairings_join" data-op="dba:op/post_api_v1_pairings_join">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/join</code></h2>
-<p>The other way round: a new device sends the code a signed-in device shows. Returns a ticket to poll with and the two-digit number both screens show.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_join</code></dd></dl>
-<h3>Request body</h3><pre data-language="json"><code>{
- &quot;type&quot;: &quot;object&quot;,
- &quot;required&quot;: [
-  &quot;code&quot;,
-  &quot;request&quot;
- ],
- &quot;properties&quot;: {
-  &quot;code&quot;: {
-   &quot;type&quot;: &quot;string&quot;,
-   &quot;maxLength&quot;: 40,
-   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
-  },
-  &quot;request&quot;: {
-   &quot;type&quot;: &quot;string&quot;,
-   &quot;description&quot;: &quot;A dba-enroll+jwt signed by the new device&#39;s key (as for POST /api/v1/enrollments). Its aud and grants are ignored: pairing always makes a dashboard device.&quot;
-  }
- }
-}</code></pre>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/join">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_pairings_wait" data-op="dba:op/post_api_v1_pairings_wait">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/wait</code></h2>
-<p>The new device asks whether it is in: open, read, approved (with its credential), denied or expired.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_wait</code></dd></dl>
-<h3>Request body</h3><pre data-language="json"><code>{
- &quot;type&quot;: &quot;object&quot;,
- &quot;required&quot;: [
-  &quot;ticket&quot;
- ],
- &quot;properties&quot;: {
-  &quot;ticket&quot;: {
-   &quot;type&quot;: &quot;string&quot;,
-   &quot;description&quot;: &quot;The prw_… ticket the new device was given.&quot;
-  }
- }
-}</code></pre>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/wait">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

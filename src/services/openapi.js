@@ -86,6 +86,9 @@ function declaredSummary(route) {
   return typeof source === 'function' ? source(route) : source;
 }
 
+/** A component and its references are shorter than the copies from this many operations on. */
+const SHARED_PARAMETER_USES = 4;
+
 /**
  * One copy of each request body that several operations take: it becomes a component named after
  * its handler, and the operations refer to it, keeping the file under its size limit.
@@ -106,6 +109,30 @@ function shareBodies(paths) {
     uses.delete(body);
   }
   return schemas;
+}
+
+/**
+ * One copy of each parameter many operations take (an `id` in the path): it becomes a component
+ * named after it, and the operations refer to it, as shareBodies does for request bodies.
+ */
+function shareParameters(paths) {
+  const uses = new Map();
+  for (const { parameters = [] } of Object.values(paths).flatMap(Object.values)) {
+    parameters.forEach((parameter, i) => {
+      if (parameter.$ref) return;
+      const text = JSON.stringify(parameter);
+      uses.set(text, [...uses.get(text) ?? [], refer => { parameters[i] = refer; }]);
+    });
+  }
+  const shared = {};
+  for (const [text, users] of uses) {
+    const parameter = JSON.parse(text);
+    // Two different parameters may have one name; the first many operations share is the component.
+    if (users.length < SHARED_PARAMETER_USES || Object.hasOwn(shared, parameter.name)) continue;
+    shared[parameter.name] = parameter;
+    for (const use of users) use({ $ref: `#/components/parameters/${parameter.name}` });
+  }
+  return shared;
 }
 
 /** OpenAPI 3.1 generated from the only dispatch table (frontend/openapi.json is checked for drift). */
@@ -141,6 +168,7 @@ export function openapi(routes) {
     (paths[path] ||= {})[route.method.toLowerCase()] = operation;
   }
   const shared = shareBodies(paths);
+  const parameters = shareParameters(paths);
   return {
     openapi: '3.1.0',
     info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Any authenticated request may name the one account it is for in a `DBA-Account` header; a caller signed in to another is refused (409 account_mismatch). Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
@@ -150,6 +178,7 @@ export function openapi(routes) {
     servers: [{ url: '/' }], paths,
     components: {
       parameters: {
+        ...parameters,
         DryRun: { name: 'dry_run', in: 'query', schema: { enum: ['1'] }, description: "1: only quote the price (the operation's x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens." },
         IdempotencyKey: { name: 'Idempotency-Key', in: 'header', schema: { type: 'string', minLength: 1, maxLength: 128, pattern: '^[\\x21-\\x7e]+$' }, description: 'Retrying with the same key returns what the first request made, charged once. The same key with a different request is refused (422 idempotency_key_reused). Keys are per account.' }
       },

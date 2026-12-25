@@ -10,8 +10,9 @@ import microsoft from '../providers/platform/microsoft.js';
 import google from '../providers/platform/google.js';
 import {
   installInfo, connectInstallation, listInstallations, disconnectInstallation,
-  revokeHandedTokens, handoutToken, proxyRequest, receiveGithubWebhook, revokeTokensForCids
+  revokeHandedTokens, handoutToken, proxyRequest, revokeTokensForCids
 } from '../providers/platform/core.js';
+import { receiveGithubWebhook } from '../providers/platform/github-webhook.js';
 import { listRoutes, createRoute, deleteRoute } from '../providers/platform/routes.js';
 import { WATCHES, createWatchRoute, removeWatch, receiveWatch } from '../providers/platform/watches.js';
 import { importSource } from '../providers/platform/imports.js';

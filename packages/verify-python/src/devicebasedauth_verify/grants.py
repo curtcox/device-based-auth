@@ -7,13 +7,8 @@ not understand fails as a whole, because ignoring an unknown restriction would w
 """
 from __future__ import annotations
 
-import functools
 import math
-import os
 import re
-from datetime import datetime, timedelta, timezone
-
-import zoneinfo
 
 from . import _js
 from ._js import MISSING, get, includes, is_finite, is_object, is_safe_integer, present, truthy
@@ -23,12 +18,12 @@ from .model_limits import MODEL_LIMIT_KEYS, grant_caveats, validate_model_limits
 from .vocabulary import (GATE_LIMITS, VOCABULARY_VERSION, VOCABULARY_VERSIONS, grants_need_version2,  # noqa: F401 - re-exported
                          grants_use_named_lists, grants_use_net, grants_use_polygons, grants_wait_long)
 from .ip import ip_in_cidr, parse_cidr, parse_ip, same_ip  # noqa: F401 - re-exported, as grants.js does
+from .zones import DAYS, in_window, local_time, valid_time_zone  # noqa: F401 - re-exported, as grants.js does
 from .places import AREA_LIMITS, area_matches, distance_meters, validate_areas  # noqa: F401 - re-exported, as grants.js does
 from . import named_lists, roles
 from .net import (ADDRESS_LIST_ID, NET_LIMITS, check_net_client, describe_net, net_unknown_keys,  # noqa: F401
                   valid_host_name, validate_net)
 
-DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 USE_PERIODS = ["minute", "hour", "day", "month", "total"]
 PERIOD_SECONDS = {"minute": 60, "hour": 3600, "day": 86400, "month": 2592000}
 GRANT_KEYS = {"actions", "resources", "when", "where", "net", "limits", "require"}
@@ -59,72 +54,6 @@ APP_ID = re.compile(r"[A-Z0-9]{10}\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*", re.ASCII
 # An Android app: "android:", the package name, ":", the SHA-256 of its signing certificate in hex.
 GATE_ID = re.compile(r"gate_[A-Za-z0-9]{8,64}", re.ASCII)
 ANDROID_APP_ID = re.compile(r"android:[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+:[0-9a-f]{64}", re.ASCII)
-# ECMA-402 accepts UTC offsets as time zones ("+05:30", "-08", "+0530"; U+2212 too).
-OFFSET_ZONE = re.compile("([+\\-−])([01][0-9]|2[0-3])(?::?([0-5][0-9]))?", re.ASCII)
-
-
-# Files in a tz database directory that are not zones, and that ICU (hence JS Intl) rejects.
-_NOT_ZONES = {"factory", "localtime", "posixrules"}
-
-
-def _zone_links():
-    """(alias, target) pairs from tzdata.zi, which also lists the "backward" links (US/Pacific,
-    Asia/Calcutta, …). Some distributions ship those links only there, not as files, while ICU
-    always accepts them."""
-    sources = [os.path.join(path, "tzdata.zi") for path in zoneinfo.TZPATH]
-    try:
-        import importlib.resources
-        sources.append(importlib.resources.files("tzdata").joinpath("zoneinfo", "tzdata.zi"))
-    except Exception:
-        pass
-    for source in sources:
-        try:
-            with open(source, encoding="utf-8") as handle:
-                for line in handle:
-                    if line.startswith("L "):
-                        parts = line.split()
-                        if len(parts) >= 3:
-                            yield parts[2], parts[1]
-        except Exception:
-            continue
-
-
-@functools.lru_cache(maxsize=1)
-def _zone_names() -> dict:
-    """Lower-case name → loadable zone key. Intl matches IANA names case-insensitively."""
-    names: dict = {}
-    try:
-        names.update((name.lower(), name) for name in zoneinfo.available_timezones())
-    except Exception:  # pragma: no cover - no tz database at all
-        pass
-    for alias, target in _zone_links():
-        names.setdefault(alias.lower(), target)
-    for name in _NOT_ZONES:
-        names.pop(name, None)
-    return names
-
-
-@functools.lru_cache(maxsize=512)
-def _zone(tz: str):
-    offset = OFFSET_ZONE.fullmatch(tz)
-    if offset:
-        sign = 1 if offset.group(1) == "+" else -1
-        return timezone(sign * timedelta(hours=int(offset.group(2)), minutes=int(offset.group(3) or 0)))
-    key = _zone_names().get(tz.lower())
-    if key is None:
-        raise ValueError(f"unknown time zone {tz!r}")
-    return zoneinfo.ZoneInfo(key)
-
-
-def valid_time_zone(tz) -> bool:
-    """True when the IANA zone (or UTC offset) is known to this runtime."""
-    if not isinstance(tz, str) or tz == "":
-        return False
-    try:
-        _zone(tz)
-        return True
-    except Exception:
-        return False
 
 
 def action_matches(pattern, action) -> bool:
@@ -353,31 +282,6 @@ def validate_grants(grants) -> list:
     if not isinstance(grants, list) or len(grants) == 0 or len(grants) > LIMITS["grants"]:
         return [f"grants must be a list of 1–{LIMITS['grants']} grants"]
     return [problem for i, grant in enumerate(grants) for problem in validate_grant(grant, f"grants[{i}]")]
-
-
-def local_time(now_seconds, tz: str) -> dict:
-    """Local weekday (0 = Sunday) and minutes since midnight at an instant in a zone."""
-    local = datetime.fromtimestamp(math.floor(now_seconds * 1000) / 1000, _zone(tz))
-    return {"day": (local.weekday() + 1) % 7, "minutes": local.hour * 60 + local.minute}
-
-
-def _minutes(time) -> float:
-    # A non-string "HH:MM" can only get here through JS String() coercion; JS then computes NaN.
-    if not isinstance(time, str):
-        return math.nan
-    return int(time[:2]) * 60 + int(time[3:])
-
-
-def in_window(window: dict, local: dict) -> bool:
-    """Is an instant inside a window? Overnight windows (from > to) belong to the day they start on."""
-    days = window.get("days") if truthy(window.get("days")) else DAYS
-    start = _minutes(window["from"])
-    end = 1440 if _js.strict_eq(window["to"], "24:00") else _minutes(window["to"])
-    today = DAYS[local["day"]]
-    yesterday = DAYS[(local["day"] + 6) % 7]
-    if start < end:
-        return today in days and start <= local["minutes"] < end
-    return (today in days and local["minutes"] >= start) or (yesterday in days and local["minutes"] < end)
 
 
 def _place_matches(where: dict, loc, kind: str, context) -> bool:

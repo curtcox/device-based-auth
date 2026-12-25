@@ -17,7 +17,77 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Audiences and sign-in</h1>
 <p class="lead">Registered sites (audiences), OAuth clients, OpenID Connect sign-in, assertion issuers and address lists.</p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_address_lists"><code>GET /api/v1/address-lists</code></a></li><li><a href="#post_api_v1_address_lists"><code>POST /api/v1/address-lists</code></a></li><li><a href="#get_api_v1_address_lists_id"><code>GET /api/v1/address-lists/{id}</code></a></li><li><a href="#put_api_v1_address_lists_id"><code>PUT /api/v1/address-lists/{id}</code></a></li><li><a href="#delete_api_v1_address_lists_id"><code>DELETE /api/v1/address-lists/{id}</code></a></li><li><a href="#get_api_v1_audiences"><code>GET /api/v1/audiences</code></a></li><li><a href="#post_api_v1_audiences"><code>POST /api/v1/audiences</code></a></li><li><a href="#get_api_v1_audiences_name"><code>GET /api/v1/audiences/{name}</code></a></li><li><a href="#patch_api_v1_audiences_name"><code>PATCH /api/v1/audiences/{name}</code></a></li><li><a href="#get_api_v1_audiences_name_usage"><code>GET /api/v1/audiences/{name}/usage</code></a></li><li><a href="#post_api_v1_audiences_name_domain_proof"><code>POST /api/v1/audiences/{name}/domain-proof</code></a></li><li><a href="#post_api_v1_audiences_name_domain_proof_verify"><code>POST /api/v1/audiences/{name}/domain-proof/verify</code></a></li><li><a href="#post_api_v1_audiences_name_setup"><code>POST /api/v1/audiences/{name}/setup</code></a></li><li><a href="#post_api_v1_audiences_name_webhook_test"><code>POST /api/v1/audiences/{name}/webhook-test</code></a></li><li><a href="#post_oauth_register"><code>POST /oauth/register</code></a></li><li><a href="#get_oauth_client"><code>GET /oauth/client</code></a></li><li><a href="#get_api_v1_oauth_site_link"><code>GET /api/v1/oauth/site-link</code></a></li><li><a href="#get_oauth_authorize"><code>GET /oauth/authorize</code></a></li><li><a href="#post_oauth_authorize"><code>POST /oauth/authorize</code></a></li><li><a href="#post_oauth_token"><code>POST /oauth/token</code></a></li><li><a href="#get_oauth_userinfo"><code>GET /oauth/userinfo</code></a></li><li><a href="#get_api_v1_assertion_issuers"><code>GET /api/v1/assertion-issuers</code></a></li><li><a href="#post_api_v1_assertion_issuers"><code>POST /api/v1/assertion-issuers</code></a></li><li><a href="#delete_api_v1_assertion_issuers_id"><code>DELETE /api/v1/assertion-issuers/{id}</code></a></li><li><a href="#get_api_v1_oauth_clients"><code>GET /api/v1/oauth-clients</code></a></li><li><a href="#post_api_v1_oauth_clients"><code>POST /api/v1/oauth-clients</code></a></li><li><a href="#delete_api_v1_oauth_clients_id"><code>DELETE /api/v1/oauth-clients/{id}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_oauth_register"><code>POST /oauth/register</code></a></li><li><a href="#get_oauth_client"><code>GET /oauth/client</code></a></li><li><a href="#get_api_v1_oauth_site_link"><code>GET /api/v1/oauth/site-link</code></a></li><li><a href="#get_oauth_authorize"><code>GET /oauth/authorize</code></a></li><li><a href="#post_oauth_authorize"><code>POST /oauth/authorize</code></a></li><li><a href="#post_oauth_token"><code>POST /oauth/token</code></a></li><li><a href="#get_oauth_userinfo"><code>GET /oauth/userinfo</code></a></li><li><a href="#get_api_v1_address_lists"><code>GET /api/v1/address-lists</code></a></li><li><a href="#post_api_v1_address_lists"><code>POST /api/v1/address-lists</code></a></li><li><a href="#get_api_v1_address_lists_id"><code>GET /api/v1/address-lists/{id}</code></a></li><li><a href="#put_api_v1_address_lists_id"><code>PUT /api/v1/address-lists/{id}</code></a></li><li><a href="#delete_api_v1_address_lists_id"><code>DELETE /api/v1/address-lists/{id}</code></a></li><li><a href="#get_api_v1_audiences"><code>GET /api/v1/audiences</code></a></li><li><a href="#post_api_v1_audiences"><code>POST /api/v1/audiences</code></a></li><li><a href="#get_api_v1_audiences_name"><code>GET /api/v1/audiences/{name}</code></a></li><li><a href="#patch_api_v1_audiences_name"><code>PATCH /api/v1/audiences/{name}</code></a></li><li><a href="#get_api_v1_audiences_name_usage"><code>GET /api/v1/audiences/{name}/usage</code></a></li><li><a href="#post_api_v1_audiences_name_domain_proof"><code>POST /api/v1/audiences/{name}/domain-proof</code></a></li><li><a href="#post_api_v1_audiences_name_domain_proof_verify"><code>POST /api/v1/audiences/{name}/domain-proof/verify</code></a></li><li><a href="#post_api_v1_audiences_name_setup"><code>POST /api/v1/audiences/{name}/setup</code></a></li><li><a href="#post_api_v1_audiences_name_webhook_test"><code>POST /api/v1/audiences/{name}/webhook-test</code></a></li><li><a href="#get_api_v1_assertion_issuers"><code>GET /api/v1/assertion-issuers</code></a></li><li><a href="#post_api_v1_assertion_issuers"><code>POST /api/v1/assertion-issuers</code></a></li><li><a href="#delete_api_v1_assertion_issuers_id"><code>DELETE /api/v1/assertion-issuers/{id}</code></a></li><li><a href="#get_api_v1_oauth_clients"><code>GET /api/v1/oauth-clients</code></a></li><li><a href="#post_api_v1_oauth_clients"><code>POST /api/v1/oauth-clients</code></a></li><li><a href="#delete_api_v1_oauth_clients_id"><code>DELETE /api/v1/oauth-clients/{id}</code></a></li></ul></nav>
+<section class="docs-op" id="post_oauth_register" data-op="dba:op/post_oauth_register">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/register</code></h2>
+<p>Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once). Stateless and free: the client_id is signed, nothing is stored.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_register</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/register">Try it</a></p>
+</section>
+<section class="docs-op" id="get_oauth_client" data-op="dba:op/get_oauth_client">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/client</code></h2>
+<p>Describe a registered MCP client (name, redirect URIs) for the consent page.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_client</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/client">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_oauth_site_link" data-op="dba:op/get_api_v1_oauth_site_link">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/oauth/site-link</code></h2>
+<p>Dashboard session: is the signed-in account linked at the first-party site an AI client is being approved for? GET ?resource=&lt;the site&#39;s MCP URL&gt; returns { site, linked (true, false, or null when the site cannot say), link_url, signin_url }. DBA asks the site&#39;s link_status_url with a one-minute dba-link-check+jwt, only if its dba-site.json lists link-check in service_tokens. The consent page uses it to offer creating or linking an account before approving.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_oauth_site_link</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/oauth/site-link">Try it</a></p>
+</section>
+<section class="docs-op" id="get_oauth_authorize" data-op="dba:op/get_oauth_authorize">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/authorize</code></h2>
+<p>OpenID Connect authorization endpoint (redirects to the consent page).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_authorize</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/authorize">Try it</a></p>
+</section>
+<section class="docs-op" id="post_oauth_authorize" data-op="dba:op/post_oauth_authorize">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/authorize</code></h2>
+<p>Consent page submission. For a connector (resource = a first-party site&#39;s MCP URL), also: [site names] connects those sites too with their read-only defaults, budgets: { &lt;site&gt;: dollars or null } sets or removes their monthly spending limits, and only_if_granted: true answers { consent_required: true, budgets } unless an earlier consent already grants every action asked for (spec/credential.md §6d).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_authorize</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/authorize">Try it</a></p>
+</section>
+<section class="docs-op" id="post_oauth_token" data-op="dba:op/post_oauth_token">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/token</code></h2>
+<p>OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). Connectors also: jwt-bearer (ID-JAG) and RFC 8693 token exchange (Entra SSO, Google add-on) for an already-connected client: a 15-minute token, no refresh (identity_exchange, D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_token</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/oidc-sign-in.html" data-ref="dba:example/oidc-sign-in">Sign in with devicebasedauth.org: what a site sets up</a> — Read the OpenID Connect discovery document and a site&#39;s redirect URIs, build its PKCE authorization request, and see the token endpoint refuse a code it never issued. Signing a person in needs them in a browser, so this stops before consent; nothing is charged.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/token">Try it</a></p>
+</section>
+<section class="docs-op" id="get_oauth_userinfo" data-op="dba:op/get_oauth_userinfo">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/userinfo</code></h2>
+<p>OpenID Connect userinfo.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_userinfo</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/userinfo">Try it</a></p>
+</section>
 <section class="docs-op" id="get_api_v1_address_lists" data-op="dba:op/get_api_v1_address_lists">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/address-lists</code></h2>
 <p>Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account&#39;s lists (or one, with its cidrs and used_by: the live credentials naming it); POST { name, cidrs, audience? } creates one (up to 10,000 ranges, 50 lists per account; with audience, the owner of that audience publishes it for every account to name in grants for that audience only, 403 not_audience_owner otherwise) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list&#39;s published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.</p>
@@ -222,76 +292,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audiences/{name}/webhook-test">Try it</a></p>
-</section>
-<section class="docs-op" id="post_oauth_register" data-op="dba:op/post_oauth_register">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/register</code></h2>
-<p>Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once). Stateless and free: the client_id is signed, nothing is stored.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_register</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/register">Try it</a></p>
-</section>
-<section class="docs-op" id="get_oauth_client" data-op="dba:op/get_oauth_client">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/client</code></h2>
-<p>Describe a registered MCP client (name, redirect URIs) for the consent page.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_client</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/client">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_oauth_site_link" data-op="dba:op/get_api_v1_oauth_site_link">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/oauth/site-link</code></h2>
-<p>Dashboard session: is the signed-in account linked at the first-party site an AI client is being approved for? GET ?resource=&lt;the site&#39;s MCP URL&gt; returns { site, linked (true, false, or null when the site cannot say), link_url, signin_url }. DBA asks the site&#39;s link_status_url with a one-minute dba-link-check+jwt, only if its dba-site.json lists link-check in service_tokens. The consent page uses it to offer creating or linking an account before approving.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_oauth_site_link</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/oauth/site-link">Try it</a></p>
-</section>
-<section class="docs-op" id="get_oauth_authorize" data-op="dba:op/get_oauth_authorize">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/authorize</code></h2>
-<p>OpenID Connect authorization endpoint (redirects to the consent page).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_authorize</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/authorize">Try it</a></p>
-</section>
-<section class="docs-op" id="post_oauth_authorize" data-op="dba:op/post_oauth_authorize">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/authorize</code></h2>
-<p>Consent page submission. For a connector (resource = a first-party site&#39;s MCP URL), also: [site names] connects those sites too with their read-only defaults, budgets: { &lt;site&gt;: dollars or null } sets or removes their monthly spending limits, and only_if_granted: true answers { consent_required: true, budgets } unless an earlier consent already grants every action asked for (spec/credential.md §6d).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_authorize</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/authorize">Try it</a></p>
-</section>
-<section class="docs-op" id="post_oauth_token" data-op="dba:op/post_oauth_token">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/token</code></h2>
-<p>OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). Connectors also: jwt-bearer (ID-JAG) and RFC 8693 token exchange (Entra SSO, Google add-on) for an already-connected client: a 15-minute token, no refresh (identity_exchange, D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_token</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/oidc-sign-in.html" data-ref="dba:example/oidc-sign-in">Sign in with devicebasedauth.org: what a site sets up</a> — Read the OpenID Connect discovery document and a site&#39;s redirect URIs, build its PKCE authorization request, and see the token endpoint refuse a code it never issued. Signing a person in needs them in a browser, so this stops before consent; nothing is charged.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/token">Try it</a></p>
-</section>
-<section class="docs-op" id="get_oauth_userinfo" data-op="dba:op/get_oauth_userinfo">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/userinfo</code></h2>
-<p>OpenID Connect userinfo.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_userinfo</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/userinfo">Try it</a></p>
 </section>
 <section class="docs-op" id="get_api_v1_assertion_issuers" data-op="dba:op/get_api_v1_assertion_issuers">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/assertion-issuers</code></h2>

@@ -1,4 +1,4 @@
-import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, DASHBOARD_OPEN, DASHBOARD_UNLOCKED, canAccess, paysForReads, requireDashboardUnlocked, requireSiteKeyRoute } from './auth/scopes.js';
+import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, canAccess, paysForReads, requireDashboardUnlocked, requireSiteKeyRoute } from './auth/scopes.js';
 import { requireAccess } from './auth/dba-net.js';
 import { authenticate } from './auth/middleware.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
@@ -13,12 +13,11 @@ import { accountExport } from './api/export.js';
 import { GATE_ROUTES } from './api/gate-routes.js';
 import { dryRunPrice } from './api/dry-run.js';
 import { keys } from './api/keys.js';
-import { startEnrollment, describeEnrollment, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
-import { enrollmentTokens, redeemEnrollmentToken } from './api/enrollment-tokens.js';
-import { caBundle, deviceCertificateFor } from './api/certificates.js';
-import { createCredential, listCredentials, getCredential, credentialDecisions, revokeCredential, revokeDevice, revokeApp, revokeAll, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
-import { authorize } from './api/authorize.js';
+import { caBundle } from './api/certificates.js';
 import { AUDIENCE_ROUTES, AUDIENCE_HANDLERS } from './api/audience-routes.js';
+import { CREDENTIAL_ROUTES, CREDENTIAL_HANDLERS } from './api/credential-routes.js';
+import { ENROLLMENT_ROUTES, ENROLLMENT_HANDLERS } from './api/enrollment-routes.js';
+import { OAUTH_ROUTES, OAUTH_HANDLERS } from './api/oauth-routes.js';
 import { SIGN_UP_ROUTES, SIGN_UP_HANDLERS } from './api/sign-up-routes.js';
 import { PAIRING_ROUTES, PAIRING_HANDLERS } from './api/pairing-routes.js';
 import { accountSettings } from './api/settings.js';
@@ -28,23 +27,19 @@ import { CA_ROUTES, certificateAuthorities } from './api/certificate-authorities
 import { CHANGE_REQUEST_ROUTES, changeRequests } from './api/change-requests.js';
 import { DEVICE_LINK_ROUTES, deviceLinks } from './api/device-links.js';
 import { DEVICE_SIGN_IN_ROUTES, deviceSignIn } from './api/device-sign-in.js';
-import { sessionConfirmation, approvalReadiness } from './api/readiness.js';
+import { sessionConfirmation } from './api/readiness.js';
 import { signInGates, dashboardSession, recoveryCodes, sessionReverify } from './api/sign-in-gates.js';
 import { pushSubscriptions } from './api/push.js';
 import { statusList, republishStatusLists, alertStatusCapacity } from './api/status.js';
 import { addressLists, publishedAddressList } from './api/address-lists.js';
 import { NAMED_LIST_ROUTES, namedLists, publishedNamedList } from './api/named-lists.js';
-import { netTest } from './api/net-test.js';
 import { LOCATION_HANDOFF_ROUTES, locationHandoffs, locationHandoffUpload } from './api/location-handoffs.js';
-import { rttSample } from './api/rtt.js';
 import { inspect } from './api/inspect.js';
 import { sitesDiscovery, siteDiscovery } from './services/site-discovery.js';
 import { FIRST_PARTY } from './services/first-party.js';
 import { frameAsset } from './api/frame.js';
-import { oidcConfiguration, oidcAuthorize, oidcAuthorizePage, oidcToken, oidcUserinfo } from './api/oidc.js';
 import { mcp } from './api/mcp.js';
-import { protectedResourceMetadata, registerClient, describeClient, resourceMetadataUrl } from './api/mcp-oauth.js';
-import { siteLink } from './api/site-link.js';
+import { resourceMetadataUrl } from './api/mcp-oauth.js';
 import { runCostMonitor, costMonitorDue, brakeActive } from './services/cost-monitor.js';
 import { books } from './services/books.js';
 import { errorResponse, assert, readJson } from './utils/errors.js';
@@ -54,7 +49,7 @@ import { REQUEST_LIMITS, DAILY_CRON_UTC_HOUR } from './utils/limits.js';
 import { CORS, WORKER_PATHS, answersPreflight, withCors } from './utils/cors.js';
 import { docsFeedback } from './api/docs-feedback.js';
 import { VENDOR_ROUTES, VENDOR_HANDLERS, requireSettledPrices } from './api/vendor-routes.js';
-import { health, jwksResponse, publicConfig, quote, dpopNonce } from './api/service-info.js';
+import { health, jwksResponse, publicConfig, quote } from './api/service-info.js';
 import { devDeposit, devFreshObject } from './api/dev-tools.js';
 import { ACCOUNT_READ_HANDLERS } from './api/account-reads.js';
 export { AccountDO } from './durable-objects/account-do.js';
@@ -87,7 +82,7 @@ export const API_ROUTES = [
   { method: 'GET', path: '/.well-known/dba-sites.json', access: PUBLIC, handler: 'sites-discovery' },
   { method: 'GET', path: '/health', access: PUBLIC, handler: 'health' },
   { method: 'GET', path: '/.well-known/jwks.json', access: PUBLIC, handler: 'jwks' },
-  { method: 'GET', path: '/.well-known/openid-configuration', access: PUBLIC, handler: 'oidc-configuration' },
+  ...OAUTH_ROUTES,
   { method: 'GET', path: '/.well-known/dba-ca.pem', access: PUBLIC, handler: 'ca-bundle' },
   { method: 'GET', path: '/status/v1/lists/:shard', access: PUBLIC, handler: 'status-list' },
   { method: 'GET', path: '/status/v1/addresses/:id', access: PUBLIC, handler: 'published-address-list' },
@@ -96,19 +91,8 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/inspect`, access: PUBLIC, handler: 'inspect', free: true },
   { method: 'POST', path: `${V1}/docs/feedback`, access: PUBLIC, handler: 'docs-feedback', free: true },
   { method: 'GET', path: `${V1}/docs/feedback`, access: SESSION, handler: 'docs-feedback' },
-  { method: 'POST', path: `${V1}/enrollments`, access: PUBLIC, handler: 'enroll-start', free: true },
-  { method: 'POST', path: `${V1}/enrollments/describe`, access: PUBLIC, handler: 'enroll-describe', free: true },
-  { method: 'POST', path: `${V1}/enrollments/attestation-challenge`, access: PUBLIC, handler: 'attestation-challenge', free: true },
-  { method: 'POST', path: `${V1}/enrollments/tpm-activation`, access: PUBLIC, handler: 'tpm-activation', free: true },
-  { method: 'GET', path: `${V1}/enrollments/:id`, access: PUBLIC, handler: 'enroll-poll', query: [{ name: 'poll_token', in: 'query', required: true, schema: { type: 'string' } }] },
-  { method: 'POST', path: `${V1}/enrollments/approve`, access: SESSION, handler: 'enroll-approve', billable: 'issue', quote: 'enrollment' },
-  { method: 'POST', path: `${V1}/enrollments/readiness`, access: SESSION, handler: 'enroll-readiness' },
-  { method: 'POST', path: `${V1}/enrollments/deny`, access: SESSION, handler: 'enroll-deny' },
-  { method: 'POST', path: `${V1}/enrollments/redeem`, access: PUBLIC, handler: 'enroll-redeem', billable: 'issue' },
-  { method: 'GET', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
-  { method: 'POST', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
-  { method: 'DELETE', path: `${V1}/enrollment-tokens/:id`, access: 'credentials:issue', handler: 'enrollment-tokens' },
-  { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami', dashboard: DASHBOARD_OPEN, siteKeys: true },
+  ...ENROLLMENT_ROUTES,
+  ...CREDENTIAL_ROUTES,
   ...JOINED_ROUTES,
   ...RETIRED_ROUTES,
   ...ACCOUNT_DATA_ROUTES,
@@ -120,30 +104,6 @@ export const API_ROUTES = [
   { method: 'DELETE', path: `${V1}/push-subscriptions/:id`, access: SESSION, handler: 'push-subscriptions' },
   { method: 'GET', path: `${V1}/transactions`, access: 'transactions:read', handler: 'transactions' },
   { method: 'GET', path: `${V1}/audit`, access: 'transactions:read', handler: 'audit' },
-  { method: 'GET', path: `${V1}/credentials`, access: 'credentials:read', handler: 'credentials-list', query: ['status', 'audience', 'device', 'cursor'].map(name => ({ name, in: 'query', schema: { type: 'string' } })) },
-  { method: 'POST', path: `${V1}/credentials`, access: 'credentials:issue', handler: 'credentials-create', billable: 'issue', idempotent: true },
-  { method: 'GET', path: `${V1}/credentials/:cid`, access: 'credentials:read', handler: 'credentials-get' },
-  { method: 'DELETE', path: `${V1}/credentials/:cid`, access: 'credentials:revoke', handler: 'revoke-credential', dashboard: DASHBOARD_UNLOCKED },
-  { method: 'GET', path: `${V1}/credentials/:cid/budget`, access: SESSION, handler: 'app-budget-check', billable: 'app_budget_check' },
-  { method: 'GET', path: `${V1}/credentials/:cid/decisions`, access: 'credentials:read', handler: 'credentials-decisions' },
-  { method: 'POST', path: `${V1}/credentials/:cid/renew`, access: DEVICE, handler: 'renew', billable: 'renew', recovery: true, quote: 'renew' },
-  { method: 'POST', path: `${V1}/credentials/:cid/confirm`, access: DEVICE, handler: 'confirm', billable: 'confirm', bodyOptional: true },
-  { method: 'POST', path: `${V1}/credentials/:cid/unconfirm`, access: 'credentials:revoke', handler: 'unconfirm', dashboard: DASHBOARD_UNLOCKED },
-  { method: 'GET', path: `${V1}/devices`, access: 'credentials:read', handler: 'devices-list' },
-  { method: 'GET', path: `${V1}/devices/:id`, access: 'credentials:read', handler: 'devices-get' },
-  { method: 'POST', path: `${V1}/devices/:id/revoke`, access: 'credentials:revoke', handler: 'revoke-device', dashboard: DASHBOARD_UNLOCKED },
-  { method: 'POST', path: `${V1}/revoke-app`, access: 'credentials:revoke', handler: 'revoke-app' },
-  { method: 'POST', path: `${V1}/revoke-all`, access: 'credentials:revoke', handler: 'revoke-all', dashboard: DASHBOARD_UNLOCKED },
-  { method: 'POST', path: `${V1}/self/revoke`, access: DEVICE, handler: 'revoke-self', dashboard: DASHBOARD_UNLOCKED },
-  { method: 'POST', path: `${V1}/token`, access: DEVICE, handler: 'token', billable: 'token' },
-  { method: 'POST', path: `${V1}/dpop-nonce`, access: DEVICE, handler: 'dpop-nonce', free: true },
-  { method: 'GET', path: `${V1}/net-test`, access: DEVICE, handler: 'net-test' },
-  { method: 'POST', path: `${V1}/rtt`, access: PUBLIC, handler: 'rtt' },
-  { method: 'POST', path: `${V1}/certificate`, access: DEVICE, handler: 'certificate', billable: 'token' },
-  { method: 'POST', path: `${V1}/authorize`, access: 'authorize', bodyResource: 'audience', handler: 'authorize', billable: 'decision' },
-  { method: 'GET', path: `${V1}/step-ups`, access: SESSION, handler: 'step-ups' },
-  { method: 'POST', path: `${V1}/step-ups/:id/approve`, access: SESSION, handler: 'step-up-decide' },
-  { method: 'POST', path: `${V1}/step-ups/:id/deny`, access: SESSION, handler: 'step-up-decide' },
   { method: 'GET', path: `${V1}/address-lists`, access: 'networks:read', handler: 'address-lists' },
   { method: 'POST', path: `${V1}/address-lists`, access: 'networks:write', handler: 'address-lists', billable: 'address_list', quote: 'address-list' },
   { method: 'GET', path: `${V1}/address-lists/:id`, access: 'networks:read', resource: 'id', handler: 'address-lists' },
@@ -158,16 +118,6 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/dev/deposit`, access: SESSION, handler: 'dev-deposit' },
   { method: 'POST', path: `${V1}/dev/fresh-object`, access: SESSION, handler: 'dev-fresh-object' },
   ...SIGN_UP_ROUTES, ...PAIRING_ROUTES,
-  { method: 'GET', path: '/.well-known/oauth-authorization-server', access: PUBLIC, handler: 'oauth-configuration' },
-  { method: 'GET', path: '/.well-known/oauth-protected-resource', access: PUBLIC, handler: 'oauth-resource' },
-  { method: 'GET', path: '/.well-known/oauth-protected-resource/mcp', access: PUBLIC, handler: 'oauth-resource' },
-  { method: 'POST', path: '/oauth/register', access: PUBLIC, handler: 'oauth-register', free: true },
-  { method: 'GET', path: '/oauth/client', access: PUBLIC, handler: 'oauth-client', free: true },
-  { method: 'GET', path: `${V1}/oauth/site-link`, access: SESSION, handler: 'oauth-site-link' },
-  { method: 'GET', path: '/oauth/authorize', access: PUBLIC, handler: 'oidc-authorize-page' },
-  { method: 'POST', path: '/oauth/authorize', access: SESSION, handler: 'oidc-authorize' },
-  { method: 'POST', path: '/oauth/token', access: PUBLIC, handler: 'oidc-token' },
-  { method: 'GET', path: '/oauth/userinfo', access: PUBLIC, handler: 'oidc-userinfo' },
   { method: 'POST', path: '/mcp', access: AUTHENTICATED, handler: 'mcp', cors: 'always', wwwAuthenticate: 'oauth-resource' },
   { method: 'POST', path: '/webhooks/clerk', access: PUBLIC, handler: 'clerk-webhook' },
   ...VENDOR_ROUTES
@@ -220,43 +170,15 @@ const CORE_HANDLERS = {
   quote: (route, request) => quote(request),
   inspect: (route, request, env) => inspect(request, env),
   'docs-feedback': (route, request, env, auth) => docsFeedback(request, env, auth),
-  'enroll-start': (route, request, env) => startEnrollment(request, env),
-  'enroll-describe': (route, request, env) => describeEnrollment(request, env),
-  'attestation-challenge': (route, request, env) => attestationChallenge(env),
-  'tpm-activation': (route, request, env) => tpmActivation(request, env),
-  'enroll-poll': (route, request, env) => pollEnrollment(route, request, env),
-  'enroll-approve': (route, request, env, auth) => approveEnrollment(request, env, auth),
-  'enroll-readiness': (route, request, env, auth) => approvalReadiness(request, env, auth),
-  'enroll-deny': (route, request, env, auth) => denyEnrollment(request, env, auth),
-  'enroll-redeem': (route, request, env) => redeemEnrollmentToken(request, env),
-  'enrollment-tokens': enrollmentTokens,
-  whoami: (route, request, env, auth) => whoami(env, auth),
-  'credentials-list': (route, request, env, auth) => listCredentials(request, env, auth),
-  'credentials-create': (route, request, env, auth) => createCredential(request, env, auth),
-  'credentials-get': (route, request, env, auth) => getCredential(route, env, auth),
-  'credentials-decisions': (route, request, env, auth) => credentialDecisions(route, env, auth),
-  'revoke-credential': revokeCredential,
-  'revoke-device': revokeDevice,
-  'revoke-app': revokeApp,
-  'revoke-all': revokeAll,
-  'revoke-self': (route, request, env, auth) => revokeSelf(env, auth),
-  renew,
-  confirm: confirmCredential,
-  unconfirm: (route, request, env, auth) => unconfirmCredential(route, env, auth),
-  token: (route, request, env, auth) => token(request, env, auth),
-  certificate: (route, request, env, auth) => deviceCertificateFor(request, env, auth),
   'ca-bundle': (route, request, env) => caBundle(env),
   cas: certificateAuthorities,
   'change-requests': changeRequests,
   'device-sign-in': (route, request, env, auth) => deviceSignIn(request, env, auth),
   'device-links': deviceLinks,
-  authorize: (route, request, env, auth) => authorize(request, env, auth),
   'address-lists': addressLists,
   'named-lists': namedLists,
-  'net-test': (route, request, env, auth) => netTest(request, env, auth),
   'location-handoffs': locationHandoffs,
   'location-handoff-upload': (route, request, env) => locationHandoffUpload(request, env),
-  rtt: (route, request, env) => rttSample(request, env),
   gates,
   ...CIRCLE_HANDLERS, ...PAIRING_HANDLERS, ...SIGN_UP_HANDLERS,
   'gate-requests': gateRequests,
@@ -273,19 +195,8 @@ const CORE_HANDLERS = {
   prices: (route, request, env) => labeledPriceList(env),
   books: (route, request, env) => books(request, env),
   export: (route, request, env, auth) => accountExport(request, env, auth),
-  'dpop-nonce': (route, request, env, auth) => dpopNonce(auth),
   'dev-fresh-object': (route, request, env, auth) => devFreshObject(env, auth),
   'dev-deposit': (route, request, env, auth) => devDeposit(request, env, auth),
-  'oidc-configuration': (route, request, env) => oidcConfiguration(env),
-  'oauth-configuration': (route, request, env) => oidcConfiguration(env, { mcp: true }),
-  'oauth-resource': (route, request, env) => protectedResourceMetadata(env),
-  'oauth-register': (route, request, env) => registerClient(request, env),
-  'oauth-client': (route, request, env) => describeClient(request, env),
-  'oauth-site-link': (route, request, env, auth) => siteLink(request, env, auth),
-  'oidc-authorize-page': (route, request, env) => oidcAuthorizePage(request, env),
-  'oidc-authorize': (route, request, env, auth) => oidcAuthorize(request, env, auth),
-  'oidc-token': (route, request, env) => oidcToken(request, env),
-  'oidc-userinfo': (route, request, env) => oidcUserinfo(request, env),
   mcp: (route, request, env, auth) => mcp(request, env, auth, (path, method, body) => {
     const inner = new Request(new URL(path, request.url), { method, headers: forwardHeaders(request), body: body === undefined ? undefined : JSON.stringify(body) });
     // The tool call acts as the caller already authenticated (and rate-limited) for /mcp.
@@ -306,7 +217,7 @@ function mergeHandlers(...maps) {
 }
 
 /** Every route's handler name resolves here (src/index.test.js checks both directions). */
-export const HANDLERS = mergeHandlers(CORE_HANDLERS, AUDIENCE_HANDLERS, VENDOR_HANDLERS);
+export const HANDLERS = mergeHandlers(CORE_HANDLERS, CREDENTIAL_HANDLERS, ENROLLMENT_HANDLERS, OAUTH_HANDLERS, AUDIENCE_HANDLERS, VENDOR_HANDLERS);
 
 function handle(route, request, env, auth) {
   const run = Object.hasOwn(HANDLERS, route.handler) ? HANDLERS[route.handler] : null;

@@ -18,7 +18,57 @@
 <h1>Discovery, keys and status (4 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <a href="discovery-3.html">3</a> <strong>4</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<section class="docs-op" id="post_api_v1_pairings_join" data-op="dba:op/post_api_v1_pairings_join">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/join</code></h2>
+<p>The other way round: a new device sends the code a signed-in device shows. Returns a ticket to poll with and the two-digit number both screens show.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_join</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;,
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  },
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;A dba-enroll+jwt signed by the new device&#39;s key (as for POST /api/v1/enrollments). Its aud and grants are ignored: pairing always makes a dashboard device.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/join">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings_wait" data-op="dba:op/post_api_v1_pairings_wait">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/wait</code></h2>
+<p>The new device asks whether it is in: open, read, approved (with its credential), denied or expired.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_wait</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;ticket&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;ticket&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The prw_… ticket the new device was given.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/wait">Try it</a></p>
+</section>
 <section class="docs-op" id="post_api_v1_pairings_offer" data-op="dba:op/post_api_v1_pairings_offer">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/offer</code></h2>
 <p>A signed-in device shows a code for a new device to read. At most 60 codes an hour per account.</p>
@@ -126,36 +176,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/deny">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_authorization_server" data-op="dba:op/get_well_known_oauth_authorization_server">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-authorization-server</code></h2>
-<p>OAuth authorization-server metadata (RFC 8414) for MCP clients.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_authorization_server</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-authorization-server">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource" data-op="dba:op/get_well_known_oauth_protected_resource">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource</code></h2>
-<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource_mcp" data-op="dba:op/get_well_known_oauth_protected_resource_mcp">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp</code></h2>
-<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource_mcp</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp">Try it</a></p>
 </section>
 <section class="docs-op" id="get_entra_mfa_well_known_openid_configuration" data-op="dba:op/get_entra_mfa_well_known_openid_configuration">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/.well-known/openid-configuration</code></h2>

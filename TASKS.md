@@ -85,7 +85,6 @@ the detail.
   Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
   - [x] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js done:2026-12-16
   - [x] Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
-    Owner 2026-12-16 (asked in session): tally may tell DBA whether an account holds any money, yes or no; build it, still switched off until D8's legal review
   Owner 2026-12-16 (asked in session): form the LLC first, then fill in the legal pages in its name
 - [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
 - [-] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
@@ -126,11 +125,7 @@ the detail.
   - [x] Pair by code: server and SDK ^pair-core needs:js,tests who:claude after:pair-design done:2026-12-22
   - [x] "Add a device" and "I have another device" pages ^pair-pages needs:js,tests who:claude after:pair-core done:2026-12-22
   - [x] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages done:2026-12-25
-    When both are on the same network, the signed-in device can list the new one's request, so there is nothing to scan: the person checks that both show the same number, then approves. Being on the same network only says whom to ask and never lets anyone in. The new device must learn nothing about who else is on the network (a cafe or office shares one address). Falls back to the code when the addresses differ.
-    Add a device lists new devices waiting on the same network; the owner types the 4 digits one shows, then approves as before. Being listed lets nobody take it, and the new device learns nothing (spec/pairing.md 1.1). src/pairing.test.js, pair-nearby.spec.js in Chromium and WebKit
   - [x] Move a device that is in a stray account ^pair-switch needs:js,tests who:claude after:pair-pages done:2026-12-25
-    Pairing signs the device out of the other account and says so. If the Google or GitHub sign-in used there can be linked to this account, offer that in the same step.
-    /pair.html#move and the Devices page move a signed-in browser. It first says what it leaves (other_ways_in), refuses when it is the account's only way in, ends the Google or GitHub sign-in left underneath and offers it to the new account. move-account.spec.js in Chromium and WebKit, src/recovery.test.js. Not tried with real Google or GitHub sign-ins: ^pair-real
   - [x] Return to the site that asked ^pair-return needs:js,tests who:claude after:pair-pages done:2026-12-22
   - [ ] Try it on a real iPhone and Mac ^pair-real needs:ops who:curt after:pair-pages,pair-switch,pair-return
     Safari and the Home Screen app, each direction, and with the Mac's camera covered. Steps: [device-checks.md](docs/ops/device-checks.md), checks 1-6.
@@ -139,23 +134,14 @@ the detail.
   - [x] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude done:2026-12-24
   - [x] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude done:2026-12-24
   - [x] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude after:md-several-signins,md-link-decide done:2026-12-25
-    Refused with clerk_user_has_account when that account has a balance, credentials or keys (clerk-link.js), which is the common case for someone with two accounts. Design: [done/link_used_signin.md](done/link_used_signin.md). Never loosens the recent sign-in either side needs.
-    The page shows what the other account keeps and moves only the sign-in once agreed; that account must keep another way in, its dashboard gate and network rule hold, both are told, unlinking gives it back. src/moved-sign-in.test.js, both-sign-ins.spec.js.
   - [x] Let one account have both Google and GitHub ^md-several-signins needs:js,tests who:claude done:2026-12-25
-    One linked sign-in per account today; Google and GitHub with different email addresses open different accounts. Tests: add, list and remove each; the last way in cannot be removed.
-    Account page lists each Google/GitHub sign-in by name, adds up to five and unlinks any one (GET/POST /account/clerk-link, DELETE …/{id}); src/clerk-link.test.js and both-sign-ins.spec.js. CLI 0.3.1 (problem reports drop the sign-in's id) waits for the next release.
   - [x] Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude done:2026-12-24
   - [x] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests done:2026-12-25
-    Each listed with a name that tells it apart; signing out, revoking or losing one leaves the others; a revoked device's site sign-ins and approvals stop; a replacement can be added; a device in another account sees and can approve nothing of this one.
-    side-by-side.spec.js and src/revoked-mid-sign-in.test.js. Fixed on the way: a revoked device's unredeemed sign-in code is refused; devices get distinct names (frontend/js/device-name.js); every page offers Sign in again when its device was revoked
   - [x] Run those tests in WebKit at phone size ^md-webkit needs:js,tests who:claude after:md-join-tests done:2026-12-25
-    Playwright project iphone (iPhone 15, WebKit): join-account and side-by-side, also in CI
   - [ ] Check on a real iPhone or iPad and a Mac ^md-real-devices needs:ops who:curt after:md-show-account,md-join-tests
     Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Steps: [device-checks.md](docs/ops/device-checks.md), checks 5-9.
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
-    Owner 2026-12-24: it keeps another way in; its money and devices stay there
   - [x] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests done:2026-12-25
-    An account whose own sign-in was moved or deleted closes like one made by paying: only when tally says it holds no money, keeping unused recovery codes and where the sign-in went. Its notice says how to get in. Still off (DORMANT_CLOSURE). src/dormant-accounts.test.js
   - [ ] Decide if revoking a device stops its security notices (a thief could silence yours) ^md-revoked-notices who:curt needs:decide
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
@@ -214,11 +200,7 @@ the detail.
     - [x] Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
   - [x] Offer subetha:reports:setup (gated, never fail-open) in the subetha catalog ^subetha-reports-scope needs:js,tests who:claude done:2026-12-23
-    Seeded v32: lets a device or connected client turn a topic's problem reports on, with the owner approving each change. Before subetha.us offers it, so no client asks for a scope unknown here.
   - [x] Bring the gateway's copy of subetha's tools up to date ^gateway-subetha-tools needs:js,tests who:claude done:2026-12-24
-    spec/tools/subetha.us.json lacks subetha's alert setup and report settings tools and its topic tools' new scope. sync-tool-catalogs.mjs brings them into /mcp/all, where clients could then manage topics, endpoints and tokens: decide which belong in the gateway first. gateway.test.js expects subetha's topic tools to be unreachable. The file is 62 KiB of 64.
-    Owner 2026-12-24: offer only the read-only new tools a DBA scope covers; the rest stay out
-    The gateway offers subetha's five new read-only tools and list_topics; create_topic and every other tool that changes settings is left out by name in scripts/gateway-tools.mjs, which stops at an undecided one. Hashbin's copy is ^gateway-hashbin-tools
   - [ ] Decide which of hashbin's nine new MCP tools the gateway offers, then sync its copy ^gateway-hashbin-tools who:curt needs:decide
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
@@ -244,7 +226,6 @@ the detail.
   - [x] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude done:2026-12-13
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
   - [x] Turn on circles in production? (circleGatesAvailable is local-only; HashBin needs it) ^circles-production who:curt needs:decide done:2026-12-17
-    Owner 2026-12-17 in session: "Do it." (turn circles on in production)
   - [x] Serve circle gates and service circles in production, replacing the local-only circleGatesAvailable check, so HashBin activation works ^circles-production-fix who:claude needs:js,tests after:circles-production done:2026-12-17
 - [/] Fragment Kit Slice C ^B20 needs:ops
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK1, FK2, FK3 and FK5 built and deployed; FK4 is blocked on joined spend reporting for notjustme.us
@@ -262,8 +243,6 @@ the detail.
   - [x] Limit an API key to one site ^key-one-site needs:js,tests who:claude done:2026-12-23
   - [x] Say which account must approve a command's request ^request-account needs:js,tests who:claude done:2026-12-23
   - [x] Run a site from another of its owner's accounts ^site-delegate needs:docs,js,tests who:claude done:2026-12-24
-    Owner 2026-12-24: build option 2 as proposed: no settings changes, 7-day wait, one delegate per site
-    Built as proposed (done/site_delegate.md): mayActFor in the five checks, a 7-day wait, notices to both, dba audiences delegate, MCP list/end tools and the Audiences page; src/audience-delegate.test.js covers the plan's cases
   Finished parts: [done/tasks_notes_2.md](done/tasks_notes_2.md)
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
@@ -286,7 +265,6 @@ the detail.
   [todo/device_principals.md](todo/device_principals.md)
   - [x] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude done:2026-12-20
   - [x] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt done:2026-12-20
-    Approved by the owner in session 2026-12-20
   - [x] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude done:2026-12-20
   - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt
 - [ ] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons
@@ -300,27 +278,18 @@ the detail.
     Also has ^ra-cli: publish after 2026-12-24's commits
     Published 2026-12-24 with the owner's go-ahead (workflow run 51719506348): verify 0.3.1 and cli 0.3.0 install cleanly and their signatures verify. Yours to tick
   - [x] CLI: remember the profile's account; store no other's credential ^ra-cli needs:js,tests who:claude done:2026-12-24
-    A profile keeps its account per server, also after revoke; the next enroll names it, --any-account lets another, and a credential of any other account is refused unsaved; packages/cli/enroll-account.test.js
   - [x] Server: refuse another account before opening or storing one ^ra-server needs:js,tests who:claude done:2026-12-24
-    DBA-Account header, checked for every kind of sign-in before the account's object is called (409 account_mismatch); Clerk's webhook opens no account, the first accepted request does and reads the address from Clerk. src/named-account.test.js
   - [x] Pages: a wrong sign-in opens nothing ^ra-pages needs:js,tests who:claude after:ra-server done:2026-12-24
-    holdTo(account) in frontend/js/sign-in.js: a sign-in to another account is ended, one from before is left alone, pairing names the account; used by approve.html. frontend/tests/right-account.spec.js
   - [x] Let a site name the account (OpenID Connect) ^ra-site needs:js,docs,tests who:claude after:ra-pages done:2026-12-24
-    claims/id_token_hint name the account (src/api/oidc-request.js), checked at the page and again before a code; createOidcClient begin({ account }); prompt=none answers interaction_required; docs index #oidc-account
   - [x] SDK: enroll() names the account, never drops it ^ra-sdk needs:js,tests who:claude done:2026-12-24
-    SDK v1.14.0: enroll({ account | owner_of }); another account's credential is refused and not kept; unknown options are refused. Pairing honours requested_account before the code is spent
   - [x] Say before Approve that a site refuses this account ^ra-grantors needs:js,tests who:claude done:2026-12-24
-    describe answers accepted_accounts, readiness the need grantor; approve.html shows it in place of Approve, and a single accepted account counts as named. src/services/grantors.js
   - [x] Remember a browser's accounts and how each signs in ^ra-remember needs:js,tests who:claude after:ra-pages done:2026-12-24
-    frontend/js/accounts-here.js (local storage only), expected by renderSignIn when nothing is named; Use another account / forget / turn off; docs accounts.html#remembered
   - [x] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages done:2026-12-24
-    dashboardLink (src/utils/dashboard-link.js) names the account in approve_url, push notices and security emails; the dashboard holds to it (frontend/js/link-account.js, app.js). A circle's join_url is unchanged: programs read its token
   - [ ] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt
   - [ ] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several
   - [ ] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember
   - [ ] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several
   - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
-    prompt=login needs a confirmation from the last 10 minutes; the ID token says when in dba_confirmed_at, and createOidcClient checks it; login_required when the person goes back unconfirmed
 
 
 ## Several approvers and stronger proof of the person
