@@ -60,7 +60,7 @@ docs/business/ docs/ops/   Pricing model; deployment, docs-runner, live-check an
 docs/security/       Security review log (task L12)
 integrations/        Rollout notes for the sibling sites
 scripts/             Generators, the file-size check, deploy helpers, verify-production
-test-utils/          In-memory Durable Object storage, R2, test env and device helpers
+test-utils/          In-memory Durable Object storage, R2, test env, page (jsdom) and device helpers
 todo/ done/          Plans in progress (each says where it stands) and finished plans
 .github/workflows/   CI (ci.yml), which deploys main once it passes (deploy.yml); .githooks/ holds pre-push
 wrangler.toml        Production config (bindings, hourly cron, STATUS_SHARDS); wrangler.local.toml
@@ -112,6 +112,10 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
 - **Tests sit beside the code** as `name.test.js` (Vitest); integration tests across areas are
   in `src/*.test.js`. Durable Objects are tested by constructing the class with an in-memory
   storage stub.
+- **Pages are unit tested in jsdom** beside their code (`frontend/js/*.test.js`, not published), with
+  `openPage` from `test-utils/page.js`: the page's real HTML and a stand-in server that only answers
+  routes in `openapi.json`. Rules, refusals and what is sent go there; `frontend/tests/` keeps what
+  needs a real browser or the real server.
 - **Every API route declares its access** in `API_ROUTES` (`src/index.js`): `PUBLIC`, `SESSION`,
   `DEVICE`, `AUTHENTICATED`, or scopes; billable routes also declare `billable` (which gives them
   `?dry_run=1`). A test fails for any undeclared route.

@@ -47,5 +47,5 @@ export function noteAnswer(site, account, denied) {
 export function suggestionNote(client, account, hint) {
   const id = suggested(hint) ?? lastAt(client.name)?.account;
   if (!id || id === account) return null;
-  return notice('info', h('div', { id: 'suggested-account' }, h('p', {}, suggested(hint) ? `${client.name} expected account ` : `Last time, this browser signed in to ${client.name} as account `, h('span', { class: 'mono' }, id), suggested(hint) ? ', and you are' : '. Now you are signed in as ', h('span', { class: 'mono' }, account), '. Either can sign in, but they may be different people to that site.'), switchAccount(undefined, client.name)));
+  return notice('info', h('div', { id: 'suggested-account' }, h('p', {}, suggested(hint) ? `${client.name} expected account ` : `Last time, this browser signed in to ${client.name} as account `, h('span', { class: 'mono' }, id), suggested(hint) ? ', and you are signed in as ' : '. Now you are signed in as ', h('span', { class: 'mono' }, account), '. Either can sign in, but they may be different people to that site.'), switchAccount(undefined, client.name)));
 }
