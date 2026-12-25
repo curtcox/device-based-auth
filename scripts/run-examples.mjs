@@ -12,6 +12,8 @@ import { runExamples, needsJoinedStack } from './examples-harness.mjs';
 
 const PORT = Number(process.env.DBA_EXAMPLES_PORT || 8791);
 const ORIGIN = `http://localhost:${PORT}`;
+/** The usual tally port, which transcripts record in the top-up link whichever port a run used. */
+const TALLY_PORT = 8793;
 const WRITE = process.argv.includes('--write');
 const ONLY = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 
@@ -19,8 +21,7 @@ async function main() {
   if (await portTaken(ORIGIN, 'DBA_EXAMPLES_PORT')) return 1;
   const persistDir = await mkdtemp(join(tmpdir(), 'dba-examples-'));
   // Money lives in tally: a fake one in this process stands in for it.
-  // A fixed port: transcripts record the top-up link it makes.
-  const tally = await startFakeTally(Number(process.env.DBA_EXAMPLES_TALLY_PORT || 8793));
+  const tally = await startFakeTally(Number(process.env.DBA_EXAMPLES_TALLY_PORT || TALLY_PORT));
   const server = startWorker({ port: PORT, persistDir, tallyPort: tally.port });
   process.on('SIGINT', () => { server.stop(); tally.close(); process.exit(130); });
   let failures = [];
@@ -28,6 +29,7 @@ async function main() {
     await waitForHealth(server);
     failures = await runExamples({
       sites: { dba: ORIGIN }, write: WRITE, ownerFor: example => `docs-${example.slug}`,
+      literals: { [`http://127.0.0.1:${tally.port}/`]: `http://127.0.0.1:${TALLY_PORT}/` },
       select: example => {
         if (ONLY.length && !ONLY.includes(example.slug)) return false;
         if (needsJoinedStack(example)) { console.log(`skip ${example.slug}: needs the joined stack (npm run test:joined)`); return false; }

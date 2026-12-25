@@ -71,9 +71,10 @@ async function fixRecorded(response, { varies = [], omits = [] }) {
  * @param {(owner: string) => Promise<void>} [options.prepare] run once per owner before its examples
  * @param {boolean} [options.write]
  * @param {{ site: string, dir: string }[]} [options.roots] where to find examples (default: DBA's own)
+ * @param {Record<string, string>} [options.literals] texts of this run → what transcripts record for them
  * @returns {Promise<string[]>} problems
  */
-export async function runExamples({ sites, select, ownerFor, prepare, write = false, roots = exampleRoots() }) {
+export async function runExamples({ sites, select, ownerFor, prepare, write = false, roots = exampleRoots(), literals = {} }) {
   const origin = sites.dba;
   const api = localApi(origin);
   const config = docsConfig();
@@ -108,7 +109,7 @@ export async function runExamples({ sites, select, ownerFor, prepare, write = fa
       },
       authorize: async (method, url, { nonce } = {}) => ({ Authorization: `DBA ${device.credential}`, DPoP: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method, url, credential: device.credential, nonce }) }),
       dba: { thumbprint: device.thumbprint, publicJwk: device.publicJwk, credential: device.credential, payload: device.payload },
-      literals: { [owner]: 'acct_EXAMPLE0001' },
+      literals: { ...literals, [owner]: 'acct_EXAMPLE0001' },
       // The owner submits the dashboard form; here CI makes the same call (LocalDev, local mode only).
       completeHandoff: async ({ method, path, body }) => {
         const response = await fetch(`${origin}${path}`, { method, headers: { Authorization: `LocalDev ${owner}`, 'Content-Type': 'application/json' }, body: body === null ? undefined : JSON.stringify(body) });
