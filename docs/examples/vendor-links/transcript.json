@@ -361,13 +361,6 @@
        "fallback": "Entra External MFA endpoints answer 503 provider_not_available."
       },
       {
-       "id": "entra_flexible_fic",
-       "provider": "microsoft",
-       "enabled": false,
-       "description": "Flexible federated identity credentials for custom issuers (preview; not offered for DBA's issuer).",
-       "fallback": "Exact subject matching, negative probe at creation only."
-      },
-      {
        "id": "google_apps_script_workloads",
        "provider": "google",
        "enabled": true,
@@ -422,13 +415,6 @@
        "enabled": true,
        "description": "Google Workspace HTTP-runtime add-on, link previews and Workspace Studio steps (/workspace-addon/*, GO8/GO9 §12.1–§12.2); needs D35 Marketplace listing and GOOGLE_WORKSPACE_ADDON_AUDIENCE.",
        "fallback": "Use the sites directly or through the MCP plugin."
-      },
-      {
-       "id": "google_workspace_scaled_tier",
-       "provider": "google",
-       "enabled": false,
-       "description": "Workspace API Scaled Tier pass-through charges (from 2027-04-01).",
-       "fallback": "Routes stay within the free tier."
       }
      ],
      "cost_microdollars": 0

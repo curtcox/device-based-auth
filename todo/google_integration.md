@@ -61,7 +61,7 @@ solutions:
 
 ## 3. Where it stands
 
-Built pieces have not run against real Google services. Flags: `google_operator_client` (GO1; D35), `google_dpop_refresh` (GO1 DPoP refresh; local), `google_digital_credentials` (GO11 gate; local, D35), `google_workspace_addon` (GO8/GO9 add-on; local, D35), `google_pubsub_sources` (GO4; D35), `google_directory` (GO3), `google_apps_script_workloads` (GO9), `google_workspace_scaled_tier` (2027-04-01). RISC needs `GOOGLE_RISC_AUDIENCES`. Google links (GO2) need no registration.
+Built pieces have not run against real Google services. Flags: `google_operator_client` (GO1; D35), `google_dpop_refresh` (GO1 DPoP refresh; local), `google_digital_credentials` (GO11 gate; local, D35), `google_workspace_addon` (GO8/GO9 add-on; local, D35), `google_pubsub_sources` (GO4; D35), `google_directory` (GO3), `google_apps_script_workloads` (GO9). RISC needs `GOOGLE_RISC_AUDIENCES`. Google links (GO2) need no registration.
 
 | ID | State | Left |
 |----|-------|------|
@@ -614,7 +614,7 @@ operator-paid tokens at `ceil(1.64 × list cost) + fixed`, `directory_sync`/`dir
 subetha `chat_delivery` and `ingest_delivery`, hashbin `import`; later `digital_credential`.
 Counts are in `OPERATIONS` and `src/cost-counts.test.js`. Workspace APIs are free on the Standard
 Tier; a route that needs the Scaled Tier passes its per-call cost through
-(`google_workspace_scaled_tier`). RISC events and link probes are bounded operator costs (L10
+(not built; no route needs it yet). RISC events and link probes are bounded operator costs (L10
 monitor).
 
 ## 21. Open decisions and later ideas

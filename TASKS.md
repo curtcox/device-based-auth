@@ -294,8 +294,9 @@ the detail.
   - [x] Withdraw MCP event subscriptions from the gateway: charged for, never delivered ^mcp-events-withdraw who:claude needs:js,tests,docs done:2026-12-25
     Owner 2026-12-25 in session: withdraw rather than build the delivery; git keeps the code
     events/* and server/discover answer method not found and cost nothing; plan OA4 corrected
-  - [ ] Remove the unused Copilot payload builders and the two flags no code reads ^dead-vendor-code who:claude needs:js,tests,docs
+  - [x] Remove the unused Copilot payload builders and the two flags no code reads ^dead-vendor-code who:claude needs:js,tests,docs done:2026-12-25
     Owner 2026-12-25 in session: remove all three (copilot-connector.js, entra_flexible_fic, google_workspace_scaled_tier)
+    vendor catalog and docs example re-recorded; plans say what is not built
   - [ ] Fail on src/ code that only tests use, and on a flag nothing reads ^test-only-code who:claude needs:js,tests after:mcp-events-withdraw,dead-vendor-code
   - [ ] Hold scripts, pages and test helpers to the unused-exports check ^unused-exports-wide who:claude needs:js,tests
   - [ ] Fix the broken links between Markdown files, and test them ^markdown-links who:claude needs:docs,tests

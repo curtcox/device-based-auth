@@ -61,8 +61,8 @@ everything, and spend bounded by DBA grants. Typical solutions:
 
 Built pieces have not run against real Microsoft services. Flags: `microsoft_operator_app` (MS1
 and everything on it; needs publisher verification, D32), `entra_workloads` (MS10; needs the
-operator app's API registration), `entra_directory` (Entra group sync on MS2 links),
-`entra_flexible_fic` (preview, not offered). Azure links (MS2) need no registration.
+operator app's API registration), `entra_directory` (Entra group sync on MS2 links). Flexible federated
+credentials are a preview and not offered. Azure links (MS2) need no registration.
 
 | ID | State | Left |
 |----|-------|------|
@@ -72,7 +72,7 @@ operator app's API registration), `entra_directory` (Entra group sync on MS2 lin
 | MS4 | Built: Graph change-notification routes (`/api/v1/microsoft/routes`) with lifecycle, renewal and delta catch-up; `event_grid` destination; subetha `azure` ingest | Live checks, including a real Event Grid partner topic |
 | MS5 | Built: cronly `microsoft` actions; subetha `as_me` Outlook mail | Live check |
 | MS6 | Partly: subetha Teams `webhook` (Workflows) mode and `as_me` channel posts | Teams app, activity feed and bot spike (§11.2); store listing (D32) |
-| MS7 | Mostly: clients, Entra SSO, M365 app package (validated locally), Copilot connector Graph proxy (`ms:copilot:connections`/`ms:copilot:items` + `copilot-connector.js`, §10.4) | Authenticated package validation, Agent 365/Store listing (D32); hashbin publish hook |
+| MS7 | Mostly: clients, Entra SSO, M365 app package (validated locally), Copilot connector Graph proxy (`ms:copilot:connections`/`ms:copilot:items`, §10.4) | Authenticated package validation, Agent 365/Store listing (D32); hashbin's publish hook, which builds the connection and item payloads (unused builders for them were removed here on 2026-12-25, `^dead-vendor-code`) |
 | MS8 | Built: Power Platform MCP connectors for the gateway, DBA and each site | Certification (D32); live flow |
 | MS9 | Built: Office add-in (`packages/office-addin/`: unified manifest, Word/PowerPoint/Excel publish+provenance, Outlook no-body-by-default actions, Excel `DBA.BALANCE`/`CRONLY.NEXTRUN`/`HASHBIN.URL`) and SPFx web parts (`packages/spfx/`: HashBin embed, Cronly board, SubEtha topic, read-only shared-origin grants, §14) | Marketplace & tenant catalog submissions (D32); live check |
 | MS10 | Built: Entra workload trust policies (behind `entra_workloads`), `dba workload token --source azure`, Foundry agent recipe | Live check |
