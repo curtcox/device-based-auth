@@ -16,10 +16,45 @@ export const API_KEY_PREFIX = 'dbak_';
 // call, so it costs no Durable Object request of its own.
 
 /**
+ * The `DBA-Account` header: the one account a request is for (todo/right_account.md §3). Checked
+ * against the account the caller opens before that account is asked or told anything, so a sign-in
+ * to another one opens, records and charges nothing. It only refuses: it never picks an account,
+ * and the answer is the same whether or not the account named exists.
+ */
+function requireNamedAccount(request, account) {
+  const expected = request.headers.get('DBA-Account');
+  if (expected === null) return;
+  assert(/^[A-Za-z0-9_:-]{1,128}$/.test(expected), 'invalid_account', 'DBA-Account must be one account id');
+  assert(expected === account, 'account_mismatch', `This request is for account ${expected}, and you are signed in to ${account}`, 409, { expected_account: expected, account });
+}
+
+/**
+ * A sign-in provider's session: the account it opens, opened if this is its first request. The
+ * provider's webhook opens none, so the address it verified is read from it then.
+ */
+async function authenticateSession(request, env, token) {
+  const provider = sessionProvider(env);
+  assert(provider, 'invalid_auth', 'Session sign-in is not configured', 401);
+  const signedIn = await provider.session(env, token);
+  const session_key = `sid:${signedIn.sid}`;
+  // A provider user linked to an account made without it names that account (Clerk's
+  // `dba_account`); the account must name this user back (op_init checks it), so the claim alone
+  // opens nothing.
+  const { account, sub } = signedIn;
+  requireNamedAccount(request, account);
+  const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: REQUEST_LIMITS.session }, session: session_key, addr: clientAddress(request), ...(account !== sub ? { link_sub: sub } : { ask_email: true }) });
+  if (init.email_wanted) {
+    const email = await provider.email(env, sub);
+    if (email !== undefined) await rpc(env.ACCOUNTS, account, 'init', { account, email, existing: true });
+  }
+  return { account, session: true, kind: provider.id, factor_age_minutes: signedIn.factor_age_minutes, rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
+}
+
+/**
  * Authenticate: LocalDev (local only), a sign-in provider's session tokens (Clerk; optional), API keys (dbak_…), and
  * devicebasedauth.org's own device credentials ("Authorization: DBA" + DPoP) — DBA is its own
  * first relying party. Returns { account, session, scopes?, sites?, key_id?, device? }; `sites` are
- * the only audiences an API key made for some of them may act for.
+ * the only audiences an API key made for some of them may act for. Every kind honours `DBA-Account`.
  */
 export async function authenticate(request, env, { anyAudience = false, recovery = false } = {}) {
   const header = request.headers.get('Authorization') || '';
@@ -29,6 +64,7 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     const [account, sessionName = 'default', extra] = header.slice(9).trim().split(/\s+/);
     assert(env.ENVIRONMENT === 'local', 'invalid_auth', 'Local authentication is disabled', 401);
     assert(/^[a-zA-Z0-9_-]{1,128}$/.test(account) && /^[a-zA-Z0-9_-]{1,64}$/.test(sessionName) && extra === undefined, 'invalid_auth', 'Invalid local user', 401);
+    requireNamedAccount(request, account);
     const session_key = `local:${sessionName}`;
     const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: REQUEST_LIMITS.session }, session: session_key, addr: clientAddress(request) });
     return { account, session: true, kind: 'local', rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
@@ -40,17 +76,8 @@ export async function authenticate(request, env, { anyAudience = false, recovery
   if (header.startsWith('Bearer ')) {
     const token = header.slice(7).trim();
     // An app connected through the MCP OAuth flow: acts like an API key with the approved scopes.
-    if (isMcpAccessToken(token)) return authenticateMcpToken(token, env);
-    const provider = sessionProvider(env);
-    assert(provider, 'invalid_auth', 'Session sign-in is not configured', 401);
-    const signedIn = await provider.session(env, token);
-    const session_key = `sid:${signedIn.sid}`;
-    // A provider user linked to an account made without it names that account (Clerk's
-    // `dba_account`); the account must name this user back (op_init checks it), so the claim alone
-    // opens nothing.
-    const { account } = signedIn;
-    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: REQUEST_LIMITS.session }, session: session_key, addr: clientAddress(request), ...(account !== signedIn.sub ? { link_sub: signedIn.sub } : {}) });
-    return { account, session: true, kind: provider.id, factor_age_minutes: signedIn.factor_age_minutes, rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
+    if (isMcpAccessToken(token)) return authenticateMcpToken(token, env, account => requireNamedAccount(request, account));
+    return authenticateSession(request, env, token);
   }
   if (header.startsWith('ApiKey ')) {
     const token = header.slice(7).trim();
@@ -58,6 +85,7 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     const payload = await verifyToken(token, API_KEY_PREFIX, env.TOKEN_SIGNING_KEY, 2048);
     // The signature says only whether this server made the string, so it tells nobody which keys exist.
     assert(payload && typeof payload.account === 'string' && typeof payload.id === 'string', 'invalid_auth', `Invalid API key: part of it is missing or was changed in copying (${token.length} characters arrived)`, 401, { reason: 'altered' });
+    requireNamedAccount(request, payload.account);
     const key = await rpc(env.ACCOUNTS, payload.account, 'authenticate-key', { id: payload.id, hash: await digest(token), rate: { id: payload.id, limit: REQUEST_LIMITS.other } });
     return { account: payload.account, key_id: payload.id, scopes: key.scopes, ...(key.audiences ? { sites: key.audiences } : {}), session: false, kind: 'key', rated: true };
   }
@@ -107,6 +135,7 @@ const recordedSession = status => ({
 async function authenticateDevice(request, env, credential, { anyAudience, recovery }) {
   try {
     const { payload, recovered } = await openCredential(credential, env, recovery);
+    requireNamedAccount(request, payload.acct);
     const proof = request.headers.get('DPoP');
     assert(proof, 'proof_required', 'A DPoP proof is required with a DBA credential', 401);
     const verifiedProof = await verifyProof(proof, { method: request.method, url: request.url, credential, jkt: payload.cnf.jkt });

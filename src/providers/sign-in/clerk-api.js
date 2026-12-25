@@ -1,5 +1,20 @@
 import { assert } from '../../utils/errors.js';
 
+/** The primary address of a Clerk user (its API's or webhook's JSON), when Clerk verified it; else null. */
+export function verifiedAddress(user) {
+  const primary = (user.email_addresses || []).find(e => e.id === user.primary_email_address_id);
+  return primary?.verification?.status === 'verified' ? primary.email_address : null;
+}
+
+/** A user's verified primary address (null: none), or undefined when Clerk did not answer. */
+export async function clerkUserEmail(env, userId) {
+  const doFetch = typeof env.CLERK_FETCH === 'function' ? env.CLERK_FETCH : fetch;
+  try {
+    const response = await doFetch(`https://api.clerk.com/v1/users/${encodeURIComponent(userId)}`, { headers: { Authorization: `Bearer ${env.CLERK_SECRET_KEY}` }, signal: AbortSignal.timeout(3000) });
+    return response.ok ? verifiedAddress(await response.json()) : undefined;
+  } catch { return undefined; }
+}
+
 /**
  * Name (or with null, forget) the devicebasedauth.org account a Clerk user signs in to, in the
  * user's public metadata (done/clerk_free_accounts.md §3.6, task B9). Clerk puts it in the

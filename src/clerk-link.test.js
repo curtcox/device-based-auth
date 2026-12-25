@@ -97,7 +97,7 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
     await rpc(env.ACCOUNTS, 'user_old', 'init', { account: 'user_old' });
     await setFunds(env, 'user_old', 1_000_000);
     expect((await link('user_old')).body.code).toBe('clerk_user_has_account');
-    // An empty account Clerk's webhook made for the new user is fine.
+    // An empty account the new user's first sign-in opened is fine.
     await rpc(env.ACCOUNTS, 'user_fresh', 'init', { account: 'user_fresh', email: 'fresh@example.com' });
     expect((await link('user_fresh')).body.linked).toBe(true);
     expect((await link('user_other')).body.code).toBe('already_linked');

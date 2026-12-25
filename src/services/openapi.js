@@ -120,7 +120,7 @@ export function openapi(routes) {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
+    info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Any authenticated request may name the one account it is for in a `DBA-Account` header; a caller signed in to another is refused (409 account_mismatch). Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
     // Scoped routes inherit this; the others say who may call them (an empty list: anyone).
     security: [{ ApiKey: [] }, { Session: [] }, { DeviceCredential: [] }],
     // Relative, so the same document describes any instance that serves it (PRINCIPLES.md §3.3.4).

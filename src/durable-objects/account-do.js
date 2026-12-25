@@ -209,33 +209,30 @@ export class AccountDO {
   }
 
   /**
-   * Create the account on first sight. `email` (the primary address Clerk verified, from its
-   * user.created/user.updated webhook) is where security emails go; a change is audited. An
-   * address devicebasedauth.org verified itself (account/email-address.js) is never replaced by
-   * Clerk's.
+   * Create the account on first sight; with `existing` (Clerk's webhook) only an account that is
+   * already there, so nobody's is opened before they sign in to it. `email` (the primary address
+   * Clerk verified) is where security emails go: see noteProviderEmail in account/email-address.js.
+   * With `ask_email` the answer's `email_wanted` says to read it from Clerk now.
    * `signup` ({ id, jkt }, from a paid sign-up: api/signup.js) binds a new account to the key that
    * signed up; it never attaches to an account that already exists. `link_sub` (a Clerk session or
    * webhook naming this account through `dba_account`) must be the Clerk user linked here
    * (account/clerk-link.js); otherwise nothing is created and the session is refused.
    */
-  async op_init({ account, rate, session, email, signup, link_sub, addr }, now) {
+  async op_init({ account, rate, session, email, signup, link_sub, addr, existing, ask_email }, now) {
     if (rate) await this.op_rate_limit(rate, now);
     const address = email === undefined ? undefined : cleanEmailAddress(email);
     const result = await this.tx(async tx => {
       let profile = await tx.get('profile');
       if (link_sub !== undefined) assert(profile?.clerk_sub === link_sub, 'invalid_auth', 'This sign-in is not linked to that account', 401);
+      const opening = !profile;
+      if (opening && existing) return {};
       const dashboard = session ? await dashboardState(tx, session, now) : undefined;
       const dashboard_net = session ? await this.dashboardNet(tx, session, addr, now) : undefined;
-      if (!profile) { profile = { account, created_at: now, ...(signup ? { created_via: 'signup', signup: { id: signup.id, jkt: signup.jkt }, terms_accepted_at: now } : {}) }; await tx.put('profile', profile); }
+      if (opening) { profile = { account, created_at: now, ...(signup ? { created_via: 'signup', signup: { id: signup.id, jkt: signup.jkt }, terms_accepted_at: now } : {}) }; await tx.put('profile', profile); }
       if (session) profile = await this.noteVisit(tx, profile, now);
-      if (address !== undefined && profile.email_source !== 'verified' && (profile.email ?? null) !== address) {
-        const had = !!profile.email;
-        profile = { ...profile, email: address, email_source: 'clerk' };
-        if (!address) { delete profile.email; delete profile.email_source; }
-        await tx.put('profile', profile);
-        await this.audit(tx, now, 'account.email_changed', { had_address: had, has_address: !!address });
-      }
-      return { ...profile, dashboard, ...(dashboard_net ? { dashboard_net } : {}) };
+      if (address !== undefined) profile = await this.noteProviderEmail(tx, profile, address, now);
+      const email_wanted = ask_email ? await this.wantsProviderEmail(tx, profile, opening, now) : false;
+      return { ...profile, dashboard, ...(dashboard_net ? { dashboard_net } : {}), ...(email_wanted ? { email_wanted } : {}) };
     });
     if (result.dashboard_net === 'denied') await this.noteDashboardDenial(addr, now);
     return result;

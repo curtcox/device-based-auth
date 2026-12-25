@@ -2,7 +2,7 @@ import { verifyToken as verifyClerkToken } from '@clerk/backend';
 import { assert } from '../../utils/errors.js';
 import { factorAgeMinutes } from '../../auth/reverify.js';
 import { clerkWebhook } from './clerk-webhook.js';
-import { setClerkAccountLink } from './clerk-api.js';
+import { clerkUserEmail, setClerkAccountLink } from './clerk-api.js';
 
 /** Verify a Clerk session token; its claims, or a 401. */
 export async function verifyClerkSession(env, token) {
@@ -33,6 +33,8 @@ export const CLERK = Object.freeze({
     const claims = await verifyClerkSession(env, token);
     return { sub: claims.sub, sid: claims.sid, account: clerkAccount(claims), factor_age_minutes: factorAgeMinutes(claims) };
   },
+  /** The address it verified for a user (null: none), or undefined when it did not answer. */
+  email: clerkUserEmail,
   webhook: clerkWebhook,
   setAccountLink: setClerkAccountLink,
 });

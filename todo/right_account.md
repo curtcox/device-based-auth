@@ -1,6 +1,6 @@
 # Sign in to the account asked for, or to none
 
-Status: **planned 2026-12-24; `^ra-cli` is built.** Written to be picked up cold. Tasks: `^right-account` and its
+Status: **in progress since 2026-12-24; `^ra-cli` and `^ra-server` are built.** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
 
@@ -48,7 +48,7 @@ offers another; and an account a site has refused is not remembered for that sit
 | The same from a web page | The SDK's `enrollmentRequest()` copies known fields only, so a `requested_account` given to `enroll()` is dropped without a word | A site cannot name the account |
 | Switching on the approval page (`wrongAccount` in `frontend/js/approve.js`) | Signs the whole browser out. A browser that is one of the account's devices is told to use a private window | Against decision 2 |
 | Google or GitHub sign-in (`renderSignIn` in `frontend/js/auth.js`) | Any sign-in counts, whatever account it opens | The wrong button gives the wrong account, or a new one |
-| The server (`authenticate` in `src/auth/middleware.js`) | Runs the account's `init` as soon as the session is verified | A first sign-in opens an account before anything could refuse it |
+| The server (`authenticate` in `src/auth/middleware.js`) | Compares `DBA-Account` with the account the caller opens before that account is asked anything | Built 2026-12-24; no page sends it yet (`^ra-pages`) |
 | A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `prompt=select_account` lets the person choose | Nothing lets the site say which account it needs |
 | A site that accepts only some accounts (`grantable_by`, [spec/grantors.md](../spec/grantors.md)) | Refused when issuing, 403 `grantor_not_accepted` | `src/api/readiness.js` does not check it, so the page offers Approve and it then fails |
 | Links to approve something (`/app.html#approvals`) | Name no account | Opened as another account, the list is simply empty |
@@ -58,12 +58,17 @@ offers another; and an account a site has refused is not remembered for that sit
 
 Each needs tests that end in the third outcome of §3: nothing stored, on the server or in the browser.
 
-### `^ra-server`: refuse before anything is stored
+### `^ra-server`: refuse before anything is stored (built 2026-12-24)
 
-DBA's pages send the expected account with each request (a header, say `DBA-Account`). `authenticate` compares
-it with the account the session opens **before** `init`, and answers 409 `account_mismatch`. Cover a linked
-sign-in (`dba_account`), a device credential and local mode, and check that the sign-in provider's webhook
-creates nothing either. The header only narrows: it never selects an account the session does not open.
+A request may carry the expected account in a `DBA-Account` header. `requireNamedAccount` in
+`src/auth/middleware.js` compares it with the account the caller opens **before** that account's object is
+called, and answers 409 `account_mismatch` with `expected_account` and `account`. It covers every way in: a
+provider's session, a linked one (`dba_account`), a device credential, an API key, a connected app and local
+mode. The header only narrows: it never selects an account the session does not open.
+
+Clerk's webhook opens no account any more; it only updates one that exists. The account opens at the first
+request it accepts, and the verified address is read from Clerk's API then (again at most hourly while Clerk
+does not answer). Tests: `src/named-account.test.js`.
 
 ### `^ra-pages`: the pages hold out for the expected account
 

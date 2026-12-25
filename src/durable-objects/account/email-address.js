@@ -27,6 +27,32 @@ const emailKey = id => `emailrec:${id}`;
  * Clerk. Mixed into AccountDO (account-do.js): `this` is the account's Durable Object.
  */
 export class AccountEmailAddress {
+  /**
+   * Keep the primary address the sign-in provider verified (null: it has none), and audit a
+   * change. One devicebasedauth.org verified itself is never replaced by the provider's.
+   */
+  async noteProviderEmail(tx, profile, address, now) {
+    const { email_asked_at: asked, email, email_source, ...rest } = profile;
+    const keep = email_source === 'verified' || (email ?? null) === address;
+    if (keep && asked === undefined) return profile;
+    const next = { ...rest, ...(keep ? { ...(email ? { email, email_source } : {}) } : address ? { email: address, email_source: 'clerk' } : {}) };
+    await tx.put('profile', next);
+    if (!keep) await this.audit(tx, now, 'account.email_changed', { had_address: !!email, has_address: !!address });
+    return next;
+  }
+
+  /**
+   * Whether to ask the provider for the address now: once when the account opens, then hourly
+   * until it has answered (`email_asked_at` is when it was last asked). An account from before
+   * this was asked has what the provider's webhook told it.
+   */
+  async wantsProviderEmail(tx, profile, opening, now) {
+    const { email_asked_at: asked } = profile;
+    if (!opening && !(asked !== undefined && now - asked >= HOUR)) return false;
+    await tx.put('profile', { ...profile, email_asked_at: now });
+    return true;
+  }
+
   /** Queue one email to `to` (or the profile's address), paid if the balance covers it. */
   async queueEmail(tx, { to, subject, text }, now, { mustPay }) {
     const id = randomId('mail', 10);
