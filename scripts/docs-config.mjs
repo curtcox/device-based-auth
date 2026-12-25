@@ -20,7 +20,7 @@ const ORIGIN = 'https://devicebasedauth.org';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 /** Reference pages: which first path segment goes on which page. */
-export const REFERENCE_GROUPS = {
+const REFERENCE_GROUPS = {
   discovery: { title: 'Discovery, keys and status', summary: 'Public discovery documents, issuer keys, status lists, configuration and quotes.' },
   account: { title: 'Account', summary: 'Your account, settings, API keys, history, deposits, sign-up and recovery.' },
   credentials: { title: 'Credentials', summary: 'Issue, list, inspect, renew, exchange and revoke credentials, and ask for decisions.' },
@@ -57,7 +57,7 @@ export function groupOf(path) {
 }
 
 /** CLI command entries from `dba help`: usage lines and the first sentence describing each. */
-export function cliEntries(commands) {
+function cliEntries(commands) {
   const lines = HELP.split('\n');
   return commands.map(command => {
     const pattern = new RegExp(`^ {2}dba (?:[a-z-]+ \\| )?(?:status \\| )?${command.replace('-', '\\-')}(\\s|$)`);
@@ -145,7 +145,7 @@ export function docsConfig() {
 }
 
 /** The site's page layout for kit-built pages: the same header and footer as the hand-written docs. */
-export function layout({ title, description, body, path, kind, id }) {
+function layout({ title, description, body, path, kind, id }) {
   const meta = id ? `\n<meta name="dba-docs-id" content="${escapeHtml(id)}">` : '';
   return `<!doctype html>
 <html lang="en">

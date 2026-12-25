@@ -13,8 +13,6 @@ import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
 import { FIELD_HELP, KIND_HELP, linksIntro } from './links-help.js';
 import { LINK_FORMS } from './link-forms.js';
 
-export { LINK_FORMS };
-
 const STATUS_BADGE = { live: 'ok', verifying: 'pending', needs_attention: 'warn', at_limit: 'warn', refused: 'denied' };
 
 function capField(cap = null) {
@@ -42,10 +40,10 @@ function capForm(link) {
 }
 
 /** A link's status as a badge, including its monthly DBA fee limit. */
-export function linkBadge(status) { return badge(STATUS_BADGE[status] || 'warn', String(status).replace(/_/g, ' ')); }
+function linkBadge(status) { return badge(STATUS_BADGE[status] || 'warn', String(status).replace(/_/g, ' ')); }
 
 /** One link: state, the vendor's target, this month's DBA fees, setup snippets and actions. */
-export function linkCard(link) {
+function linkCard(link) {
   const spend = link.spend_month || { microdollars: 0, calls: 0 };
   const card = h('article', { class: 'card stack', id: `link-${link.id}` },
     h('h3', {}, link.name, ' ', linkBadge(link.status)),

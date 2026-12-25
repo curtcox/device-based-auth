@@ -20,8 +20,8 @@ const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 export const SAMPLE_REPOSITORY = { id: '712345678', owner_id: '1234567', name: 'sample-org/site', ref: 'refs/heads/main' };
 /** A test Apps Script project and its effective user; this fake token is reused between calls. */
 /** The cloudflare-sts broker the fake vendors run (^oidc-broker-links). */
-export const SAMPLE_BROKER = 'https://cloudflare-sts-api.example.workers.dev';
-export const SAMPLE_SCRIPT = { client_id: '123456789012-samplescript.apps.googleusercontent.com', subject: '104857600000000000001' };
+const SAMPLE_BROKER = 'https://cloudflare-sts-api.example.workers.dev';
+const SAMPLE_SCRIPT = { client_id: '123456789012-samplescript.apps.googleusercontent.com', subject: '104857600000000000001' };
 
 // Chat services' incoming-webhook hosts (subetha's chat formats); deliveries are recorded in `chat`.
 const CHAT_HOST = /^(chat\.googleapis\.com|[a-z0-9.-]+\.(logic\.azure\.com|environment\.api\.powerplatform\.com))$/;

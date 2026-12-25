@@ -7,7 +7,7 @@ import { b64u, unb64u } from '../packages/verify/src/jose.js';
 const encoder = new TextEncoder();
 
 /** Minimal CBOR encoder: unsigned/negative integers, byte strings, text, arrays and Maps. */
-export function encodeCbor(value) {
+function encodeCbor(value) {
   const head = (major, n) => n < 24 ? [major << 5 | n] : n < 256 ? [major << 5 | 24, n] : n < 65536 ? [major << 5 | 25, n >> 8, n & 255] : [major << 5 | 26, n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255];
   const out = [];
   const put = v => {

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
 import { createProof, inspectCredential } from '../packages/verify/src/index.js';
 import { sharedUsage } from './services/credentials.js';
-import { usageCounter } from './durable-objects/account-do.js';
+import { usageCounter } from './durable-objects/account/authorize.js';
 
 // A `limits.uses` must not multiply: not through delegation (each delegate used to get its own
 // counter) and not through access tokens (whose grant indexes differ from the credential's).

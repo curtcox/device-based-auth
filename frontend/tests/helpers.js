@@ -28,7 +28,7 @@ export async function fund(request, name, amount = 1_000_000) {
 }
 
 /** On a sign-in panel: any account will do, not only the one this browser used before. */
-export async function anyAccount(page) {
+async function anyAccount(page) {
   await expect(page.getByLabel('Local account name')).toBeVisible();
   const another = page.getByRole('button', { name: 'Use another account' });
   if (await another.isVisible()) { await another.click(); await expect(another).toBeHidden(); }

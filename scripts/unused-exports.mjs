@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Exports in src/ that no other file imports (^unused-exports). Reads every tracked JavaScript file
- * that could import from src/ (the Worker, its tests, scripts, packages' tests, samples) and
- * resolves each relative import to a file, then lists the names a src/ module exports that nothing
- * imports. A namespace import (`import * as m`), `export *` or a literal dynamic `import()` counts
- * as using every export of its target. Entry points the platform loads are exempt (ENTRY_EXPORTS).
+ * Exports that no other file imports (^unused-exports), in the Worker, the pages, the scripts and the
+ * test helpers (OWNED); and exports only tests import whose own module never uses them either
+ * (^test-only-code), which is code that looks built and does nothing. Reads every tracked
+ * JavaScript file that could import them, resolves each relative import to a file, and lists the
+ * names left over. A namespace import (`import * as m`), `export *` or a literal dynamic `import()`
+ * counts as using every export of its target. Packages are scanned but not held to this: what they
+ * export is their published or released interface.
  *
  *   node scripts/unused-exports.mjs     list them; exit 1 when there are any
  */
@@ -21,8 +23,23 @@ const estraverse = require('estraverse');
  * Exports something other than an import uses: the Worker entry (wrangler.toml main and its Durable
  * Object classes), and the time units, which are a vocabulary kept whole.
  */
-export const ENTRY_EXPORTS = { 'src/index.js': ['*'], 'src/utils/time.js': ['*'] };
+const ENTRY_EXPORTS = { 'src/index.js': ['*'], 'src/utils/time.js': ['*'] };
 
+/** Exports only tests use, on purpose: what each is for. */
+const FOR_TESTS = {
+  'scripts/process-tree.mjs': ['childrenOf'], // test-utils/leftover-processes.js finds what a test file left running
+  'src/api/dry-run.js': ['QUOTE_KINDS'], // the `quote` values a route may name
+  'src/durable-objects/registry-do.js': ['SEEDED_ACTIONS_DIGEST'], // fails when the seeds change without a new version
+  'src/services/apple-attestation.js': ['APPLE_ROOT_SPKI_SHA256'], // pins the root beside it
+  'src/services/tpm-attestation.js': ['MICROSOFT_TPM_ROOT_SPKI_SHA256'], // pins the root beside it
+  'src/utils/free-paths.js': ['FREE_PATHS', 'METER_CHARGE', 'freeCost'], // measured costs of what is free (PRINCIPLES.md §4.1.2)
+  'src/utils/pricing.js': ['passesFloor'], // the price-floor rule
+};
+/** A cache kept in a module is emptied between tests by an export named for that. */
+const TEST_RESET = /^(clear|forget|reset)[A-Z]/;
+
+const OWNED = ['src/', 'scripts/', 'frontend/js/', 'frontend/tests/', 'test-utils/'];
+const isTest = file => /\.(test|spec)\.m?js$/.test(file) || /^(test-utils|frontend\/tests)\//.test(file);
 const SCANNED = ['src', 'scripts', 'test-utils', 'packages', 'docs/samples', 'docs/examples', 'spec', 'frontend/tests', 'frontend/js'];
 
 function parse(file) {
@@ -30,8 +47,9 @@ function parse(file) {
 }
 
 function resolve(from, spec) {
-  if (!spec.startsWith('.')) return null;
-  const base = path.normalize(path.join(path.dirname(from), spec));
+  // A page imports from its site's root, which is frontend/.
+  const base = spec.startsWith('/') ? path.join('frontend', spec) : spec.startsWith('.') ? path.normalize(path.join(path.dirname(from), spec)) : null;
+  if (!base) return null;
   for (const candidate of [base, `${base}.js`, `${base}.mjs`, path.join(base, 'index.js')]) if (existsSync(candidate) && /\.m?js$/.test(candidate)) return candidate;
   return null;
 }
@@ -58,31 +76,55 @@ const VISIT = {
   },
 };
 
-/** Names each src/ file exports that no import, `export *`, namespace or dynamic import uses. */
-export function analyse(files) {
-  const exported = new Map(); // file -> Set(name)
-  const used = new Map(); // file -> Set(name | '*')
-  const use = (file, name) => { if (!file) return; if (!used.has(file)) used.set(file, new Set()); used.get(file).add(name); };
+/** Is `node` a use of the name it spells, not a property or key that happens to share it? */
+const isUse = (node, parent) => !(parent?.type === 'MemberExpression' && parent.property === node && !parent.computed)
+  && !(parent?.type === 'Property' && parent.key === node && !parent.computed && !parent.shorthand)
+  && !parent?.type.startsWith('Export');
+
+/**
+ * What `files` export, use of each other, and use themselves:
+ * `exported` file -> Set(name), `importers` file -> Map(name | '*' -> Set(file)), `mentions` file -> Map(name -> count).
+ */
+function read(files) {
+  const exported = new Map(), importers = new Map(), mentions = new Map();
   for (const file of files) {
     const ast = parse(file);
     if (!ast) continue;
-    const names = new Set();
+    const names = new Set(), counts = new Map();
+    const use = (target, name) => {
+      if (!target) return;
+      if (!importers.has(target)) importers.set(target, new Map());
+      const by = importers.get(target);
+      by.set(name, (by.get(name) ?? new Set()).add(file));
+    };
     const context = { use, own: name => names.add(name), target: source => { const spec = literalSource(source); return spec === null ? null : resolve(file, spec); } };
-    estraverse.traverse(ast, { enter: node => VISIT[node.type]?.(node, context), fallback: 'iteration' });
-    if (file.startsWith('src/') && !file.endsWith('.test.js')) exported.set(file, names);
+    estraverse.traverse(ast, { fallback: 'iteration', enter(node, parent) {
+      VISIT[node.type]?.(node, context);
+      if (node.type === 'Identifier' && isUse(node, parent)) counts.set(node.name, (counts.get(node.name) ?? 0) + 1);
+    } });
+    mentions.set(file, counts);
+    if (OWNED.some(dir => file.startsWith(dir)) && !/\.(test|spec)\.m?js$/.test(file)) exported.set(file, names);
   }
-  return unusedOf(exported, used);
+  return { exported, importers, mentions };
 }
 
-function unusedOf(exported, used) {
-  const unused = [];
+/** `{ unused, testOnly }`: the names nothing imports, and those only tests do that their module does not use. */
+export function analyse(files) {
+  const { exported, importers, mentions } = read(files);
+  const unused = [], testOnly = [];
   for (const [file, names] of exported) {
-    const u = used.get(file) ?? new Set();
     const entry = ENTRY_EXPORTS[file] ?? [];
-    if (u.has('*') || entry.includes('*')) continue;
-    for (const name of names) if (!u.has(name) && !entry.includes(name)) unused.push(`${file} ${name}`);
+    if (entry.includes('*')) continue;
+    const by = importers.get(file) ?? new Map();
+    for (const name of names) {
+      if (entry.includes(name)) continue;
+      const users = [...by.get(name) ?? [], ...by.get('*') ?? []];
+      if (!users.length) unused.push(`${file} ${name}`);
+      // Its declaration is one mention.
+      else if (!isTest(file) && users.every(isTest) && !TEST_RESET.test(name) && !FOR_TESTS[file]?.includes(name) && (mentions.get(file).get(name) ?? 0) <= 1) testOnly.push(`${file} ${name}`);
+    }
   }
-  return unused.sort();
+  return { unused: unused.sort(), testOnly: testOnly.sort() };
 }
 
 const bound = id => id.type === 'Identifier' ? [id.name]
@@ -91,12 +133,12 @@ const bound = id => id.type === 'Identifier' ? [id.name]
       : id.type === 'AssignmentPattern' ? bound(id.left) : id.type === 'RestElement' ? bound(id.argument) : [];
 
 export function trackedFiles() {
-  return execFileSync('git', ['ls-files', '--', ...SCANNED.flatMap(d => [`${d}/*.js`, `${d}/*.mjs`])], { encoding: 'utf8' }).trim().split('\n').filter(f => !f.startsWith('src/vendor/'));
+  return execFileSync('git', ['ls-files', '--', ':(glob)*.config.js', ...SCANNED.flatMap(d => [`${d}/*.js`, `${d}/*.mjs`])], { encoding: 'utf8' }).trim().split('\n').filter(f => !f.startsWith('src/vendor/'));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const unused = analyse(trackedFiles());
-  for (const line of unused) console.log(line);
-  console.error(`${unused.length} unused export(s) in src/`);
-  process.exitCode = unused.length ? 1 : 0;
+  const { unused, testOnly } = analyse(trackedFiles());
+  for (const line of unused) console.log(`${line}: nothing imports it`);
+  for (const line of testOnly) console.log(`${line}: only tests use it`);
+  process.exitCode = unused.length || testOnly.length ? 1 : 0;
 }

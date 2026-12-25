@@ -297,8 +297,10 @@ the detail.
   - [x] Remove the unused Copilot payload builders and the two flags no code reads ^dead-vendor-code who:claude needs:js,tests,docs done:2026-12-25
     Owner 2026-12-25 in session: remove all three (copilot-connector.js, entra_flexible_fic, google_workspace_scaled_tier)
     vendor catalog and docs example re-recorded; plans say what is not built
-  - [ ] Fail on src/ code that only tests use, and on a flag nothing reads ^test-only-code who:claude needs:js,tests after:mcp-events-withdraw,dead-vendor-code
-  - [ ] Hold scripts, pages and test helpers to the unused-exports check ^unused-exports-wide who:claude needs:js,tests
+  - [x] Fail on src/ code that only tests use, and on a flag nothing reads ^test-only-code who:claude needs:js,tests after:mcp-events-withdraw,dead-vendor-code done:2026-12-25
+    in scripts/unused-exports.mjs; it would have flagged deliverMcpEvent
+  - [x] Hold scripts, pages and test helpers to the unused-exports check ^unused-exports-wide who:claude needs:js,tests done:2026-12-25
+    50 exports lost their export; escapeHtml was dead
   - [ ] Fix the broken links between Markdown files, and test them ^markdown-links who:claude needs:docs,tests
   Found 2026-12-25 by comparing exports, flags, prices and environment variables with what reads them
   - [ ] Stop pruning mcpsub: rows in account-do.js: the last ones ended by 2027-01-02 ^mcpsub-prune who:claude needs:js start:2027-01-04

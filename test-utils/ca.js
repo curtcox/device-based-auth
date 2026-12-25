@@ -22,7 +22,7 @@ async function signed(tbs, privateKey) {
  * or by `privateKey` itself when absent. Options: ca (default true), pathLen, eku (an OID list),
  * notBefore, notAfter. Key identifiers are openssl's, as `-x509_strict` wants them present.
  */
-export async function certificate({ subject, publicJwk, issuer, privateKey, ca = true, pathLen, eku, notBefore = Date.now() - DAY, notAfter = Date.now() + 365 * DAY }) {
+async function certificate({ subject, publicJwk, issuer, privateKey, ca = true, pathLen, eku, notBefore = Date.now() - DAY, notAfter = Date.now() + 365 * DAY }) {
   const constraints = ca ? seq(bool(true), ...(pathLen === undefined ? [] : [integer(Uint8Array.of(pathLen))])) : seq();
   const tbs = seq(explicit(0, integer(Uint8Array.of(2))), integer(crypto.getRandomValues(new Uint8Array(8)).map((b, i) => i ? b : (b & 0x7f) | 1)),
     seq(oid(OID.ecdsaSha256)), name(issuer?.name ?? subject), seq(time(notBefore), time(notAfter)), name(subject), spki(publicJwk),

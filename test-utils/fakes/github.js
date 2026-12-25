@@ -12,7 +12,7 @@ import { decodeJws, b64u, unb64u } from '../../packages/verify/src/jose.js';
 const encoder = new TextEncoder();
 
 /** Generate a disposable RS256 keypair (PEM PKCS#8 + public JWK) for a test GitHub App. */
-export async function generateAppKey() {
+async function generateAppKey() {
   const pair = await crypto.subtle.generateKey(
     { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
     true, ['sign', 'verify']
@@ -25,7 +25,7 @@ export async function generateAppKey() {
 }
 
 /** Sign a GitHub webhook body with HMAC-SHA256 (`sha256=<hex>`). */
-export async function signGithubWebhook(secret, body) {
+async function signGithubWebhook(secret, body) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(body)));
   return `sha256=${[...sig].map(b => b.toString(16).padStart(2, '0')).join('')}`;

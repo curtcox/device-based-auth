@@ -14,7 +14,7 @@ export function declaredClasses(toml) {
 }
 
 /** Every Durable Object namespace in the Cloudflare account: [{ id, script, class }]. */
-export async function listNamespaces({ accountId, token, fetcher = fetch }) {
+async function listNamespaces({ accountId, token, fetcher = fetch }) {
   const all = [];
   for (let page = 1; page <= 50; page++) {
     const response = await fetcher(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/durable_objects/namespaces?page=${page}&per_page=${PER_PAGE}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) });

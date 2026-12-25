@@ -1,6 +1,6 @@
 /**
  * Which hosts a user-supplied URL may send the Worker to: names on the public internet only.
- * Shared by everything that posts to an address someone typed (event routes, MCP callbacks).
+ * Shared by everything that posts to an address someone typed (event routes).
  */
 import { ipInCidr, parseIp } from '../../packages/verify/src/ip.js';
 

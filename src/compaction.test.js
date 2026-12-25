@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { price } from './utils/pricing.js';
 import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
 import { inspectCredential } from '../packages/verify/src/index.js';
-import { RECORD_RETENTION_MS, EXPIRED_VISIBLE_MS, COMPACTION_INTERVAL_MS } from './durable-objects/account-do.js';
+import { RECORD_RETENTION_MS, EXPIRED_VISIBLE_MS, COMPACTION_INTERVAL_MS } from './durable-objects/account/shared.js';
 
 // Master plan §8.3: issuance prepays 13 months of records; after that compaction drops them, so an
 // account's storage never grows on what it paid once. Revoked devices, deposits and daily/monthly

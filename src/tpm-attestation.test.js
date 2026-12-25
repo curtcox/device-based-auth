@@ -4,7 +4,8 @@ import { verifyTpmAttestation, microsoftTpmRootSpki, MICROSOFT_TPM_ROOT_SPKI_SHA
 import { parseCertificate, requireCaChain } from './services/x509-verify.js';
 import { tpmAuthority, tpmAttestation, tpmCrl, eccPubArea, certInfoFor } from '../test-utils/tpm-attestation.js';
 import { certificate, ext, spkiOf } from '../test-utils/android-attestation.js';
-import { seq, set, oid, utf8, tlv, bool, smallInt, bits } from './services/der.js';
+import { seq, set, oid, utf8, tlv, bool, bits } from './services/der.js';
+import { smallInt } from '../test-utils/der.js';
 import { b64u } from '../packages/verify/src/jose.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('./services/testdata/tpm-windows-hello.json', import.meta.url)));

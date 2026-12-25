@@ -1,17 +1,8 @@
 /**
  * Small DOM helpers shared by every page. Credentials, grants, device names and audience
- * descriptions are untrusted input: build DOM nodes with h() (which only ever sets text and
- * attributes), and use escapeHtml() for the rare string that must go through innerHTML.
+ * descriptions are untrusted input: build DOM nodes with h(), which only ever sets text and
+ * attributes, and never put one in innerHTML.
  */
-
-/**
- * Escape a value for use inside HTML text or a quoted attribute.
- * @param {unknown} value
- * @returns {string}
- */
-export function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-}
 
 /** Shorthand for document.querySelector. */
 export const $ = (selector, root = document) => root.querySelector(selector);
@@ -42,7 +33,7 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 /** Append children (nodes, strings, arrays, null) to an element. */
-export function append(el, children) {
+function append(el, children) {
   for (const child of [children].flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue;
     el.append(child instanceof Node ? child : document.createTextNode(String(child)));
@@ -100,7 +91,7 @@ export function pretty(value) { return JSON.stringify(value, null, 2); }
 export function jsonBlock(value, attrs = {}) { return h('pre', { class: 'code', ...attrs }, typeof value === 'string' ? value : pretty(value)); }
 
 /** Copy text to the clipboard, falling back to a selection for older browsers. */
-export async function copyText(text) {
+async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch {
     const area = h('textarea', { class: 'visually-hidden', 'aria-hidden': 'true' }); area.value = text; document.body.append(area);
     area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; }

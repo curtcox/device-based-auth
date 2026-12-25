@@ -11,7 +11,7 @@ import { runnerSiteOptions } from './docs-config.mjs';
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json' };
 
 /** Headers per path from a `_headers` file (exact paths and `*` globs). */
-export function parseHeaders(text) {
+function parseHeaders(text) {
   const rules = [];
   for (const line of text.split('\n')) {
     if (!line.trim() || line.startsWith('#')) continue;

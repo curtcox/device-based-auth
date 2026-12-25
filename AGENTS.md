@@ -133,8 +133,10 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   below. In `src/`, ESLint refuses duration literals, copies of the time units and numbers given
   to money-named fields (`dba/duration-literal`, `dba/money-literal`, in `scripts/eslint-plugin-dba.mjs`).
 - **Export only what another file imports:** `scripts/unused-exports.test.js` fails for an export
-  in `src/` that nothing imports (tests count; `src/index.js` and `src/utils/time.js` are exempt).
-  Drop the `export`, or the code if nothing uses it.
+  in `src/`, `scripts/`, `frontend/js/` or the test helpers that nothing imports (`src/index.js` and
+  `src/utils/time.js` are exempt), and for one that only tests import and its own module does not use:
+  a feature is not built until something in production calls it. Drop the `export`, or the code if
+  nothing uses it.
 - **Don't copy code:** `npm run lint` runs jscpd (70 tokens) and holds duplicated lines per file
   to the baseline; extract what two places share instead of pasting it.
 - **Split a file at a concept, not at a size.** When the file-size check fires, move out a whole

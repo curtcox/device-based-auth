@@ -6,7 +6,7 @@ import { FIRST_PARTY } from '../src/services/first-party.js';
  * A sibling's new one stops the build until it is listed here, so copying a catalog never lets
  * agents do something nobody chose. Read-only tools are offered without being listed.
  */
-export const WRITE_TOOLS = Object.freeze({
+const WRITE_TOOLS = Object.freeze({
   'hashbin.org': { offered: ['publish', 'set_alias', 'delete_content'], left_out: [] },
   'cronly.org': { offered: ['schedule_one_shot', 'cancel_one_shot', 'prose_to_cron', 'apply_change', 'run_job'], left_out: [] },
   'subetha.us': {
@@ -18,7 +18,7 @@ export const WRITE_TOOLS = Object.freeze({
 });
 
 /** The tools of one site's catalog the gateway offers; throws for a write tool nobody decided on. */
-export function offeredTools(site, catalog) {
+function offeredTools(site, catalog) {
   const { offered = [], left_out = [] } = WRITE_TOOLS[site] ?? {};
   const undecided = catalog.tools.filter(t => t.annotations.readOnlyHint !== true && !offered.includes(t.name) && !left_out.includes(t.name)).map(t => t.name);
   if (undecided.length) throw new Error(`${site}: decide in scripts/gateway-tools.mjs (WRITE_TOOLS) whether the gateway offers ${undecided.join(', ')}`);

@@ -17,7 +17,7 @@ const RANGES_HELP = 'CIDR ranges, one per line (or comma-separated), such as 203
 const LOCKOUT = 'If the dashboard network rule or a sign-in rule on the Gates page names this list, it cannot be changed: take it out of the rule first.';
 
 /** Ranges from a textarea: one per line or comma-separated, `#` starts a comment. */
-export function rangesFrom(text) {
+function rangesFrom(text) {
   return splitList(String(text || '').split('\n').map(line => line.replace(/#.*$/, '')).join('\n'));
 }
 

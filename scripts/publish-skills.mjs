@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { PLUGIN_SOURCE, parseSkill, readPluginSource } from './plugin-builds.mjs';
 import { zipFiles } from './plugin-archives.mjs';
 
-export const PROVIDERS = Object.freeze({
+const PROVIDERS = Object.freeze({
   anthropic: Object.freeze({ defaultBaseUrl: 'https://api.anthropic.com', envKey: 'ANTHROPIC_API_KEY', version: '2023-06-01', beta: 'skills-2025-10-02' }),
   openai: Object.freeze({ defaultBaseUrl: 'https://api.openai.com', envKey: 'OPENAI_API_KEY' })
 });
@@ -93,7 +93,7 @@ export function loadSkills(sourceDir = PLUGIN_SOURCE, only = []) {
 }
 
 /** Build the HTTP endpoint, headers and multipart FormData body for one skill upload. */
-export function buildUploadRequest(provider, skill, { baseUrl, updateId = null, token = '', bearer = false }) {
+function buildUploadRequest(provider, skill, { baseUrl, updateId = null, token = '', bearer = false }) {
   const spec = PROVIDERS[provider];
   const base = baseUrl || spec.defaultBaseUrl;
   const endpoint = updateId ? `${base}/v1/skills/${encodeURIComponent(updateId)}/versions` : `${base}/v1/skills`;

@@ -36,7 +36,7 @@ export async function softwareTpm(authority, { manufacturer = 'id:49465800', ekB
 }
 
 /** A CRLDistributionPoints extension value: one distribution point per URL (fullName URI). */
-export function crlDistributionPoints(urls) {
+function crlDistributionPoints(urls) {
   return seq(...urls.map(url => seq(tlv(0xa0, tlv(0xa0, tlv(0x86, new TextEncoder().encode(url)))))));
 }
 

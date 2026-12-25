@@ -6,7 +6,7 @@ import { OPERATIONS, FREE } from './prices.js';
 import { errorNotice } from './errors.js';
 
 /** Monthly line items for the calculator. */
-export function estimate(prices, input) {
+function estimate(prices, input) {
   const renewalsPerDevice = input.lifetime > 0 ? 30 / (input.lifetime * 2 / 3) : 0;
   const lines = [
     ['issue', 'New enrollments', input.issues],

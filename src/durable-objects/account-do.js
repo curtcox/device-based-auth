@@ -63,8 +63,7 @@ import { AccountProviderInstalls } from './account/provider-installs.js';
 import { cleanEmailAddress } from '../services/email.js';
 import { DAY, MINUTE } from '../utils/time.js';
 
-export { RECORD_RETENTION_MS, EXPIRED_VISIBLE_MS, COMPACTION_INTERVAL_MS } from './account/shared.js';
-export { usageCounter, sameStatusEntry } from './account/authorize.js';
+export { sameStatusEntry } from './account/authorize.js';
 
 const DECISION_RETENTION_MS = 90 * DAY;
 

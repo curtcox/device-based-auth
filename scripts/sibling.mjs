@@ -14,11 +14,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SIBLINGS = { 'hashbin.org': 'hashbin_ref', cronly: 'cronly_ref', subetha: 'subetha_ref' };
+const SIBLINGS = { 'hashbin.org': 'hashbin_ref', cronly: 'cronly_ref', subetha: 'subetha_ref' };
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CI = join(ROOT, '.github/workflows/ci.yml');
 const remoteBase = () => process.env.DBA_SIBLING_REMOTE_BASE || 'https://github.com/curtcox/';
-export const remoteFor = name => `${remoteBase()}${name}.git`;
+const remoteFor = name => `${remoteBase()}${name}.git`;
 
 const git = (dir, ...args) => execFileSync('git', dir ? ['-C', dir, ...args] : args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const known = name => { if (!SIBLINGS[name]) throw new Error(`Unknown sibling ${name}: one of ${Object.keys(SIBLINGS).join(', ')}`); return name; };
@@ -81,7 +81,7 @@ export function writePin(text, name, sha) {
 }
 
 /** Where `sha` stands against the sibling's remote main: { main, onMain, behind }. Fetches into a scratch repository. */
-export function standing(name, sha) {
+function standing(name, sha) {
   const dir = mkdtempSync(join(tmpdir(), 'dba-pin-'));
   git(null, 'init', '--quiet', '--bare', dir);
   git(dir, 'fetch', '--quiet', '--filter=blob:none', remoteFor(known(name)), 'main');

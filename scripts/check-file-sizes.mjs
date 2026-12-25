@@ -30,13 +30,13 @@ const UPDATE_HINT = 'npm run check:file-sizes -- --update-baseline';
  * of packages/browser-sdk/frame and the SDK, whose sources are checked. Pinned SRI hashes
  * (frontend/sdk/integrity.json, frontend/frame/integrity.json) forbid editing either.
  */
-export const EXCLUDED = [/^frontend\/sdk\/v\d+\.\d+\.\d+\//, /^frontend\/frame\/v\d+(?:\.\d+)?\//];
+const EXCLUDED = [/^frontend\/sdk\/v\d+\.\d+\.\d+\//, /^frontend\/frame\/v\d+(?:\.\d+)?\//];
 
 /**
  * First matching rule wins. `paths` match the whole repository path, `pattern` is a regular
  * expression over it, `names` match the file name and `extensions` the lowercase extension.
  */
-export const RULES = [
+const RULES = [
   // Generated from API_ROUTES by `npm run docs:generate`; it grows with every route, so it gets
   // room of its own instead of a ratchet that would block new routes. Still catches runaway output.
   { label: 'generated API spec', limit: 256 * KIB, paths: ['frontend/openapi.json'] },
@@ -66,7 +66,7 @@ export const RULES = [
   { label: 'raster image', limit: 256 * KIB, extensions: ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.ico'] },
   { label: 'font', limit: 256 * KIB, extensions: ['.woff', '.woff2', '.ttf', '.otf'] },
 ];
-export const DEFAULT_RULE = { label: 'other', limit: 128 * KIB };
+const DEFAULT_RULE = { label: 'other', limit: 128 * KIB };
 
 /**
  * The rule that applies to a repository path, or null when the path is excluded.

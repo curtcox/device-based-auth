@@ -206,7 +206,7 @@ export const POWER_PLATFORM_SERVERS = Object.freeze([
  * registered client's id (dashboard, preset power-platform, resource = this server's URL), since
  * Power Platform's generic OAuth provider sends no `resource`.
  */
-export function powerPlatformConnector(plugin, server) {
+function powerPlatformConnector(plugin, server) {
   const url = new URL(server.url);
   const dir = `power-platform/${server.key}`;
   return {
@@ -233,10 +233,10 @@ export function powerPlatformConnector(plugin, server) {
 }
 
 /** Replaced by the registered client's id before (or after) `pac connector create`. */
-export const POWER_PLATFORM_CLIENT_PLACEHOLDER = 'CLIENT_ID_FROM_DEVICEBASEDAUTH_DASHBOARD';
+const POWER_PLATFORM_CLIENT_PLACEHOLDER = 'CLIENT_ID_FROM_DEVICEBASEDAUTH_DASHBOARD';
 
 /** The declarative agent's instructions (at most 8,000 characters): setup in full, then skill names. */
-export function agentInstructions(skills) {
+function agentInstructions(skills) {
   const [first, ...rest] = skills;
   const text = `${first.body.trim()}\n\n# Other tasks\n\nLoad the corresponding packaged skill before carrying out one of these tasks:\n\n${rest.map(s => `- ${s.name}: ${s.description}`).join('\n')}\n`;
   if (text.length > 8000) throw new Error(`declarative agent instructions are ${text.length} characters (limit 8000)`);

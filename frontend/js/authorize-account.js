@@ -28,7 +28,7 @@ export function goBack(site, request, follow) {
 export const otherAccountAsked = (request, other) => otherAccountPanel(other, { title: `${request.client_id} asks for one account`, only: 'can sign in there from here', site: request.client_id });
 
 /** The account a site suggests, or null: a hint may be anything, and only an account id means something here. */
-export const suggested = hint => (/^[A-Za-z0-9_:-]{1,128}$/.test(hint ?? '') ? hint : null);
+const suggested = hint => (/^[A-Za-z0-9_:-]{1,128}$/.test(hint ?? '') ? hint : null);
 
 /** What the sign-in panel says about the account the site named or suggested. */
 export function accountAsked(request, hint) {

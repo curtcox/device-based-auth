@@ -1,7 +1,8 @@
 // Builds Android Key Attestation chains shaped like real ones, under a test root, so attestation
 // can be tested without a phone: P-384 root → RSA-2048 intermediate → leaf for the device key
 // with a KeyDescription extension (ASN.1 per the Android Key Attestation schema).
-import { seq, set, octets, bits, utf8, bool, explicit, integer, oid, time, smallInt, contextTag } from '../src/services/der.js';
+import { seq, set, octets, bits, utf8, bool, explicit, integer, oid, time } from '../src/services/der.js';
+import { contextTag, smallInt } from './der.js';
 
 const ENUM = 0x0a;
 const name = cn => seq(set(seq(oid('2.5.4.3'), utf8(cn))));
@@ -36,7 +37,7 @@ export function applicationId({ packages = [['io.example.app', 7]], digests = [n
   return seq(set(...packages.map(([name, version]) => seq(octets(new TextEncoder().encode(name)), smallInt(version)))), set(...digests.map(d => octets(d))));
 }
 
-export function keyDescription({ challenge, securityLevel = 2, keymasterLevel = securityLevel, origin = 0, algorithm = 3, curve = 1, purposes = [2], bootState = 0, locked = true, omitRootOfTrust = false, version = 200, application = Uint8Array.of(1, 2, 3) }) {
+function keyDescription({ challenge, securityLevel = 2, keymasterLevel = securityLevel, origin = 0, algorithm = 3, curve = 1, purposes = [2], bootState = 0, locked = true, omitRootOfTrust = false, version = 200, application = Uint8Array.of(1, 2, 3) }) {
   const hw = [
     contextTag(1, set(...purposes.map(p => smallInt(p)))), contextTag(2, smallInt(algorithm)), contextTag(3, smallInt(256)), contextTag(10, smallInt(curve)),
     contextTag(702, smallInt(origin)),

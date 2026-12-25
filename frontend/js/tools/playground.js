@@ -10,7 +10,7 @@ const form = $('#playground-form');
 const result = $('#playground-result');
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
 
-export const PRESETS = [
+const PRESETS = [
   {
     id: 'office-hours', label: 'Office hours in Chicago',
     grants: [{ actions: ['hashbin:content:write'], when: { tz: 'America/Chicago', windows: [{ days: WEEKDAYS, from: '08:00', to: '18:00' }] } }],

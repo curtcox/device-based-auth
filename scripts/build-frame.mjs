@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const SOURCE_DIR = 'packages/browser-sdk/frame';
+const SOURCE_DIR = 'packages/browser-sdk/frame';
 export const COPIED = ['index.html', 'forget.html', 'forget.js', 'style.css'];
 const OWN_SOURCES = ['../app-manifest.js', 'main.js', 'session.js', 'policy.js', 'store.js', 'panel.js', 'origins.js', ...COPIED];
 

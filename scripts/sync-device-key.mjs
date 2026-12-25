@@ -3,11 +3,11 @@
 // scripts/sync-device-key.test.js fails on drift; `--check` only reports it.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
-export const SOURCE = 'packages/device-key/device-key.js';
-export const COPIES = ['packages/chrome-extension/device-key.js', 'packages/office-addin/device-key.js', 'packages/spfx/device-key.js'];
+const SOURCE = 'packages/device-key/device-key.js';
+const COPIES = ['packages/chrome-extension/device-key.js', 'packages/office-addin/device-key.js', 'packages/spfx/device-key.js'];
 
 /** The text each copy should hold. */
-export function copyText(root = '.') {
+function copyText(root = '.') {
   return `// Generated from ${SOURCE} by scripts/sync-device-key.mjs. Do not edit.\n${readFileSync(`${root}/${SOURCE}`, 'utf8')}`;
 }
 

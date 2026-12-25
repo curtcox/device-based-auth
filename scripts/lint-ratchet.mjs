@@ -61,7 +61,7 @@ export function cloneResults(report) {
 }
 
 /** The check a message belongs to, or undefined. */
-export const checkFor = message => CHECKS.find(check => check.matches(message));
+const checkFor = message => CHECKS.find(check => check.matches(message));
 
 /**
  * Count ratcheted messages and strip them from ESLint results.

@@ -13,15 +13,6 @@ function length(n) {
 /** One TLV with a single-byte tag. */
 export const tlv = (tag, ...content) => { const body = concat(...content); return concat(Uint8Array.of(tag), length(body.length), body); };
 
-/** A context-specific EXPLICIT tag of any number (multi-byte for numbers ≥ 31, as Android uses). */
-export function contextTag(number, ...content) {
-  if (number < 31) return tlv(0xa0 | number, ...content);
-  const n = [number & 0x7f]; let rest = number >> 7;
-  while (rest > 0) { n.unshift(0x80 | (rest & 0x7f)); rest >>= 7; }
-  const body = concat(...content);
-  return concat(Uint8Array.of(0xbf, ...n), length(body.length), body);
-}
-
 export const seq = (...items) => tlv(0x30, ...items);
 export const set = (...items) => tlv(0x31, ...items);
 export const octets = bytes => tlv(0x04, bytes);
@@ -35,13 +26,6 @@ export function integer(bytes) {
   let i = 0; while (i < bytes.length - 1 && bytes[i] === 0) i++;
   const trimmed = bytes.slice(i);
   return tlv(0x02, trimmed[0] & 0x80 ? concat(Uint8Array.of(0), trimmed) : trimmed);
-}
-
-/** A small non-negative INTEGER (or ENUMERATED with tag 0x0a). */
-export function smallInt(n, tag = 0x02) {
-  const bytes = []; do { bytes.unshift(n & 0xff); n = Math.floor(n / 256); } while (n > 0);
-  if (bytes[0] & 0x80) bytes.unshift(0);
-  return tlv(tag, Uint8Array.from(bytes));
 }
 
 export function oid(dotted) {

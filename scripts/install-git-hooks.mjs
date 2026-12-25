@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const HOOKS_PATH = '.githooks';
+const HOOKS_PATH = '.githooks';
 
 /**
  * Decides what to do given the clone's current local core.hooksPath.

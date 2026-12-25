@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 
 /** Every live process: pid, parent pid, process group and command. Those already exited (Z) or exiting (E, macOS) are left out. */
-export function processes() {
+function processes() {
   const result = spawnSync('ps', ['-A', '-o', 'pid=,ppid=,pgid=,stat=,command='], { encoding: 'utf8' });
   if (result.status !== 0) return [];
   return result.stdout.split('\n').map(line => line.trim().match(/^(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean)

@@ -50,7 +50,7 @@ function put(obj, key, value) {
 const nonEmpty = obj => Object.keys(obj).length ? obj : undefined;
 
 /** Read the form into one grant object. */
-export function readGrant() {
+function readGrant() {
   const grant = { actions: readActions() };
   put(grant, 'resources', listOrUndefined(form.elements.resources.value));
   put(grant, 'when', readWhen());

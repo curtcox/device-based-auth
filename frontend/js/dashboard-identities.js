@@ -12,7 +12,7 @@ import { h, date, table } from './html.js';
 import { enc, flash, errorBox, confirmButton, render, flashError } from './dashboard.js';
 import { hint, describe } from './help.js';
 
-export const LINKABLE = Object.freeze({ github: 'GitHub', microsoft: 'Microsoft', google: 'Google', anthropic: 'Claude', openai: 'ChatGPT' });
+const LINKABLE = Object.freeze({ github: 'GitHub', microsoft: 'Microsoft', google: 'Google', anthropic: 'Claude', openai: 'ChatGPT' });
 const PENDING = 'dba-identity-link';
 
 const label = i => i.display?.login ?? i.display?.upn ?? i.display?.email ?? i.subject;

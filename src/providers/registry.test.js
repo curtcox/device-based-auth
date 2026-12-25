@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { PROVIDERS, FLAGS, flagEnabled, parseResource, actionFor, providerError, providerStatus } from './registry.js';
 
 describe('provider registry (VX1)', () => {
@@ -14,6 +16,11 @@ describe('provider registry (VX1)', () => {
     }
   });
   it('flag ids are unique', () => { expect(new Set(FLAGS.map(f => f.id)).size).toBe(FLAGS.length); });
+  it('every flag is read somewhere: one that nothing reads tells the public catalog of a switch that does nothing', () => {
+    const code = execFileSync('git', ['ls-files', 'src'], { encoding: 'utf8' }).split('\n').filter(f => f.endsWith('.js') && !f.endsWith('.test.js'))
+      .map(f => readFileSync(f, 'utf8')).join('\n');
+    expect(FLAGS.map(f => f.id).filter(id => !new RegExp(`(?<!\\bid: )'${id}'`).test(code))).toEqual([]);
+  });
   it('flags take defaults and overrides', () => {
     expect(flagEnabled({ ENVIRONMENT: 'production' }, 'd37_prices')).toBe(true);
     expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"d37_prices":false}' }, 'd37_prices')).toBe(false);

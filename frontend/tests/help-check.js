@@ -10,7 +10,7 @@ import { expect } from './test.js';
  *   main); intro false skips the intro check (a panel inside a page that has one)
  * @returns {Promise<string[]>}
  */
-export async function helpProblems(page, { scope = 'main', intro = true } = {}) {
+async function helpProblems(page, { scope = 'main', intro = true } = {}) {
   await page.evaluate(() => { for (const d of document.querySelectorAll('main details:not([open])')) d.open = true; });
   return page.evaluate(({ scope, intro }) => {
     const root = document.querySelector(scope);
