@@ -136,7 +136,7 @@ the detail.
   Owner request 2026-12-22. A person's phone signed in with Google or GitHub and opened a second account instead of the one their computer uses; site sign-ins from it then went to the wrong account. The pages name the account only in small print.
   - [x] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude done:2026-12-24
   - [x] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude done:2026-12-24
-  - [ ] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude after:md-several-signins,md-link-decide
+  - [/] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude after:md-several-signins,md-link-decide
     Refused with clerk_user_has_account when that account has a balance, credentials or keys (clerk-link.js), which is the common case for someone with two accounts. Design: [todo/link_used_signin.md](todo/link_used_signin.md). Never loosens the recent sign-in either side needs.
   - [x] Let one account have both Google and GitHub ^md-several-signins needs:js,tests who:claude done:2026-12-25
     One linked sign-in per account today; Google and GitHub with different email addresses open different accounts. Tests: add, list and remove each; the last way in cannot be removed.
