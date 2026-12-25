@@ -61,7 +61,7 @@ OpenAI organization**. Flags: `openai_wif` (OA6 links; custom issuers need OpenA
 | OA1 | Built: ChatGPT and Codex known clients (CIMD, `private_key_jwt` binding stable refresh tokens), `offline_access`, `cnf.ca` mTLS binding behind `chatgpt_mtls` | Live check; whether Workers see ChatGPT's client certificate (§6.3) |
 | OA2 | Built: connector tokens on every site's `/mcp`, explicit hints, `securitySchemes`, `openai/toolInvocation/invoking\|invoked`, `_meta["mcp/www_authenticate"]` on step-up and site 403 tool errors | Live check |
 | OA3 | Built: ChatGPT/Codex plugin build (validated offline), skills uploadable with `scripts/publish-skills.mjs --provider openai`, Codex CLI and `AGENTS.md` recipes, workspace admin guide | Directory submission (D29) |
-| OA4 | Partly: MCP Events on the gateway (`events/subscribe`, Standard Webhooks challenge, ≤ 256 KiB deliveries, cancelled with the connector) | Live check from ChatGPT (subetha's MCP server advertises events and takes `events/subscribe` since subetha 23a54cf, 2026-12-14) |
+| OA4 | Partly: subetha's MCP server advertises events and takes `events/subscribe` (subetha 23a54cf, 2026-12-14). Not on the gateway: its subscriptions were charged for but nothing delivered to them, so they were withdrawn on 2026-12-25 (`^mcp-events-withdraw`) | Live check from ChatGPT; a gateway adapter only with delivery built (§8) |
 | OA5 | Partly: Responses API, Codex cloud and Codex CLI recipes, agent keys | Live runs: an Agents API session through a vault (`dba openai vault add`, `host=agents-api` policy, built 2026-12-14) and Codex cloud |
 | OA6 | Built: OpenAI links with probes (behind `openai_wif`) | Issuer enablement by OpenAI (D29); live check (live-checks §2.3) |
 | OA7 | Built: `POST /api/v1/openai/responses` (incl. background), Realtime client secrets, operator payer with moderation first | Live checks |
@@ -255,6 +255,10 @@ The `devicebasedauth` plugin repository builds two outputs from one source:
   restriction, importing the plugin from GitHub).
 
 ## 8. MCP Events: site events into ChatGPT (OA4)
+
+This is the design; the gateway's half is not built (§3). Run and content events go from the sites
+straight to subetha, so DBA cannot deliver them itself: subscriptions need subetha's delivery path.
+The withdrawn code (validation, challenge, storage) is in git before 2026-12-25.
 
 The J7 event fabric gets an MCP adapter so ChatGPT Work, dots and event-triggered scheduled tasks
 can react to site events (a cronly run failed, a hashbin page changed, a subetha topic received a

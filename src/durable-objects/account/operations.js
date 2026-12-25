@@ -66,8 +66,6 @@ export const ACCOUNT_OPERATIONS = Object.freeze({
   AccountGateUses: ['gate-uses'],
   AccountConnectors: ['connector-find', 'connector-connect', 'connector-assert', 'connector-refresh'],
   AccountGateway: ['connector-gateway', 'agent-key-create', 'agent-key-list', 'agent-key-renew'],
-  AccountMcpEvents: ['mcp-event-prepare', 'mcp-event-store', 'mcp-event-refresh', 'mcp-event-unsubscribe',
-    'mcp-event-list'],
   AccountMcpTasks: ['mcp-task-create', 'mcp-task-get', 'mcp-task-list', 'mcp-task-cancel', 'mcp-task-result'],
   AccountOAuthClients: ['oauth-client-save', 'oauth-client-list', 'oauth-client-forget'],
   AccountIdentities: ['list-identities', 'link-identity', 'identity-link-start', 'identity-link-take',

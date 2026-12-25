@@ -171,8 +171,8 @@ the detail.
   - [x] Move cronly prose features off the operator key onto the broker done:2026-12-14
   - [ ] Live checks with Claude needs:ops who:curt after:D26
 - [/] OpenAI, ChatGPT and Codex integration ^B14
-  OpenAI, ChatGPT and Codex ([plan](todo/openai_integration.md) §3, OA1–OA12), mostly built as B17 pieces (flags `openai_wif`, `openai_signin`, `chatgpt_mtls`, `operator_payers`): ChatGPT/Codex clients, `_meta["mcp/www_authenticate"]` and invoking/invoked strings, plugin, gateway MCP Events, links, Sign in with ChatGPT link, Responses/Batches (`/api/v1/openai/batches`)/Audio Transcriptions (`/api/v1/openai/audio/transcriptions`)/Vector Stores (`/api/v1/openai/vector_stores*`)/Realtime/moderation and site features, ingest and API webhook registration (`/api/v1/openai/webhooks`), local `dba openai login\|status\|logout\|draft` in the CLI, `require.openai_org`/`chatgpt_workspace`, agent-traffic rules.
-  **Left**: live checks (incl. an Agents API vault and a ChatGPT MCP Events subscription), D29; hashbin's AI host pins OpenAI models that retire **2027-01-14**
+  OpenAI, ChatGPT and Codex ([plan](todo/openai_integration.md) §3, OA1–OA12), mostly built as B17 pieces (flags `openai_wif`, `openai_signin`, `chatgpt_mtls`, `operator_payers`): ChatGPT/Codex clients, `_meta["mcp/www_authenticate"]` and invoking/invoked strings, plugin, links, Sign in with ChatGPT link, Responses/Batches (`/api/v1/openai/batches`)/Audio Transcriptions (`/api/v1/openai/audio/transcriptions`)/Vector Stores (`/api/v1/openai/vector_stores*`)/Realtime/moderation and site features, ingest and API webhook registration (`/api/v1/openai/webhooks`), local `dba openai login\|status\|logout\|draft` in the CLI, `require.openai_org`/`chatgpt_workspace`, agent-traffic rules.
+  **Left**: live checks (incl. an Agents API vault and a ChatGPT MCP Events subscription to subetha), D29; hashbin's AI host pins OpenAI models that retire **2027-01-14**
   - [x] Agents API; subetha MCP Events done:2026-12-14
   - [ ] Live checks needs:ops who:curt after:D29
 - [/] Microsoft 365, Teams, Copilot and Azure integration ^B15
@@ -291,14 +291,16 @@ the detail.
   - [ ] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several
   - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
 - [ ] Declared but not wired: remove what nothing uses, and flag the next one ^unwired
-  - [/] Withdraw MCP event subscriptions from the gateway: charged for, never delivered ^mcp-events-withdraw who:claude needs:js,tests,docs
+  - [x] Withdraw MCP event subscriptions from the gateway: charged for, never delivered ^mcp-events-withdraw who:claude needs:js,tests,docs done:2026-12-25
     Owner 2026-12-25 in session: withdraw rather than build the delivery; git keeps the code
+    events/* and server/discover answer method not found and cost nothing; plan OA4 corrected
   - [ ] Remove the unused Copilot payload builders and the two flags no code reads ^dead-vendor-code who:claude needs:js,tests,docs
     Owner 2026-12-25 in session: remove all three (copilot-connector.js, entra_flexible_fic, google_workspace_scaled_tier)
   - [ ] Fail on src/ code that only tests use, and on a flag nothing reads ^test-only-code who:claude needs:js,tests after:mcp-events-withdraw,dead-vendor-code
   - [ ] Hold scripts, pages and test helpers to the unused-exports check ^unused-exports-wide who:claude needs:js,tests
   - [ ] Fix the broken links between Markdown files, and test them ^markdown-links who:claude needs:docs,tests
   Found 2026-12-25 by comparing exports, flags, prices and environment variables with what reads them
+  - [ ] Stop pruning mcpsub: rows in account-do.js: the last ones ended by 2027-01-02 ^mcpsub-prune who:claude needs:js start:2027-01-04
 
 
 ## Several approvers and stronger proof of the person

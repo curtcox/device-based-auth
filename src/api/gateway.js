@@ -8,7 +8,6 @@ import { allocateStatus } from '../services/credentials.js';
 import { connectorSites, CONNECTOR_TOKEN_SECONDS, connectorActions, connectorToken } from '../services/connectors.js';
 import { issuerName } from '../services/issuer.js';
 import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
-import { GATEWAY_EVENT_METHODS, handleGatewayEventMethod } from './gateway-events.js';
 import { GATEWAY_TASK_METHODS, handleGatewayTaskCall, handleGatewayTaskMethod } from './gateway-tasks.js';
 import { planSteps, planOutline, quotePlan } from '../services/gateway-quote.js';
 import { callerProof, connectionRefusal, JSON_HEADERS, methodNotFound, rpcError, rpcReply, toolError, unauthorized } from './gateway-rpc.js';
@@ -24,7 +23,7 @@ export function gatewayResourceMetadata(env) {
 
 // Methods answered without asking the account anything.
 const STATIC_METHODS = {
-  initialize: id => rpcReply(id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, events: { subscribe: true, refresh: true }, tasks: { list: {}, cancel: {}, requests: { tools: { call: {} } } } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } }),
+  initialize: id => rpcReply(id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, tasks: { list: {}, cancel: {}, requests: { tools: { call: {} } } } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } }),
   ping: id => rpcReply(id, {}),
   'resources/list': id => rpcReply(id, { resources: listMcpAppResources(GATEWAY_APP_URIS) }),
   'resources/read'(id, params) {
@@ -49,7 +48,6 @@ export async function gateway(request, env) {
   const { id, method, params } = message;
   if (id === undefined) return new Response(null, { status: 202 });
   if (Object.hasOwn(STATIC_METHODS, method)) return STATIC_METHODS[method](id, params);
-  if (GATEWAY_EVENT_METHODS.has(method)) return handleGatewayEventMethod(env, caller, message);
   if (GATEWAY_TASK_METHODS.has(method)) return handleGatewayTaskMethod(env, caller, message);
   if (method === 'tools/list') return listTools(env, caller, id);
   return method === 'tools/call' ? callTool(env, caller, message) : methodNotFound(id);

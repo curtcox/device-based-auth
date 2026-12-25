@@ -121,7 +121,7 @@ enabled_tools = ["explain_setup", "joined_balances", "hashbin_balance", "cronly_
 <li><strong>RBAC and per-tool toggles:</strong> Assign the connector by workspace group and start with read-only tools enabled (from <code>GET /api/v1/gateway/policy?host=responses</code>). Enable write tools only for groups that own a funded balance and require confirmation on destructive tools.</li>
 <li><strong>Frozen tool lists:</strong> ChatGPT workspaces freeze a server's tools until an admin republishes. Gateway tool names and input schemas are append-only; republish after DBA announces new tools.</li>
 <li><strong>Verified domains and sign-in gates:</strong> Require a verified organization domain and, for high-risk accounts, add a DBA sign-in gate (TOTP or passkey) under Settings so connecting a new client waits for approval.</li>
-<li><strong>Revocation and MCP Events:</strong> Revoking a connector on the DBA dashboard cuts off the gateway on the next call, expires site tokens within minutes, and automatically cancels all of that connector's <code>events/subscribe</code> webhooks.</li>
+<li><strong>Revocation:</strong> Revoking a connector on the DBA dashboard cuts off the gateway on the next call, and expires site tokens within minutes.</li>
 </ul>
 
 <h2 id="gemini-enterprise">Gemini Enterprise admin guide</h2>

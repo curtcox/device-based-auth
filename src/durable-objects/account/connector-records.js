@@ -1,7 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 
-/** Checks and charges on connector records (task B17), shared by the gateway, MCP events and MCP tasks. */
+/** Checks and charges on connector records (task B17), shared by the gateway and MCP tasks. */
 
 /** Is this a live connector record the caller may use (its OAuth client, or its agent key)? */
 function usable(record, { client, key_hash }, now) {

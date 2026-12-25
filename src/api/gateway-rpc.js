@@ -1,5 +1,5 @@
 /**
- * What the gateway's JSON-RPC handlers (gateway.js, gateway-tasks.js, gateway-events.js) share:
+ * What the gateway's JSON-RPC handlers (gateway.js, gateway-tasks.js) share:
  * replies, how a caller proves its connection to its account, and the answers for a caller that
  * lacks a token or an action.
  */
@@ -28,7 +28,7 @@ export async function callerProof(caller) {
 export const paramsOf = ({ params }) => params && typeof params === 'object' && !Array.isArray(params) ? params : {};
 
 /** Send an OAuth client's owner back to consent for the actions `what` lacks. */
-export function askForScope(env, what, { missing = [], granted = [] }) {
+function askForScope(env, what, { missing = [], granted = [] }) {
   return scopeChallenge({ metadata: gatewayMetadataUrl(env), scope: stepUpScope(granted, missing), description: `${what} needs ${missing.join(', ')}`, headers: { 'Access-Control-Allow-Origin': '*' } });
 }
 

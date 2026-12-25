@@ -351,7 +351,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 470,
+  "total": 468,
   "covered": 212,
   "missing": [
    "dba:error/account_id_too_long",
@@ -440,7 +440,6 @@
    "dba:error/invalid_event",
    "dba:error/invalid_events",
    "dba:error/invalid_expiry",
-   "dba:error/invalid_filter",
    "dba:error/invalid_format",
    "dba:error/invalid_gate",
    "dba:error/invalid_gates",
@@ -495,7 +494,6 @@
    "dba:error/invalid_scope",
    "dba:error/invalid_scopes",
    "dba:error/invalid_sealed",
-   "dba:error/invalid_secret",
    "dba:error/invalid_server_keys",
    "dba:error/invalid_service_grants",
    "dba:error/invalid_session_id",

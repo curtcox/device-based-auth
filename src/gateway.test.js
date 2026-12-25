@@ -59,6 +59,12 @@ describe('gateway connector (VX8)', () => {
     const tokens = await connect();
     expect(decodeJws(tokens.access_token).payload).toMatchObject({ aud: GATEWAY, sub: 'alice', client_id: CLIENT });
     expect((await rpc(tokens.access_token, 'initialize')).body.result.serverInfo.name).toBe('devicebasedauth-gateway');
+    // No event subscriptions: nothing here could deliver to one (^mcp-events-withdraw), so none is offered or charged for.
+    expect((await rpc(tokens.access_token, 'initialize')).body.result.capabilities).not.toHaveProperty('events');
+    const funds = async () => (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    const unspent = await funds();
+    for (const method of ['server/discover', 'events/list', 'events/subscribe']) expect((await rpc(tokens.access_token, method, {})).body.error.code, method).toBe(-32601);
+    expect(await funds()).toBe(unspent);
     const listed = (await rpc(tokens.access_token, 'tools/list')).body.result.tools.map(t => t.name);
     expect(listed).toEqual(['explain_setup', 'quote_plan', 'joined_balances', ...GATEWAY_SITE_TOOLS.map(t => t.name)]);
     expect(listed).toContain('hashbin_balance');
