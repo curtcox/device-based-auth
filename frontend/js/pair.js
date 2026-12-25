@@ -7,7 +7,7 @@ import { h, $, replace, notice } from './html.js';
 import { withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { initAuth, signedInLabel } from './auth.js';
-import { renderSignIn } from './sign-in.js';
+import { holdTo, renderSignIn } from './sign-in.js';
 import { addDevice } from './pair-add.js';
 import { joinAccount } from './pair-new.js';
 import { readPairing } from './pair-scan.js';
@@ -30,7 +30,8 @@ async function boot() {
   const pairing = readPairing(location.hash);
   // The code is spent by the first try, so a reload starts afresh.
   if (location.hash) history.replaceState(null, '', location.pathname);
-  const { mode } = await initAuth();
+  await initAuth();
+  const { mode } = await holdTo(null);
   if (pairing?.kind === 'join') { askToJoin(pairing.code, mode); return; }
   const box = h('div', { class: 'stack' });
   const add = code => { replace(root, box); addDevice(box, { code }); };

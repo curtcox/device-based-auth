@@ -147,6 +147,15 @@ export function signedInLabel() {
   return 'Signed out';
 }
 
+/** How this browser is signed in, for its own list of accounts (accounts-here.js). */
+export function signedInHow() {
+  if (mode !== 'clerk') return { device: mode === 'device' };
+  const linked = clerk.user?.externalAccounts?.[0];
+  const kind = { google: 'Google', github: 'GitHub' }[String(linked?.provider ?? '').replace('oauth_', '')];
+  const who = kind === 'GitHub' && linked.username ? `@${linked.username}` : linked?.emailAddress;
+  return { provider: [kind ?? 'Google or GitHub', who].filter(Boolean).join(', ') };
+}
+
 /** The dashboard device credential in use, if any. */
 export function currentDevice() { return mode === 'device' ? device : null; }
 

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { splitAccount } from './link-account.js';
-import { splitPrefill } from './dashboard-prefill.js';
-import { dashboardLink } from '../../src/utils/dashboard-link.js';
+import { splitAccount } from '../frontend/js/link-account.js';
+import { splitPrefill } from '../frontend/js/dashboard-prefill.js';
+import { dashboardLink } from './utils/dashboard-link.js';
 
 const hashOf = url => new URL(url).hash.slice(1);
 const env = { APP_ORIGIN: 'https://devicebasedauth.org' };

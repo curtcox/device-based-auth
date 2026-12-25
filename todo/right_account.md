@@ -1,7 +1,7 @@
 # Sign in to the account asked for, or to none
 
 Status: **in progress since 2026-12-24; `^ra-cli`, `^ra-server`, `^ra-sdk`, `^ra-pages`,
-`^ra-grantors`, `^ra-links` and `^ra-site` are built.** Written to be picked up cold. Tasks: `^right-account` and its
+`^ra-grantors`, `^ra-links`, `^ra-site` and `^ra-remember` are built.** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
 
@@ -48,7 +48,7 @@ offers another; and an account a site has refused is not remembered for that sit
 | Enrollment that names an account (`requested_account`; `dba enroll --account`, `--site`) | Approving as another is refused, 409 `account_mismatch`; the page offers to switch | Built 2026-12-23, but npm's CLI is 0.2.0, without the options. Optional, so forgetting it changes nothing |
 | The same from a web page | `enroll({ account })` or `enroll({ owner_of })`, and an option the SDK does not know is refused | Built 2026-12-24, SDK v1.14.0 |
 | Switching on the approval page (`otherAccountPanel` in `frontend/js/sign-in.js`) | Signs the whole browser out. A browser that is one of the account's devices is told to use a private window | Against decision 2 |
-| Any sign-in on a page (`renderSignIn` in `frontend/js/sign-in.js`) | On a page held to one account, another one is ended at once | Built 2026-12-24; only the approval page has an account to hold to so far |
+| Any sign-in on a page (`renderSignIn` in `frontend/js/sign-in.js`) | On a page held to one account, another one is ended at once; with none named, the account used here before is expected | Built 2026-12-24 |
 | The server (`authenticate` in `src/auth/middleware.js`) | Compares `DBA-Account` with the account the caller opens before that account is asked anything | Built 2026-12-24 |
 | A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `claims`, `id_token_hint`: that account or an error; `prompt=select_account` lets the person choose | Built 2026-12-24 |
 | A site that accepts only some accounts (`grantable_by`, [spec/grantors.md](../spec/grantors.md)) | The approval page says so in place of Approve; the server refuses, 403 `grantor_not_accepted` | Built 2026-12-24 |
@@ -110,12 +110,17 @@ another account ([spec/pairing.md](../spec/pairing.md) §1). Tests: `enroll-acco
 Approve, with the accounts that can. When exactly one account is accepted, the page treats it as named. Showing
 these ids reveals nothing: the site's record is public.
 
-### `^ra-remember`: a browser remembers its accounts
+### `^ra-remember`: a browser remembers its accounts (built 2026-12-24)
 
-A list kept in this browser only: account id, how it signs in, the name shown there, when last used and for
-which site. Never sent to the server or to a site. It gives the remembered account of §3 and the hints of
-decision 3. "Forget this account" removes an entry; signing out does not. On a shared computer it shows who has
-used it, so say so and offer not to remember.
+`frontend/js/accounts-here.js` keeps a list in local storage only: account id, how it signed in ("GitHub,
+@name"; as a device), when, and at which sites. Never sent to the server or to a site. An account is added when
+it is used (its dashboard opened, a request approved, a site signed in to), not when it signs in; a site's
+refusal takes it off for that site.
+
+With no account named, `renderSignIn` expects the likely one: one the site hints at if it was used here, the
+last at that site, the last of all. "Use another account" is the deliberate choice, and "Switch account" does not
+expect the account just left. A browser already signed in stays so; the consent page says when it used another
+account at that site. The Account page shows the list, forgets entries and turns it off.
 
 ### `^ra-cli`: a command remembers its account (built 2026-12-24)
 

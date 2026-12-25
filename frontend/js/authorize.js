@@ -7,7 +7,7 @@
 import { api } from './api.js';
 import { initAuth, signedInLabel, authMode } from './auth.js';
 import { holdTo, renderSignIn } from './sign-in.js';
-import { accountAsked, goBack, otherAccountAsked, suggestionNote } from './authorize-account.js';
+import { accountAsked, goBack, noteAnswer, otherAccountAsked, suggestionNote } from './authorize-account.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
@@ -126,7 +126,7 @@ async function timeRoundTrips(challenge, out) {
 }
 
 /** Allow or deny, then follow the redirect the server returns. */
-function decider(out, extra = () => ({})) {
+function decider(out, extra = () => ({}), answered = () => {}) {
   const decide = async (approve, again = false) => {
     if (!again) for (const b of root.querySelectorAll('button')) b.disabled = true;
     try {
@@ -140,6 +140,7 @@ function decider(out, extra = () => ({})) {
       }
       if (result.pending) { showWaiting(result.gate_request, out, decide); return; }
       clearTimeout(waiting);
+      if (approve) answered(result.denied);
       replace(out, notice('info', approve ? (result.denied ? 'Not approved; returning to the app…' : 'Returning to the app…') : 'Returning without access…'));
       follow(result.redirect);
     } catch (error) {
@@ -370,7 +371,7 @@ async function signInConsent(client, me, scopes) {
   if (me.kind === 'device') shared.push(['Device', [h('span', { class: 'mono', id: 'shared-device' }, me.device_id), h('span', { class: 'muted small' }, ` (credential ${me.cid})`)]]);
   const claims = await claimPicker(client.name, scopes);
   const out = h('div', {});
-  const decide = decider(out, claims.read);
+  const decide = decider(out, claims.read, denied => noteAnswer(client.name, me.account, denied));
   replace(root,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.name, client.first_party ? [' ', badge('active', 'first party')] : null),
@@ -425,7 +426,7 @@ async function boot() {
   const leave = request.sub && site ? goBack(site, request, follow) : null;
   if (other) { replace(root, otherAccountAsked(request, other), leave); return; }
   replace(root, h('p', {}, request.client_id.startsWith(MCP_PREFIX) ? 'An app wants to use your devicebasedauth.org account.' : `${request.client_id} wants you to sign in with devicebasedauth.org.`), accountAsked(request, query.get('login_hint')), leave);
-  await renderSignIn($('#authorize-sign-in'), { title: 'Sign in first', onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, errorNotice(error))); } });
+  await renderSignIn($('#authorize-sign-in'), { title: 'Sign in first', site: site?.name, hint: query.get('login_hint'), onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, errorNotice(error))); } });
 }
 
 boot().catch(error => replace(root, errorNotice(error)));

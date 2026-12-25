@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { appApproval, readAppApproval } from './approve-app.js';
 import { confirmSection, readConfirm } from './approve-confirm.js';
 import { initAuth, signedInLabel } from './auth.js';
-import { holdTo, otherAccountPanel, renderSignIn, switchAccount } from './sign-in.js';
+import { holdTo, otherAccountPanel, rememberUse, renderSignIn, switchAccount } from './sign-in.js';
 import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
@@ -248,7 +248,10 @@ function approvalForm() {
     try { body = approveBody(form, grants); } catch (error) { replace(out, errorNotice(error)); return; }
     for (const b of form.querySelectorAll('button')) b.disabled = true;
     deciding = true;
-    try { finish('approved', await api('/api/v1/enrollments/approve', { method: 'POST', body })); }
+    try {
+      finish('approved', await api('/api/v1/enrollments/approve', { method: 'POST', body }));
+      api('/api/v1/whoami').then(me => rememberUse(me.account), () => { /* only not remembered */ });
+    }
     catch (err) { replace(out, failure(err, () => form.requestSubmit())); for (const b of form.querySelectorAll('button')) b.disabled = false; deciding = false; if (err.status !== 409) watch.refresh(); }
   });
   form.querySelector('#deny-button').addEventListener('click', async () => {
@@ -336,7 +339,7 @@ async function boot() {
   else {
     intro.hidden = true;
     replace(root, summary);
-    await renderSignIn(signInArea, { title: 'Sign in to approve', intro: `A device is asking for the credential described above. ${needed ? `Only account ${needed} can approve it: sign in to that one` : 'Sign in to the account that should own it and pay for it'}, then approve or deny it. This request stays open while you do.`, onSignedIn: showForm });
+    await renderSignIn(signInArea, { title: 'Sign in to approve', among: info.accepted_accounts, intro: `A device is asking for the credential described above. ${needed ? `Only account ${needed} can approve it: sign in to that one` : 'Sign in to the account that should own it and pay for it'}, then approve or deny it. This request stays open while you do.`, onSignedIn: showForm });
   }
 }
 

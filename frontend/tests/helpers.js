@@ -27,9 +27,17 @@ export async function fund(request, name, amount = 1_000_000) {
   return response.json();
 }
 
+/** On a sign-in panel: any account will do, not only the one this browser used before. */
+export async function anyAccount(page) {
+  await expect(page.getByLabel('Local account name')).toBeVisible();
+  const another = page.getByRole('button', { name: 'Use another account' });
+  if (await another.isVisible()) { await another.click(); await expect(another).toBeHidden(); }
+}
+
 /** Sign in to the dashboard as a local account (stored in localStorage, so popups share it). */
 export async function signIn(page, name) {
   await page.goto('/app.html');
+  await anyAccount(page);
   await page.getByLabel('Local account name').fill(name);
   await page.getByRole('button', { name: 'Use local account' }).click();
   await expect(page.getByRole('heading', { name: 'Credentials', exact: true })).toBeVisible();

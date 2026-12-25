@@ -2,6 +2,7 @@
  * Dashboard pages for the account itself: balance and deposits, budget limits, security notices
  * (Web Push) and emails, and the transaction and audit trail.
  */
+import { rememberedSection } from './remembered-panel.js';
 import { confirmationSection } from './readiness.js';
 import { api } from './api.js';
 import { signedInLabel, currentDevice } from './auth.js';
@@ -153,6 +154,7 @@ export async function accountView() {
     recovery ? [h('h2', {}, 'Getting back in'), recoverySection(recovery)] : null,
     h('h2', { id: 'confirming' }, 'Confirming it is you'), confirming.box,
     h('h2', {}, 'Google or GitHub sign-in'), signIn.nodes,
+    h('h2', {}, 'Accounts this browser remembers'), rememberedSection(),
     h('h2', {}, 'Sign in with this browser'),
     device
       ? h('p', {}, 'This browser is signed in with its own device credential ', h('a', { href: `#credential/${enc(device.payload.cid)}` }, device.payload.cid), '. Every request is signed with a key that never leaves this browser. Signing out revokes it.')

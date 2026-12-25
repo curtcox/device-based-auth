@@ -4,21 +4,40 @@
  * the page is signed in to nothing until the server has said it is the right one.
  */
 import { api } from './api.js';
-import { authMode, dropSignIn, expectAccount, expectedAccount, getConfig, providerSignIn, setLocalUser, signOut } from './auth.js';
+import { authMode, dropSignIn, expectAccount, expectedAccount, getConfig, providerSignIn, setLocalUser, signedInHow, signOut } from './auth.js';
 import { h, copyButton, replace, notice } from './html.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { useAnotherDevice } from './pair-new.js';
+import { accountHere, likelyAccount, rememberAccount, waysIn } from './accounts-here.js';
+import { expectedHere } from './remembered-panel.js';
 
-/** When this tab began a sign-in for the expected account: signing in may leave the page and come back. */
+/** The sign-in this tab began on this page, and for which account: signing in may leave the page and come back. */
 const STARTED = 'dba-sign-in-started';
 const STARTED_FOR_MS = 15 * 60000;
+/** The account this tab just switched away from: the one it does not expect next. */
+const LEFT = 'dba-switched-from';
 /** The other account that a sign-in begun here opened before the page came back, for the panel to say. */
 let refused = null;
+/** Is the expected account only the one used here before? Then the person may choose another. */
+let remembered = false;
 
-function noteStart() { try { sessionStorage.setItem(STARTED, String(Date.now())); } catch { /* private mode: a reload then reads as signed in before */ } }
+const thisPage = () => location.pathname + location.search;
+function noteStart() { try { sessionStorage.setItem(STARTED, JSON.stringify({ at: Date.now(), account: expectedAccount(), page: thisPage() })); } catch { /* private mode: a reload then reads as signed in before */ } }
 function forgetStart() { try { sessionStorage.removeItem(STARTED); } catch { /* nothing stored */ } }
-function startedHere() { try { return Date.now() - Number(sessionStorage.getItem(STARTED)) < STARTED_FOR_MS; } catch { return false; } }
+/** The account a sign-in begun on this page is for, or null. */
+function startedHere() {
+  try { const { at, account, page } = JSON.parse(sessionStorage.getItem(STARTED)); return page === thisPage() && Date.now() - at < STARTED_FOR_MS ? account : null; } catch { return null; }
+}
+
+/** Remember for the next sign-in panel in this tab which account the person chose to leave. */
+async function noteLeaving() {
+  const account = await api('/api/v1/whoami').then(me => me.account, error => error.details?.account);
+  try { sessionStorage.setItem(LEFT, account ?? ''); } catch { /* private mode: it may be expected again */ }
+}
+function justLeft() {
+  try { const account = sessionStorage.getItem(LEFT); sessionStorage.removeItem(LEFT); return account; } catch { return null; }
+}
 
 /** The account this browser is signed in to when it is not the expected one, else null. The server compares them before it opens either. */
 async function otherAccount() {
@@ -26,22 +45,31 @@ async function otherAccount() {
   catch (error) { if (error.code === 'account_mismatch') return error.details.account; throw error; }
 }
 
+/** The account in use here, for the next sign-in to expect. `site`: it signed in to that one. */
+export const rememberUse = (account, site) => rememberAccount(account, { ...signedInHow(), site });
+
+/** Expect no account in particular any more. */
+function release() { expectAccount(null); remembered = false; }
+
 /**
- * Hold this page to one account; without one, to none in particular. Call it after initAuth().
- * An account this browser was signed in to already stays signed in; a sign-in begun on this page
+ * Hold this page to one account; without one, to none in particular, except that a sign-in begun
+ * here still has to be the account it was begun for. Call it after initAuth(). An account this browser was signed in to already stays signed in; a sign-in begun on this page
  * that came back with another account is ended.
  * @param {string|null} account
  * @returns {Promise<{ mode: string|null, other: string|null }>} mode: how it is signed in to that
  *   account, null when it is not; other: the different account it is signed in to
  */
 export async function holdTo(account) {
-  expectAccount(account);
-  if (!account || !authMode()) return { mode: authMode(), other: null };
+  const begun = startedHere();
+  expectAccount(account ?? begun);
+  remembered = !account && begun !== null;
+  if (!expectedAccount() || !authMode()) return { mode: authMode(), other: null };
   let other;
   try { other = await otherAccount(); }
   catch (error) { if (error.status === 401) return { mode: null, other: null }; throw error; }
-  if (other && authMode() !== 'device' && startedHere()) { await dropSignIn(); refused = other; other = null; }
+  if (other && authMode() !== 'device' && begun === expectedAccount()) { await dropSignIn(); refused = other; other = null; }
   forgetStart();
+  if (remembered && !refused) { release(); other = null; }
   return { mode: other || refused ? null : authMode(), other };
 }
 
@@ -55,7 +83,7 @@ export function switchAccount(beforeLeaving = () => {}) {
   return authMode() === 'device'
     ? [h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this page in a private window or another browser instead, and sign in to the account it needs there.'),
       withHelp(copyButton('Copy this page’s link', () => location.href), 'Copies the address of this page. Opening it does nothing by itself: it still needs the right account.')]
-    : withHelp(h('button', { type: 'button', class: 'secondary', id: 'switch-account', onclick: () => { beforeLeaving(); return signOut(); } }, 'Switch account'),
+    : withHelp(h('button', { type: 'button', class: 'secondary', id: 'switch-account', onclick: async () => { beforeLeaving(); await noteLeaving(); return signOut(); } }, 'Switch account'),
       'Signs this browser out and comes back to this page, so you can sign in to the account it needs. Nothing else changes: a request stays open.');
 }
 
@@ -72,7 +100,16 @@ export function otherAccountPanel(current, { title = 'Use the account this reque
 
 /** What the panel says after a sign-in opened another account than the page is for. */
 const refusal = other => notice('warn', h('p', { id: 'sign-in-refused' }, h('strong', {}, 'That is a different account. '),
-  'It was ', h('span', { class: 'mono' }, other), ', and this page is only for ', h('strong', { class: 'mono' }, expectedAccount()), '. You are signed out again, and nothing was created or changed. Try another way in below.'));
+  'It was ', h('span', { class: 'mono' }, other), remembered ? ', and this browser used ' : ', and this page is only for ', h('strong', { class: 'mono' }, expectedAccount()), remembered ? ' before' : null, '. You are signed out again, and nothing was created or changed. ',
+  remembered ? 'If you meant the other one, choose “Use another account” first.' : 'Try another way in below.'));
+
+/** What this browser knows of the account the panel is for. */
+function knownHere({ site, another }) {
+  const known = expectedAccount() && accountHere(expectedAccount());
+  if (!known) return null;
+  if (remembered) return expectedHere(known, { site, another });
+  return waysIn(known) ? h('p', { id: 'known-account' }, `This browser has used that account before (${waysIn(known)}).`) : null;
+}
 
 /** The panel's opening words. */
 function panelIntro(intro, local) {
@@ -128,22 +165,34 @@ async function providerButton(arrived) {
  * Render a sign-in panel into a container. Calls onSignedIn once signed in, to the account the
  * page is for when it is for one (holdTo).
  * @param {HTMLElement} container
- * @param {{ title?: string, intro?: string, onSignedIn: () => void }} options
+ * @param {{ title?: string, intro?: string, onSignedIn: () => void, site?: string, hint?: string, among?: string[] }} options
+ *   site: the one being signed in to; hint: the account it suggests; among: the only accounts that
+ *   can do what the page is for
  */
-export async function renderSignIn(container, { title = 'Sign in', intro = '', onSignedIn }) {
+export async function renderSignIn(container, options) {
+  if (!expectedAccount()) {
+    const likely = likelyAccount({ ...options, except: justLeft() });
+    if (likely) { expectAccount(likely.account); remembered = true; }
+  }
+  return drawSignIn(container, options);
+}
+
+async function drawSignIn(container, options) {
+  const { title = 'Sign in', intro = '', onSignedIn, site } = options;
   const config = await getConfig();
+  const another = () => { refused = null; release(); return drawSignIn(container, options); };
   const said = h('div', { role: 'alert' }, refused ? refusal(refused) : null);
   const arrived = async () => {
     replace(said);
     if (!expectedAccount()) return onSignedIn();
     try {
       const other = await otherAccount();
-      if (!other) { forgetStart(); return onSignedIn(); }
+      if (!other) { forgetStart(); if (remembered) release(); return onSignedIn(); }
       await dropSignIn(); replace(said, refusal(other));
     } catch (error) { replace(said, errorNotice(error)); await dropSignIn(); }
     forgetStart();
   };
-  const panel = h('section', { class: 'panel sign-in' }, h('h2', {}, title), said, panelIntro(intro, config.local), useAnotherDevice({ onSignedIn: arrived }));
+  const panel = h('section', { class: 'panel sign-in' }, h('h2', {}, title), said, panelIntro(intro, config.local), knownHere({ site, another }), useAnotherDevice({ onSignedIn: arrived }));
   replace(container, panel, alternatives());
   if (config.local) { panel.append(localForm(arrived)); return; }
   if (!config.clerk_publishable_key) { panel.append(notice('warn', 'Sign-in is being configured. Please check back soon.')); return; }

@@ -5,7 +5,8 @@
  */
 import { h, notice } from './html.js';
 import { withHelp } from './help.js';
-import { otherAccountPanel, switchAccount } from './sign-in.js';
+import { otherAccountPanel, rememberUse, switchAccount } from './sign-in.js';
+import { forgetSite, lastAt } from './accounts-here.js';
 
 /** The site's address for a sign-in that was declined, with who answered (RFC 9207). */
 export async function declined(request) {
@@ -36,9 +37,15 @@ export function accountAsked(request, hint) {
   return h('p', { id: 'asked-account' }, request.sub ? 'It asks for one account, and only that one can sign in there from here: ' : 'It suggests this account: ', h('strong', { class: 'mono' }, id), '.');
 }
 
-/** On the consent page: the site suggested another account than this one. */
+/** After the person allowed a sign-in: which account the next one at this site expects. */
+export function noteAnswer(site, account, denied) {
+  if (denied === 'grantor_not_accepted') forgetSite(account, site);
+  else if (!denied) rememberUse(account, site);
+}
+
+/** On the consent page: the site suggested another account than this one, or this browser used another there. */
 export function suggestionNote(client, account, hint) {
-  const id = suggested(hint);
+  const id = suggested(hint) ?? lastAt(client.name)?.account;
   if (!id || id === account) return null;
-  return notice('info', h('div', { id: 'suggested-account' }, h('p', {}, `${client.name} expected account `, h('span', { class: 'mono' }, id), ', and you are signed in as ', h('span', { class: 'mono' }, account), '. Either can sign in.'), switchAccount()));
+  return notice('info', h('div', { id: 'suggested-account' }, h('p', {}, suggested(hint) ? `${client.name} expected account ` : `Last time, this browser signed in to ${client.name} as account `, h('span', { class: 'mono' }, id), suggested(hint) ? ', and you are' : '. Now you are signed in as ', h('span', { class: 'mono' }, account), '. Either can sign in, but they may be different people to that site.'), switchAccount()));
 }

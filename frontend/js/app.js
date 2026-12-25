@@ -7,7 +7,7 @@
  * shell (state, flash messages, the account strip and the router) is dashboard.js.
  */
 import { initAuth, preloadSdk } from './auth.js';
-import { holdTo, otherAccountPanel, renderSignIn } from './sign-in.js';
+import { holdTo, otherAccountPanel, rememberUse, renderSignIn } from './sign-in.js';
 import { splitAccount } from './link-account.js';
 import { pageIntro } from './help.js';
 import { $, h, replace } from './html.js';
@@ -40,6 +40,7 @@ async function signedIn() {
   $('#app-layout').hidden = false;
   $('#circle-nav').hidden = !state.config.circles;
   await refreshStrip();
+  if (state.accountInfo) rememberUse(state.accountInfo.account);
   if (!await finishGithubInstall()) await finishVendorLink();
   await render();
   // Back from Google or GitHub after "Confirm with Google or GitHub": the change was not made yet.
