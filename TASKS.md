@@ -143,7 +143,7 @@ the detail.
     One linked sign-in per account today; Google and GitHub with different email addresses open different accounts. Tests: add, list and remove each; the last way in cannot be removed.
     Account page lists each Google/GitHub sign-in by name, adds up to five and unlinks any one (GET/POST /account/clerk-link, DELETE …/{id}); src/clerk-link.test.js and both-sign-ins.spec.js. CLI 0.3.1 (problem reports drop the sign-in's id) waits for the next release.
   - [x] Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude done:2026-12-24
-  - [ ] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests
+  - [/] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests
     Each listed with a name that tells it apart; signing out, revoking or losing one leaves the others; a revoked device's site sign-ins and approvals stop; a replacement can be added; a device in another account sees and can approve nothing of this one.
   - [ ] Run those tests in WebKit at phone size ^md-webkit needs:js,tests who:claude after:md-join-tests
   - [ ] Check on a real iPhone or iPad and a Mac ^md-real-devices needs:ops who:curt after:md-show-account,md-join-tests
