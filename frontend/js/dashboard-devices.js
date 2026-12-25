@@ -17,7 +17,8 @@ import { pageIntro, labeled, withHelp, hint } from './help.js';
 function addDeviceSection() {
   const box = h('div', { class: 'stack' });
   replace(box, h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', id: 'add-device', onclick: () => addDevice(box) }, 'Add a device'),
-    'Signs a phone or another computer in to this account: point one at the other\'s screen, then approve it here. Free.')));
+    'Signs a phone or another computer in to this account: point one at the other\'s screen, then approve it here. Free.')),
+    h('p', { class: 'small' }, 'Is this browser the one in the wrong account? ', h('a', { href: '/pair.html#move', id: 'move-browser' }, 'Move it to the account of another device'), '.'));
   return h('section', { class: 'panel', id: 'add-device-section' }, h('h2', {}, 'Add a device'), box);
 }
 

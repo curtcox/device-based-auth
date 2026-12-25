@@ -158,6 +158,16 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Use SubEtha's diagnostics client, with this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Cover sign-in, sign-up, approval, consent, recovery and pairing, and the CLI. Never record credentials, enrollment tickets, recovery codes, passkey data or anything in an address's fragment. The page must not load SubEtha code from another origin. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
   Claimed with --force: ^diag-ready is another project's to tick, and its client is live at https://subetha.us/sdk/v0.1.0/reports.js.
   "Report a problem" is on the dashboard, sign-up, approval, consent, recovery, pairing, email-link and gate pages (frontend/js/problem-reports.js) and in the CLI (dba report, and an offer after a command breaks at a terminal). SubEtha's client v0.1.0 is vendored and pinned by its hash. Off until PROBLEM_REPORTS holds a topic, public key and days. Tests: frontend/tests/problem-reports.spec.js opens the sealed report signed out and finds none of the planted credential, enrollment ticket, recovery and pairing codes, passkey data or fragments; packages/cli/problem-recorder.test.js checks every route. Disclosed in /docs/problem-reports.html and the draft privacy policy. **Left for the owner**: make the topic with `subetha reports init @you/dba-reports` and set the GitHub variable DBA_PROBLEM_REPORTS (docs/ops/deployment.md §7a); the CLI's part ships with the next npm release (0.3.0).
+- [x] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests who:claude done:2026-12-22
+  Owner chose this in session 2026-12-22
+  eslint.config.js lints the same files as before; complexity over 20 recorded in the ratchet (^complexity-recount); no-useless-assignment off by choice
+- [x] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10 who:claude done:2026-12-24
+  ESLint 9+ counts ?. and default values; the code did not change. Largest: links.js op_verify_link, routes.js trimGithubEvent, openai-usage.js fetchOpenaiUsage (30 each)
+  2026-12-22: 34 of 50 done. The 16 left are in released code (verify, cli, frame, docs kit), where any edit needs a new release; shrink each with that package's next release
+  Waits for the next release of verify, cli, the frame and the docs kit
+  2026-12-24: cli 0.3.0 is not on npm yet, so its 8 files can shrink now; verify, the frame and the docs kit still wait
+  Owner 2026-12-24: release verify 0.3.1, frame 1.9 and docs kit 1.0.14 for these now
+  All 50 functions under the limit; every lint baseline is empty. verify 0.3.1, frame 1.9, docs kit 1.0.14. Old and new code compared on 300,000 random inputs. npm publish of verify 0.3.1 and cli 0.3.0 waits on ^ra-release
 
 ## Ecosystem principles
 

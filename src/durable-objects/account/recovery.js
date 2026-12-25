@@ -128,19 +128,21 @@ export class AccountRecovery {
    * How the owner could get back in after losing every device: recovery codes left, the gates
    * that can approve a recovery, a verified email address, and whether they said they accept
    * losing the account instead (`at_risk` while none of these); and email recoveries waiting,
-   * which any dashboard sign-in may cancel.
+   * which any dashboard sign-in may cancel. `other_ways_in` counts what opens the account besides the
+   * device asking, which may be about to leave it (spec/pairing.md §4).
    */
-  async op_recovery_status(_args, now) {
+  async op_recovery_status({ device_id = null }, now) {
     const codes = (await this.storage.get('recovery'))?.hashes?.length ?? 0;
     const gates = recoveryGates(await this.storage.list({ prefix: 'gate:' })).map(g => ({ id: g.id, kind: g.kind, label: g.label }));
     const profile = await this.storage.get('profile');
     const email = profile?.email_source === 'verified' ? profile.email : null;
     const acknowledged = profile?.no_recovery_acknowledged_at ?? null;
-    return { recovery_codes_left: codes, recovery_gates: gates, recovery_email: email, no_recovery_acknowledged_at: acknowledged, at_risk: codes === 0 && !gates.length && !email && !acknowledged, pending_email_recoveries: await this.pendingEmailRecoveries(now) };
+    return { recovery_codes_left: codes, recovery_gates: gates, recovery_email: email, no_recovery_acknowledged_at: acknowledged, at_risk: codes === 0 && !gates.length && !email && !acknowledged, pending_email_recoveries: await this.pendingEmailRecoveries(now),
+      other_ways_in: await this.waysIn(this.storage, profile ?? {}, now, { without: device_id }) };
   }
 
   /** The owner accepts that losing every device loses the account (shown until a method exists). */
-  async op_acknowledge_no_recovery(_args, now) {
+  async op_acknowledge_no_recovery({ device_id }, now) {
     await this.tx(async tx => {
       const profile = await tx.get('profile');
       assert(profile, 'not_found', 'Account not found', 404);
@@ -148,6 +150,6 @@ export class AccountRecovery {
       await tx.put('profile', { ...profile, no_recovery_acknowledged_at: now });
       await this.audit(tx, now, 'recovery.none_acknowledged', {});
     });
-    return this.op_recovery_status({}, now);
+    return this.op_recovery_status({ device_id }, now);
   }
 }

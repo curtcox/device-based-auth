@@ -96,6 +96,7 @@ export function switchAccount(beforeLeaving = () => {}, site) {
   if (site && authMode() === 'device') return h('p', {}, `This browser is a device of that account, so signing out here would revoke it. Open ${site} in a private window or another browser instead, and sign in there with the account you want.`);
   return authMode() === 'device'
     ? [h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this page in a private window or another browser instead, and sign in to the account it needs there.'),
+      h('p', {}, 'Is this browser in the wrong account for good? ', h('a', { href: '/pair.html#move', target: '_blank', rel: 'noopener' }, 'Move it to the account of another device'), ', then reload this page.'),
       withHelp(copyButton('Copy this page’s link', () => location.href), 'Copies the address of this page. Opening it does nothing by itself: it still needs the right account.')]
     : withHelp(h('button', { type: 'button', class: 'secondary', onclick: async () => { beforeLeaving(); await noteLeaving(); return signOut(); } }, 'Switch account'),
       'Signs this browser out and comes back to this page, so you can sign in to the account it needs. Nothing else changes: a request stays open.');

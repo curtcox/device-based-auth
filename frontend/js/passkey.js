@@ -1,4 +1,5 @@
-/** Answering a gate request with a passkey or security key: the approval page (gate.js), and adding a device (pair-add.js). */
+/** Answering a gate request with a passkey or security key: the approval page (gate.js), and adding or moving a device (pair-add.js, move-account.js). */
+import { api } from './api.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 
 /** The challenge a security key signs for one answer (mirrors src/services/webauthn.js). */
@@ -28,4 +29,16 @@ export async function signAnswer(request, { entry = 0, gates, decision = 'allow'
   const r = assertion.response; const text = buffer => b64u(new Uint8Array(buffer));
   const credential_id = text(assertion.rawId);
   return { gate: gates.find(gate => gate.credential_id === credential_id).id, webauthn: { credential_id, clientDataJSON: text(r.clientDataJSON), authenticatorData: text(r.authenticatorData), signature: text(r.signature) } };
+}
+
+/** Can this browser ask for the account's passkey right here? `confirmation` is GET /api/v1/session/confirmation's answer. */
+export const passkeyHere = confirmation => confirmation?.status === 'ask_gate' && !!window.PublicKeyCredential && confirmation.gates.some(gate => gate.kind === 'webauthn');
+
+/** Confirm it is you with the passkey, without leaving the page: what it is for was shown first, so one touch is enough. */
+export async function confirmWithPasskey() {
+  const asked = await api('/api/v1/session/reverify', { method: 'POST', body: {} });
+  if (asked.status === 'reverified') return;
+  const gates = (asked.gate_request?.factors?.entries?.[0]?.gates || []).filter(gate => gate.kind === 'webauthn');
+  if (!gates.length) throw new Error('No passkey answered. Confirm another way, then try again.');
+  await api('/api/v1/session/reverify', { method: 'POST', body: await signAnswer(asked.gate_request, { gates }) });
 }

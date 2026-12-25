@@ -117,12 +117,12 @@ export async function confirmEmailRecovery(request, env) {
  * stop an email recovery (any dashboard sign-in, no recent sign-in needed: it only protects).
  */
 export async function accountRecovery(request, env, auth) {
-  if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'recovery-status');
+  if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'recovery-status', { device_id: auth.device?.payload.sub });
   const body = await readJson(request, 1024);
   if (body.cancel_email_recovery !== undefined) {
     assert(typeof body.cancel_email_recovery === 'string' && body.cancel_email_recovery.length <= 64, 'invalid_request', 'cancel_email_recovery is the id of a waiting email recovery');
     return rpc(env.ACCOUNTS, auth.account, 'email-recovery-cancel', { id: body.cancel_email_recovery });
   }
   assert(body.acknowledge_no_recovery === true, 'invalid_request', 'Send { "acknowledge_no_recovery": true } to accept that losing every device loses this account, or { "cancel_email_recovery": id }');
-  return rpc(env.ACCOUNTS, auth.account, 'acknowledge-no-recovery', {});
+  return rpc(env.ACCOUNTS, auth.account, 'acknowledge-no-recovery', { device_id: auth.device?.payload.sub });
 }

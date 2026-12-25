@@ -20,15 +20,15 @@ const opensDashboard = (cred, now) => !cred.revoked_at && cred.exp * 1000 > now 
  * (account-do.js): `this` is the account's Durable Object.
  */
 export class AccountMovedSignIn {
-  /** The ways the owner of an account with this profile can get in, each counted. */
-  async waysIn(storage, profile, now) {
+  /** The ways the owner of an account with this profile can get in, each counted; `without`: a device that does not count. */
+  async waysIn(storage, profile, now, { without = null } = {}) {
     const gates = [...(await storage.list({ prefix: 'gate:' })).values()];
     const creds = [...(await storage.list({ prefix: 'cred:' })).values()];
     return {
       sign_ins: linkedSignIns(profile).length + (ownSignIn(profile) ? 1 : 0),
-      dashboard_devices: creds.filter(c => opensDashboard(c, now)).length,
+      dashboard_devices: creds.filter(c => c.device_id !== without && opensDashboard(c, now)).length,
       recovery_codes: (await storage.get('recovery'))?.hashes?.length ?? 0,
-      recovery_gates: gates.filter(g => gateActive(g) && RECOVERY_KINDS.includes(g.kind)).length,
+      recovery_gates: gates.filter(g => gateActive(g) && RECOVERY_KINDS.includes(g.kind) && !(without && g.device_id === without)).length,
       verified_email: profile.email_source === 'verified' && !!profile.email
     };
   }

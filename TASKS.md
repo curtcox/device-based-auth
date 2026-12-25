@@ -127,8 +127,9 @@ the detail.
   - [x] "Add a device" and "I have another device" pages ^pair-pages needs:js,tests who:claude after:pair-core done:2026-12-22
   - [ ] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages
     When both are on the same network, the signed-in device can list the new one's request, so there is nothing to scan: the person checks that both show the same number, then approves. Being on the same network only says whom to ask and never lets anyone in. The new device must learn nothing about who else is on the network (a cafe or office shares one address). Falls back to the code when the addresses differ.
-  - [/] Move a device that is in a stray account ^pair-switch needs:js,tests who:claude after:pair-pages
+  - [x] Move a device that is in a stray account ^pair-switch needs:js,tests who:claude after:pair-pages done:2026-12-25
     Pairing signs the device out of the other account and says so. If the Google or GitHub sign-in used there can be linked to this account, offer that in the same step.
+    /pair.html#move and the Devices page move a signed-in browser. It first says what it leaves (other_ways_in), refuses when it is the account's only way in, ends the Google or GitHub sign-in left underneath and offers it to the new account. move-account.spec.js in Chromium and WebKit, src/recovery.test.js. Not tried with real Google or GitHub sign-ins: ^pair-real
   - [x] Return to the site that asked ^pair-return needs:js,tests who:claude after:pair-pages done:2026-12-22
   - [ ] Try it on a real iPhone and Mac ^pair-real needs:ops who:curt after:pair-pages,pair-switch,pair-return
     Safari and the Home Screen app, each direction, and with the Mac's camera covered.
@@ -290,16 +291,6 @@ the detail.
   Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
   - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt
 - [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
-- [x] Move ESLint from 8 (no longer updated) to 10 and the flat config ^eslint-10 needs:js,tests who:claude done:2026-12-22
-  Owner chose this in session 2026-12-22
-  eslint.config.js lints the same files as before; complexity over 20 recorded in the ratchet (^complexity-recount); no-useless-assignment off by choice
-- [x] Bring the functions ESLint 10 counts over complexity 20 back under it (50 functions, 163 over, in scripts/lint-baseline.json) ^complexity-recount needs:js,tests after:eslint-10 who:claude done:2026-12-24
-  ESLint 9+ counts ?. and default values; the code did not change. Largest: links.js op_verify_link, routes.js trimGithubEvent, openai-usage.js fetchOpenaiUsage (30 each)
-  2026-12-22: 34 of 50 done. The 16 left are in released code (verify, cli, frame, docs kit), where any edit needs a new release; shrink each with that package's next release
-  Waits for the next release of verify, cli, the frame and the docs kit
-  2026-12-24: cli 0.3.0 is not on npm yet, so its 8 files can shrink now; verify, the frame and the docs kit still wait
-  Owner 2026-12-24: release verify 0.3.1, frame 1.9 and docs kit 1.0.14 for these now
-  All 50 functions under the limit; every lint baseline is empty. verify 0.3.1, frame 1.9, docs kit 1.0.14. Old and new code compared on 300,000 random inputs. npm publish of verify 0.3.1 and cli 0.3.0 waits on ^ra-release
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
   - [ ] Approve a CLI release: npm's lacks --account and --site ^ra-release needs:release who:curt

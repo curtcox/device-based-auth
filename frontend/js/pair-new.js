@@ -10,6 +10,7 @@ import { errorNotice } from './errors.js';
 import { dashboardDevice, adoptDevice, expectedAccount } from './auth.js';
 import { codeView, repeat } from './pair-code.js';
 import { deviceName } from './device-name.js';
+import { leavingHere, settleSignIn } from './move-account.js';
 
 const call = (path, body) => api(`/api/v1/pairings${path}`, { method: 'POST', body, auth: false });
 
@@ -22,11 +23,16 @@ async function newKey() {
 }
 
 /**
- * @param {HTMLElement} box drawn into
- * @param {{ onSignedIn: () => void, code?: string }} options code: a signed-in device's, already read
+ * @param {HTMLElement} outer drawn into
+ * @param {{ onSignedIn: (moved: { left?: any, signIn?: string|null }) => void, code?: string, leaving?: any }} options
+ *   code: a signed-in device's, already read; leaving: leavingHere()'s answer, when the caller has
+ *   it; onSignedIn hears the account this browser left and the sign-in it brought along
  */
-export function joinAccount(box, { onSignedIn, code }) {
+export async function joinAccount(outer, { onSignedIn, code, leaving }) {
+  const box = h('div', { class: 'stack' });
   let key = null;
+  const left = leaving ?? await leavingHere();
+  if (left?.only) { replace(outer, left.said); return; }
   const start = () => codeView(box, {
     open: async () => { key = await newKey(); return call('', { request: key.request }); },
     look: async opened => {
@@ -53,7 +59,7 @@ export function joinAccount(box, { onSignedIn, code }) {
       h('p', { class: 'muted small' }, first.by ? `“${first.by}” is adding this device` : 'A signed-in browser is adding this device', ` to the account whose id ends in ${first.account_ending}. If your other device shows no such number, someone else read the code: close this page and start again.`));
     replace(box, status);
     const settle = async state => {
-      if (state.status === 'approved') { await adoptDevice(key.slot, state.credential); onSignedIn(); return true; }
+      if (state.status === 'approved') { await adoptDevice(key.slot, state.credential); replace(outer, box); onSignedIn({ left, signIn: await settleSignIn(box) }); return true; }
       if (state.status === 'denied') { over('The other device refused. This browser was not added.'); return true; }
       if (state.status === 'expired') { over('Nobody approved it within 10 minutes. This browser was not added.'); return true; }
       return false;
@@ -61,6 +67,7 @@ export function joinAccount(box, { onSignedIn, code }) {
     repeat(box, 2000, async () => settle(await call('/wait', { ticket }).catch(error => { if (error.status === 410) return { status: 'expired' }; throw error; })));
   }
 
+  replace(outer, left?.said, box);
   if (code) join(code).catch(error => { replace(box, errorNotice(error)); box.append(h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', onclick: start }, 'Show a code here instead'), 'Shows a code on this screen for your signed-in device to read.'))); });
   else start();
 }

@@ -5,22 +5,10 @@ import { buttonHelp, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { codeView } from './pair-code.js';
 import { distinctName } from './device-name.js';
-import { signAnswer } from './passkey.js';
+import { confirmWithPasskey, passkeyHere } from './passkey.js';
 import { watchReadiness, confirmationStep, confirmedText } from './readiness.js';
 
 const call = (path, body) => api(`/api/v1/pairings${path}`, { method: 'POST', body });
-
-/** Can this browser ask for the account's passkey right here, as part of approving? */
-const passkeyHere = state => !state.ready && state.confirmation?.status === 'ask_gate' && !!window.PublicKeyCredential && state.confirmation.gates.some(gate => gate.kind === 'webauthn');
-
-/** Confirm it is you with the passkey, without leaving the page: the device was shown first, so one touch is enough. */
-async function confirmWithPasskey() {
-  const asked = await api('/api/v1/session/reverify', { method: 'POST', body: {} });
-  if (asked.status === 'reverified') return;
-  const gates = (asked.gate_request?.factors?.entries?.[0]?.gates || []).filter(gate => gate.kind === 'webauthn');
-  if (!gates.length) throw new Error('No passkey answered. Confirm another way below, then approve.');
-  await api('/api/v1/session/reverify', { method: 'POST', body: await signAnswer(asked.gate_request, { gates }) });
-}
 
 /** What to call the new device: its own name, numbered when a device in use here has it already. */
 async function suggestedName(name) {
@@ -68,7 +56,7 @@ export function addDevice(box, { code, onAdded } = {}) {
         const state = await call('/status', { code: read });
         if (state.status !== 'read') { watch.stop(); replace(box, notice('warn', `This request is ${state.status === 'expired' ? 'over: nobody approved it in time' : `already ${state.status}`}.`), again('Add a device')); }
         else if (!drawn) { drawn = true; name.value = await suggestedName(state.device?.name); replace(facts, review(state, name)); }
-        passkey = passkeyHere(state);
+        passkey = !state.ready && passkeyHere(state.confirmation);
         approve.textContent = passkey ? 'Approve with your passkey' : 'Approve';
         return { ...state, ready: state.ready || passkey, passkey };
       },

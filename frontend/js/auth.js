@@ -90,7 +90,16 @@ export async function adoptDevice(slot, credential) {
   if (await dba.ready()) await dba.revoke().catch(() => dba.forget());
   dba.state = { ...slot.state };
   await dba.save(); await slot.forget();
+  forgetLocalUser();
   device = dba; mode = 'device';
+}
+
+/** The Google or GitHub sign-in still open in a browser that is signed in as a device: { id, name }, or null. */
+export async function leftOverSignIn() {
+  const { clerk_publishable_key: key } = await getConfig();
+  if (!key) return null;
+  clerk ||= await loadClerk(key);
+  return clerk.user ? { id: clerk.user.id, name: providerName(clerk.user) } : null;
 }
 
 async function loadDevice(config) {
@@ -147,14 +156,16 @@ export function signedInLabel() {
   return 'Signed out';
 }
 
-/** How this browser is signed in, for its own list of accounts (accounts-here.js). */
-export function signedInHow() {
-  if (mode !== 'clerk') return { device: mode === 'device' };
-  const linked = clerk.user?.externalAccounts?.[0];
+/** What its owner knows a Google or GitHub sign-in by: "Google, ann@example.com". */
+function providerName(user) {
+  const linked = user?.externalAccounts?.[0];
   const kind = { google: 'Google', github: 'GitHub' }[String(linked?.provider ?? '').replace('oauth_', '')];
   const who = kind === 'GitHub' && linked.username ? `@${linked.username}` : linked?.emailAddress;
-  return { provider: [kind ?? 'Google or GitHub', who].filter(Boolean).join(', ') };
+  return [kind ?? 'Google or GitHub', who].filter(Boolean).join(', ');
 }
+
+/** How this browser is signed in, for its own list of accounts (accounts-here.js). */
+export function signedInHow() { return mode === 'clerk' ? { provider: providerName(clerk.user) } : { device: mode === 'device' }; }
 
 /** The dashboard device credential in use, if any. */
 export function currentDevice() { return mode === 'device' ? device : null; }

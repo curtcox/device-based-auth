@@ -62,7 +62,7 @@ test('a device that is in the account brings this browser in, whatever the sign-
   await fund(request, owner);
   const other = await browser.newContext(); const phone = await other.newPage();
   await becomeDashboardDevice(phone, owner);
-  await signedOut(page); await googleSession(page, uniqueName('stray'), { opened: false });
+  await signedOut(page); await googleSession(page, uniqueName('stray'), { opened: false, devices: true });
   await page.goto('/app.html');
   await google(page).click();
   await asked(page).getByRole('button', { name: 'Use a device you already have' }).click();
@@ -70,6 +70,8 @@ test('a device that is in the account brings this browser in, whatever the sign-
   const code = await page.locator('#pair-code').textContent();
   await phone.goto(`/pair.html#add-${code}`);
   await phone.getByRole('button', { name: 'Approve', exact: true }).click();
+  // The sign-in does not open that account; it is offered, and can wait.
+  await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page.getByRole('heading', { name: 'Credentials', exact: true })).toBeVisible();
   await other.close();
 });

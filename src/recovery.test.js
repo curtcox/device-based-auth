@@ -199,6 +199,20 @@ describe('recovery by passkey or another device (B9, phase A4)', () => {
     expect(env.ACCOUNTS.get(ghost).storage.rows.size).toBe(0);
   });
 
+  it('tells a device what opens the account besides itself', async () => {
+    const own = await newDevice();
+    const { credential } = await signUp(env, tally, own);
+    const mine = asDevice(env, own, credential);
+    const others = async () => (await mine('GET', '/api/v1/account/recovery')).body.other_ways_in;
+    const none = { sign_ins: 0, dashboard_devices: 0, recovery_codes: 0, recovery_gates: 0, verified_email: false };
+    expect(await others()).toEqual(none);
+    const second = await newDevice();
+    const added = await mine('POST', '/api/v1/credentials', { body: { public_jwk: second.publicJwk, aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }], device: { name: 'Tablet' } } });
+    expect(added.body.device_id, JSON.stringify(added.body)).toBeTruthy();
+    await mine('POST', '/api/v1/settings/recovery-codes');
+    expect(await others()).toEqual({ ...none, dashboard_devices: 1, recovery_codes: 10 });
+  });
+
   it('counts a passkey or device gate as a way back in', async () => {
     const status = (await call(env, 'GET', '/api/v1/account/recovery', { headers: await laptop.headers('GET', '/api/v1/account/recovery', (await signUp(env, tally, laptop)).credential) })).body;
     expect(status).toMatchObject({ recovery_codes_left: 0, recovery_gates: [], at_risk: true });

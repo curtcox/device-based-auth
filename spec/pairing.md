@@ -67,6 +67,18 @@ The new key is made beside the old one and replaces it only when the pairing is 
 and after a refusal, the browser stays signed in as before. Afterwards the old account keeps its
 data, and its credential for this browser is revoked with the old key before that is forgotten.
 
+`/pair.html#move` starts this from a browser that is signed in; the Devices page links to it. Before any
+code is shown or read, the page says which account the browser leaves, its balance and what else opens it
+(`other_ways_in` of `GET /api/v1/account/recovery`, which leaves out the device asking). A browser that is
+a device and the only way into its account is not moved until that account has another way in, or its owner
+has accepted having none.
+
+A Google or GitHub sign-in may still be open underneath, and would take over again when the device is
+revoked, so it is ended after the move. If it does not open the new account, the page first offers to link it
+(`POST /api/v1/account/clerk-link`, with every check that has): the new account must confirm it is its owner,
+with its passkey here or else on the Account page, and a sign-in that has an account of its own moves only
+once the person has seen what stays there.
+
 ## 5. From a site's sign-in
 
 `/authorize.html` offers pairing in both cases: on its sign-in panel when the browser is in no

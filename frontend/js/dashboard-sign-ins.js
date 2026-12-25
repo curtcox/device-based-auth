@@ -4,10 +4,11 @@
  */
 import { api } from './api.js';
 import { authMode } from './auth.js';
-import { h, replace, date, money, notice } from './html.js';
+import { h, replace, date, notice } from './html.js';
 import { state, enc, flash, errorBox, confirmButton, render, reveal } from './dashboard.js';
 import { withHelp, hint } from './help.js';
 import { signInTrip } from './sign-in-trip.js';
+import { linkSignIn, wayInFirst } from './link-sign-in.js';
 
 const PROVIDERS = { google: 'Google', github: 'GitHub' };
 const trip = signInTrip('dba-add-sign-in');
@@ -27,59 +28,17 @@ function listed(items) {
     items.some(item => !item.own) ? why : null];
 }
 
-const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
-
-/** The other account, in the words its owner needs to decide: what stays in it and what opens it. */
-function otherAccount({ account, balance_microdollars, devices, keys, sites, ways_in: ways }) {
-  const opens = [ways.sign_ins ? many(ways.sign_ins, 'other Google or GitHub sign-in') : null, ways.dashboard_devices ? many(ways.dashboard_devices, 'device signed in to its dashboard', 'devices signed in to its dashboard') : null,
-    ways.recovery_codes ? many(ways.recovery_codes, 'recovery code') : null, ways.recovery_gates ? many(ways.recovery_gates, 'passkey or device gate') : null, ways.verified_email ? 'its verified email address' : null].filter(Boolean);
-  const more = sites.count - sites.names.length;
-  return h('ul', { id: 'other-account' },
-    h('li', {}, 'Its id: ', h('span', { class: 'mono' }, account)),
-    h('li', {}, `It keeps: a balance of ${money(balance_microdollars)}, ${many(devices, 'device')}, ${many(keys, 'API key')}`, sites.count ? ` and ${many(sites.count, 'site')} (${sites.names.join(', ')}${more > 0 ? `, and ${more} more` : ''})` : '', '.'),
-    h('li', {}, opens.length ? `Without this sign-in it opens with: ${opens.join(', ')}.` : 'Without this sign-in nothing opens it.'));
-}
-
-/** Resolves to whether the person wants the sign-in to leave the other account. */
-const askToMove = (out, other) => new Promise(answer => {
-  const say = yes => () => { replace(out); answer(yes); };
-  const move = h('button', { type: 'button', id: 'move-sign-in', onclick: say(true) }, 'Move the sign-in here');
-  const keep = h('button', { type: 'button', class: 'secondary', onclick: say(false) }, 'Leave it there');
-  reveal(out, notice('warn', h('strong', {}, 'That sign-in already opens another account. '), 'It can open this one instead. Accounts are not merged: only the sign-in moves, and everything in the other account stays there.',
-    otherAccount(other),
-    h('div', { class: 'actions' },
-      withHelp(move, 'From then on, signing in with it opens this account, in every browser. Both accounts get a security notice. Unlink it here later and it opens the other account again.'),
-      withHelp(keep, 'Changes nothing: the sign-in keeps opening the other account.'))));
-});
-
-/** Moving it would lock its owner out of the other account: what to do there first. */
-const wayInFirst = other => notice('error', h('span', { id: 'way-in-first' }, h('strong', {}, 'That sign-in is the only way into another account. '), 'Moving it here would lock you out of what that account holds, so nothing was changed.'),
-  otherAccount(other),
-  h('p', {}, 'In another browser or a private window, sign in to the dashboard with that Google or GitHub sign-in. There, make the browser a device, save recovery codes or add a passkey. Then add the sign-in here again.'));
-
-/** Link the sign-in just made; when it has an account of its own, only once the person agrees. True when linked. */
-async function link(out, session_token, again) {
-  const send = body => api('/api/v1/account/clerk-link', { method: 'POST', body });
-  try { await send({ session_token }); return true; }
-  catch (error) {
-    if (error.code !== 'clerk_user_has_account' || !error.details?.other_account) throw error;
-    if (!await askToMove(out, error.details.other_account)) return false;
-    await send({ session_token: await again(), leave: true });
-    return true;
-  }
-}
-
 /** The button that adds one; it also finishes after Google or GitHub took the page away. */
 function adding(out) {
   const add = h('button', { type: 'button', id: 'clerk-link' }, 'Add a Google or GitHub sign-in');
   const run = async fresh => {
     replace(out);
     try {
-      if (!await trip.take(fresh, (token, again) => link(out, token, again))) return;
+      if (!await trip.take(fresh, (token, again) => linkSignIn(out, token, again))) return;
       await render(); flash('success', 'Linked: that sign-in now opens this account.');
     } catch (error) {
       trip.cancel();
-      reveal(out, error.code === 'other_account_needs_way_in' && error.details?.other_account ? wayInFirst(error.details.other_account) : errorBox(error));
+      reveal(out, wayInFirst(error) ?? errorBox(error));
     }
   };
   // The button stays usable: closing the sign-in window is not reported, so it may be pressed again.

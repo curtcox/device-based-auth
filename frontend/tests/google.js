@@ -6,15 +6,17 @@ import { asLocal } from './helpers.js';
  * configuration, and the local server sees `owner` (or what it returns, for someone who picks
  * another Google account the next time). A session starts stale; signing in makes it fresh. With
  * `opened` false that sign-in has no account until the page asks for one, as in production.
- * `provider` ('google' or 'github') is which of the two the person picks.
+ * `provider` ('google' or 'github') is which of the two the person picks. With `devices` a request
+ * signed by this browser's own device is that device's, whatever account the sign-in opens; without
+ * it, it is answered as the recently signed-in `owner`.
  */
-export async function googleSession(page, owner, { redirects = false, opened = true, provider } = {}) {
+export async function googleSession(page, owner, { redirects = false, opened = true, provider, devices = false } = {}) {
   await page.route('**/api/public/config', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), local: false, clerk_publishable_key: 'pk_test_stub' } }); });
   await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: `
     window.__internal_ClerkUICtor = class {};
     const state = () => localStorage.getItem('stub-session') ?? 'stale'; const listeners = [];
     window.Clerk ||= {
-      load: async () => {}, get user() { return state() === 'out' ? null : { primaryEmailAddress: { emailAddress: 'owner@example.com' }, externalAccounts: ${JSON.stringify(provider ? [{ provider: `oauth_${provider}`, username: 'owner-hub', emailAddress: 'owner@example.com' }] : [])} }; },
+      load: async () => {}, get user() { return state() === 'out' ? null : { id: 'user_stub', primaryEmailAddress: { emailAddress: 'owner@example.com' }, externalAccounts: ${JSON.stringify(provider ? [{ provider: `oauth_${provider}`, username: 'owner-hub', emailAddress: 'owner@example.com' }] : [])} }; },
       session: { getToken: async () => state() }, addListener(f) { listeners.push(f); return () => { listeners.splice(listeners.indexOf(f), 1); }; },
       signOut: async () => { localStorage.setItem('stub-session', 'out'); for (const f of listeners) f({ user: null }); },
       openSignUp() { this.openSignIn(); },
@@ -30,6 +32,7 @@ export async function googleSession(page, owner, { redirects = false, opened = t
       if (route.request().method() !== 'POST' || !route.request().url().endsWith('/api/v1/account')) return route.fulfill({ status: 409, json: { error: 'No account', code: 'account_not_opened', account: name } });
       has.add(name);
     }
+    if (devices && headers.authorization?.startsWith('DBA ')) return route.fallback();
     const session = headers.authorization?.replace('Bearer ', '');
     if (session) Object.assign(headers, asLocal(name), { authorization: asLocal(name).Authorization });
     const response = await route.fetch({ headers });
