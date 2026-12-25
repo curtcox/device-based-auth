@@ -9,7 +9,7 @@ import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { out, note, usableDevice } from './profile.js';
 
 const USAGE = 'Usage: dba sign-in URL [--wait SECONDS] [--json]\nURL is the address the site\'s "Sign in with devicebasedauth.org" opens (…/oauth/authorize?client_id=…)';
-const FIELDS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'acr_values'];
+const FIELDS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'acr_values', 'claims', 'id_token_hint', 'sub'];
 const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
 
 /** The site's authorization request in a sign-in address at `origin`. */

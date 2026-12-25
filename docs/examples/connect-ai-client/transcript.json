@@ -216,7 +216,12 @@
       "urn:devicebasedauth.org:acr:gated-timeout",
       "urn:devicebasedauth.org:acr:session"
      ],
-     "claims_parameter_supported": false
+     "claims_parameter_supported": true,
+     "prompt_values_supported": [
+      "none",
+      "consent",
+      "select_account"
+     ]
     }
    }
   },

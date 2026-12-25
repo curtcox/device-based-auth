@@ -45,7 +45,7 @@ import { inspect } from './api/inspect.js';
 import { sitesDiscovery, siteDiscovery } from './services/site-discovery.js';
 import { FIRST_PARTY } from './services/first-party.js';
 import { frameAsset } from './api/frame.js';
-import { oidcConfiguration, oidcAuthorize, oidcToken, oidcUserinfo } from './api/oidc.js';
+import { oidcConfiguration, oidcAuthorize, oidcAuthorizePage, oidcToken, oidcUserinfo } from './api/oidc.js';
 import { mcp } from './api/mcp.js';
 import { protectedResourceMetadata, registerClient, describeClient, resourceMetadataUrl } from './api/mcp-oauth.js';
 import { siteLink } from './api/site-link.js';
@@ -296,7 +296,7 @@ const CORE_HANDLERS = {
   'oauth-register': (route, request, env) => registerClient(request, env),
   'oauth-client': (route, request, env) => describeClient(request, env),
   'oauth-site-link': (route, request, env, auth) => siteLink(request, env, auth),
-  'oidc-authorize-page': (route, request, env) => Response.redirect(`${env.APP_ORIGIN}/authorize.html${new URL(request.url).search}`, 302),
+  'oidc-authorize-page': (route, request, env) => oidcAuthorizePage(request, env),
   'oidc-authorize': (route, request, env, auth) => oidcAuthorize(request, env, auth),
   'oidc-token': (route, request, env) => oidcToken(request, env),
   'oidc-userinfo': (route, request, env) => oidcUserinfo(request, env),

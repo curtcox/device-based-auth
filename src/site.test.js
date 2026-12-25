@@ -38,3 +38,17 @@ it('links an account with the OIDC client', async () => {
   fail = false;
   expect((await flaky.begin()).url).toMatch(/\/oauth\/authorize\?/);
 });
+
+it('holds a sign-in to the account the site names, there and again at the site', async () => {
+  const oidc = createOidcClient({ issuer: ORIGIN, clientId: 'hashbin.org', redirectUri: 'https://hashbin.org/auth/dba/callback', fetch: fetcher() });
+  const { url, state } = await oidc.begin({ account: 'alice', login_hint: 'alice' });
+  const query = Object.fromEntries(new URL(url).searchParams);
+  expect(query.login_hint).toBe('alice');
+  const answer = async (auth, asked = query) => new URL((await call(env, 'POST', '/oauth/authorize', { auth, body: { ...asked, approve: true } })).body.redirect).searchParams;
+  expect(await oidc.finish(await answer('alice'), state)).toMatchObject({ sub: 'alice' });
+  await expect(oidc.finish(await answer('bob'), state)).rejects.toMatchObject({ code: 'login_required' });
+  // Someone who takes the name out of the address gets a code, and the site still refuses it.
+  const { claims, ...unnamed } = query;
+  expect(claims).toContain('alice');
+  await expect(oidc.finish(await answer('bob', unnamed), state)).rejects.toMatchObject({ code: 'account_mismatch' });
+});

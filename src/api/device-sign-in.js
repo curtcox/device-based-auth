@@ -15,13 +15,14 @@ import { credentialDeviceKeyId } from '../../packages/verify/src/device-key.js';
 import { networkLocation } from '../../packages/verify/src/verifier.js';
 import { decideGrants } from './authorize.js';
 import { grantedScopes } from './sign-in-claims.js';
+import { wantedSignIn } from './oidc-request.js';
 import { CODE_SECONDS, SCOPES, redirectAllowed } from './oidc.js';
 
 /** The action a device's grants must allow to sign in to a site with this namespace. */
 const signInAction = namespace => `${namespace}:sign-in`;
 
 export const DEVICE_SIGN_IN_ROUTES = [
-  { method: 'POST', path: '/api/v1/device-sign-in', access: 'device', handler: 'device-sign-in', summary: 'Sign this device in to a site as itself (spec/device-sign-in.md). Body: the OpenID Connect authorization request the site made (client_id, redirect_uri, response_type: "code", scope, state?, nonce?, code_challenge, code_challenge_method: "S256", acr_values?), for an audience with sign_in_subject "device". Authenticate with a credential for that site (any account may have issued it); its grants must allow <namespace>:sign-in, with their constraints and gates. Returns { redirect }: the site\'s redirect_uri with a code, or with error=access_denied (denied says why); or { pending, gate_request } while a gate waits: ask again after retry_after seconds. The site pays login_device when it exchanges the code.' }
+  { method: 'POST', path: '/api/v1/device-sign-in', access: 'device', handler: 'device-sign-in', summary: 'Sign this device in to a site as itself (spec/device-sign-in.md). Body: the OpenID Connect authorization request the site made (client_id, redirect_uri, response_type: "code", scope, state?, nonce?, code_challenge, code_challenge_method: "S256", acr_values?, and claims?, id_token_hint? or sub? to name the one device that may), for an audience with sign_in_subject "device". Authenticate with a credential for that site (any account may have issued it); its grants must allow <namespace>:sign-in, with their constraints and gates. Returns { redirect }: the site\'s redirect_uri with a code, or with error=access_denied (denied says why); or { pending, gate_request } while a gate waits: ask again after retry_after seconds. The site pays login_device when it exchanges the code.' }
 ];
 
 export async function deviceSignIn(request, env, auth) {
@@ -38,10 +39,12 @@ export async function deviceSignIn(request, env, auth) {
   const redirect = new URL(body.redirect_uri);
   redirect.searchParams.set('iss', issuerName(env));
   if (body.state !== undefined) redirect.searchParams.set('state', String(body.state));
-  const deny = (code, message) => {
-    redirect.searchParams.set('error', 'access_denied'); redirect.searchParams.set('error_description', message);
+  const deny = (code, message, error = 'access_denied') => {
+    redirect.searchParams.set('error', error); redirect.searchParams.set('error_description', message);
     return { redirect: redirect.toString(), denied: code };
   };
+  const wanted = await wantedSignIn(env, body, { device: true });
+  if (wanted.sub && wanted.sub !== sub) return deny('device_mismatch', `${audience.name} asked for another device`, 'login_required');
   if (!acceptsGrantor(audience, payload.acct)) return deny('grantor_not_accepted', `${audience.name} accepts credentials only from accounts its owner chose`);
   const now = Math.floor(Date.now() / 1000); const id = randomId('code', 12);
   const code = {
@@ -51,7 +54,7 @@ export async function deviceSignIn(request, env, auth) {
   // The proof was this request's own, checked and remembered when it authenticated.
   const { decision } = await decideGrants(env, {
     payload, registered: audience, action: signInAction(audience.namespace), location: { network: networkLocation(request) ?? undefined, device: proof?.loc }, caller: payload.acct, now,
-    sign_in: { code, acr_values: String(body.acr_values ?? '').slice(0, 512) }
+    sign_in: { code, acr_values: wanted.acr_values.slice(0, 512) }
   });
   if (decision.gate_request && ['gate_pending', 'step_up_required'].includes(decision.code)) return { pending: true, gate_request: decision.gate_request };
   if (!decision.allow) return deny(decision.code, `This device may not sign in to ${audience.name} (${[...new Set([decision.code, ...(decision.reasons ?? [])])].slice(0, 6).join(', ')})`);

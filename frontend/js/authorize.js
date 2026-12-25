@@ -6,7 +6,8 @@
  */
 import { api } from './api.js';
 import { initAuth, signedInLabel, authMode } from './auth.js';
-import { renderSignIn } from './sign-in.js';
+import { holdTo, renderSignIn } from './sign-in.js';
+import { accountAsked, goBack, otherAccountAsked, suggestionNote } from './authorize-account.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
@@ -18,7 +19,7 @@ import { sitePicker } from './authorize-audiences.js';
 import { claimPicker } from './authorize-claims.js';
 import { watchReadiness, confirmationStep, confirmedText, stepsPanel } from './readiness.js';
 
-const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values'];
+const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values', 'sub', 'claims', 'id_token_hint'];
 const MCP_PREFIX = 'dbamcp_';
 const SCOPE_TEXT = {
   openid: 'Your devicebasedauth.org account id',
@@ -374,6 +375,7 @@ async function signInConsent(client, me, scopes) {
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.name, client.first_party ? [' ', badge('active', 'first party')] : null),
       client.description ? h('p', { id: 'client-description' }, client.description) : null,
+      request.sub ? null : suggestionNote(client, me.account, query.get('login_hint')),
       h('p', {}, `${client.name} wants to sign you in with your devicebasedauth.org account.`),
       h('h3', {}, 'It will receive'),
       dl(shared),
@@ -404,22 +406,25 @@ async function consent() {
 /** Did the site ask to let the person pick another account (OpenID Connect's prompt=select_account)? */
 const choosesAccount = () => (query.get('prompt') || '').split(' ').includes('select_account');
 
-/** A site that signs devices in needs no account here: the browser itself asks. True when it is one. */
-async function deviceSite() {
-  if (request.client_id.startsWith(MCP_PREFIX) || request.client_id.startsWith('https://')) return false;
+/** The site asking, once its return address is known to be its own; null for an app, or one consent() refuses. */
+async function askingSite() {
+  if (request.client_id.startsWith(MCP_PREFIX) || request.client_id.startsWith('https://')) return null;
   const client = await api(`/api/v1/audiences/${encodeURIComponent(request.client_id)}`, { auth: false }).catch(() => null);
-  if (client?.sign_in_subject !== 'device' || !client.redirect_uris?.includes(request.redirect_uri)) return false;
-  await deviceConsent(client, { request, root, follow });
-  return true;
+  return client?.redirect_uris?.includes(request.redirect_uri) ? client : null;
 }
 
 async function boot() {
   if (!request.client_id || !request.redirect_uri) { replace(root, notice('error', 'This page is opened by a site that signs you in with devicebasedauth.org; the link is missing its client_id or redirect_uri.')); return; }
   try { new URL(request.redirect_uri); } catch { replace(root, notice('error', 'The redirect_uri is not a URL.')); return; }
-  if (await deviceSite()) return;
-  const { mode } = await initAuth();
-  if (mode) return choosesAccount() ? chooseAccount() : consent();
-  replace(root, h('p', {}, request.client_id.startsWith(MCP_PREFIX) ? 'An app wants to use your devicebasedauth.org account.' : `${request.client_id} wants you to sign in with devicebasedauth.org.`));
+  const site = await askingSite();
+  // A site that signs devices in needs no account here: the browser itself asks.
+  if (site?.sign_in_subject === 'device') return deviceConsent(site, { request, root, follow });
+  await initAuth();
+  const { mode, other } = await holdTo(request.sub ?? null);
+  if (mode) return choosesAccount() && !request.sub ? chooseAccount() : consent();
+  const leave = request.sub && site ? goBack(site, request, follow) : null;
+  if (other) { replace(root, otherAccountAsked(request, other), leave); return; }
+  replace(root, h('p', {}, request.client_id.startsWith(MCP_PREFIX) ? 'An app wants to use your devicebasedauth.org account.' : `${request.client_id} wants you to sign in with devicebasedauth.org.`), accountAsked(request, query.get('login_hint')), leave);
   await renderSignIn($('#authorize-sign-in'), { title: 'Sign in first', onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, errorNotice(error))); } });
 }
 

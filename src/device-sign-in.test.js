@@ -53,6 +53,15 @@ describe('device sign-in', () => {
     expect((await call(env, 'GET', `/api/v1/audiences/${SITE}`)).body).toMatchObject({ sign_in_subject: 'device' });
   });
 
+  it('signs in only the device the site named, by its id there (^ra-site)', async () => {
+    const [laptop, phone] = [await newDevice(), await newDevice()];
+    const [mine, other] = [(await grant('alice', laptop)).credential, (await grant('alice', phone)).credential];
+    const { sub } = (await signIn(laptop, mine)).claims;
+    const claims = JSON.stringify({ id_token: { sub: { essential: true, value: sub } } });
+    expect((await signIn(laptop, mine, { claims })).claims.sub).toBe(sub);
+    expect(await signIn(phone, other, { claims })).toEqual({ denied: 'device_mismatch', message: `${SITE} asked for another device` });
+  });
+
   it('names a device differently at each site', async () => {
     const laptop = await newDevice(); const first = (await signIn(laptop, (await grant('alice', laptop)).credential)).claims.sub;
     const there = { client_id: 'other.example', redirect_uri: 'https://other.example/cb' };

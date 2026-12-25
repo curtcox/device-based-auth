@@ -9,6 +9,7 @@ import { isMcpAccessToken, authenticateMcpToken } from './mcp-token.js';
 import { sameStatusEntry } from '../durable-objects/account-do.js';
 import { resolveDbaNet, measureDbaRtt } from './dba-net.js';
 import { REQUEST_LIMITS } from '../utils/limits.js';
+import { isAccountId } from '../utils/ids.js';
 
 export const API_KEY_PREFIX = 'dbak_';
 
@@ -24,7 +25,7 @@ export const API_KEY_PREFIX = 'dbak_';
 function requireNamedAccount(request, account) {
   const expected = request.headers.get('DBA-Account');
   if (expected === null) return;
-  assert(/^[A-Za-z0-9_:-]{1,128}$/.test(expected), 'invalid_account', 'DBA-Account must be one account id');
+  assert(isAccountId(expected), 'invalid_account', 'DBA-Account must be one account id');
   assert(expected === account, 'account_mismatch', `This request is for account ${expected}, and you are signed in to ${account}`, 409, { expected_account: expected, account });
 }
 

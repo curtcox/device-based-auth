@@ -7,6 +7,7 @@ import { DBA } from '/sdk/dba.js';
 import { h, replace, notice, dl } from './html.js';
 import { labeled, withHelp, buttonHelp } from './help.js';
 import { errorNotice } from './errors.js';
+import { declined } from './authorize-account.js';
 
 /** A name people can recognize on the approval page. */
 function browserName() {
@@ -20,12 +21,7 @@ function browserName() {
 export async function deviceConsent(client, { request, root, follow }) {
   const dba = new DBA({ origin: location.origin, name: `site:${client.name}` });
   const out = h('div', { id: 'device-status', 'aria-live': 'polite' });
-  const refuse = () => {
-    const back = new URL(request.redirect_uri);
-    back.searchParams.set('error', 'access_denied');
-    if (request.state !== undefined) back.searchParams.set('state', request.state);
-    follow(back.href);
-  };
+  const refuse = async () => follow(await declined(request));
   const cancel = h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: refuse }, 'Cancel');
   const cancelHelp = `Sends you back to ${client.name} without signing in; it is told you declined.`;
   const returning = h('p', { class: 'small muted' }, 'You will return to ', h('span', { class: 'mono' }, new URL(request.redirect_uri).origin), '.');
@@ -35,8 +31,7 @@ export async function deviceConsent(client, { request, root, follow }) {
   async function signIn(button) {
     button.disabled = true;
     try {
-      const { client_id, redirect_uri, response_type, scope, state, nonce, code_challenge, code_challenge_method, acr_values } = request;
-      const result = await dba.api('/api/v1/device-sign-in', { method: 'POST', auth: true, body: { client_id, redirect_uri, response_type, scope, state, nonce, code_challenge, code_challenge_method, acr_values } });
+      const result = await dba.api('/api/v1/device-sign-in', { method: 'POST', auth: true, body: request });
       if (result.redirect) {
         replace(out, notice('info', result.denied ? 'Not allowed; returning to the site…' : 'Returning to the site…'));
         return follow(result.redirect);

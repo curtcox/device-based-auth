@@ -21,6 +21,7 @@ import { exchangeAssertion, exchangeIdJag } from './assertion-exchange.js';
 import { JWT_BEARER } from '../auth/id-jag.js';
 import { checkSignInRtt, issueSignInRtt, rttChallenge, RTT_KEY } from '../auth/dba-net.js';
 import { PERSONAL_SCOPES, agreedClaims, grantedScopes } from './sign-in-claims.js';
+import { PROMPTS, prompts, wantedSignIn } from './oidc-request.js';
 import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 
 export const CODE_SECONDS = 60;
@@ -42,7 +43,7 @@ export function oidcConfiguration(env, { mcp = false } = {}) {
     token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES.filter(s => !mcp || !PERSONAL_SCOPES.includes(s)), 'offline_access', ...KEY_SCOPES, EMA_SCOPE], authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true, ema_setup_endpoint: `${env.APP_ORIGIN}/api/v1/ema/issuer`,
     claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'],
-    acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: false
+    acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: true, prompt_values_supported: PROMPTS
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
 
@@ -103,15 +104,55 @@ function requirePkce({ code_challenge: challenge, code_challenge_method: method 
 }
 
 /**
+ * GET /oauth/authorize: on to the consent page, with the account the site named as `sub`, so no ID
+ * token stays in the page's address. A person agrees to every sign-in to a site, so `prompt=none`
+ * always gets interaction_required: the same answer in every browser, which tells a site nothing
+ * about who is signed in here.
+ */
+export async function oidcAuthorizePage(request, env) {
+  const params = new URL(request.url).searchParams;
+  const page = () => Response.redirect(`${env.APP_ORIGIN}/authorize.html?${params}`, 302);
+  const body = Object.fromEntries(params);
+  const asks = prompts(body);
+  if (body.claims === undefined && body.id_token_hint === undefined && !asks.includes('none')) return page();
+  let asking;
+  // An unknown client or return address is explained on the page; nothing is sent there.
+  try { asking = await askingClient(env, body); } catch (error) { if (error instanceof ApiError) return page(); throw error; }
+  const { app, audience, redirect } = asking;
+  const refuse = (error, error_description) => Response.redirect(sendBack(env, redirect, { error, error_description }).redirect, 302);
+  try {
+    const { sub, acr_values } = await wantedSignIn(env, body, { device: audience?.sign_in_subject === 'device' });
+    // `prompt` is OpenID Connect's: an app's OAuth request goes to the page, which knows its earlier consent.
+    if (asks.includes('none') && (audience || isConfidentialOidc(app, body))) {
+      assert(asks.length === 1, 'invalid_request', 'prompt=none cannot be combined with another value');
+      return refuse('interaction_required', 'The person agrees to each sign-in at devicebasedauth.org');
+    }
+    for (const name of ['claims', 'id_token_hint']) params.delete(name);
+    if (sub) params.set('sub', sub);
+    if (acr_values) params.set('acr_values', acr_values);
+    return page();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) return refuse('invalid_request', error.message);
+    throw error;
+  }
+}
+
+/** The answer to a site that named an account other than the one signing in. It is not told which that is. */
+const wrongAccount = (env, redirect) => sendBack(env, redirect, { error: 'login_required', error_description: 'The account asked for did not sign in' }, { denied: 'account_mismatch' });
+
+/**
  * The signed-in user approves a sign-in for a client (the consent page posts here).
  * Returns the URL to send the browser to.
  */
 export async function oidcAuthorize(request, env, auth) {
-  const body = await readJson(request);
-  const { app, audience, redirect } = await askingClient(env, body);
-  if (!body.approve) return sendBack(env, redirect, { error: 'access_denied' });
+  const sent = await readJson(request);
+  const { app, audience, redirect } = await askingClient(env, sent);
+  if (!sent.approve) return sendBack(env, redirect, { error: 'access_denied' });
   // Each device is its own user there, so an account cannot sign in (spec/device-sign-in.md).
   assert(audience?.sign_in_subject !== 'device', 'device_sign_in', `${audience?.name} signs devices in, not accounts: a device with a credential for it signs in at POST /api/v1/device-sign-in`, 409);
+  const { sub, acr_values } = await wantedSignIn(env, sent);
+  if (sub && sub !== auth.account) return wrongAccount(env, redirect);
+  const body = { ...sent, acr_values };
   // A site whose owner chose which accounts may hold its credentials (grantable_by) takes sign-ins
   // only from those accounts.
   if (audience && !acceptsGrantor(audience, auth.account)) {

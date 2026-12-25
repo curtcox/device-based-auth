@@ -17,3 +17,6 @@ export const ENROLLMENT_TOKEN_PREFIX = 'dbae_';
 
 /** Domain name of a site a provenance statement is published for (spec/provenance.md). */
 export const PROVENANCE_SITE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+/** Could this be an account id? (Not whether there is such an account.) */
+export const isAccountId = value => typeof value === 'string' && /^[A-Za-z0-9_:-]{1,128}$/.test(value);

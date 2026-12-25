@@ -184,3 +184,37 @@ test('a dashboard link for one account opens as that account, and is refused in 
   await expect(page.getByRole('heading', { name: 'Credentials', exact: true })).toBeVisible();
   await expect(page.locator('#signed-in-as')).toContainText(owner);
 });
+
+test('a site that names an account gets that one signed in, or an answer that it was not', async ({ page, request }) => {
+  const [owner, other] = [uniqueName('owner'), uniqueName('other')];
+  await fund(request, owner); await fund(request, other);
+  await page.route('https://cronly.org/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at cronly' }));
+  const asking = more => `/oauth/authorize?${new URLSearchParams({ client_id: 'cronly.org', redirect_uri: 'https://cronly.org/auth/dba/callback', response_type: 'code', scope: 'openid', state: 'st-1', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256', ...more })}`;
+  const claims = JSON.stringify({ id_token: { sub: { essential: true, value: owner } } });
+  // Signed out: the wrong sign-in is ended, the right one reaches the consent.
+  await page.goto(asking({ claims }));
+  await expect(page.locator('#asked-account')).toContainText(owner);
+  await expectHelp(page, { intro: false });
+  await useLocal(page, other);
+  await expect(refused(page)).toContainText(other);
+  await useLocal(page, owner);
+  await expect(page.locator('#shared-account')).toHaveText(owner);
+  await page.getByRole('button', { name: 'Sign in to cronly.org' }).click();
+  await page.waitForURL(url => url.hostname === 'cronly.org');
+  expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+  // Signed in to another account: nothing to approve, a way to switch, and a way back.
+  await page.goto('/'); await page.evaluate(() => localStorage.clear());
+  await signIn(page, other);
+  await page.goto(asking({ claims }));
+  await expect(page.locator('#other-account-signed-in')).toContainText(`Only account ${owner} can sign in there from here, and this browser is signed in to ${other}.`);
+  await expect(page.locator('#allow')).toHaveCount(0);
+  await expectHelp(page, { intro: false });
+  await page.getByRole('button', { name: 'Go back without signing in' }).click();
+  await page.waitForURL(url => url.hostname === 'cronly.org');
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ error: 'access_denied', state: 'st-1', iss: expect.stringMatching(/^http/) });
+  // A suggestion holds nobody to it.
+  await page.goto(asking({ login_hint: owner }));
+  await expect(page.locator('#suggested-account')).toContainText(`cronly.org expected account ${owner}`);
+  await expect(page.locator('#allow')).toBeVisible();
+  await expectHelp(page, { intro: false });
+});

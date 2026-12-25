@@ -62,12 +62,16 @@ export function createOidcClient({ clientId, redirectUri, issuer = 'https://devi
   }
   const config = async () => discovery ||= await getJson(`${issuer}/.well-known/openid-configuration`);
 
-  async function begin({ scope = 'openid profile' } = {}) {
+  /**
+   * Start a sign-in. `account` names the one account it must be: any other is refused, there and
+   * again in finish(). `login_hint` only suggests one.
+   */
+  async function begin({ scope = 'openid profile', account, login_hint } = {}) {
     const c = await config();
     const random = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
-    const state = { state: random(), nonce: random(), verifier: random() };
+    const state = { state: random(), nonce: random(), verifier: random(), ...(account === undefined ? {} : { sub: account }) };
     const url = new URL(c.authorization_endpoint);
-    for (const [k, v] of Object.entries({ response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope, state: state.state, nonce: state.nonce, code_challenge: await sha256b64u(state.verifier), code_challenge_method: 'S256' })) url.searchParams.set(k, v);
+    for (const [k, v] of Object.entries({ response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope, state: state.state, nonce: state.nonce, code_challenge: await sha256b64u(state.verifier), code_challenge_method: 'S256', ...(login_hint === undefined ? {} : { login_hint }), ...(account === undefined ? {} : { claims: JSON.stringify({ id_token: { sub: { essential: true, value: account } } }) }) })) url.searchParams.set(k, v);
     return { url: url.toString(), state };
   }
 
@@ -98,6 +102,7 @@ export function createOidcClient({ clientId, redirectUri, issuer = 'https://devi
     const key = await issuerKey(header.kid, c.jwks_uri);
     if (!key || !await verifyJws(tokens.id_token, key)) throw Object.assign(new Error('ID token signature is invalid'), { code: 'invalid_id_token' });
     if (!claimsAccepted(payload, { iss: c.issuer, nonce: saved.nonce })) throw Object.assign(new Error('ID token claims are invalid'), { code: 'invalid_id_token' });
+    if (saved.sub !== undefined && payload.sub !== saved.sub) throw Object.assign(new Error('Another account signed in than the one asked for'), { code: 'account_mismatch' });
     return payload;
   }
 

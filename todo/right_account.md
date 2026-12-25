@@ -1,7 +1,7 @@
 # Sign in to the account asked for, or to none
 
 Status: **in progress since 2026-12-24; `^ra-cli`, `^ra-server`, `^ra-sdk`, `^ra-pages`,
-`^ra-grantors` and `^ra-links` are built.** Written to be picked up cold. Tasks: `^right-account` and its
+`^ra-grantors`, `^ra-links` and `^ra-site` are built.** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
 
@@ -50,7 +50,7 @@ offers another; and an account a site has refused is not remembered for that sit
 | Switching on the approval page (`otherAccountPanel` in `frontend/js/sign-in.js`) | Signs the whole browser out. A browser that is one of the account's devices is told to use a private window | Against decision 2 |
 | Any sign-in on a page (`renderSignIn` in `frontend/js/sign-in.js`) | On a page held to one account, another one is ended at once | Built 2026-12-24; only the approval page has an account to hold to so far |
 | The server (`authenticate` in `src/auth/middleware.js`) | Compares `DBA-Account` with the account the caller opens before that account is asked anything | Built 2026-12-24 |
-| A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `prompt=select_account` lets the person choose | Nothing lets the site say which account it needs |
+| A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `claims`, `id_token_hint`: that account or an error; `prompt=select_account` lets the person choose | Built 2026-12-24 |
 | A site that accepts only some accounts (`grantable_by`, [spec/grantors.md](../spec/grantors.md)) | The approval page says so in place of Approve; the server refuses, 403 `grantor_not_accepted` | Built 2026-12-24 |
 | Links to approve something (`/app.html#approvals&account=…`) | Name the account; the dashboard opens as that one or not at all | Built 2026-12-24 |
 | The CLI after an enrollment | Asks for the account it used before, and refuses a credential of another | Built 2026-12-24, in the unreleased CLI 0.3.0 |
@@ -82,16 +82,19 @@ the account and asks the server whether the sign-in is that one. The page is sig
 - Pairing from the panel names the account in the new key's request, so no device of another can add it.
 
 `approve.html` uses it for `requested_account` and the dashboard for its links (`^ra-links`). `authorize.html`
-follows in `^ra-site`. `gate.html` signs nobody in, and on `pair.html` the server refuses a wrong pair. Tests: `frontend/tests/right-account.spec.js`. `^md-show-account` is the
+uses it for a site's `sub` (`^ra-site`). `gate.html` signs nobody in, and on `pair.html` the server refuses a wrong pair. Tests: `frontend/tests/right-account.spec.js`. `^md-show-account` is the
 display half.
 
-### `^ra-site`: a site can name the account
+### `^ra-site`: a site can name the account (built 2026-12-24)
 
-- OpenID Connect already has the words. `claims` with an essential `sub` value, or `id_token_hint`: only that
-  account, else an error to the site. `login_hint`: a preference, treated like a remembered account.
-  `prompt=none`: answer at once or `login_required`. Check the current text of the standard before building.
-- The site gets a code only for that account; `oidcAuthorize` checks it again on the server.
-- Publish what is supported in the discovery document, and explain it in the docs for sites.
+`claims` with a `sub` value, or `id_token_hint`: only that account, else an error to the site
+(`src/api/oidc-request.js`). `GET /oauth/authorize` reads them once and passes the page a plain `sub`, so no ID
+token stays in its address; `oidcAuthorize` checks again before it makes a code, and a device site checks the
+device's id there. `login_hint` only suggests. An essential `acr` is enforced like `acr_values`.
+
+`prompt=none` is answered `interaction_required` without looking: people agree to every sign-in, and an answer
+that depended on the browser would let any site ask whether a given account is signed in here. `prompt=login`
+is not supported, and `prompt_values_supported` leaves it out (`^ra-prompt-login`).
 
 ### `^ra-sdk`: the browser SDK names it too (built 2026-12-24)
 

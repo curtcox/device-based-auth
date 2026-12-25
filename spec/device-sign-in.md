@@ -38,6 +38,9 @@ the request's parameters as JSON, authenticated by its credential for the site a
 | `409 account_sign_in` | The site signs accounts in. (`/oauth/authorize` answers `409 device_sign_in` the other way round.) |
 | `403 wrong_audience` | The credential is not for this site. |
 
+A site can name the one device it wants, by its `sub` there, with OpenID Connect's `claims` or
+`id_token_hint`. Any other device gets `error=login_required` (`denied: "device_mismatch"`).
+
 The grants are evaluated as by `POST /api/v1/authorize`, with the network address devicebasedauth.org
 sees. Rules that only the site could measure (`net.client.latency`, relays) are not met. The sign-in
 gates and networks of the issuing account's own settings do not apply: they guard signing in as that
