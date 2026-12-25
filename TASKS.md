@@ -322,9 +322,10 @@ one circle (`circle_exists`), any one denial refuses, the owner never counts, an
 policy is met by one gate entry (evaluation.md §3.8), so a site cannot ask for two separate proofs.
 
 - [ ] Several named approvers, and identity confirmed by more than one party ^multi-party
-  - [ ] Write the plan: rules, formats, prices and failure cases, in todo/multi_party.md ^mp-plan needs:docs who:claude
+  - [x] Write the plan: rules, formats, prices and failure cases, in todo/multi_party.md ^mp-plan needs:docs who:claude done:2026-12-25
     The owner wants all three rules as options: k of n others AND the owner; the same with a veto; and k of n where the owner is one of the n. Example: 3 of 4 named approvers plus the owner's passkey for `example:records:delete`.
     Settle how old verifiers refuse what they do not know (a vocabulary version), and what happens when an approver is unreachable. Everything denies on timeout. Nothing here may let a requester approve itself.
+    todo/multi_party.md; §11 has six questions, each with the answer it assumes
   - [ ] More than one circle per account ^mp-circles needs:js,tests,docs after:mp-plan
     createGate refuses a second circle. The people who approve an action and the people who confirm an identity are different lists with different thresholds. Keep the announced 24-hour weakening per circle, and make sure a new, weaker circle cannot stand in for the one a grant or a site names.
   - [ ] Let a circle count votes instead of giving each member a veto ^mp-votes needs:js,tests,docs after:mp-plan
@@ -346,6 +347,7 @@ policy is met by one gate entry (evaluation.md §3.8), so a site cannot ask for 
     A site that finds a request unusual should be able to name extra entries for that one decision at `POST /api/v1/authorize`. It can only add to the credential's and the policy's gates, never replace them; a wait or approval already under way is not reset or shortened. A gate the account lacks refuses with a code that says which.
   - [ ] Tests of the ways round it ^mp-abuse-tests needs:js,tests after:mp-votes,mp-owner-vote,mp-agent-members,mp-policy-all,mp-identity-gate,mp-extra-gates
     Two accounts under one owner; one approver answering twice; replaying an answer on a changed request; a taken-over owner account rewriting a circle; the approvers out of reach; an agent talked into approving by text in the request.
+  - [ ] Answer the six questions of the multi-party plan (todo/multi_party.md §11), or let its assumed answers stand ^mp-answers who:curt needs:decide
 
 ## Ecosystem principles
 
