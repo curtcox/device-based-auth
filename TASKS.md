@@ -134,7 +134,7 @@ the detail.
     Safari and the Home Screen app, each direction, and with the Mac's camera covered.
 - [ ] One account on every device: DBA alone, Google, GitHub ^multi-device
   Owner request 2026-12-22. A person's phone signed in with Google or GitHub and opened a second account instead of the one their computer uses; site sign-ins from it then went to the wrong account. The pages name the account only in small print.
-  - [ ] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude
+  - [/] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude
     approve.html and authorize.html say "Signed in as …" and the account id in small print, and offer no way to change it there. Show it prominently, with how it is signed in, say when the account is new or empty, and add "Use another account". Tests: both pages, each kind of sign-in, and that switching keeps the request.
   - [ ] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude
     A first Google or GitHub sign-in creates an account at once. Offer "I already have an account" (link this sign-in from a device that is in it, or recover onto this one) before anything is stored.
