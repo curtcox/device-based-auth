@@ -49,15 +49,6 @@ export const VENDOR_COUNTS = {
   // the account's record with its audit row and their later deletion; 4 DO requests, 10 rows), its
   // snapshot row and later deletion, and its share of a batch wake and batch row.
   directory_fact: { workerRequests: 0, doRequests: 5, rowWrites: 13, cpuMs: 3, storageKBMonths: 1, r2ClassA: 0 },
-  // workload_exchange: an issue (the workload credential, its status index, records kept 13 months)
-  // plus the public request's own lookups: the registry's policy index and the policy (2 DO
-  // requests), the token's single-use row with its later prune and the policy's use counter (3
-  // rows), fetching the issuer's keys on a cache miss (two subrequests) and an RS256 verify (~5 ms).
-  // Members: workload_issue (GitHub), google_exchange, entra_exchange. The bearer form costs less
-  // (no credential record or status index; the policy's record is rewritten at most monthly).
-  // Apps Script is a google_exchange member: pinned client/sub checks are local and its
-  // bearer form uses the same rows, requests and issuer-key fetches as a service account.
-  workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 },
   // identity_exchange (VX6 inbound assertions): the registry's identity or issuer index and the
   // account's connector check with its charge (2 DO requests); the balance row and the day's
   // aggregate, with the month summary archive on a new day (3 rows), and for an ID-JAG its

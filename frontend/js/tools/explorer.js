@@ -24,13 +24,22 @@ const ACCESS_NOTE = {
 let operations = [];
 let apiKey = '';
 
+/** What a reference in the spec stands for: parameters and bodies many operations take are kept once. */
+function resolved(spec, item) {
+  if (!item?.$ref) return item;
+  return item.$ref.slice(2).split('/').reduce((node, key) => node?.[key], spec);
+}
+
 /** Operations from the spec, in route-table order, skipping pages that are not JSON APIs. */
 function listOperations(spec) {
   const list = [];
   for (const [path, methods] of Object.entries(spec.paths)) {
     for (const [method, op] of Object.entries(methods)) {
       if (path === '/oauth/authorize' && method === 'get') continue; // a redirect to the consent page
-      list.push({ path, method: method.toUpperCase(), op });
+      // The form has its own dry-run box, so that parameter is left out.
+      const parameters = (op.parameters || []).map(param => resolved(spec, param)).filter(param => param.name !== 'dry_run');
+      const body = resolved(spec, op.requestBody?.content?.['application/json']?.schema);
+      list.push({ path, method: method.toUpperCase(), op: { ...op, parameters }, body });
     }
   }
   return list;
@@ -69,11 +78,10 @@ function skeleton(schema) {
 function currentOperation() { return operations[Number(select.value)] || operations[0]; }
 
 function renderOperation() {
-  const { path, method, op } = currentOperation();
+  const { path, method, op, body } = currentOperation();
   const access = op['x-access'];
-  const pathParams = (op.parameters || []).filter(p => p.in === 'path');
-  const queryParams = (op.parameters || []).filter(p => p.in === 'query');
-  const body = op.requestBody?.content?.['application/json']?.schema;
+  const pathParams = op.parameters.filter(p => p.in === 'path');
+  const queryParams = op.parameters.filter(p => p.in === 'query');
   replace($('#operation-detail'),
     h('p', {}, h('code', { id: 'operation-line' }, `${method} ${path}`), ' — ', op.summary || ''),
     h('p', { class: 'small muted', id: 'operation-access' }, ACCESS_NOTE[access] || `Needs scope ${access}: an API key with it, a signed-in session, or a device credential holding dba:${access}.`));
@@ -121,7 +129,7 @@ function buildUrl() {
     return encodeURIComponent(value);
   });
   const url = new URL(filled, location.origin);
-  for (const param of (op.parameters || []).filter(p => p.in === 'query')) {
+  for (const param of op.parameters.filter(p => p.in === 'query')) {
     const value = form.elements[`query:${param.name}`]?.value.trim();
     if (value) url.searchParams.set(param.name, value);
   }

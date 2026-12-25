@@ -90,6 +90,11 @@ test('the API explorer explains each way to call, each operation\'s fields and t
   await page.getByLabel('Endpoint').selectOption({ label: await withPath.textContent() });
   await expect(page.locator('#parameters input').first()).toBeVisible();
   await expectHelp(page);
+  // A body and a path parameter the description keeps once, for the operations that share them.
+  await page.getByLabel('Endpoint').selectOption({ label: 'PATCH /api/v1/links/{id}' });
+  await expect(page.getByLabel('id (path)')).toBeVisible();
+  await expect(page.getByLabel('JSON body')).toHaveValue(/^\{/);
+  await expect(page.getByLabel(/^dry_run/)).toHaveCount(0);
 });
 
 test('the location page explains sampling, the samples and the report', async ({ page, context, request }) => {

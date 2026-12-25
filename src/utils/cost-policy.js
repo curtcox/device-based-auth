@@ -188,7 +188,16 @@ const COUNTED = {
   // Worker waits on the webhook, never a Durable Object. The cache row (≤ 256 answers, ~16 KB)
   // lives as long as the gate; its storage is prepaid for 13 months.
   address_check: { workerRequests: 0, doRequests: 2, rowWrites: 4, cpuMs: 4, storageKBMonths: 16 * 13 / 256, r2ClassA: 0 },
-  export: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 4, rowReads: 5000, cpuMs: 60, storageKBMonths: 0.5 * 13, r2ClassA: 0 })
+  export: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 4, rowReads: 5000, cpuMs: 60, storageKBMonths: 0.5 * 13, r2ClassA: 0 }),
+  // workload_exchange: an issue (the workload credential, its status index, records kept 13 months)
+  // plus the public request's own lookups: the registry's policy index and the policy (2 DO
+  // requests), the token's single-use row with its later prune and the policy's use counter (3
+  // rows), fetching the issuer's keys on a cache miss (two subrequests) and an RS256 verify (~5 ms).
+  // Members: workload_issue (GitHub), google_exchange, entra_exchange. The bearer form costs less
+  // (no credential record or status index; the policy's record is rewritten at most monthly).
+  // Apps Script is a google_exchange member: pinned client/sub checks are local and its
+  // bearer form uses the same rows, requests and issuer-key fetches as a service account.
+  workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 };
 
 /**
