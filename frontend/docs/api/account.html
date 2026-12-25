@@ -613,7 +613,7 @@
 </section>
 <section class="docs-op" id="get_api_v1_account_clerk_link" data-op="dba:op/get_api_v1_account_clerk_link">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/account/clerk-link</code></h2>
-<p>The Google and GitHub sign-ins that open this account: { items: [{ id, own, linked_at, accounts: [{ provider, name }] or null when the provider did not answer }] }. own: the one the account began with, which cannot be unlinked.</p>
+<p>The Google and GitHub sign-ins that open this account: { items: [{ id, own, linked_at, accounts: [{ provider, name }] or null when the provider did not answer }], moved_to }. moved_to: the account that the sign-in this one began with opens now, if it was moved. own: the one the account began with, which cannot be unlinked.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_account_clerk_link</code></dd></dl>
 <h3>Errors</h3>
 <p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>

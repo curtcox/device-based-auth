@@ -21,7 +21,7 @@
 <nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_account_clerk_link"><code>POST /api/v1/account/clerk-link</code></a></li><li><a href="#delete_api_v1_account_clerk_link"><code>DELETE /api/v1/account/clerk-link</code></a></li><li><a href="#delete_api_v1_account_clerk_link_id"><code>DELETE /api/v1/account/clerk-link/{id}</code></a></li><li><a href="#get_api_v1_account_recovery"><code>GET /api/v1/account/recovery</code></a></li><li><a href="#post_api_v1_account_recovery"><code>POST /api/v1/account/recovery</code></a></li><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
 <section class="docs-op" id="post_api_v1_account_clerk_link" data-op="dba:op/post_api_v1_account_clerk_link">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/account/clerk-link</code></h2>
-<p>Let the Google or GitHub sign-in holding this session open this account too ({ session_token }). An account may have several. Refused if that sign-in opens another account or has its own with money or credentials. Needs a recent sign-in.</p>
+<p>Let the Google or GitHub sign-in holding this session open this account too ({ session_token }). An account may have several. Refused if that sign-in was linked to another account. If it has a used account of its own, the refusal (clerk_user_has_account) says what stays there, and leave: true moves only the sign-in; that account must keep another way in. Needs a recent sign-in.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_account_clerk_link</code></dd></dl>
 <h3>Request body</h3><pre data-language="json"><code>{
  &quot;type&quot;: &quot;object&quot;,
@@ -32,6 +32,10 @@
   &quot;session_token&quot;: {
    &quot;type&quot;: &quot;string&quot;,
    &quot;description&quot;: &quot;The Clerk session token of the sign-in to link (from Clerk&#39;s browser SDK after signing in).&quot;
+  },
+  &quot;leave&quot;: {
+   &quot;type&quot;: &quot;boolean&quot;,
+   &quot;description&quot;: &quot;true: the sign-in may leave an account of its own that was used; nothing in that account moves.&quot;
   }
  }
 }</code></pre>

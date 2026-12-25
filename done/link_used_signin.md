@@ -1,14 +1,14 @@
 # Link a sign-in that already has an account of its own
 
-Status: **designed and decided 2026-12-24 (§4), not built.** Written to be picked up
-cold. Task: `^md-link-used-signin` in [TASKS.md](../TASKS.md), part of `^multi-device`.
+Status: **done** 2026-12-25, as designed (`src/durable-objects/account/moved-sign-in.js`,
+`src/api/clerk-link.js`, `frontend/js/dashboard-sign-ins.js`). Task: `^md-link-used-signin` in [TASKS.md](../TASKS.md), part of `^multi-device`.
 
 ## 1. The problem
 
 A person's real account is **A**. Their Google or GitHub sign-in opens another one, **B**, because it was
 used once by mistake. They want that sign-in to open A. `POST /api/v1/account/clerk-link` refuses with
 `clerk_user_has_account` as soon as B has a balance, any ledger row, or a credential or API key, live or not
-(`op_clerk_history`). Since `^md-ask-first` a sign-in no longer opens an account by itself, so new cases are
+(then `op_clerk_history`). Since `^md-ask-first` a sign-in no longer opens an account by itself, so new cases are
 rarer; the people who have B already are not helped by that.
 
 ## 2. What cannot be done

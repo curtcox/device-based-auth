@@ -42,10 +42,9 @@ const giveWayIn = () => inOld('POST', '/api/v1/settings/recovery-codes');
 describe('moving a sign-in that has an account of its own', () => {
   it('says what stays there first, and then moves only the sign-in', async () => {
     await giveWayIn();
-    env.ENVIRONMENT = 'local'; // without a domain proof
+    env.DOMAIN_FETCH = async () => Response.json({ account: OLD });
     const site = await inOld('POST', '/api/v1/audiences', { name: 'old.example', namespace: 'old', catalog: [{ action: 'old:read', description: 'Read' }] });
     expect(site.status, JSON.stringify(site.body)).toBe(200);
-    env.ENVIRONMENT = 'production';
     const before = (await inOld('GET', '/api/v1/account')).body.balance_microdollars;
     const asked = await move();
     expect(asked).toMatchObject({ status: 409, body: { code: 'clerk_user_has_account', other_account: {

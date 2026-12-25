@@ -93,6 +93,66 @@ for (const redirects of [false, true]) test(`DBA alone: adds a Google and a GitH
   expect(sent.slice(1)).toEqual([{ method: 'POST', by: 'DBA', body: { session_token: 'fresh' } }, { method: 'DELETE', by: 'DBA', path: '/api/v1/account/clerk-link/user_g' }]);
 });
 
+/** This device's account page, where the sign-in it adds has an account of its own; `answer` is the server's refusal. */
+async function addsUsedSignIn(page, request, code, other = {}) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const owner = uniqueName('move');
+  await fund(request, owner);
+  await becomeDashboardDevice(page, owner);
+  await page.evaluate(() => localStorage.setItem('stub-session', 'out'));
+  await googleSession(page, owner);
+  const sent = []; let items = [];
+  const other_account = { account: 'user_old', balance_microdollars: 1_250_000, devices: 2, keys: 1, sites: { count: 1, names: ['old.example'] }, ways_in: { sign_ins: 0, dashboard_devices: 1, recovery_codes: 10, recovery_gates: 0, verified_email: false }, ...other };
+  await page.route('**/api/v1/account/clerk-link**', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { items } });
+    sent.push(route.request().postDataJSON());
+    if (!sent.at(-1).leave) return route.fulfill({ status: 409, json: { error: 'It has an account of its own', code, other_account } });
+    items = [{ id: 'user_old', own: false, linked_at: Date.now(), accounts: [{ provider: 'google', name: 'old@gmail.com' }] }];
+    return route.fulfill({ json: { linked: true, left: 'user_old' } });
+  });
+  await page.goto('/app.html#account');
+  const add = page.getByRole('button', { name: 'Add a Google or GitHub sign-in' });
+  await add.click();
+  await expect(page.locator('#other-account')).toContainText('user_old');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expectHelp(page);
+  return { sent, add, session: () => page.evaluate(() => localStorage.getItem('stub-session')) };
+}
+
+test('a sign-in with an account of its own is moved only once the person has seen what stays there', async ({ page, request }) => {
+  const { sent, add, session } = await addsUsedSignIn(page, request, 'clerk_user_has_account');
+  await expect(page.locator('#other-account')).toContainText('$1.25');
+  await expect(page.locator('#other-account')).toContainText('2 devices, 1 API key and 1 site (old.example)');
+  await expect(page.locator('#other-account')).toContainText('Without this sign-in it opens with: 1 device signed in to its dashboard, 10 recovery codes.');
+  await page.getByRole('button', { name: 'Leave it there' }).click();
+  await expect(page.locator('#other-account')).toHaveCount(0);
+  await expect.poll(session).toBe('out');
+  expect(sent).toEqual([{ session_token: 'fresh' }]);
+  await add.click();
+  await page.getByRole('button', { name: 'Move the sign-in here' }).click();
+  await expect(page.locator('#sign-ins li')).toHaveText([/^Google, old@gmail\.com, added /]);
+  expect(sent.slice(1)).toEqual([{ session_token: 'fresh' }, { session_token: 'fresh', leave: true }]);
+  expect(await session()).toBe('out');
+});
+
+test('a sign-in that is the only way into its own account is not moved, and the page says what to do there', async ({ page, request }) => {
+  const { sent } = await addsUsedSignIn(page, request, 'other_account_needs_way_in', { ways_in: { sign_ins: 0, dashboard_devices: 0, recovery_codes: 0, recovery_gates: 0, verified_email: false } });
+  await expect(page.locator('#way-in-first')).toContainText('the only way into another account');
+  await expect(page.locator('#other-account')).toContainText('Without this sign-in nothing opens it.');
+  await expect(page.locator('#move-sign-in')).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+});
+
+test('an account whose own sign-in was moved says where it went', async ({ page, request }) => {
+  const owner = uniqueName('moved');
+  await fund(request, owner);
+  await becomeDashboardDevice(page, owner);
+  await googleSession(page, owner);
+  await page.route('**/api/v1/account/clerk-link', route => route.fulfill({ json: { items: [], moved_to: 'acct_NEW' } }));
+  await page.goto('/app.html#account');
+  await expect(page.locator('#sign-in-moved')).toContainText('now opens acct_NEW');
+});
+
 test('a browser signed in with Google is told to become a device before adding another sign-in', async ({ page, request }) => {
   const owner = uniqueName('needs-device');
   await fund(request, owner);

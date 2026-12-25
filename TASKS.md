@@ -136,8 +136,9 @@ the detail.
   Owner request 2026-12-22. A person's phone signed in with Google or GitHub and opened a second account instead of the one their computer uses; site sign-ins from it then went to the wrong account. The pages name the account only in small print.
   - [x] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude done:2026-12-24
   - [x] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude done:2026-12-24
-  - [/] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude after:md-several-signins,md-link-decide
-    Refused with clerk_user_has_account when that account has a balance, credentials or keys (clerk-link.js), which is the common case for someone with two accounts. Design: [todo/link_used_signin.md](todo/link_used_signin.md). Never loosens the recent sign-in either side needs.
+  - [x] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude after:md-several-signins,md-link-decide done:2026-12-25
+    Refused with clerk_user_has_account when that account has a balance, credentials or keys (clerk-link.js), which is the common case for someone with two accounts. Design: [done/link_used_signin.md](done/link_used_signin.md). Never loosens the recent sign-in either side needs.
+    The page shows what the other account keeps and moves only the sign-in once agreed; that account must keep another way in, its dashboard gate and network rule hold, both are told, unlinking gives it back. src/moved-sign-in.test.js, both-sign-ins.spec.js.
   - [x] Let one account have both Google and GitHub ^md-several-signins needs:js,tests who:claude done:2026-12-25
     One linked sign-in per account today; Google and GitHub with different email addresses open different accounts. Tests: add, list and remove each; the last way in cannot be removed.
     Account page lists each Google/GitHub sign-in by name, adds up to five and unlinks any one (GET/POST /account/clerk-link, DELETE …/{id}); src/clerk-link.test.js and both-sign-ins.spec.js. CLI 0.3.1 (problem reports drop the sign-in's id) waits for the next release.
@@ -149,6 +150,7 @@ the detail.
     Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Add the steps to docs/ops/live-checks.md first (claude).
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
     Owner 2026-12-24: it keeps another way in; its money and devices stay there
+  - [ ] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
