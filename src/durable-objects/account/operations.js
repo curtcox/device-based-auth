@@ -36,7 +36,7 @@ export const ACCOUNT_OPERATIONS = Object.freeze({
     'acknowledge-no-recovery'],
   AccountEmailAddress: ['email-verify-start', 'email-verify-check', 'email-verify-finish', 'email-remove',
     'email-recovery-start', 'email-recovery-confirm', 'email-recovery-cancel', 'email-recovery-status'],
-  AccountClerkLink: ['clerk-history', 'clerk-link', 'clerk-mark-linked', 'clerk-unmark-linked',
+  AccountClerkLink: ['clerk-history', 'clerk-link', 'clerk-sign-ins', 'clerk-mark-linked', 'clerk-unmark-linked',
     'clerk-unlink', 'clerk-gone'],
   AccountCompaction: [],
   AccountDormancy: [],

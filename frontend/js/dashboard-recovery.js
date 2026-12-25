@@ -5,9 +5,8 @@
  * email recoveries waiting, which any signed-in browser or device may cancel.
  */
 import { api } from './api.js';
-import { h, replace, money, date, notice, table, field } from './html.js';
+import { h, money, date, notice, table, field } from './html.js';
 import { state, flash, errorBox, confirmButton, busy, render, reveal } from './dashboard.js';
-import { clerkTokenForLinking } from './auth.js';
 import { labeled, withHelp, hint, describe } from './help.js';
 
 const EMAIL_LEVELS = [
@@ -83,46 +82,4 @@ export function recoverySection(r) {
       describe(h('button', { type: 'button', class: 'link', id: 'accept-no-recovery', onclick: async () => { await api('/api/v1/account/recovery', { method: 'POST', body: { acknowledge_no_recovery: true } }); await render(); } }, 'accept that'), acceptHelp), '.', h('br'), acceptHelp)
     : null;
   return [waiting, risk, h('p', { id: 'recovery-ways' }, ways.length ? `You can get back in with: ${ways.join('; ')}.` : 'You accepted having no way back in.')];
-}
-
-/**
- * A password (Clerk) sign-in for an account made without one, or unlinking it (task B9,
- * done/clerk_free_accounts.md §3.6). An account Clerk made opens with its own sign-in already.
- * @returns {{ nodes: any[], update: (confirmation: any) => void }} update: told whether this browser
- *   has confirmed it is the owner (GET /api/v1/session/confirmation; null when unknown)
- */
-export function signInSection(a) {
-  const out = h('div', {}); const still = nodes => ({ nodes, update: () => {} });
-  if (a.clerk_linked) {
-    return still([h('p', { id: 'clerk-link-state' }, 'A Google or GitHub sign-in also opens this account.'),
-      confirmButton('Unlink', 'Stop the Google or GitHub sign-in opening this account? You need another way in: a dashboard device, recovery codes, a passkey or a verified email address.', async () => {
-        try { await api('/api/v1/account/clerk-link', { method: 'DELETE' }); flash('success', 'Unlinked.'); await render(); } catch (error) { reveal(out, errorBox(error)); }
-      }, { help: 'Stops the Google or GitHub sign-in opening this account. It needs a recent sign-in, and it is refused while nothing else (a dashboard device, recovery codes, a passkey or a verified email address) can get you in.' }), out]);
-  }
-  if (a.created_via !== 'signup') return still([h('p', { class: 'muted' }, 'This account opens with the sign-in it was created with.')]);
-  if (!state.config.clerk_publishable_key) return still([h('p', { class: 'muted' }, 'This server has no Google or GitHub sign-in to add.')]);
-  const add = h('button', { type: 'button', id: 'clerk-link', onclick: async () => {
-    add.disabled = true;
-    try {
-      const session_token = await clerkTokenForLinking();
-      await api('/api/v1/account/clerk-link', { method: 'POST', body: { session_token } });
-      flash('success', 'Linked: that sign-in now opens this account too.'); await render();
-    } catch (error) { reveal(out, errorBox(error)); add.disabled = false; }
-  } }, 'Add a Google or GitHub sign-in');
-  const adding = [withHelp(add, 'Opens the sign-in window, then links the account you sign in with so it opens this one too. A security notice announces it.'), out];
-  const slot = h('div', { class: 'stack', id: 'clerk-link-step' });
-  let offered = null;
-  // Signing in first and being refused afterwards wastes the sign-in, so the button waits for the
-  // confirmation. The server checks it again; when it could not be read, the button is offered.
-  const update = c => {
-    const offer = !c || c.status === 'confirmed';
-    if (offer && offered) return;
-    offered = offer;
-    if (offer) { replace(slot, adding); return; }
-    const starts = c.status === 'waiting' ? c.first_passkey?.active_at : null;
-    replace(slot, notice('info', h('strong', {}, 'Confirm it is you first. '),
-      starts ? `You can do that once the passkey “${c.first_passkey.label}” starts, on ${date(starts)}. Signing in with Google or GitHub now would not count, because that sign-in does not open this account yet.`
-        : 'Use “Confirming it is you” above. The button to add a sign-in appears here once that is done.'));
-  };
-  return { nodes: [h('p', { class: 'muted' }, 'This account opens only with its devices. You can add a Google or GitHub sign-in as another way in, once you have confirmed it is you.'), slot], update };
 }

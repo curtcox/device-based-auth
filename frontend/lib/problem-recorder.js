@@ -29,7 +29,7 @@ const IDS_AFTER = {
     'enrollment-tokens push-subscriptions credentials devices step-ups address-lists area-lists hours-lists roles areas hours gates ' +
     'gate-links gate-requests audiences audience-takeovers audience-delegates keys spaces links trust-policies identities group-invites mutes ' +
     'assertion-issuers agent-keys oauth-clients webhooks responses batches vector_stores files sessions ssf installations routes ' +
-    'notifications lifecycle channels push directory').split(' ').map(name => [name, 1]))
+    'notifications lifecycle channels push directory clerk-link').split(' ').map(name => [name, 1]))
 };
 /** The API's own words that follow one of those. */
 const NOT_IDS = new Set(['location-handoffs/upload', 'identities/link', 'group-invites/settings', 'group-invites/mutes', 'agent-keys/exchange', 'webhooks/clerk',

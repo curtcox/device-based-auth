@@ -159,7 +159,7 @@
 <section id="password">
 <h2>Switching, or having both</h2>
 <ul>
-<li><strong>Add Google or GitHub to an account that uses DBA alone:</strong> on the <a href="/app.html#account">Account page</a>, press <strong>Add a Google or GitHub sign-in</strong>. The button appears once you have confirmed it is you in the last 10 minutes; while a <a href="#first-passkey">first passkey is waiting</a>, the page says when that will be. It also needs a Google or GitHub sign-in that does not already open a DBA account with a balance or credentials. You can unlink it later if you keep another way in. In the API: <code>POST /api/v1/account/clerk-link</code>.</li>
+<li><strong>Add a Google or GitHub sign-in</strong>, to an account that uses DBA alone or as a second one, so that Google and GitHub open the same account: on the <a href="/app.html#account">Account page</a>, press <strong>Add a Google or GitHub sign-in</strong>. The button appears once you have confirmed it is you in the last 10 minutes; while a <a href="#first-passkey">first passkey is waiting</a>, the page says when that will be. It also needs a Google or GitHub sign-in that does not already open a DBA account with a balance or credentials. A browser that is itself signed in with Google or GitHub has to be made a device first. The page lists each sign-in, such as “GitHub, @name”; an account may have five besides the one it began with, and you can unlink any of those while you keep another way in. In the API: <code>POST /api/v1/account/clerk-link</code>.</li>
 <li><strong>Stop needing Google or GitHub:</strong> sign in with it once more, add a passkey and save recovery codes, and make your browsers devices. Daily use then needs only DBA, and closing the Google or GitHub account never closes this one. An account that began with Google or GitHub keeps that sign-in as a way in; it cannot be unlinked.</li>
 </ul>
 <h3 id="remembered">When you have more than one account</h3>
@@ -194,7 +194,7 @@ dba --profile spare recover --account &quot;$account&quot; --code &quot;$code&qu
 <tr><td><code>POST /api/v1/settings/recovery-codes</code></td><td>Ten new one-time recovery codes, shown once; the old ones stop working. Needs a recent sign-in.</td></tr>
 <tr><td><code>POST</code>/<code>DELETE /api/v1/account/email</code>, <code>POST /api/v1/account/email/verify</code></td><td>Send a confirmation link to an address for security email and recovery, or remove it; the link's <code>token</code> verifies it.</td></tr>
 <tr><td><code>GET</code>/<code>POST /api/v1/push-subscriptions</code>, <code>DELETE …/{id}</code></td><td>Browsers that get security notices (Web Push, at most 5); free.</td></tr>
-<tr><td><code>POST</code>/<code>DELETE /api/v1/account/clerk-link</code></td><td>Link or unlink a Google or GitHub sign-in (through Clerk).</td></tr>
+<tr><td><code>GET</code>/<code>POST /api/v1/account/clerk-link</code>, <code>DELETE …/clerk-link/{id}</code></td><td>List, add or unlink Google and GitHub sign-ins (through Clerk).</td></tr>
 </tbody></table>
 <p>Schemas and every other route: <a href="/openapi.json">/openapi.json</a>.</p>
 </section>

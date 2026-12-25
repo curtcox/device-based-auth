@@ -23,6 +23,8 @@ export const GATE_AND_ACCOUNT_HINTS = {
   account_mismatch: { hint: 'Switch to the account the request names: the approval page offers it, and keeps the request open. If a site named an account you linked there, unlink it at the site to use this one instead.' },
   account_not_opened: { hint: 'Open any page that signs you in, such as the dashboard: it asks whether to create an account or use the one you have.' },
   already_linked: { hint: 'Nothing to do: that sign-in already opens this account.' },
+  too_many_sign_ins: { hint: 'Unlink a sign-in you no longer use on the Account page, then add this one.' },
+  sign_in_required: { hint: 'List them with GET /api/v1/account/clerk-link, and put the id of the one to unlink at the end of the address.' },
   not_linked: { hint: 'Nothing to unlink. To add a Google or GitHub sign-in, use the Account page.' },
   clerk_user_linked: { hint: 'Sign in with it to see which account it opens, and unlink it there first, or link a different sign-in here.' },
   clerk_user_has_account: { hint: 'That sign-in has an account with a balance or credentials of its own, and accounts are not merged. Link a different Google, GitHub or email sign-in.' },

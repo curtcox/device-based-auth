@@ -181,7 +181,7 @@ test('an account with no way in at all is offered a passkey that waits, without 
   const owner = uniqueName('reverify-stuck');
   await fund(request, owner);
   await becomeDashboardDevice(page, owner, '#gates');
-  await page.route(url => url.pathname === '/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), created_via: 'signup', clerk_linked: false } }); });
+  await page.route(url => url.pathname === '/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), google_or_github: false } }); });
   await page.getByRole('button', { name: 'Add authenticator app' }).click();
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
   await expect(page.locator('#reverify-no-gate')).toContainText('starts only after 72 hours');

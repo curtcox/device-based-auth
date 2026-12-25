@@ -27,6 +27,7 @@ import { AccountChangeRequests } from './account/change-requests.js';
 import { AccountRecovery } from './account/recovery.js';
 import { AccountEmailAddress } from './account/email-address.js';
 import { AccountClerkLink } from './account/clerk-link.js';
+import { anySignIn, linkedSignIns, opensFor } from './account/provider-sign-ins.js';
 import { AccountCompaction } from './account/compaction.js';
 import { AccountDormancy } from './account/dormancy.js';
 import { AccountEvents, SECURITY_CHANGES } from './account/account-events.js';
@@ -216,7 +217,7 @@ export class AccountDO {
    * With `ask_email` the answer's `email_wanted` says to read it from Clerk now.
    * `signup` ({ id, jkt }, from a paid sign-up: api/signup.js) binds a new account to the key that
    * signed up; it never attaches to an account that already exists. `link_sub` (a Clerk session or
-   * webhook naming this account through `dba_account`) must be the Clerk user linked here
+   * webhook naming this account through `dba_account`) must be a Clerk user linked here
    * (account/clerk-link.js); otherwise nothing is created and the session is refused.
    */
   async op_init({ account, rate, session, email, signup, link_sub, addr, existing, ask_email }, now) {
@@ -224,14 +225,14 @@ export class AccountDO {
     const address = email === undefined ? undefined : cleanEmailAddress(email);
     const result = await this.tx(async tx => {
       let profile = await tx.get('profile');
-      if (link_sub !== undefined) assert(profile?.clerk_sub === link_sub, 'invalid_auth', 'This sign-in is not linked to that account', 401);
+      if (link_sub !== undefined) assert(opensFor(profile, link_sub), 'invalid_auth', 'This sign-in is not linked to that account', 401);
       const opening = !profile || profile.never_opened === true;
       if (opening && existing) return {};
       const dashboard = session ? await dashboardState(tx, session, now) : undefined;
       const dashboard_net = session ? await this.dashboardNet(tx, session, addr, now) : undefined;
       if (opening) { profile = { ...(profile?.linked_to ? { linked_to: profile.linked_to } : {}), account, created_at: now, ...(signup ? { created_via: 'signup', signup: { id: signup.id, jkt: signup.jkt }, terms_accepted_at: now } : {}) }; await tx.put('profile', profile); }
       if (session) profile = await this.noteVisit(tx, profile, now);
-      if (address !== undefined) profile = await this.noteProviderEmail(tx, profile, address, now);
+      if (address !== undefined) profile = await this.noteProviderEmail(tx, profile, address, link_sub ?? account, now);
       const email_wanted = ask_email ? await this.wantsProviderEmail(tx, profile, opening, now) : false;
       return { ...profile, ...(opening ? { opened: true } : {}), dashboard, ...(dashboard_net ? { dashboard_net } : {}), ...(email_wanted ? { email_wanted } : {}) };
     });
@@ -260,7 +261,7 @@ export class AccountDO {
     return this.tx(async tx => {
       const profile = (await tx.get('profile')) || {};
       const state = await readBalance(tx, now, funds_check ? { flush: false } : undefined);
-      return { account: profile.account, created_at: profile.created_at, topup_url: topupUrl(this.env), ...(state.pre_tally_balance_microdollars ? { pre_tally_balance_microdollars: state.pre_tally_balance_microdollars } : {}), security_email_address: profile.email ?? null, security_email_source: profile.email ? profile.email_source ?? 'clerk' : null, security_email_pending: profile.email_pending && profile.email_pending.expires_at > now ? profile.email_pending.address : null, created_via: profile.created_via ?? 'clerk', clerk_linked: !!profile.clerk_sub, ...(profile.first_passkey ? { first_passkey: visibleFirstPasskey(profile.first_passkey) } : {}), ...(profile.takeovers ? { audience_takeovers: visibleTakeovers(profile.takeovers) } : {}), balance_microdollars: state.balance_microdollars, month: state.month, today: state.day };
+      return { account: profile.account, created_at: profile.created_at, topup_url: topupUrl(this.env), ...(state.pre_tally_balance_microdollars ? { pre_tally_balance_microdollars: state.pre_tally_balance_microdollars } : {}), security_email_address: profile.email ?? null, security_email_source: profile.email ? profile.email_source ?? 'clerk' : null, security_email_pending: profile.email_pending && profile.email_pending.expires_at > now ? profile.email_pending.address : null, created_via: profile.created_via ?? 'clerk', clerk_linked: linkedSignIns(profile).length > 0, google_or_github: anySignIn(profile), ...(profile.first_passkey ? { first_passkey: visibleFirstPasskey(profile.first_passkey) } : {}), ...(profile.takeovers ? { audience_takeovers: visibleTakeovers(profile.takeovers) } : {}), balance_microdollars: state.balance_microdollars, month: state.month, today: state.day };
     });
   }
 

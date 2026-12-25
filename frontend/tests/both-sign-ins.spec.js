@@ -2,7 +2,7 @@
 // signs in with Google or GitHub, and one that uses DBA alone. Approving and confirming are in
 // readiness.spec.js and reverify.spec.js; signing up and recovering with DBA alone in signup.spec.js.
 import { test, expect } from '@playwright/test';
-import { uniqueName, fund, signIn, separateVisitors, startEnrollment } from './helpers.js';
+import { becomeDashboardDevice, uniqueName, fund, separateVisitors, startEnrollment } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
@@ -56,36 +56,54 @@ test('Google or GitHub: someone who lost every device is sent to sign in, not to
   await expect(page.getByRole('heading', { name: 'Credentials', exact: true })).toBeVisible();
 });
 
-test('DBA alone: adds a Google or GitHub sign-in, and takes it away again', async ({ page, request }) => {
+for (const redirects of [false, true]) test(`DBA alone: adds a Google and a GitHub sign-in, and takes one away${redirects ? ', when signing in leaves the page' : ''}`, async ({ page, request }) => {
   const owner = uniqueName('link');
   await fund(request, owner);
-  await signIn(page, owner);
-  const popupEvent = page.waitForEvent('popup');
-  await page.getByRole('button', { name: 'Use this browser as a device for the dashboard' }).click();
-  const popup = await popupEvent;
-  await popup.getByRole('button', { name: /^Approve for/ }).click();
-  await expect(popup.getByText('You can close this window')).toBeVisible();
-  await page.evaluate(() => { localStorage.removeItem('dba-local-user'); localStorage.setItem('stub-session', 'out'); });
-  await googleSession(page, owner);
+  await becomeDashboardDevice(page, owner);
+  await page.evaluate(() => localStorage.setItem('stub-session', 'out'));
+  await googleSession(page, owner, { redirects });
   // The local server has no Google or GitHub: answer as one that does, and check what the page sends.
-  let linked = false; const sent = [];
-  await page.route('**/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), created_via: 'signup', clerk_linked: linked } }); });
-  await page.route('**/api/v1/session/confirmation', route => route.fulfill({ json: { account: 'acct_x', status: 'confirmed', confirmed_until: Date.now() + 600000, max_age_minutes: 10, gates: [], sign_in: linked, first_passkey: null, ways: { google_or_github: linked, recovery_codes_left: 0, recovery_email: null } } }));
-  await page.route('**/api/v1/account/clerk-link', route => {
-    const r = route.request(); sent.push({ method: r.method(), by: r.headers().authorization.split(' ')[0], body: r.postDataJSON() });
-    linked = r.method() === 'POST';
-    return route.fulfill({ json: { clerk_linked: linked } });
+  const known = [{ id: 'user_g', accounts: [{ provider: 'google', name: 'me@gmail.com' }] }, { id: 'user_h', accounts: [{ provider: 'github', name: 'me-hub' }] }];
+  let items = []; const sent = [];
+  await page.route('**/api/v1/account/clerk-link**', route => {
+    const r = route.request(); const path = new URL(r.url()).pathname;
+    if (r.method() === 'GET') return route.fulfill({ json: { items } });
+    sent.push({ method: r.method(), by: r.headers().authorization.split(' ')[0], ...(r.method() === 'POST' ? { body: r.postDataJSON() } : { path }) });
+    items = r.method() === 'POST' ? [...items, { ...known[items.length], own: false, linked_at: Date.now() }] : items.filter(item => !path.endsWith(item.id));
+    return route.fulfill({ json: { linked: items.length > 0 } });
   });
   await page.goto('/app.html#account');
-  await page.getByRole('button', { name: 'Add a Google or GitHub sign-in' }).click();
-  await expect(page.locator('#clerk-link-state')).toContainText('also opens this account');
-  // The device asked, and the sign-in was only what it sent.
+  const list = page.locator('#sign-ins li');
+  const add = page.getByRole('button', { name: 'Add a Google or GitHub sign-in' });
+  await add.click();
+  await expect(list).toHaveText([/^Google, me@gmail\.com, added /]);
+  // The sign-in was only what the device sent, and is over: the next one is chosen afresh.
   expect(sent).toEqual([{ method: 'POST', by: 'DBA', body: { session_token: 'fresh' } }]);
+  expect(await page.evaluate(() => localStorage.getItem('stub-session'))).toBe('out');
+  await add.click();
+  await expect(list).toHaveText([/^Google, me@gmail\.com, added /, /^GitHub, me-hub, added /]);
   await expectHelp(page);
-  await page.getByRole('button', { name: 'Unlink' }).click();
-  await page.getByRole('button', { name: 'Unlink' }).last().click();
-  await expect(page.locator('#clerk-link')).toBeVisible();
-  expect(sent.at(-1)).toMatchObject({ method: 'DELETE', by: 'DBA' });
+  // Once is enough: coming back later adds nothing.
+  await page.reload();
+  await expect(list).toHaveCount(2);
+  await list.first().getByRole('button', { name: 'Unlink' }).click();
+  await expect(list.first()).toContainText('Stop Google, me@gmail.com opening this account?');
+  await page.getByRole('button', { name: 'Yes, unlink' }).click();
+  await expect(list).toHaveText([/^GitHub, me-hub/]);
+  expect(sent.slice(1)).toEqual([{ method: 'POST', by: 'DBA', body: { session_token: 'fresh' } }, { method: 'DELETE', by: 'DBA', path: '/api/v1/account/clerk-link/user_g' }]);
+});
+
+test('a browser signed in with Google is told to become a device before adding another sign-in', async ({ page, request }) => {
+  const owner = uniqueName('needs-device');
+  await fund(request, owner);
+  await page.addInitScript(() => localStorage.setItem('stub-session', 'fresh'));
+  await googleSession(page, owner);
+  await page.goto('/app.html#account');
+  await expect(page.locator('#sign-ins')).toContainText('The account began with it, so it stays.');
+  await expect(page.locator('#sign-in-needs-device')).toContainText('make this browser a device first');
+  await expect(page.locator('#clerk-link')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Use this browser as a device for the dashboard' })).toBeVisible();
+  await expectHelp(page);
 });
 
 test('a server without Google or GitHub offers neither', async ({ page }) => {

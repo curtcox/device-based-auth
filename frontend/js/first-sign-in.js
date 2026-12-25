@@ -31,7 +31,7 @@ export function firstSignIn({ onSignedIn, another, known }) {
       'Signs this one out again and goes back to the sign-in choices. Use it if your account has another Google or GitHub sign-in. Nothing is created.')),
     h('p', {}, 'Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'),
     h('details', { class: 'more-help', id: 'link-first' }, h('summary', {}, 'Can this sign-in open the account I have?'),
-      h('p', {}, 'Yes, if that account was made with only a device. On a device that is signed in to it, open ', h('strong', {}, 'Account'), ' on the dashboard, press ', h('strong', {}, 'Add a Google or GitHub sign-in'), ', and choose this one. Then sign in here again.'),
+      h('p', {}, 'Yes. On a device that is signed in to that account, open ', h('strong', {}, 'Account'), ' on the dashboard, press ', h('strong', {}, 'Add a Google or GitHub sign-in'), ', and choose this one. Then sign in here again.'),
       h('p', {}, 'Do it before you create a new account here: a sign-in that has an account in use cannot be added to another.')),
     h('h3', {}, 'No, I am new here'),
     h('div', { class: 'actions' }, withHelp(create, 'Opens a new, empty account, and this sign-in opens it from now on. It shares nothing with any other account you have: not the balance, the devices or the sites. Free.')), said);

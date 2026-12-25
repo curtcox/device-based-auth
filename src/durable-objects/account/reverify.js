@@ -1,3 +1,4 @@
+import { anySignIn, opensFor } from './provider-sign-ins.js';
 import { assert } from '../../utils/errors.js';
 import { FACTOR_KINDS, gateActive, gateKey } from '../gates.js';
 import { answerRequest, gateSignature, howPassed, requestKey } from '../gate-requests.js';
@@ -34,7 +35,7 @@ export class AccountReverify {
       sign_in_gated: !!(await this.storage.get('signin_gates'))?.dashboard?.length,
       first_passkey: wait ? visibleFirstPasskey(wait) : null,
       ways: {
-        google_or_github: profile?.created_via !== 'signup' || !!profile.clerk_sub,
+        google_or_github: anySignIn(profile),
         recovery_codes_left: (await this.storage.get('recovery'))?.hashes?.length ?? 0,
         recovery_email: profile?.email_source === 'verified' && profile.email ? profile.email : null
       }
@@ -51,7 +52,7 @@ export class AccountReverify {
     return this.tx(async tx => {
       const cred = await tx.get(`cred:${cid}`);
       assert(cred && !cred.revoked_at, 'revoked', 'Credential has been revoked', 401);
-      assert(sub === account || (await tx.get('profile'))?.clerk_sub === sub, 'other_account_sign_in', 'That Google or GitHub sign-in does not open this account', 403);
+      assert(sub === account || opensFor(await tx.get('profile'), sub), 'other_account_sign_in', 'That Google or GitHub sign-in does not open this account', 403);
       assert(!(await tx.get('signin_gates'))?.dashboard?.length, 'sign_in_needs_gate', 'This account asks a gate at every dashboard sign-in, so a sign-in alone cannot confirm it is you', 403);
       cred.reverified_at = Math.max(cred.reverified_at ?? 0, Math.min(signed_in_at, now));
       await tx.put(`cred:${cid}`, cred);

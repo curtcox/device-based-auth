@@ -49,7 +49,7 @@ export async function noGateHelp(again) {
   const codes = recovery.recovery_codes_left;
   const recover = text => h('a', { href: '/recover.html', target: '_blank', rel: 'noopener' }, text);
   const ways = [
-    account.clerk_linked || account.created_via !== 'signup' ? ['sign in on the ', h('a', { href: '/app.html', target: '_blank', rel: 'noopener' }, 'dashboard'), ' with Google or GitHub'] : null,
+    account.google_or_github ? ['sign in on the ', h('a', { href: '/app.html', target: '_blank', rel: 'noopener' }, 'dashboard'), ' with Google or GitHub'] : null,
     codes ? [recover('recover the account'), ` with one of your ${codes} unused recovery code${codes === 1 ? '' : 's'}`] : null,
     recovery.recovery_email ? [recover('recover the account'), ` by email to ${recovery.recovery_email} (this one takes 72 hours)`] : null
   ].filter(Boolean);

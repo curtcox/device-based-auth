@@ -1,3 +1,4 @@
+import { anySignIn } from './provider-sign-ins.js';
 import { assert } from '../../utils/errors.js';
 import { gateActive, gateKey } from '../gates.js';
 import { noticeText } from '../../services/push.js';
@@ -41,7 +42,7 @@ export class AccountFirstPasskey {
     const profile = await tx.get('profile');
     assert(!profile?.first_passkey, 'first_passkey_waiting', 'A passkey is already waiting to start; cancel it to ask again', 409, { active_at: profile?.first_passkey?.active_at });
     const ways = [];
-    if (profile?.created_via !== 'signup' || profile.clerk_sub) ways.push('its Google or GitHub sign-in');
+    if (anySignIn(profile)) ways.push('its Google or GitHub sign-in');
     if ((await tx.get('recovery'))?.hashes?.length) ways.push('a recovery code');
     if (profile?.email_source === 'verified' && profile.email) ways.push('its verified email address');
     ways.push(...await otherGates(tx, device_id, except));

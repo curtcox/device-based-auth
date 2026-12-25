@@ -1,3 +1,4 @@
+import { linkedSignIns, withSignIns } from './provider-sign-ins.js';
 import { readBalance } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
 import { rpc } from '../../utils/rpc.js';
@@ -43,8 +44,8 @@ function keepsOpen(key, row, now) {
  * A Clerk user's own account can always be opened again: the same sign-in opens the same account
  * id, empty, and with it any money they hold in tally outside the DBA allowance. An account made
  * by paying is reached only through DBA, so it closes only once tally says it holds no money at
- * all, and keeps what could open it again (unused recovery codes, a linked Clerk sign-in) in case
- * money still arrives, such as a transfer.
+ * all, and keeps unused recovery codes, which could open it again in case money still arrives, such
+ * as a transfer. Either keeps its linked sign-ins.
  *
  * Closing deletes the account's other records except revoked devices (a revoked key must never
  * come back without a recent sign-in) and a profile that says when it closed. An address verified
@@ -141,7 +142,7 @@ export class AccountDormancy {
       const paid = madeByPaying(profile.account);
       const gone = [...await tx.list({})].filter(([key, row]) => key !== 'profile' && !(paid && key === 'recovery') && !(key.startsWith('device:') && row.revoked_at)).map(([key]) => key);
       for (let i = 0; i < gone.length; i += 128) await tx.delete(gone.slice(i, i + 128));
-      await tx.put('profile', { account: profile.account, created_at: profile.created_at, closed_at: now, ...(paid && profile.created_via ? { created_via: profile.created_via } : {}), ...(paid && profile.clerk_sub ? { clerk_sub: profile.clerk_sub } : {}), ...(release ? { release_email: release } : {}) });
+      await tx.put('profile', { account: profile.account, created_at: profile.created_at, closed_at: now, ...(paid && profile.created_via ? { created_via: profile.created_via } : {}), ...withSignIns({}, linkedSignIns(profile)), ...(release ? { release_email: release } : {}) });
       return true;
     });
   }

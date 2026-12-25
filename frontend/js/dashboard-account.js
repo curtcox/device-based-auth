@@ -8,7 +8,8 @@ import { api } from './api.js';
 import { signedInLabel, currentDevice } from './auth.js';
 import { h, replace, usd, money, num, date, badge, notice, table, dl, field } from './html.js';
 import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
-import { emailSection, recoverySection, signInSection } from './dashboard-recovery.js';
+import { emailSection, recoverySection } from './dashboard-recovery.js';
+import { signInSection } from './dashboard-sign-ins.js';
 import { identitiesSection } from './dashboard-identities.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint } from './help.js';
 
@@ -114,13 +115,13 @@ function pushSection(subscriptions) {
 
 /** Page #account: balance, deposits, budget limits, security notices and emails, dashboard device. */
 export async function accountView() {
-  const [a, settings, subscriptions, recovery] = await Promise.all([api('/api/v1/account'), api('/api/v1/account/settings').catch(() => null), api('/api/v1/push-subscriptions').catch(() => null), api('/api/v1/account/recovery').catch(() => null)]); state.accountInfo = a;
+  const [a, settings, subscriptions, recovery, signIns] = await Promise.all([api('/api/v1/account'), api('/api/v1/account/settings').catch(() => null), api('/api/v1/push-subscriptions').catch(() => null), api('/api/v1/account/recovery').catch(() => null), api('/api/v1/account/clerk-link').catch(() => null)]); state.accountInfo = a;
   const kinds = Object.keys(a.month?.by_kind || {});
   const aggregates = Object.entries(a.today?.aggregates || {});
   const deposit = state.config.local ? localDeposit() : cardDeposit();
   const device = currentDevice();
   const linked = await identitiesSection();
-  const signIn = signInSection(a);
+  const signIn = signInSection(signIns);
   const confirming = confirmationSection(() => api('/api/v1/session/confirmation'), c => signIn.update(c));
   confirming.refresh();
   return [
@@ -153,7 +154,7 @@ export async function accountView() {
     h('h2', {}, 'Linked accounts'), linked,
     recovery ? [h('h2', {}, 'Getting back in'), recoverySection(recovery)] : null,
     h('h2', { id: 'confirming' }, 'Confirming it is you'), confirming.box,
-    h('h2', {}, 'Google or GitHub sign-in'), signIn.nodes,
+    h('h2', {}, 'Google and GitHub sign-ins'), signIn.nodes,
     h('h2', {}, 'Accounts this browser remembers'), rememberedSection(),
     h('h2', {}, 'Sign in with this browser'),
     device

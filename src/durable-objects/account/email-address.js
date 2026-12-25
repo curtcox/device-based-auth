@@ -5,6 +5,7 @@ import { signToken } from '../../auth/tokens.js';
 import { readBalance, requireFunds } from '../ledger.js';
 import { cleanEmailAddress, emailConfigured, emailLine } from '../../services/email.js';
 import { recentRecoveryStarts, withRecoveryStart } from './recovery.js';
+import { ownsEmail } from './provider-sign-ins.js';
 import { DAY, HOUR } from '../../utils/time.js';
 import { EMAIL_RECOVERY_WAIT_MS, EMAIL_LINK_MS } from '../../utils/limits.js';
 
@@ -29,13 +30,14 @@ const emailKey = id => `emailrec:${id}`;
 export class AccountEmailAddress {
   /**
    * Keep the primary address the sign-in provider verified (null: it has none), and audit a
-   * change. One devicebasedauth.org verified itself is never replaced by the provider's.
+   * change. One devicebasedauth.org verified itself is never replaced by the provider's, nor one
+   * that came with one sign-in by that of another (`from`: whose it is).
    */
-  async noteProviderEmail(tx, profile, address, now) {
-    const { email_asked_at: asked, email, email_source, ...rest } = profile;
-    const keep = email_source === 'verified' || (email ?? null) === address;
+  async noteProviderEmail(tx, profile, address, from, now) {
+    const { email_asked_at: asked, email, email_source, email_sub, ...rest } = profile;
+    const keep = email_source === 'verified' || (email ?? null) === address || !ownsEmail(profile, from);
     if (keep && asked === undefined) return profile;
-    const next = { ...rest, ...(keep ? { ...(email ? { email, email_source } : {}) } : address ? { email: address, email_source: 'clerk' } : {}) };
+    const next = { ...rest, ...(keep ? { ...(email ? { email, email_source } : {}), ...(email_sub ? { email_sub } : {}) } : address ? { email: address, email_source: 'clerk', email_sub: from } : {}) };
     await tx.put('profile', next);
     if (!keep) await this.audit(tx, now, 'account.email_changed', { had_address: !!email, has_address: !!address });
     return next;
@@ -98,7 +100,7 @@ export class AccountEmailAddress {
       const profile = await tx.get('profile');
       const pending = profile?.email_pending;
       assert(pending && pending.nonce === nonce && pending.expires_at > now, 'invalid_link', 'This link is not valid any more; ask for a new one on the Account page', 410);
-      const { email_pending: _done, ...rest } = profile;
+      const { email_pending: _done, email_sub: _from, ...rest } = profile;
       await tx.put('profile', { ...rest, email: pending.address, email_source: 'verified' });
       await this.audit(tx, now, 'account.email_changed', { had_address: !!profile.email, has_address: true, source: 'verified' });
       return { security_email_address: pending.address, security_email_source: 'verified' };
@@ -110,7 +112,7 @@ export class AccountEmailAddress {
     return this.tx(async tx => {
       const profile = await tx.get('profile');
       if (!profile?.email) return { removed: null };
-      const { email, email_source: source, email_pending: _p, ...rest } = profile;
+      const { email, email_source: source, email_sub: _f, email_pending: _p, ...rest } = profile;
       await tx.put('profile', rest);
       await this.audit(tx, now, 'account.email_changed', { had_address: true, has_address: false });
       return { removed: email, source: source ?? 'clerk' };

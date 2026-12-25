@@ -6,13 +6,25 @@ export function verifiedAddress(user) {
   return primary?.verification?.status === 'verified' ? primary.email_address : null;
 }
 
-/** A user's verified primary address (null: none), or undefined when Clerk did not answer. */
-export async function clerkUserEmail(env, userId) {
+/** A Clerk user, or undefined when Clerk did not answer. */
+async function clerkUser(env, userId) {
   const doFetch = typeof env.CLERK_FETCH === 'function' ? env.CLERK_FETCH : fetch;
   try {
     const response = await doFetch(`https://api.clerk.com/v1/users/${encodeURIComponent(userId)}`, { headers: { Authorization: `Bearer ${env.CLERK_SECRET_KEY}` }, signal: AbortSignal.timeout(3000) });
-    return response.ok ? verifiedAddress(await response.json()) : undefined;
+    return response.ok ? await response.json() : undefined;
   } catch { return undefined; }
+}
+
+/** A user's verified primary address (null: none), or undefined when Clerk did not answer. */
+export async function clerkUserEmail(env, userId) {
+  const user = await clerkUser(env, userId);
+  return user && verifiedAddress(user);
+}
+
+/** What a user signs in with, to tell one sign-in from another: [{ provider: 'google' | 'github', name }]; null when Clerk did not answer. */
+export async function clerkUserAccounts(env, userId) {
+  const user = await clerkUser(env, userId);
+  return user ? (user.external_accounts ?? []).map(a => ({ provider: String(a.provider).replace('oauth_', ''), name: (a.provider === 'oauth_github' && a.username) || a.email_address || null })) : null;
 }
 
 /**

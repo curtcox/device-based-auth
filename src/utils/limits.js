@@ -62,3 +62,6 @@ export const LOCATION_HANDOFF_LIMITS = Object.freeze({ bytes: 1024 * 1024, lifet
  * added an hour, which are free.
  */
 export const PAIRING_LIMITS = Object.freeze({ codeMs: 2 * MINUTE, decideMs: 10 * MINUTE, keepMs: 15 * MINUTE, codesPerHour: 60, claimsPerMinute: 10, devicesPerHour: 10 });
+
+/** Google and GitHub sign-ins an account may have besides the one it began with. */
+export const LINKED_SIGN_INS = 5;

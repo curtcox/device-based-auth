@@ -216,26 +216,8 @@ export async function reauthenticate() {
 }
 
 /**
- * A Clerk session token for linking a password sign-in to this account (task B9): loads Clerk
- * if needed, opens its sign-up window when nobody is signed in to it, and waits for the sign-in.
- * The dashboard keeps using this browser's device; the token is only sent to be linked.
- */
-export async function clerkTokenForLinking() {
-  const config = await getConfig();
-  if (!config.clerk_publishable_key) throw new Error('This server has no Google or GitHub sign-in');
-  clerk ||= await loadClerk(config.clerk_publishable_key);
-  if (!clerk.user) {
-    await new Promise(resolve => {
-      const stop = clerk.addListener(({ user }) => { if (user) { stop?.(); resolve(); } });
-      clerk.openSignUp({});
-    });
-  }
-  return clerk.session.getToken();
-}
-
-/**
- * The session token of a Google or GitHub sign-in made now, to prove it is the owner at a browser
- * signed in as a device (confirm-sign-in.js). An older session is ended first, since only a fresh
+ * The session token of a Google or GitHub sign-in made now, to use once at a browser signed in as a
+ * device (sign-in-trip.js). An older session is ended first, since only a fresh
  * one counts. Signing in may leave the page: with `fresh` false it picks up the sign-in on return.
  */
 export async function clerkSignInToken({ fresh }) {

@@ -100,7 +100,6 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
     // An empty account the new user's first sign-in opened is fine.
     await rpc(env.ACCOUNTS, 'user_fresh', 'init', { account: 'user_fresh', email: 'fresh@example.com' });
     expect((await link('user_fresh')).body.linked).toBe(true);
-    expect((await link('user_other')).body.code).toBe('already_linked');
     expect(clerkCalls).toHaveLength(1);
     t += 11 * MINUTE;
     expect((await link('user_fresh')).body.code).toBe('reverification_required');
@@ -155,6 +154,96 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
     expect((await call(env, 'GET', '/api/v1/whoami', { auth: bearer('user_new', { dba_account: signed.account }) })).body.account).toBe(signed.account);
     // The first account no longer opens with it.
     expect((await call(env, 'GET', '/api/v1/whoami', { auth: bearer('user_new', { dba_account: account }) })).body.code).toBe('invalid_auth');
+  });
+});
+
+describe('several sign-ins on one account (^md-several-signins)', () => {
+  const PROFILES = { user_g: { email: 'me@gmail.com', external_accounts: [{ provider: 'oauth_google', email_address: 'me@gmail.com' }] }, user_h: { email: 'me@work.example', external_accounts: [{ provider: 'oauth_github', username: 'me-hub', email_address: 'me@work.example' }] } };
+  const opens = async (sub, to = account) => (await call(env, 'GET', '/api/v1/whoami', { auth: bearer(sub, { dba_account: to }) })).body.account;
+  const list = async (by = as) => (await by('GET', '/api/v1/account/clerk-link')).body.items;
+  const unlink = (id, by = as) => by('DELETE', `/api/v1/account/clerk-link${id ? `/${id}` : ''}`);
+  const address = async () => (await as('GET', '/api/v1/account')).body.security_email_address;
+  beforeEach(() => {
+    env.CLERK_FETCH = async (url, init = {}) => {
+      const sub = url.split('/users/')[1].split('/')[0];
+      return Response.json(init.method === 'PATCH' ? {} : userEvent('x', sub, PROFILES[sub]).data && { ...userEvent('x', sub, PROFILES[sub]).data, external_accounts: PROFILES[sub]?.external_accounts });
+    };
+  });
+
+  it('each opens the account, is listed by what its owner knows it by, and is unlinked by itself', async () => {
+    await link('user_g'); t += 1000; await link('user_h'); await link('user_h');
+    expect([await opens('user_g'), await opens('user_h')]).toEqual([account, account]);
+    expect(await list()).toEqual([
+      { id: 'user_g', own: false, linked_at: t - 1000, accounts: [{ provider: 'google', name: 'me@gmail.com' }] },
+      { id: 'user_h', own: false, linked_at: t, accounts: [{ provider: 'github', name: 'me-hub' }] }]);
+    expect((await unlink()).body.code).toBe('sign_in_required');
+    expect((await unlink('user_x')).body.code).toBe('not_linked');
+    expect((await unlink('user_g')).body).toMatchObject({ linked: true, unlinked: 'user_g' });
+    expect([await opens('user_g'), await opens('user_h')]).toEqual([undefined, account]);
+    // Freed, it can be linked again.
+    expect((await link('user_g')).body.linked).toBe(true);
+    // Clerk does not answer: they are still listed.
+    env.CLERK_FETCH = async () => new Response('down', { status: 503 });
+    expect((await list()).map(s => s.accounts)).toEqual([null, null]);
+  });
+
+  it('keeps the last way in, whichever it is', async () => {
+    await link('user_g'); await link('user_h');
+    const clerk = (method, path) => call(env, method, path, { auth: bearer('user_g', { dba_account: account }) });
+    const [device] = (await clerk('GET', '/api/v1/devices')).body.items;
+    await clerk('POST', `/api/v1/devices/${device.id}/revoke`);
+    expect((await unlink('user_h', clerk)).body.linked).toBe(true);
+    expect((await unlink('user_g', clerk)).body.code).toBe('no_other_way_in');
+    expect(await opens('user_g')).toBe(account);
+  });
+
+  it('holds five at most, and needs a recent sign-in to add or remove one', async () => {
+    for (let i = 0; i < 5; i++) expect((await link(`user_${i}`)).body.linked).toBe(true);
+    expect((await link('user_6')).body.code).toBe('too_many_sign_ins');
+    t += 11 * MINUTE;
+    expect((await unlink('user_1')).body.code).toBe('reverification_required');
+  });
+
+  it('does not let one sign-in replace the address that came with another, and moves on when that one goes', async () => {
+    await link('user_g'); await link('user_h');
+    const tell = (sub, email = PROFILES[sub].email) => webhook(userEvent('user.updated', sub, { email, linked: account }));
+    await tell('user_g'); await tell('user_h');
+    expect(await address()).toBe('me@gmail.com');
+    await tell('user_g', 'new@gmail.com');
+    expect(await address()).toBe('new@gmail.com');
+    await unlink('user_h');
+    expect(await address()).toBe('new@gmail.com');
+    await link('user_h'); await unlink('user_g');
+    expect(await address()).toBe('me@work.example');
+    await webhook(userEvent('user.deleted', 'user_h'));
+    expect(await address()).toBeNull();
+    expect(await list()).toEqual([]);
+  });
+
+  it('an account that began with Google adds GitHub, and keeps its own sign-in', async () => {
+    const own = (method, path, options) => call(env, method, path, { auth: bearer('user_g'), ...options });
+    await own('POST', '/api/v1/account');
+    expect((await own('POST', '/api/v1/account/clerk-link', { body: { session_token: session('user_h') } })).body.linked).toBe(true);
+    expect(await opens('user_h', 'user_g')).toBe('user_g');
+    expect((await list(own)).map(s => [s.id, s.own])).toEqual([['user_g', true], ['user_h', false]]);
+    expect((await unlink('user_g', own)).body.code).toBe('not_linked');
+    // Its own sign-in is closed at Clerk: the other one is then all there is, and stays.
+    await webhook(userEvent('user.deleted', 'user_g'));
+    const github = (method, path) => call(env, method, path, { auth: bearer('user_h', { dba_account: 'user_g' }) });
+    expect((await list(github)).map(s => s.id)).toEqual(['user_h']);
+    expect((await unlink('user_h', github)).body.code).toBe('no_other_way_in');
+  });
+
+  it('reads the one sign-in an older account had', async () => {
+    await link('user_g');
+    const data = env.ACCOUNTS.get(account).storage.rows;
+    const { sign_ins: _new, ...profile } = data.get('profile');
+    data.set('profile', { ...profile, clerk_sub: 'user_g' });
+    expect(await opens('user_g')).toBe(account);
+    await link('user_h');
+    expect((await list()).map(s => s.id)).toEqual(['user_g', 'user_h']);
+    expect((await unlink('user_g')).body.linked).toBe(true);
+    expect(await opens('user_g')).toBeUndefined();
   });
 });
 

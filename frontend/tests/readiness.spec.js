@@ -133,7 +133,7 @@ test('DBA alone: a passkey still waiting is explained before anything is pressed
   await becomeDashboardDevice(page, owner);
   const active_at = Date.now() + 70 * 3600000;
   const first_passkey = { gate: 'gate_x', label: 'Account passkey', requested_at: active_at - 72 * 3600000, active_at };
-  await page.route('**/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), created_via: 'signup', clerk_linked: false, first_passkey } }); });
+  await page.route('**/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), google_or_github: false, first_passkey } }); });
   await page.route('**/api/v1/enrollments/readiness', async route => { const response = await route.fetch(); const json = await response.json(); await route.fulfill({ response, json: { ...json, ...(json.confirmation ? { confirmation: { ...json.confirmation, status: 'waiting', first_passkey, ways: { google_or_github: false, recovery_codes_left: 0, recovery_email: null } } } : {}) } }); });
   const start = await startEnrollment(request, ADMIN);
   await page.goto(`/approve.html#${start.request}`);
@@ -160,7 +160,7 @@ test('DBA alone: adding a Google or GitHub sign-in is offered only once it is yo
   const ways = { google_or_github: false, recovery_codes_left: 0, recovery_email: null };
   let state = { status: 'waiting', confirmed_until: null, first_passkey };
   await page.route('**/api/public/config', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), clerk_publishable_key: 'pk_test_stub' } }); });
-  await page.route('**/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), created_via: 'signup', clerk_linked: false, first_passkey } }); });
+  await page.route('**/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), google_or_github: false, first_passkey } }); });
   await page.route('**/api/v1/session/confirmation', route => route.fulfill({ json: { account: 'acct_x', max_age_minutes: 10, gates: [], sign_in: false, ways, ...state } }));
   await page.goto('/app.html#account');
   const starts = await page.evaluate(at => new Date(at).toLocaleString(), active_at);

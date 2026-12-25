@@ -195,7 +195,7 @@ describe('dormant accounts made by paying (^dormant-signup-accounts)', () => {
     await account.storage.put('profile', { ...(await profile()), clerk_sub: 'user_linked' });
     await runToClose();
     await account.op_init({ account: PAID, session: 'sess', link_sub: 'user_linked' }, T0 + DORMANT_AFTER_MS + DAY);
-    expect(await profile()).toMatchObject({ account: PAID, clerk_sub: 'user_linked' });
+    expect(await profile()).toMatchObject({ account: PAID, sign_ins: [{ sub: 'user_linked' }] });
     expect(await profile()).not.toHaveProperty('closed_at');
   });
 

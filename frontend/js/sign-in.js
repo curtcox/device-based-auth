@@ -171,7 +171,7 @@ async function providerButton(arrived) {
   const button = h('button', { type: 'button', onclick: () => { if (account) noteStart(); open(); } }, 'Sign in with Google or GitHub');
   return [withHelp(button, `Opens the sign-in window, run for us by Clerk, and brings you back to this page. ${account
     ? `If it opens another account than ${account}, or none, you are signed out again and no account is created. Use this only if that account has a Google or GitHub sign-in.`
-    : 'If that sign-in has no account yet, you are asked before one is created. An account that uses only its devices opens with it once you add the sign-in on the Account page.'}`),
+    : 'If that sign-in has no account yet, you are asked before one is created. An account you have already opens with it once you add the sign-in on its Account page.'}`),
   h('p', { class: 'muted small' }, 'After your first sign-in you can make this browser a device and sign in with it instead.')];
 }
 

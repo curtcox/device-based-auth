@@ -2,7 +2,7 @@ import { PUBLIC, SESSION } from '../auth/scopes.js';
 import { startSignup, completeSignup, devSignupPaid } from './signup.js';
 import { recoverAccount, completeRecovery, confirmEmailRecovery, accountRecovery } from './recovery.js';
 import { accountEmail, verifyEmail } from './email-address.js';
-import { clerkLink, openAccount } from './clerk-link.js';
+import { linkSignIn, openAccount, signInsHere, unlinkSignIn } from './clerk-link.js';
 
 const V1 = '/api/v1';
 
@@ -21,8 +21,10 @@ export const SIGN_UP_ROUTES = [
   { method: 'POST', path: `${V1}/account/email`, access: SESSION, handler: 'account-email' },
   { method: 'DELETE', path: `${V1}/account/email`, access: SESSION, handler: 'account-email' },
   { method: 'POST', path: `${V1}/account/email/verify`, access: PUBLIC, handler: 'email-verify' },
+  { method: 'GET', path: `${V1}/account/clerk-link`, access: SESSION, handler: 'clerk-links' },
   { method: 'POST', path: `${V1}/account/clerk-link`, access: SESSION, handler: 'clerk-link' },
-  { method: 'DELETE', path: `${V1}/account/clerk-link`, access: SESSION, handler: 'clerk-link' },
+  { method: 'DELETE', path: `${V1}/account/clerk-link`, access: SESSION, handler: 'clerk-unlink' },
+  { method: 'DELETE', path: `${V1}/account/clerk-link/:id`, access: SESSION, handler: 'clerk-unlink' },
   { method: 'GET', path: `${V1}/account/recovery`, access: SESSION, handler: 'account-recovery' },
   { method: 'POST', path: `${V1}/account/recovery`, access: SESSION, handler: 'account-recovery' }
 ];
@@ -37,6 +39,8 @@ export const SIGN_UP_HANDLERS = {
   'account-email': (route, request, env, auth) => accountEmail(request, env, auth),
   'email-verify': (route, request, env) => verifyEmail(request, env),
   'open-account': (route, request, env, auth) => openAccount(auth),
-  'clerk-link': (route, request, env, auth) => clerkLink(request, env, auth),
+  'clerk-links': (route, request, env, auth) => signInsHere(env, auth),
+  'clerk-link': (route, request, env, auth) => linkSignIn(request, env, auth),
+  'clerk-unlink': (route, request, env, auth) => unlinkSignIn(route, env, auth),
   'account-recovery': (route, request, env, auth) => accountRecovery(request, env, auth)
 };

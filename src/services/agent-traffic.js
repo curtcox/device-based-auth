@@ -35,7 +35,7 @@ export const SENSITIVE_ROUTES = Object.freeze(new Set([
   `POST ${V1}/audience-delegates/:name`, `POST ${V1}/audience-delegates/:name/accept`,
   `POST ${V1}/gates`, `POST ${V1}/gates/:id/activate`, `DELETE ${V1}/gates/:id`, `PUT ${V1}/settings/sign-in-gates`,
   `POST ${V1}/settings/recovery-codes`, `POST ${V1}/account/recovery`, `POST ${V1}/account/email`, `DELETE ${V1}/account/email`,
-  `POST ${V1}/account/clerk-link`, `DELETE ${V1}/account/clerk-link`, `PATCH ${V1}/account/settings`,
+  `POST ${V1}/account/clerk-link`, `DELETE ${V1}/account/clerk-link`, `DELETE ${V1}/account/clerk-link/:id`, `PATCH ${V1}/account/settings`,
   `POST ${V1}/push-subscriptions`, `DELETE ${V1}/push-subscriptions/:id`,
   `POST ${V1}/recover`, `POST ${V1}/recover/complete`, `POST ${V1}/recover/email-link`,
   'POST /oauth/authorize'
