@@ -138,7 +138,7 @@ the detail.
   - [x] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude done:2026-12-24
   - [ ] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude after:md-several-signins,md-link-decide
     Refused with clerk_user_has_account when that account has a balance, credentials or keys (clerk-link.js), which is the common case for someone with two accounts. Design: [todo/link_used_signin.md](todo/link_used_signin.md). Never loosens the recent sign-in either side needs.
-  - [ ] Let one account have both Google and GitHub ^md-several-signins needs:js,tests who:claude
+  - [/] Let one account have both Google and GitHub ^md-several-signins needs:js,tests who:claude
     One linked sign-in per account today; Google and GitHub with different email addresses open different accounts. Tests: add, list and remove each; the last way in cannot be removed.
   - [x] Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude done:2026-12-24
   - [ ] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests
@@ -146,7 +146,8 @@ the detail.
   - [ ] Run those tests in WebKit at phone size ^md-webkit needs:js,tests who:claude after:md-join-tests
   - [ ] Check on a real iPhone or iPad and a Mac ^md-real-devices needs:ops who:curt after:md-show-account,md-join-tests
     Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Add the steps to docs/ops/live-checks.md first (claude).
-  - [ ] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide
+  - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
+    Owner 2026-12-24: it keeps another way in; its money and devices stay there
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks

@@ -1,6 +1,6 @@
 # Link a sign-in that already has an account of its own
 
-Status: **designed 2026-12-24, not built; waits for the owner's answer to §4.** Written to be picked up
+Status: **designed and decided 2026-12-24 (§4), not built.** Written to be picked up
 cold. Task: `^md-link-used-signin` in [TASKS.md](../TASKS.md), part of `^multi-device`.
 
 ## 1. The problem
@@ -39,10 +39,7 @@ Build `^md-several-signins` first: A may have a sign-in already, and one account
 Tests: a used B with and without another way in; an old session token; B's sign-in gate; both audit entries
 and notices; the undo; Clerk failing between the writes; and the page, at phone width, for each answer.
 
-## 4. For the owner to decide
+## 4. Decided by the owner (2026-12-24)
 
-What must be true of B before its sign-in may leave it?
-
-- **It keeps another way in (proposed).** Money and devices stay in B, usable from them. The page says so.
-- **It is empty.** Simpler to explain, but the person must first spend or move the balance and revoke every
-  device, which is most of the work they came to avoid.
+B must keep another way in; it need not be empty. Its money and devices stay in B, usable from them, and the
+page says so. Several sign-ins per account (`^md-several-signins`) come first.
