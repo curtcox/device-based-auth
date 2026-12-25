@@ -89,7 +89,7 @@ job tests them on it). `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `node scripts/npm-release.mjs check` | Compares the npm packages with their published versions; CI fails when sources changed without a new version. Releases run from GitHub (`docs/ops/deployment.md` §6). |
 | `node scripts/sibling.mjs clone\|push\|pin\|pins` | Change a sibling repository from a fresh GitHub clone, push only your commits, then move CI's pin (`docs/ops/joined-local.md#changing-a-sibling`). |
 | `node scripts/sync-docs-manifests.mjs` | Copy the sibling sites' `dba-docs/1` manifests into `docs/sibling-manifests/` (`--root ..` reads checkouts; `--check` only reports differences). |
-| `npm run vectors:generate` | Rewrite evaluation vectors (signature vectors only with `--resign`). |
+| `npm run vectors:generate` | Run every generator of `spec/vectors/`: evaluation vectors are rewritten, signed ones only with `-- --resign`. |
 | `npm run status` | List the tasks that are not done (`tasklines next --limit 0`). |
 
 Pushing to `main` deploys production once CI's tests of the service pass, about ten minutes later (the GitHub variable `DBA_DEPLOY_ENABLED` is `true`; see

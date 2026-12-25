@@ -149,7 +149,7 @@ the detail.
   Owner 2026-12-16 (asked in session): O2 approved (TOTP re-verifies, never recovers) and O5 approved (sign-up costs the issue price only); O4 goes with ^dormant-close; O3 and O6 wait on legal
 - [/] Tally launch and joined accounts ^B11
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
-  Full row: [todo/joined_accounts_status.md](todo/joined_accounts_status.md).
+  Full row: [done/status_history.md](done/status_history.md#b11-tally-launch-and-joined-accounts).
   - [ ] J7 production setup: sibling `SITE_EVENT_KEYS`/`DBA_EVENTS_KEY` secrets, hashbin and subetha audience webhooks, one live event needs:secrets,ops who:curt #external
     2026-12-18: public JWKS now serves one ES256 site-event signing key each on HashBin, cronly and subetha. DBA_EVENTS_KEY is still absent from their GitHub production secret locations. Next: create events:issue keys as the DBA audience owner, deploy them, set the HashBin and subetha webhooks, and verify one consented delivery.
   - [-] J4 transfers between one person's balances after:D19
@@ -193,7 +193,7 @@ the detail.
   - [ ] Live checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.
-  Full row: [todo/vendor_integrations_status.md](todo/vendor_integrations_status.md).
+  Full row: [done/status_history.md](done/status_history.md#b17-vendor-integrations-shared-pieces).
   - [x] subetha `app` mode done:2026-12-15
   - [ ] Registrations D23/D26/D29/D32/D35 and live checks needs:ops who:curt #external
   - [x] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external done:2026-12-18
@@ -204,7 +204,7 @@ the detail.
   - [ ] Decide which of hashbin's nine new MCP tools the gateway offers, then sync its copy ^gateway-hashbin-tools who:curt needs:decide
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
-  Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).
+  Full row: [done/status_history.md](done/status_history.md#b18-interactive-documentation-for-the-four-sites).
   - [x] More DBA wave-1 examples: worker verification, enrollment tokens (address lists done) done:2026-12-13
   - [x] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here done:2026-12-14
   - [x] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external done:2026-12-18
@@ -301,9 +301,12 @@ the detail.
     in scripts/unused-exports.mjs; it would have flagged deliverMcpEvent
   - [x] Hold scripts, pages and test helpers to the unused-exports check ^unused-exports-wide who:claude needs:js,tests done:2026-12-25
     50 exports lost their export; escapeHtml was dead
-  - [ ] Fix the broken links between Markdown files, and test them ^markdown-links who:claude needs:docs,tests
+  - [x] Fix the broken links between Markdown files, and test them ^markdown-links who:claude needs:docs,tests done:2026-12-25
+    scripts/markdown-links.test.js checks files and headings; the three old status rows are one file in done/
   Found 2026-12-25 by comparing exports, flags, prices and environment variables with what reads them
   - [ ] Stop pruning mcpsub: rows in account-do.js: the last ones ended by 2027-01-02 ^mcpsub-prune who:claude needs:js start:2027-01-04
+  - [/] One copy of each small helper in src/ and the pages, and a check that finds the next copy ^copied-helpers who:claude needs:js,tests
+  - [ ] Share the CLI's copied helpers (clean, day, print) with its next release ^cli-copied-helpers who:claude needs:js,tests
 
 
 ## Several approvers and stronger proof of the person

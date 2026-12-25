@@ -39,7 +39,7 @@ Moved from TASKS.md to keep it under its size limit; earlier ones are in [tasks_
 ## GitHub: who holds access, identity, billing ^D21 done:2026-11-29
 
 - One operator GitHub App run by DBA mints down-scoped tokens or proxies under DBA grants; no sibling holds a GitHub secret; GitHub is a linked identity on DBA.
-- [Plan](todo/github_integration.md) §2.
+- [Plan](../todo/github_integration.md) §2.
 
 ## Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs done:2026-12-17
 

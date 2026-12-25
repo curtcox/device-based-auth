@@ -134,7 +134,7 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 
 - subetha 23a54cf: MCP Events on /mcp (events/subscribe for a topic's messages, Standard Webhooks deliveries); dba openai vault add stores an mcp_oauth credential in an Agents API vault, gateway policy host=agents-api, docs/agents.html#agents-api; live runs stay under Live checks
 
-## Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
+## Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](../todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
 
 - GS1+GS2: packages/verify statement.js (createStatement, verifyStatement, createVerifier().verifyStatement), 16 frozen statements vectors in spec/vectors/credentials.json passed by JS, Python and Go, spec/credential.md §10, SDK v1.8.0 signStatement, dba statement; GS3 is ^g6-gs3
 
@@ -156,7 +156,7 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 ## Additional gates (master plan §6.4) ^D12 done:2026-11-19
 
 - Sign-in gates and periodic confirmation; gate kinds TOTP, security key/passkey, webhook, Duo, Okta Verify, DBA device, owner; allow-on-timeout passes on silence only (deny, a deleted gate and an audience veto still deny); audiences can require gates.
-- [done/additional_gates.md](done/additional_gates.md) §2.
+- [done/additional_gates.md](additional_gates.md) §2.
 
 ## Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
 
@@ -179,13 +179,13 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 
 - Sites' Claude usage bills to the user's Claude organization through DBA's Claude Platform OAuth app (Linked billing), else operator-paid in µ$ where the grant allows; never claude.ai logins.
 - DBA is the one authorization server for every site's MCP server, plus a gateway connector and a plugin; a Claude organization is a linked identity (`require.claude_org`).
-- [Plan](todo/anthropic_integration.md) §2.
+- [Plan](../todo/anthropic_integration.md) §2.
 
 ## OpenAI, ChatGPT and Codex: who pays, plugin, identity ^D27 done:2026-11-29
 
 - Sites' OpenAI usage bills to the user's organization through workload identity federation to DBA's issuer, else operator-paid where the grant allows; no OpenAI API key stored anywhere.
 - One ChatGPT/Codex plugin from the Claude plugin's source; ChatGPT identity linked (`require.openai_org`, `require.chatgpt_workspace`); plan tokens only in local tools.
-- [Plan](todo/openai_integration.md) §2.
+- [Plan](../todo/openai_integration.md) §2.
 
 ## Family prices for vendor operations ^D37 done:2026-12-01
 
