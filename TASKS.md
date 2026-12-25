@@ -253,9 +253,9 @@ the detail.
   - [x] Hand a new key's secret straight to a command ^key-to-command needs:js,tests who:claude done:2026-12-23
   - [x] Limit an API key to one site ^key-one-site needs:js,tests who:claude done:2026-12-23
   - [x] Say which account must approve a command's request ^request-account needs:js,tests who:claude done:2026-12-23
-  - [/] Run a site from another of its owner's accounts ^site-delegate needs:docs,js,tests who:claude
-    Design only: [todo/site_delegate.md](todo/site_delegate.md). Awaits the owner: takeover does not cover built-in sites; naming a second account is recommended
+  - [x] Run a site from another of its owner's accounts ^site-delegate needs:docs,js,tests who:claude done:2026-12-24
     Owner 2026-12-24: build option 2 as proposed: no settings changes, 7-day wait, one delegate per site
+    Built as proposed (done/site_delegate.md): mayActFor in the five checks, a 7-day wait, notices to both, dba audiences delegate, MCP list/end tools and the Audiences page; src/audience-delegate.test.js covers the plan's cases
   Finished parts: [done/tasks_notes_2.md](done/tasks_notes_2.md)
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md

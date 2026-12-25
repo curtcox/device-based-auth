@@ -22,6 +22,8 @@ export const ERROR_HINTS = {
   takeover_refused: { summary: 'This site cannot be taken over.', hint: 'devicebasedauth.org\'s own sites stay with their operator. Register a site you run instead.' },
   takeover_pending: { summary: 'Another request to take over this site is running, or the site changed hands meanwhile.', hint: 'Wait until expires_at, or for that request to end, then ask again.' },
   takeover_too_soon: { summary: 'The last request to take over this site ended a short time ago.', hint: 'Ask again after again_at: 7 days after a refusal, or a day after a request that was withdrawn was made.' },
+  delegate_too_soon: { summary: 'The last request to let an account act for this site ended a short time ago.', hint: 'Ask again after again_at: 7 days after the account declined, or a day after a request that ended another way was made.' },
+  delegate_exists: { summary: 'An account was already named to act for this site.', hint: 'A site has one such account. End that first (DELETE /api/v1/audience-delegates/{name}), then name another.' },
   takeover_waiting: { summary: 'The wait before a site can be taken over is not finished.', hint: 'Call again after takeover.due_at, with a new proof published.' },
   not_audience_owner: { summary: 'Only the account that owns an audience can publish address lists for it.', hint: 'Sign in as the account that registered the audience (GET /api/v1/audiences?mine=1 lists yours), or leave out audience for a list of your own.' },
   audience_list_scope: { summary: 'An audience\'s address list was named outside a grant for that audience.', hint: 'Name it only in a grant whose actions are all in that audience\'s namespace, on a credential whose aud includes the audience; use a list of your own for anything else.' },

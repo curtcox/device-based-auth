@@ -24,3 +24,11 @@ it('keys summaries and bodies only by handler names that routes use', () => {
   expect(Object.keys(SUMMARY_SOURCES).filter(name => !used.has(name))).toEqual([]);
   expect(Object.keys(BODIES).filter(name => !used.has(name))).toEqual([]);
 });
+it('writes a request body that several operations take once, as a component', () => {
+  const { paths, components } = openapi(API_ROUTES);
+  const bodies = Object.values(paths).flatMap(Object.values).map(op => op.requestBody?.content['application/json'].schema).filter(Boolean);
+  const inline = bodies.filter(body => !body.$ref);
+  expect(new Set(inline).size).toBe(inline.length);
+  for (const { $ref } of bodies.filter(body => body.$ref)) expect(components.schemas).toHaveProperty($ref.split('/').pop());
+  expect(components.schemas.LinksRequest).toBe(BODIES.links);
+});

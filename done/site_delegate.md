@@ -1,8 +1,8 @@
 # Run a site from another of its owner's accounts
 
-Status: **a proposal, 2026-12-23. Nothing is built; the owner has to choose first** (the questions
-are at the end). Task: `^site-delegate` in [TASKS.md](../TASKS.md), from
-[owner_requests.md](owner_requests.md).
+Status: **built 2026-12-24 as option 2**, which the owner approved as proposed: no settings changes, a
+7-day wait, one delegate per site. How to use it: [the docs](../frontend/docs/staging.html). Task:
+`^site-delegate`, from [owner_requests.md](../todo/owner_requests.md).
 
 Online decisions, events and changes for a site need the account that owns it. An owner who now
 works from another account has to sign in to the old one for each. Two ways out: move the site to
@@ -89,7 +89,7 @@ outage (the new account's key can be tried while the old one still works), cover
 sites alike, and can be ended at once. Option 1 changes how built-in sites are kept, and a mistake there
 is hard to take back. It is only better if the old account is to be closed, which nobody has asked for.
 
-## For the owner to decide
+## What the owner was asked (all answered as proposed)
 
 1. Option 2, or a full handover?
 2. May the delegate also change the site's settings? The proposal says no: whoever sets the webhook,

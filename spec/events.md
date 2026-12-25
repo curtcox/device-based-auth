@@ -145,6 +145,7 @@ from the audit trail. DBA sends one entry per event today; receivers MUST accept
 | `trust_policy.created`, `assertion_issuer.added` | A workload trust policy or sign-in issuer |
 | `settings.changed` | A limit was raised, or security emails were turned down |
 | `audience.takeover_requested`, `audience.takeover_allowed`, `audience.taken_over` | Another account asked for one of the account's sites, was let have it, or has it now |
+| `audience.delegate_asked`, `audience.delegate_accepted`, `audience.delegate_started`, `audience.delegate_ended` | Another account was asked to act for one of the account's sites, accepted, may now, or may not any more. The last three also reach the account named |
 | `account_events.enabled`, `account_events.disabled`, `account_events.webhook_changed` | These events themselves (below) |
 
 More types may be added: a receiver SHOULD treat one it does not know as a change worth looking at.

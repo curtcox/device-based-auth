@@ -32,6 +32,7 @@ export const SENSITIVE_ROUTES = Object.freeze(new Set([
   `POST ${V1}/microsoft/installations`, `DELETE ${V1}/microsoft/installations/:id`, `POST ${V1}/microsoft/routes`, `DELETE ${V1}/microsoft/routes/:id`,
   `POST ${V1}/google/installations`, `DELETE ${V1}/google/installations/:id`, `POST ${V1}/google/routes`, `DELETE ${V1}/google/routes/:id`,
   `POST ${V1}/audiences`, `PATCH ${V1}/audiences/:name`, `POST ${V1}/audience-takeovers/:name`, `POST ${V1}/audience-takeovers/:name/allow`,
+  `POST ${V1}/audience-delegates/:name`, `POST ${V1}/audience-delegates/:name/accept`,
   `POST ${V1}/gates`, `POST ${V1}/gates/:id/activate`, `DELETE ${V1}/gates/:id`, `PUT ${V1}/settings/sign-in-gates`,
   `POST ${V1}/settings/recovery-codes`, `POST ${V1}/account/recovery`, `POST ${V1}/account/email`, `DELETE ${V1}/account/email`,
   `POST ${V1}/account/clerk-link`, `DELETE ${V1}/account/clerk-link`, `PATCH ${V1}/account/settings`,

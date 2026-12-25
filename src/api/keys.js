@@ -5,6 +5,7 @@ import { parseScopes, SITE_KEY_SCOPES } from '../auth/scopes.js';
 import { signToken, digest } from '../auth/tokens.js';
 import { API_KEY_PREFIX } from '../auth/middleware.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
+import { mayActFor } from '../services/site-delegate.js';
 
 const keyName = name => String(name ?? 'API key').replace(/[\p{Cc}\p{Cf}]/gu, '').slice(0, 64) || 'API key';
 
@@ -15,7 +16,7 @@ async function keyAudiences(env, account, value) {
   assert(Array.isArray(value) && value.length >= 1 && value.length <= MAX_SITES && value.every(name => typeof name === 'string'), 'invalid_audience', `audiences must list 1–${MAX_SITES} of your sites by hostname; leave it out for a key that works for all of them`);
   const names = [...new Set(value.map(name => name.toLowerCase()))];
   const known = await rpc(env.REGISTRY, 'global', 'get-many', { names });
-  for (const name of names) assert(known[name].owner === account, 'forbidden', `You do not own ${name}: a key can be limited only to your own sites`, 403);
+  for (const name of names) assert(mayActFor(known[name], account), 'forbidden', `You do not own ${name}: a key can be limited only to your own sites, and one you may act for`, 403);
   return names;
 }
 

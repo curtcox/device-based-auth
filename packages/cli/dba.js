@@ -78,7 +78,7 @@ const COMMANDS = {
   keys: { values: ['name', 'scopes', 'out', 'wait'], repeatable: ['aud'], booleans: ['json'], runs: true },
   'enrollment-tokens': { values: ['name', 'lifetime', 'max-uses', 'days', 'out', 'wait'], repeatable: ['aud', 'grant', 'action'], booleans: ['json'], runs: true },
   changes: { values: ['params', 'wait'], booleans: ['json'] },
-  audiences: { values: ['wait', 'digest'], booleans: ['json', 'preview', 'allow', 'end'] },
+  audiences: { values: ['wait', 'digest', 'account'], booleans: ['json', 'preview', 'allow', 'accept', 'end'] },
   location: { values: ['inside', 'tag', 'device-at', 'samples', 'file', 'checks', 'wait'], booleans: ['away', 'json'] },
   report: {},
   help: {}

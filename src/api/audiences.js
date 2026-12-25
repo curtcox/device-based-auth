@@ -137,7 +137,7 @@ function cleanSignInSubject(value, { namespace, catalog, sign_in_gates }) {
 }
 
 /** Public audience record: the webhook URL and what it receives are the owner's business. */
-function publicAudience({ revocation_webhook: _hook, account_events: _events, ...audience }) { return audience; }
+function publicAudience({ revocation_webhook: _hook, account_events: _events, delegate: _delegate, ...audience }) { return audience; }
 
 /** Register an audience whose domain the caller has proven. */
 async function createAudience(body, env, auth) {

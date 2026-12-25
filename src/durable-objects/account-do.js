@@ -19,6 +19,7 @@ import { AccountGates } from './account/gates.js';
 import { AccountGateDelivery } from './account/gate-delivery.js';
 import { AccountSignIn } from './account/sign-in.js';
 import { AccountReverify } from './account/reverify.js';
+import { AccountAudienceDelegate } from './account/audience-delegate.js';
 import { AccountAudienceTakeover, visibleTakeovers } from './account/audience-takeover.js';
 import { AccountFirstPasskey, visibleFirstPasskey } from './account/first-passkey.js';
 import { AccountGateUses } from './account/gate-uses.js';
@@ -414,6 +415,7 @@ const ALARM_WORK = [
   (account, now) => account.checkDormancy(now),
   (account, now) => account.startDueFirstPasskey(now),
   (account, now) => account.checkTakeovers(now),
+  (account, now) => account.checkDelegates(now),
   // Settle what this account spent with tally (batched; failures keep their own backoff).
   async (account, now) => { const { next_at: at } = await account.meter().flush(); return at === null ? null : Math.max(at, now + 1000); },
   (account, now) => account.pruneShortLived(now),
@@ -425,7 +427,7 @@ const ALARM_WORK = [
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountLocationHandoffs, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountAudienceTakeover, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountRoles, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountChangeRequests, AccountGateUses, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountLocationHandoffs, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountAudienceTakeover, AccountAudienceDelegate, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountRoles, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountChangeRequests, AccountGateUses, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
 const operationsOf = cls => Object.getOwnPropertyNames(cls.prototype).filter(name => name.startsWith('op_')).map(name => name.slice(3).replaceAll('_', '-'));
 
 /**

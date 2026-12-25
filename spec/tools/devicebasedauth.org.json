@@ -1490,6 +1490,64 @@
    "third_party_content": []
   },
   {
+   "name": "list_audience_delegates",
+   "title": "List accounts that may act for a site",
+   "description": "Accounts named to act for a site: for the sites this account owns, and the sites it was asked to act for. state is asked, waiting (accepted; it may act from since), active, declined, withdrawn or stopped. To name one, use request_change with kind audience_delegate and params { audience, account }; to accept, kind audience_delegate_accept and params { audience }.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "audiences:read"
+     ]
+    }
+   ],
+   "third_party_content": []
+  },
+  {
+   "name": "end_audience_delegate",
+   "title": "Stop an account acting for a site",
+   "description": "End it at once, as the site's owner or as the account named: decline, withdraw or stop. A server that uses the named account's key for the site is refused from its next request. Ask the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "securitySchemes": [
+    {
+     "type": "oauth2",
+     "scopes": [
+      "audiences:write"
+     ]
+    }
+   ],
+   "third_party_content": []
+  },
+  {
    "name": "list_api_keys",
    "title": "List API keys",
    "description": "The account's API keys and connected apps: names, scopes and dates, never secrets.",

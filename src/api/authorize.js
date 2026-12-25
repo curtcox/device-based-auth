@@ -17,6 +17,7 @@ import { PROOF_MEMORY_S } from '../utils/limits.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 import { dashboardLink } from '../utils/dashboard-link.js';
+import { mayActFor } from '../services/site-delegate.js';
 
 // Per environment (a Worker has one; tests make many), so a cached record never crosses registries.
 const audienceCaches = new WeakMap();
@@ -28,6 +29,17 @@ async function audience(env, name) {
   const value = await rpc(env.REGISTRY, 'global', 'get', { name });
   audienceCache.set(name, { value, expires: Date.now() + MINUTE });
   return value;
+}
+
+/**
+ * The audience, if `account` may ask for its decisions. An account named to act for it is checked
+ * against the record as it is now, not the one kept a minute, so ending that takes effect at once.
+ */
+async function audienceOf(env, name, account) {
+  let registered = await audience(env, name);
+  if (registered.owner !== account) registered = await rpc(env.REGISTRY, 'global', 'get', { name });
+  assert(mayActFor(registered, account), 'forbidden', 'You can only ask for decisions for audiences you own, or that their owner let you act for', 403);
+  return registered;
 }
 
 /**
@@ -146,8 +158,7 @@ function denialReasons(decision, evaluation) {
 export async function authorize(request, env, auth, binding = false) {
   const body = await readJson(request, 65536);
   const http = checkDecisionRequest(env, body, binding);
-  const registered = await audience(env, body.audience);
-  assert(registered.owner === auth.account, 'forbidden', 'You can only ask for decisions for audiences you own', 403);
+  const registered = await audienceOf(env, body.audience, auth.account);
   assert(actionNamespace(body.action) === registered.namespace, 'invalid_request', `Actions for ${body.audience} start with "${registered.namespace}:"`);
   const kind = binding ? 'trust_change' : 'decision';
   const charged = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind, amount: price(kind), aggregate: kind === 'decision', detail: { audience: body.audience } });

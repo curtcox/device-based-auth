@@ -6,6 +6,7 @@ import { readJson } from '../utils/errors.js';
 import { ADDRESS_LIST_BODY_LIMIT } from './address-lists.js';
 import { listKindOf } from './named-lists.js';
 import { takeoverMaxPrice } from './audience-takeover.js';
+import { delegateMaxPrice } from './audience-delegate.js';
 import { NAMED_LIST_LIMITS, NAMED_LIST_KINDS } from '../services/named-lists.js';
 
 /**
@@ -42,6 +43,7 @@ const QUOTES = {
   'audience-setup': () => ({ op: 'audience', price: price('read') + price('audience') }),
   // The most it can cost: the proof is checked, then the wait starts.
   'audience-takeover': () => ({ op: 'audience', price: takeoverMaxPrice() }),
+  'audience-delegate': () => ({ op: 'audience', price: delegateMaxPrice() }),
   // A renewal with new_key_proof rotates (the issue price); a recovery renewal (withdrawn issuer
   // key, no rotation) is free.
   renew: async (route, request, auth) => {

@@ -10,9 +10,10 @@ import { UsageError } from '../errors.js';
 import { accountAuth, out, readTextFile } from './profile.js';
 import { parseDesired, planSteps, formatSteps } from '../audiences-plan.js';
 import { takeoverCommand } from './takeover.js';
+import { delegateCommand } from './delegate.js';
 import { assessAudience, applyAudienceOnce, exitFor, proofLines, NEEDS_ACTION, BLOCKED } from '../audiences-run.js';
 
-const USAGE = 'dba audiences plan FILE | apply FILE [--wait SECONDS] | status FILE | setup DOMAIN [--preview] [--digest DIGEST] | takeover [DOMAIN] [--end | --allow]';
+const USAGE = 'dba audiences plan FILE | apply FILE [--wait SECONDS] | status FILE | setup DOMAIN [--preview] [--digest DIGEST] | takeover [DOMAIN] [--end | --allow] | delegate [DOMAIN --account ACCOUNT | --accept | --end]';
 export { NEEDS_ACTION, BLOCKED, exitFor };
 
 /** The proof file as published now (the CLI fetches it itself, so it works before the audience exists). */
@@ -59,7 +60,7 @@ async function setupCommand(profile, name, options) {
 }
 
 /** The commands that take a domain, not a file. */
-const DOMAIN_COMMANDS = { setup: setupCommand, takeover: takeoverCommand };
+const DOMAIN_COMMANDS = { setup: setupCommand, takeover: takeoverCommand, delegate: delegateCommand };
 
 /** `plan` and `status`: what is done and what is left, and for `plan` the price and the proof to publish. */
 async function showSteps(client, desired, auth, { json, plan, file, fetcher }) {
@@ -73,7 +74,7 @@ async function showSteps(client, desired, auth, { json, plan, file, fetcher }) {
   return exitFor(steps);
 }
 
-/** `dba audiences plan|apply|status FILE` and `dba audiences setup|takeover DOMAIN`. */
+/** `dba audiences plan|apply|status FILE` and `dba audiences setup|takeover|delegate DOMAIN`. */
 export async function audiencesCommand(profile, { options, positionals }, { sleep = ms => new Promise(r => setTimeout(r, ms)), fetcher } = {}) {
   const [sub, file] = positionals;
   if (Object.hasOwn(DOMAIN_COMMANDS, sub)) return DOMAIN_COMMANDS[sub](profile, file, options);

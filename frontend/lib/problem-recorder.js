@@ -27,7 +27,7 @@ const IDS_AFTER = {
   'circle-notices': 3, 'circle-memberships': 2, held: 2, proxy: Infinity,
   ...Object.fromEntries(('circles changes invitations members cas home-rules change-requests location-handoffs lists addresses enrollments ' +
     'enrollment-tokens push-subscriptions credentials devices step-ups address-lists area-lists hours-lists roles areas hours gates ' +
-    'gate-links gate-requests audiences audience-takeovers keys spaces links trust-policies identities group-invites mutes ' +
+    'gate-links gate-requests audiences audience-takeovers audience-delegates keys spaces links trust-policies identities group-invites mutes ' +
     'assertion-issuers agent-keys oauth-clients webhooks responses batches vector_stores files sessions ssf installations routes ' +
     'notifications lifecycle channels push directory').split(' ').map(name => [name, 1]))
 };

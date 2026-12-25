@@ -7,6 +7,7 @@ import { h, usd, num, badge, notice, table, field, splitList } from './html.js';
 import { GATE_KINDS as POLICY_GATE_KINDS } from '/lib/verify/index.js';
 import { state, enc, flash, errorBox, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { takeoverOffer, ownTakeovers } from './dashboard-takeover.js';
+import { siteDelegate, delegatedSites } from './dashboard-delegate.js';
 import { pageIntro, labeled, checkLabel, withHelp, describe, helpId } from './help.js';
 
 async function myAudiences(all) {
@@ -252,6 +253,7 @@ export async function audiences() {
   const mine = await myAudiences(all);
   state.accountInfo ||= await api('/api/v1/account');
   const takeovers = (await api('/api/v1/audience-takeovers').catch(() => null))?.items ?? [];
+  const delegates = (await api('/api/v1/audience-delegates').catch(() => null))?.items ?? [];
   const usage = await Promise.all(mine.map(a => api(`/api/v1/audiences/${enc(a.name)}/usage`).catch(() => null)));
   const form = h('form', { class: 'stack', id: 'audience-form' },
     h('div', { class: 'row' },
@@ -309,8 +311,8 @@ export async function audiences() {
       table(['Action', 'Allows', 'Gates'], (a.catalog || []).map(c => [h('code', {}, c.action), c.description, describeGatePolicy(c.gates)])),
       a.sign_in_gates ? h('p', { class: 'small' }, 'Signing in: ', describeGatePolicy(a.sign_in_gates)) : null,
       a.redirect_uris?.length ? h('p', { class: 'small' }, 'Redirect URIs: ', a.redirect_uris.join(', ')) : null,
-      audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGrantors(a), a.redirect_uris?.length ? audienceSignInSubject(a) : null, audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
-    ownTakeovers(takeovers),
+      audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGrantors(a), siteDelegate(a.name, delegates), a.redirect_uris?.length ? audienceSignInSubject(a) : null, audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
+    delegatedSites(delegates), ownTakeovers(takeovers),
     h('h2', {}, 'Register an audience'),
     h('p', {}, 'Enter the domain of a site that supports devicebasedauth.org. The site supplies the rest. ', h('a', { href: '/docs/site-setup.html' }, 'How a site adds support')),
     setup, setupOut, manual,

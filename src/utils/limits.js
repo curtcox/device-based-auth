@@ -28,6 +28,9 @@ export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 6
  */
 export const TAKEOVER_LIMITS = Object.freeze({ waitMs: 7 * DAY, finishMs: 7 * DAY, reminderMs: DAY, refusedMs: 7 * DAY, withdrawnMs: DAY });
 
+/** Naming an account to act for a site: how long it has to accept, the wait after it does, and before the next may be asked. */
+export const DELEGATE_LIMITS = Object.freeze({ askMs: 7 * DAY, waitMs: 7 * DAY, declinedMs: 7 * DAY, withdrawnMs: DAY });
+
 /** Home rules an account may keep, and the devices and actions one rule may name. */
 export const HOME_RULE_LIMITS = Object.freeze({ rules: 50, devices: 50, actions: 20 });
 

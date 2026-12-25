@@ -18,7 +18,114 @@
 <h1>Discovery, keys and status (4 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <a href="discovery-3.html">3</a> <strong>4</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<section class="docs-op" id="post_api_v1_pairings_offer" data-op="dba:op/post_api_v1_pairings_offer">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/offer</code></h2>
+<p>A signed-in device shows a code for a new device to read. At most 60 codes an hour per account.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_offer</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/offer">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings_claim" data-op="dba:op/post_api_v1_pairings_claim">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/claim</code></h2>
+<p>A signed-in device sends the code a new device shows, and learns which device it is. Approving is a separate step.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_claim</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/claim">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings_status" data-op="dba:op/post_api_v1_pairings_status">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/status</code></h2>
+<p>Follow a pairing of this account: the new device, whether it asked from the same network, the number both screens show, and what approving still needs.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_status</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/status">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings_approve" data-op="dba:op/post_api_v1_pairings_approve">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/approve</code></h2>
+<p>Put the new device on this account as a dashboard device. Free, at most 10 an hour. Needs a confirmation from the last 10 minutes when the account has a passkey or another gate that can give one.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_approve</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  },
+  &quot;device_name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 100,
+   &quot;description&quot;: &quot;A better name for the new device.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/approve">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings_deny" data-op="dba:op/post_api_v1_pairings_deny">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/deny</code></h2>
+<p>Refuse the new device, or withdraw a code nobody has read.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_deny</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/deny">Try it</a></p>
+</section>
 <section class="docs-op" id="get_well_known_oauth_authorization_server" data-op="dba:op/get_well_known_oauth_authorization_server">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-authorization-server</code></h2>
 <p>OAuth authorization-server metadata (RFC 8414) for MCP clients.</p>

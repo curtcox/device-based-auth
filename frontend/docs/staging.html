@@ -77,6 +77,18 @@ dba --profile staging audiences status audience.json   # what is done and what i
 <p>The site keeps its name, actions and gate policies. The old owner's webhook, address lists and server keys are removed, and every credential that owner issued for the site is revoked, so set your own webhook and enroll your devices again.</p>
 <p><strong>If someone asks for a site of yours</strong>, every dashboard page says so. Refuse if you still run it: the site stays yours, and nobody can ask again for 7 days. <code>dba audiences takeover</code> lists requests, <code>--end</code> refuses one and <code>--allow</code> hands the site over. <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/domain-proof.md#taking-over-a-registered-audience">What moves, and how it is protected</a>.</p>
 </section>
+<section id="delegate">
+<h2>Let another account act for a site</h2>
+<p>A site belongs to one account. If your server should work from another account of yours, name that account instead of moving the site:</p>
+<ol>
+<li>From the account that owns the site, run <code>dba audiences delegate example.com --account acct_…</code>, or open the site on the Audiences page. The owner's approval or a recent sign-in is needed.</li>
+<li>From the other account, run <code>dba audiences delegate example.com --accept</code>, or accept on its Audiences page.</li>
+<li>7 days later, that account's API keys and devices may ask for the site's online decisions, bind circles to it and send its events. That account pays for what it asks.</li>
+</ol>
+<p>Everything else stays with the owner: the site's settings and address lists, sign-ins and what they cost, handing the site over, and naming another account. A site has at most one such account, and only the two of you can see which it is. Both are told when it is asked for, accepted, started and ended.</p>
+<p><code>dba audiences delegate example.com --end</code> ends it at once, from either account: the next request is refused. An <a href="/docs/concepts/site-event.html">event</a> token already handed out lasts its five minutes. If the site moves to another owner, it ends too.</p>
+<p>Asking charges the audience price and eight notices. Accepting and ending are free.</p>
+</section>
 <section id="mcp">
 <h2>From an MCP client</h2>
 <p>An agent connected to <code>https://devicebasedauth.org/mcp</code> has the same steps as tools. Each takes the audience file's JSON as <code>desired</code>:</p>

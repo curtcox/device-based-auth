@@ -86,6 +86,28 @@ function declaredSummary(route) {
   return typeof source === 'function' ? source(route) : source;
 }
 
+/**
+ * One copy of each request body that several operations take: it becomes a component named after
+ * its handler, and the operations refer to it, keeping the file under its size limit.
+ */
+function shareBodies(paths) {
+  const uses = new Map();
+  for (const operation of Object.values(paths).flatMap(Object.values)) {
+    const content = operation.requestBody?.content['application/json'];
+    if (content) uses.set(content.schema, [...uses.get(content.schema) ?? [], content]);
+  }
+  const schemas = {};
+  for (const [handler, body] of Object.entries(BODIES)) {
+    const users = uses.get(body) ?? [];
+    if (users.length < 2) continue;
+    const name = `${handler.replace(/(?:^|-)([a-z])/g, (_, letter) => letter.toUpperCase())}Request`;
+    schemas[name] = body;
+    for (const content of users) content.schema = { $ref: `#/components/schemas/${name}` };
+    uses.delete(body);
+  }
+  return schemas;
+}
+
 /** OpenAPI 3.1 generated from the only dispatch table (frontend/openapi.json is checked for drift). */
 export function openapi(routes) {
   const paths = {};
@@ -118,6 +140,7 @@ export function openapi(routes) {
     if (!operation.parameters.length) delete operation.parameters;
     (paths[path] ||= {})[route.method.toLowerCase()] = operation;
   }
+  const shared = shareBodies(paths);
   return {
     openapi: '3.1.0',
     info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Any authenticated request may name the one account it is for in a `DBA-Account` header; a caller signed in to another is refused (409 account_mismatch). Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
@@ -143,6 +166,7 @@ export function openapi(routes) {
         DeviceCredential: { type: 'apiKey', in: 'header', name: 'Authorization', description: '"DBA <credential>" plus a "DPoP: <proof>" header signed by the device key (RFC 9449).' }
       },
       schemas: {
+        ...shared,
         Error: { type: 'object', required: ['error', 'code'], properties: { error: { type: 'string' }, code: { type: 'string' } } },
         Grant: { type: 'object', required: ['actions'], additionalProperties: false, description: 'See spec/evaluation.md.', properties: {
           actions: { type: 'array', items: { type: 'string', pattern: '^[a-z0-9-]{1,32}(:[a-z0-9_.-]{1,64})*:([a-z0-9_.-]{1,64}|\\*)$' } }, resources: { type: 'array', items: { type: 'string' } },

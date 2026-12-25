@@ -12,6 +12,7 @@ import { checkDomainProof, domainProofUrl } from '../services/domain-proof.js';
 import { clearConnectorSiteCache } from '../services/audience-connectors.js';
 import { finishRevoke } from './credentials.js';
 import { exactly } from './change-text.js';
+import { tellEnded } from './audience-delegate.js';
 
 const V1 = '/api/v1';
 /** The owner is emailed twice (at once and before the end), and again when the site moves. */
@@ -52,9 +53,10 @@ async function start(env, name, from, to) {
 /** Move the site, then clear what its old owner had for it. */
 async function move(env, { name, from, to }) {
   await rpc(env.ACCOUNTS, from, 'audience-takeover-closing', { audience: name });
-  const audience = await registry(env, 'takeover-move', { name, account: to });
+  const { audience, delegate } = await registry(env, 'takeover-move', { name, account: to });
   clearConnectorSiteCache(env);
   await finishRevoke(env, from, await rpc(env.ACCOUNTS, from, 'audience-lost', { audience: name, to }));
+  if (delegate) await tellEnded(env, delegate);
   return audience;
 }
 

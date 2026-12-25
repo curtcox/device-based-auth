@@ -110,6 +110,9 @@ Use the credential:
                                             the domain, wait 7 days while its owner may refuse, prove it
                                             again. No DOMAIN lists requests; --end refuses or withdraws one,
                                             --allow hands your site over at once.
+  dba audiences delegate [DOMAIN]           Let another account of yours act for a site you own: name it with
+                                            --account ACCOUNT; it runs --accept, and may act 7 days later.
+                                            --end stops it at once. No DOMAIN lists them.
   dba location sample (--inside AREA | --away) Record what devicebasedauth.org sees here, labelled with where
                                             this device really is ([--tag vpn] [--device-at LAT,LON,ACC_M]);
   dba location receive [--wait SECONDS]      Take a phone's samples (from /tools/location.html) without moving a

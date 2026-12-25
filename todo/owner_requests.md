@@ -608,6 +608,6 @@ account must sign in to the old one for each. `dba audiences takeover --allow` h
 
 - Check whether it covers sites built in to DBA (`first_party`), whose owner is set by configuration, and
   what else follows the owner: keys, event sharing, billing and linked balances. Say what must be made again.
-- The design is [site_delegate.md](site_delegate.md): it does not, and naming a second account is smaller. It waits for the owner.
+- The design is [site_delegate.md](../done/site_delegate.md): it does not, and naming a second account is smaller. Built that way on 2026-12-24.
 - Design first, then build whichever is smaller: a full handover, or naming a second account that may act
   for the site. Either needs both accounts' approval, a wait, and a notice to both.

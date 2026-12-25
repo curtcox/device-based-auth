@@ -23,7 +23,8 @@ export const SECURITY_CHANGES = Object.freeze(new Set([
   'account.clerk_linked', 'account.clerk_unlinked', 'account.email_changed', 'identity.linked', 'identity.unlinked',
   'assertion_issuer.added', 'trust_policy.created', 'device.reinstated',
   'account_events.enabled', 'account_events.disabled', 'account_events.webhook_changed',
-  'audience.takeover_requested', 'audience.takeover_allowed', 'audience.taken_over'
+  'audience.takeover_requested', 'audience.takeover_allowed', 'audience.taken_over',
+  'audience.delegate_asked', 'audience.delegate_accepted', 'audience.delegate_started', 'audience.delegate_ended'
 ]));
 
 /**

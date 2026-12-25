@@ -5,6 +5,7 @@ import { requireServiceOptIn, JOINED_SITES } from '../services/joined.js';
 import { ACCOUNT_ID, EVENTS_AUDIENCE, eventConsent, eventSource, verifyReceipt } from '../services/joined-events.js';
 import { allocateStatus, requireFunds } from '../services/credentials.js';
 import { price } from '../utils/pricing.js';
+import { mayActFor } from '../services/site-delegate.js';
 
 /** subetha must accept keyless event tokens (no synthetic device or rent) before one is issued. */
 export function requireEventsService(env) {
@@ -46,7 +47,7 @@ export async function joinedEventToken(request, env, auth) {
 
 async function requireSourceOwner(env, auth, site) {
   const registered = await rpc(env.REGISTRY, 'global', 'get', { name: site.name });
-  assert(registered?.first_party && registered.owner === auth.account, 'forbidden', 'Only the owner of the source site\'s audience can send its events', 403);
+  assert(registered?.first_party && mayActFor(registered, auth.account), 'forbidden', 'Only the owner of the source site\'s audience, or the account it named, can send its events', 403);
 }
 
 /**

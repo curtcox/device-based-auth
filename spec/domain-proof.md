@@ -52,7 +52,7 @@ use that account, another account can take the audience over:
 | When it moves | |
 | --- | --- |
 | Kept | The hostname, namespace, action catalog, descriptions, gate policies, connector and sign-in settings. Devices that sign in as themselves keep their ids. |
-| Removed | The revocation webhook and account events, address lists, server keys, and redirect URIs on other hosts. A list of issuing accounts becomes `"owner"`. |
+| Removed | The revocation webhook and account events, address lists, server keys, the account named to act for the site, and redirect URIs on other hosts. A list of issuing accounts becomes `"owner"`. |
 | Revoked | Every credential the old owner issued that names the audience, also one that names other sites too. Credentials of other accounts are untouched. |
 
 - **A hijacked domain.** Whoever controls the domain for a moment can only start the wait. They

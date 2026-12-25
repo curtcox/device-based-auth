@@ -18,7 +18,7 @@
 <h1>Discovery, keys and status (3 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <strong>3</strong> <a href="discovery-4.html">4</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#get_api_v1_audience_delegates"><code>GET /api/v1/audience-delegates</code></a></li><li><a href="#post_api_v1_audience_delegates_name"><code>POST /api/v1/audience-delegates/{name}</code></a></li><li><a href="#delete_api_v1_audience_delegates_name"><code>DELETE /api/v1/audience-delegates/{name}</code></a></li><li><a href="#post_api_v1_audience_delegates_name_accept"><code>POST /api/v1/audience-delegates/{name}/accept</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li></ul></nav>
 <section class="docs-op" id="get_api_v1_hours_lists" data-op="dba:op/get_api_v1_hours_lists">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/hours-lists</code></h2>
 <p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
@@ -305,6 +305,60 @@
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-takeovers/{name}/allow">Try it</a></p>
 </section>
+<section class="docs-op" id="get_api_v1_audience_delegates" data-op="dba:op/get_api_v1_audience_delegates">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audience-delegates</code></h2>
+<p>Accounts named to act for a site: for the sites this account owns, and the sites it was asked to act for. state is asked, waiting (accepted; it may act from since), active, or how it ended: declined, withdrawn, stopped or expired.</p>
+<p>Requires scope <code>audiences:read</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:read (API key), a session, or a device credential with dba:audiences:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audience_delegates</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audience-delegates">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audience_delegates_name" data-op="dba:op/post_api_v1_audience_delegates_name">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-delegates/{name}</code></h2>
+<p>Name one other account that may act for a site you own: { account }. Once it accepts and 7 days have passed it may ask for its online decisions, bind circles and send its events. That account pays for what it asks, and cannot change the site&#39;s settings. Both accounts are told at each step. Needs a recent sign-in; a device asks with a change request (kind audience_delegate). Charges the audience price and 8 notices; asking again while it waits for an answer is free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#audience">47 µ$</a> (<code>audience</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_audience_delegates_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-delegates/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_audience_delegates_name" data-op="dba:op/delete_api_v1_audience_delegates_name">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/audience-delegates/{name}</code></h2>
+<p>End it at once, as the owner or as the account named: decline, withdraw or stop. The next request that account makes for the site is refused; an event token it already holds lasts its five minutes. Free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_audience_delegates_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/audience-delegates/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audience_delegates_name_accept" data-op="dba:op/post_api_v1_audience_delegates_name_accept">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-delegates/{name}/accept</code></h2>
+<p>Accept to act for a site whose owner asked this account. It starts 7 days later, and this account pays for the decisions and events it asks for. Needs a recent sign-in; a device asks with a change request (kind audience_delegate_accept). Free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_audience_delegates_name_accept</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-delegates/{name}/accept">Try it</a></p>
+</section>
 <section class="docs-op" id="post_api_v1_pairings" data-op="dba:op/post_api_v1_pairings">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings</code></h2>
 <p>Add this device to an account by letting a signed-in device read its screen: returns a code that works once within 2 minutes, a link to show as a QR code, and a ticket to poll with. Free, no sign-in (spec/pairing.md).</p>
@@ -376,113 +430,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/wait">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_pairings_offer" data-op="dba:op/post_api_v1_pairings_offer">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/offer</code></h2>
-<p>A signed-in device shows a code for a new device to read. At most 60 codes an hour per account.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_offer</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/offer">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_pairings_claim" data-op="dba:op/post_api_v1_pairings_claim">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/claim</code></h2>
-<p>A signed-in device sends the code a new device shows, and learns which device it is. Approving is a separate step.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_claim</code></dd></dl>
-<h3>Request body</h3><pre data-language="json"><code>{
- &quot;type&quot;: &quot;object&quot;,
- &quot;required&quot;: [
-  &quot;code&quot;
- ],
- &quot;properties&quot;: {
-  &quot;code&quot;: {
-   &quot;type&quot;: &quot;string&quot;,
-   &quot;maxLength&quot;: 40,
-   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
-  }
- }
-}</code></pre>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/claim">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_pairings_status" data-op="dba:op/post_api_v1_pairings_status">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/status</code></h2>
-<p>Follow a pairing of this account: the new device, whether it asked from the same network, the number both screens show, and what approving still needs.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_status</code></dd></dl>
-<h3>Request body</h3><pre data-language="json"><code>{
- &quot;type&quot;: &quot;object&quot;,
- &quot;required&quot;: [
-  &quot;code&quot;
- ],
- &quot;properties&quot;: {
-  &quot;code&quot;: {
-   &quot;type&quot;: &quot;string&quot;,
-   &quot;maxLength&quot;: 40,
-   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
-  }
- }
-}</code></pre>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/status">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_pairings_approve" data-op="dba:op/post_api_v1_pairings_approve">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/approve</code></h2>
-<p>Put the new device on this account as a dashboard device. Free, at most 10 an hour. Needs a confirmation from the last 10 minutes when the account has a passkey or another gate that can give one.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_approve</code></dd></dl>
-<h3>Request body</h3><pre data-language="json"><code>{
- &quot;type&quot;: &quot;object&quot;,
- &quot;required&quot;: [
-  &quot;code&quot;
- ],
- &quot;properties&quot;: {
-  &quot;code&quot;: {
-   &quot;type&quot;: &quot;string&quot;,
-   &quot;maxLength&quot;: 40,
-   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
-  },
-  &quot;device_name&quot;: {
-   &quot;type&quot;: &quot;string&quot;,
-   &quot;maxLength&quot;: 100,
-   &quot;description&quot;: &quot;A better name for the new device.&quot;
-  }
- }
-}</code></pre>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/approve">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_pairings_deny" data-op="dba:op/post_api_v1_pairings_deny">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/deny</code></h2>
-<p>Refuse the new device, or withdraw a code nobody has read.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_deny</code></dd></dl>
-<h3>Request body</h3><pre data-language="json"><code>{
- &quot;type&quot;: &quot;object&quot;,
- &quot;required&quot;: [
-  &quot;code&quot;
- ],
- &quot;properties&quot;: {
-  &quot;code&quot;: {
-   &quot;type&quot;: &quot;string&quot;,
-   &quot;maxLength&quot;: 40,
-   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
-  }
- }
-}</code></pre>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/deny">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

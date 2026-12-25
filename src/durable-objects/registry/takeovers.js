@@ -5,6 +5,7 @@
  * ends, when the next may start.
  */
 import { assert } from '../../utils/errors.js';
+import { dropDelegate } from './delegates.js';
 import { TAKEOVER_LIMITS } from '../../utils/limits.js';
 
 const key = name => `take:${name}`;
@@ -48,10 +49,11 @@ const onSite = (url, name) => {
 
 /**
  * The record under its new owner. What the old one could still use goes: its webhook and address
- * lists, its server keys, accounts it let issue, and sign-in redirects off the site itself.
+ * lists, its server keys, accounts it let issue or act for the site, and sign-in redirects off the
+ * site itself.
  */
 function handedOver(record, owner, now) {
-  const { revocation_webhook: _w, account_events: _e, address_lists: _l, server_keys: _k, ...kept } = record;
+  const { revocation_webhook: _w, account_events: _e, address_lists: _l, server_keys: _k, delegate: _d, ...kept } = record;
   return {
     ...kept, owner, updated_at: now,
     redirect_uris: (record.redirect_uris || []).filter(uri => onSite(uri, record.name)),
@@ -96,14 +98,14 @@ export const TAKEOVER_OPERATIONS = {
     return shown(allowed, now);
   },
 
-  /** Give the site to the account that asked. The caller checked the domain again. */
+  /** Give the site to the account that asked, ending any delegate. The caller checked the domain again. */
   async 'takeover-move'(tx, { name, account }, now) {
     const { audience, row } = await askable(tx, { name, account }, now);
     assert(row && stateOf(row, now) === 'ready' && row.from === audience.owner, 'takeover_waiting', 'The wait is not over', 409);
     const next = handedOver(audience, account, now);
     await tx.put(`aud:${name}`, next);
     await tx.delete(key(name));
-    return next;
+    return { audience: next, delegate: await dropDelegate(tx, name, now) };
   },
 
   /** The requests this account made or was asked, ended ones until another may start. */
