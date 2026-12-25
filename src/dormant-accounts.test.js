@@ -122,8 +122,8 @@ describe('dormant accounts (D8)', () => {
     expect(await profile()).not.toHaveProperty('dormant_notice_at');
   });
 
-  it('never closes a sign-in linked to another account, the operator, or an id of another kind', async () => {
-    for (const changed of [{ linked_to: 'acct_PAID' }, { account: 'someone' }]) {
+  it('never closes the record of a sign-in that never opened an account, the operator, or an id of another kind', async () => {
+    for (const changed of [{ linked_to: 'acct_PAID', never_opened: true }, { account: 'someone' }]) {
       await account.storage.put('profile', { account: ID, created_at: T0, last_seen_at: T0, ...changed });
       expect(await account.checkDormancy(NOTICE_DUE)).toBeNull();
     }
@@ -213,5 +213,73 @@ describe('dormant accounts made by paying (^dormant-signup-accounts)', () => {
     expect(await account.checkDormancy(again)).toBeNull();
     expect(await registry('email-get', { hash })).toEqual({ account: null });
     expect(await profile()).not.toHaveProperty('release_email');
+  });
+});
+
+describe('dormant accounts whose own sign-in no longer opens them (^md-moved-dormant)', () => {
+  const MOVED = { linked_to: 'acct_PAID', sign_in_moved: true };
+  const CODE = 'abcd-efgh-jkmn';
+  const make = async extra => account.storage.put('profile', { ...(await profile()), ...extra });
+  const recover = async () => {
+    const phone = await newDevice();
+    return (await call(env, 'POST', '/api/v1/recover', { body: { account: ID, via: 'code', code: CODE, request: await phone.enrollRequest({ device: { name: 'Phone', kind: 'browser' } }) } })).body;
+  };
+
+  it('closes one whose sign-in was moved, and remembers where to', async () => {
+    await make(MOVED);
+    const closeAt = await account.checkDormancy(NOTICE_DUE);
+    await account.deliverEmail(NOTICE_DUE);
+    // Signing in would open the other account, so the notice says what does work.
+    expect(JSON.stringify(mail)).toContain(`${ID} has no balance`);
+    expect(JSON.stringify(mail)).toContain('unlinking its Google or GitHub sign-in on the Account page of acct_PAID');
+    await account.checkDormancy(closeAt);
+    expect(await profile()).toEqual({ account: ID, created_at: T0, closed_at: closeAt, ...MOVED });
+    expect(await keys()).toEqual(['profile']);
+  });
+
+  it('opens again, empty, once the sign-in is unlinked from the other account and used here', async () => {
+    await make(MOVED);
+    await runToClose();
+    const back = T0 + DORMANT_AFTER_MS + DAY;
+    await account.op_clerk_unmark_linked({ from: 'acct_PAID' }, back);
+    await visit(back);
+    expect(await profile()).toEqual({ account: ID, created_at: T0, last_seen_at: back });
+  });
+
+  it('still tells the other account when the sign-in is deleted at Clerk', async () => {
+    await make(MOVED);
+    await runToClose();
+    expect(await account.op_clerk_gone({ sub: ID }, T0 + DORMANT_AFTER_MS + DAY)).toEqual({ linked_to: 'acct_PAID' });
+  });
+
+  it.each([['moved', MOVED], ['deleted', { sign_in_gone: true }]])('with its sign-in %s, stays open while it holds any money, and keeps recovery codes', async (_what, extra) => {
+    await make(extra);
+    await account.storage.put('recovery', { hashes: [await recoveryHash(CODE)], created_at: T0 });
+    env.TALLY.setBalance(ID, 1);
+    expect(await account.checkDormancy(NOTICE_DUE)).toBeGreaterThan(NOTICE_DUE);
+    expect(await profile()).not.toHaveProperty('dormant_notice_at');
+    env.TALLY.setBalance(ID, 0);
+    await runToClose();
+    expect(await keys()).toEqual(['profile', 'recovery']);
+    expect(await recover()).toMatchObject({ status: 'recovered', account: ID });
+    expect(await profile()).toMatchObject(extra);
+    expect(await profile()).not.toHaveProperty('closed_at');
+  });
+
+  it('counts moving the sign-in as a visit, which cancels a notice', async () => {
+    const closeAt = await account.checkDormancy(NOTICE_DUE);
+    const moved = NOTICE_DUE + DAY;
+    await account.op_clerk_mark_linked({ account: ID, linked_to: 'acct_PAID', leaving: true, empty: true }, moved);
+    expect(await profile()).toMatchObject({ ...MOVED, last_seen_at: moved });
+    expect(await profile()).not.toHaveProperty('dormant_notice_at');
+    expect(await account.checkDormancy(closeAt)).toBe(moved + DORMANT_AFTER_MS - DORMANT_NOTICE_MS);
+  });
+
+  it('does not close when the sign-in is moved between the last check and the closing', async () => {
+    const closeAt = await account.checkDormancy(NOTICE_DUE);
+    const checked = await profile();
+    await make({ linked_to: 'acct_PAID' });
+    expect(await account.closeDormant(checked, closeAt)).toBe(false);
+    expect(await profile()).not.toHaveProperty('closed_at');
   });
 });

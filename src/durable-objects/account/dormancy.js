@@ -1,4 +1,4 @@
-import { linkedSignIns, withSignIns } from './provider-sign-ins.js';
+import { linkedSignIns, ownSignIn, withSignIns } from './provider-sign-ins.js';
 import { readBalance } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
 import { rpc } from '../../utils/rpc.js';
@@ -23,8 +23,21 @@ const dormantClosureOn = env => env.DORMANT_CLOSURE === 'on';
 // in keepsOpen() keeps the account open, so a new kind of record is safe until someone decides.
 const INERT = ['profile', 'settings', 'compaction', 'recovery', 'push:subs', 'mail:digest', 'mailq:', 'acctev', 'acev:', 'audit:', 'receipt:', 'decision:', 'month:', 'usage:', 'code:', 'dashsess:', 'emailrec:', 'device:', 'idls:', 'tally:a:'];
 
-/** An account made by paying with a device (task B9), not a Clerk user's own. */
-const madeByPaying = account => /^acct_/.test(account);
+/** Accounts that may close: a Clerk user's own, or made by paying with a device (task B9). */
+const mayClose = profile => /^(user|acct)_/.test(profile.account) && !profile.never_opened;
+
+/**
+ * Does the sign-in an account began with still open it? Then closing it takes nothing from its owner
+ * for good. Not so one made by paying, or whose sign-in opens another account now or is deleted.
+ */
+const signInReopens = profile => /^user_/.test(profile.account) && ownSignIn(profile);
+
+/** How the owner keeps an account that is about to be closed. */
+function howToKeep(profile) {
+  if (signInReopens(profile)) return 'sign in before then.';
+  if (profile.linked_to) return `get into it before then: with another way it still has, such as a recovery code, or by unlinking its Google or GitHub sign-in on the Account page of ${profile.linked_to}, which that sign-in opens now, and signing in with it again.`;
+  return 'sign in before then (with a recovery code if you no longer have a signed-in device).';
+}
 
 /** Does this row mean someone or something still relies on the account? */
 function keepsOpen(key, row, now) {
@@ -41,11 +54,12 @@ function keepsOpen(key, row, now) {
  * Closing dormant accounts (D8): no money in the DBA allowance, nothing live, and no visit for 12
  * months, after a notice at least 30 days before. Mixed into AccountDO (account-do.js).
  *
- * A Clerk user's own account can always be opened again: the same sign-in opens the same account
- * id, empty, and with it any money they hold in tally outside the DBA allowance. An account made
- * by paying is reached only through DBA, so it closes only once tally says it holds no money at
- * all, and keeps unused recovery codes, which could open it again in case money still arrives, such
- * as a transfer. Either keeps its linked sign-ins.
+ * A Clerk user's own account can be opened again while that sign-in is its own: it opens the same
+ * account id, empty, and with it any money they hold in tally outside the DBA allowance. An account
+ * without that way back (made by paying, or its sign-in was moved to another account or deleted)
+ * closes only once tally says it holds no money at all, and keeps unused recovery codes, which could
+ * open it again in case money still arrives, such as a transfer. Each keeps its linked sign-ins and
+ * where its own one went, so that unlinking or deleting that one still reaches both accounts.
  *
  * Closing deletes the account's other records except revoked devices (a revoked key must never
  * come back without a recent sign-in) and a profile that says when it closed. An address verified
@@ -74,7 +88,7 @@ export class AccountDormancy {
     if (!dormantClosureOn(this.env)) return null;
     const profile = await this.storage.get('profile');
     if (profile?.closed_at) return this.releaseEmail(profile, now);
-    if (!profile || !(/^user_/.test(profile.account) || madeByPaying(profile.account)) || profile.linked_to || profile.account === this.env.OPERATOR_ACCOUNT) return null;
+    if (!profile || !mayClose(profile) || profile.account === this.env.OPERATOR_ACCOUNT) return null;
     if (!profile.last_seen_at) {
       // First look since this was turned on: the 12 months start now.
       await this.tx(async tx => { const current = await tx.get('profile'); if (!current.last_seen_at) await tx.put('profile', { ...current, last_seen_at: now }); });
@@ -82,9 +96,9 @@ export class AccountDormancy {
     }
     const idleSince = await this.idleSince(profile, now);
     if (now < idleSince + DORMANT_AFTER_MS - DORMANT_NOTICE_MS) return idleSince + DORMANT_AFTER_MS - DORMANT_NOTICE_MS;
-    if (await this.reliedOn(this.storage, now) || !(await this.emptyElsewhere(profile.account, now))) return now + RECHECK_MS;
+    if (await this.reliedOn(this.storage, now) || !(await this.emptyElsewhere(profile, now))) return now + RECHECK_MS;
     // A notice from before the account was last used says nothing about this idle spell.
-    if (!profile.dormant_notice_at || profile.dormant_notice_at < idleSince) return this.giveDormantNotice(profile.account, now);
+    if (!profile.dormant_notice_at || profile.dormant_notice_at < idleSince) return this.giveDormantNotice(now);
     const closeAt = Math.max(idleSince + DORMANT_AFTER_MS, profile.dormant_notice_at + DORMANT_NOTICE_MS);
     if (now < closeAt) return closeAt;
     return (await this.closeDormant(profile, now)) ? this.releaseEmail(await this.storage.get('profile'), now) : now + RECHECK_MS;
@@ -105,44 +119,46 @@ export class AccountDormancy {
     return state.balance_microdollars !== 0 || state.held_microdollars !== 0;
   }
 
-  /** Fresh from tally (not the last lease): no allowance, and for an account made by paying no money at all; and no audience is registered to it. */
-  async emptyElsewhere(account, now) {
+  /** Fresh from tally (not the last lease): no allowance, and no money at all unless its own sign-in could still reach it; and no audience is registered to it. */
+  async emptyElsewhere(profile, now) {
+    const { account } = profile;
     if (!(await this.meter().refresh(account)).ok) return false;
     if ((await readBalance(this.storage, now, { flush: false })).balance_microdollars !== 0) return false;
-    if (madeByPaying(account) && (await holdsMoney(this.env, account)) !== false) return false;
+    if (!signInReopens(profile) && (await holdsMoney(this.env, account)) !== false) return false;
     return (await rpc(this.env.REGISTRY, 'global', 'list', { owner: account })).items.length === 0;
   }
 
   /** Tell every browser and the address on file, at the operator's expense: the account is empty. */
-  async giveDormantNotice(account, now) {
+  async giveDormantNotice(now) {
     const closeAt = now + DORMANT_NOTICE_MS;
     const day = new Date(closeAt).toISOString().slice(0, 10);
-    const paid = madeByPaying(account);
     const title = 'Your account will be closed';
-    const body = `Your devicebasedauth.org account has no balance and no live credentials, and has not been used for about a year. It will be closed, and its history deleted, on or after ${day}. To keep it, sign in before then${paid ? ' (with a recovery code if you no longer have a signed-in device)' : ''}.`;
-    await this.tx(async tx => {
+    const body = await this.tx(async tx => {
       const profile = await tx.get('profile');
+      const text = `Your devicebasedauth.org account ${profile.account} has no balance and no live credentials, and has not been used for about a year. It will be closed, and its history deleted, on or after ${day}. To keep it, ${howToKeep(profile)}`;
       await tx.put('profile', { ...profile, dormant_notice_at: now });
       await this.audit(tx, now, 'account.dormant_notice', { close_after: closeAt });
-      if (!profile.email || !emailConfigured(this.env)) return;
+      if (!profile.email || !emailConfigured(this.env)) return text;
       const id = randomId('mail', 10);
-      await tx.put(`mailq:${new Date(now).toISOString()}:${id}`, { id, subject: title, text: `${body}\n\nSign in: ${this.env.APP_ORIGIN || ''}/app.html\n\n--\nThis notice about your account is free.`, at: now, send_at: now, attempts: 0 });
+      await tx.put(`mailq:${new Date(now).toISOString()}:${id}`, { id, subject: title, text: `${text}\n\nSign in: ${this.env.APP_ORIGIN || ''}/app.html\n\n--\nThis notice about your account is free.`, at: now, send_at: now, attempts: 0 });
       await this.scheduleWake(tx, now);
+      return text;
     });
     this.notify({ title, body, path: '#account', tag: 'dormant' }, now);
     return closeAt;
   }
 
-  /** Delete the records, unless something changed since the checks. Returns whether it closed. */
+  /** Delete the records, unless the profile (a visit, a sign-in moved) or a record changed since the checks. Returns whether it closed. */
   async closeDormant(checked, now) {
     const release = checked.email_source === 'verified' && checked.email ? await emailHash(checked.email) : null;
     return this.tx(async tx => {
       const profile = await tx.get('profile');
-      if (profile.last_seen_at !== checked.last_seen_at || profile.dormant_notice_at !== checked.dormant_notice_at || await this.reliedOn(tx, now)) return false;
-      const paid = madeByPaying(profile.account);
-      const gone = [...await tx.list({})].filter(([key, row]) => key !== 'profile' && !(paid && key === 'recovery') && !(key.startsWith('device:') && row.revoked_at)).map(([key]) => key);
+      if (JSON.stringify(profile) !== JSON.stringify(checked) || await this.reliedOn(tx, now)) return false;
+      const { account, created_at, created_via, linked_to, sign_in_moved, sign_in_gone } = profile;
+      const keepsCodes = !signInReopens(profile);
+      const gone = [...await tx.list({})].filter(([key, row]) => key !== 'profile' && !(keepsCodes && key === 'recovery') && !(key.startsWith('device:') && row.revoked_at)).map(([key]) => key);
       for (let i = 0; i < gone.length; i += 128) await tx.delete(gone.slice(i, i + 128));
-      await tx.put('profile', { account: profile.account, created_at: profile.created_at, closed_at: now, ...(paid && profile.created_via ? { created_via: profile.created_via } : {}), ...withSignIns({}, linkedSignIns(profile)), ...(release ? { release_email: release } : {}) });
+      await tx.put('profile', { account, created_at, closed_at: now, ...(created_via ? { created_via } : {}), ...(linked_to ? { linked_to } : {}), ...(sign_in_moved ? { sign_in_moved } : {}), ...(sign_in_gone ? { sign_in_gone } : {}), ...withSignIns({}, linkedSignIns(profile)), ...(release ? { release_email: release } : {}) });
       return true;
     });
   }

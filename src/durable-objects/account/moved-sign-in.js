@@ -2,7 +2,6 @@ import { assert } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
 import { readBalance } from '../ledger.js';
 import { gateActive } from '../gates.js';
-import { holdsMoney } from '../tally.js';
 import { RECOVERY_KINDS } from './recovery.js';
 import { dashboardState } from './shared.js';
 import { linkedSignIns, ownSignIn } from './provider-sign-ins.js';
@@ -53,8 +52,8 @@ export class AccountMovedSignIn {
     if (!relied && !(await any('ledger:')) && !(await any('cred:')) && !(await any('key:'))) return { state: 'unused' };
     const held = await dashboardState(storage, session, now) === 'locked' || await this.dashboardNet(storage, session, addr, now) === 'denied';
     if (held) return { state: 'used', held };
-    const elsewhere = !(await this.emptyElsewhere(account, now)) || (await holdsMoney(this.env, account)) !== false;
-    return { state: 'used', held, empty: !relied && !elsewhere, leaves: await this.leftHere(account, { ...profile, linked_to: for_account }, now) };
+    const moved = { ...profile, linked_to: for_account };
+    return { state: 'used', held, empty: !relied && await this.emptyElsewhere(moved, now), leaves: await this.leftHere(account, moved, now) };
   }
 
   /** What stays in this account, in its owner's terms, and how they can still open it. */
@@ -75,7 +74,8 @@ export class AccountMovedSignIn {
   /**
    * Remember that this account's own sign-in opens `linked_to`. `leaving`: something stays here,
    * so its owner must be able to get in without that sign-in, and is told; not asked of an account
-   * that is `empty`.
+   * that is `empty`. That is a visit too: it does not close (dormancy.js) soon after they were told
+   * that what is here stays.
    */
   async op_clerk_mark_linked({ account, linked_to, leaving = false, empty = false }, now) {
     await this.tx(async tx => {
@@ -83,7 +83,9 @@ export class AccountMovedSignIn {
       const next = { ...profile, linked_to, ...(leaving ? { sign_in_moved: true } : {}) };
       assert(!leaving || empty || await this.otherWayIn(tx, next, now), 'other_account_needs_way_in', 'Moving that sign-in would leave no way into the account it opens now', 409);
       await tx.put('profile', next);
-      if (leaving) await this.audit(tx, now, 'account.sign_in_moved', { to: linked_to });
+      if (!leaving) return;
+      await this.audit(tx, now, 'account.sign_in_moved', { to: linked_to });
+      await this.noteVisit(tx, next, now);
     });
     if (leaving) await this.alert({ title: 'Your sign-in now opens another account', body: `The Google or GitHub sign-in this account began with now opens ${linked_to}. This account keeps its balance, devices and sites, and opens with its other ways in. To bring the sign-in back, unlink it on the Account page of ${linked_to}. If that was not you, secure your Google or GitHub account and this one.`, path: '#account', tag: `sign-in-moved-${now}` }, now);
     return { ok: true };

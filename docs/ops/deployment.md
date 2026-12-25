@@ -313,12 +313,13 @@ Privacy wording and what must be retained. While it is unset nothing is recorded
 - **Notice:** Web Push and a free email (if SES is configured), at least 30 days before. Signing in cancels it.
   An account with no way to be reached closes all the same (O4).
 - **Closing** deletes every record except revoked devices and the profile's id and dates, and
-  releases an address verified here for use on another account. The same Clerk sign-in opens the
-  account again, empty.
-- **Accounts made by paying with a device** can be reached only through DBA, so they close only when
-  tally says the account holds no money at all (`holds_money`, tally DECISIONS T29; no answer keeps
-  it open). Unused recovery codes and a linked Clerk sign-in are kept and open it again, empty.
-- **What never closes:** the operator's account, and a Clerk user's own account whose sign-in opens
-  another account.
+  releases an address verified here for use on another account. The Google or GitHub sign-in the
+  account began with opens it again, empty.
+- **Accounts without that way back** (made by paying with a device, or whose own sign-in was moved to
+  another account or deleted) close only when tally says the account holds no money at all
+  (`holds_money`, tally DECISIONS T29; no answer keeps it open). Unused recovery codes and linked
+  sign-ins are kept and open it again, empty. A moved sign-in goes on opening the account it was
+  moved to; unlinked there, it opens this one again. Moving it counts as a visit.
+- **What never closes:** the operator's account.
 - **When turned on**, an account's 12 months start at its next visit or alarm. An account with
   neither is not looked at.
