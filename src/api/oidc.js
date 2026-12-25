@@ -253,7 +253,7 @@ async function mcpAuthorize(env, auth, app, body, redirect) {
   const budgets = site && !silent ? connectorBudgets(body.budgets, [site.name, ...also.map(a => a.site)]) : {};
   const id = randomId('code', 12);
   const now = Date.now();
-  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...limits, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
+  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...limits, ...(auth.device ? { cid: auth.device.payload.cid } : {}), ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
   return sendCode(env, redirect, auth.account, id, now);
 }
 

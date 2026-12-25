@@ -1,7 +1,7 @@
 // A dashboard signed in with this browser's own device confirms it is the owner through a gate
 // before an operation that needs a recent sign-in (task B9, done/clerk_free_accounts.md §3.4).
 import { test, expect } from '@playwright/test';
-import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment } from './helpers.js';
+import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment, passkeysIn } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { hotp } from '../../src/services/totp.js';
 
@@ -56,19 +56,13 @@ async function becomeDashboardDevice(page, owner, hash) {
   await expect(page.locator('#account-strip')).toContainText('Signed in with this device');
 }
 
-async function virtualAuthenticator(page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'usb', hasResidentKey: false, hasUserVerification: true, isUserVerified: true } });
-}
-
 test('registering a security key asks to confirm it is you, then retries the registration', async ({ page, request }) => {
   const owner = uniqueName('reverify-key');
   await fund(request, owner);
   const created = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label: 'Phone app' } })).json();
   const secret = unbase32(created.setup.secret);
   expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await code(secret) } })).ok()).toBeTruthy();
-  await virtualAuthenticator(page);
+  await passkeysIn(page);
   await becomeDashboardDevice(page, owner, '#gates');
 
   await page.locator('#gate-key-form').getByLabel('Label').fill('YubiKey 5');

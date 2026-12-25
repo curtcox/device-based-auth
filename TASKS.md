@@ -143,14 +143,17 @@ the detail.
     One linked sign-in per account today; Google and GitHub with different email addresses open different accounts. Tests: add, list and remove each; the last way in cannot be removed.
     Account page lists each Google/GitHub sign-in by name, adds up to five and unlinks any one (GET/POST /account/clerk-link, DELETE …/{id}); src/clerk-link.test.js and both-sign-ins.spec.js. CLI 0.3.1 (problem reports drop the sign-in's id) waits for the next release.
   - [x] Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude done:2026-12-24
-  - [/] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests
+  - [x] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests done:2026-12-25
     Each listed with a name that tells it apart; signing out, revoking or losing one leaves the others; a revoked device's site sign-ins and approvals stop; a replacement can be added; a device in another account sees and can approve nothing of this one.
-  - [ ] Run those tests in WebKit at phone size ^md-webkit needs:js,tests who:claude after:md-join-tests
+    side-by-side.spec.js and src/revoked-mid-sign-in.test.js. Fixed on the way: a revoked device's unredeemed sign-in code is refused; devices get distinct names (frontend/js/device-name.js); every page offers Sign in again when its device was revoked
+  - [x] Run those tests in WebKit at phone size ^md-webkit needs:js,tests who:claude after:md-join-tests done:2026-12-25
+    Playwright project iphone (iPhone 15, WebKit): join-account and side-by-side, also in CI
   - [ ] Check on a real iPhone or iPad and a Mac ^md-real-devices needs:ops who:curt after:md-show-account,md-join-tests
     Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Add the steps to docs/ops/live-checks.md first (claude).
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
     Owner 2026-12-24: it keeps another way in; its money and devices stay there
   - [ ] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests
+  - [ ] Decide if revoking a device stops its security notices (a thief could silence yours) ^md-revoked-notices who:curt needs:decide
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks

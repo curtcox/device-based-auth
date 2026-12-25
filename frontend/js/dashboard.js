@@ -11,7 +11,8 @@ import { splitAccount } from './link-account.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
 import { hint, describe, buttonHelp, helpId, withHelp } from './help.js';
 import { firstPasskeyWarning } from './first-passkey.js';
-import { errorNotice, errorDocsLink } from './errors.js';
+import { errorNotice, errorDocsLink, signInAgain } from './errors.js';
+import { deviceName } from './device-name.js';
 
 /**
  * State shared across pages. One object rather than exported `let`s, because a module cannot
@@ -73,8 +74,7 @@ export function errorBox(error, { retry } = {}) {
     return box;
   }
   if (error.status === 401) {
-    const why = hint('Your sign-in has ended. Reloading the page shows the sign-in screen; nothing on your account changes.');
-    return notice('error', `${error.message}. `, describe(h('button', { type: 'button', class: 'link', onclick: () => location.reload() }, 'Sign in again'), why), h('br'), why);
+    return notice('error', `${error.message}. `, signInAgain());
   }
   return errorNotice(error);
 }
@@ -175,11 +175,9 @@ export async function refreshStrip() {
 /** Stage B dogfooding: enroll this browser for dba:session and use it for every call. */
 async function enrollThisBrowser(button) {
   button.disabled = true;
-  const ua = navigator.userAgent;
-  const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   flash('info', 'Approve this browser in the window that just opened. You can rename it there.');
   try {
-    const dba = await enrollDashboardDevice(`Dashboard — ${browser}`);
+    const dba = await enrollDashboardDevice(deviceName());
     flash('success', `This browser is now a device (${dba.payload.cid}). The dashboard signs every request with its own key; revoking it signs this browser out.`);
     await refreshStrip(); await render();
   } catch (error) {

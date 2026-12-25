@@ -28,7 +28,8 @@ are tied together and the rest is the same:
 1. The new device polls `…/wait { ticket }`, with the ticket only it was given.
 2. The signed-in device reads `…/status { code }`: the new device's name, whether both asked from the
    same network, a two-digit number that both screens show, and whether it must confirm first.
-3. Its owner confirms (§2) and calls `…/approve { code }`, or `…/deny { code }`.
+3. Its owner confirms (§2) and calls `…/approve { code, device_name? }`, or `…/deny { code }`. The page
+   suggests the new device's own name, numbered when a device in use on the account already has it.
 4. The new device's next poll carries its credential.
 
 An installed web app on an iPhone has storage of its own, and the Camera app opens links in Safari

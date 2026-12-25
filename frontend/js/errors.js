@@ -5,6 +5,7 @@
  * whose fix needs steps links to a guide instead.
  */
 import { h, notice } from './html.js';
+import { describe, hint } from './help.js';
 
 let tell = () => {};
 /** Tells `listener` each error a page shows (problem-reports.js); a page without one loses nothing. */
@@ -42,5 +43,11 @@ export function errorText(error, prefix = '') {
   return [`${prefix}${message}`, link ? [/[.!?]$/.test(message) ? ' ' : '. ', link, '.'] : null];
 }
 
+/** The way back in after a sign-in ended, as children for a notice. */
+export function signInAgain() {
+  const why = hint('Your sign-in has ended. Reloading the page shows the sign-in screen; nothing on your account changes.');
+  return [describe(h('button', { type: 'button', class: 'link', onclick: () => location.reload() }, 'Sign in again'), why), h('br'), why];
+}
+
 /** A notice for an error. */
-export function errorNotice(error, prefix) { return notice('error', ...errorText(error, prefix)); }
+export function errorNotice(error, prefix) { return notice('error', ...errorText(error, prefix), error?.signInEnded ? [' ', signInAgain()] : null); }

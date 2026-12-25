@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, passkeysIn } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
 import { hotp } from '../../src/services/totp.js';
 
@@ -94,9 +94,7 @@ test('an authenticator app gate: set up in the dashboard, approved with a code, 
 test('a security key gate: registered and approved with a virtual authenticator', async ({ page, request }) => {
   const owner = uniqueName('webauthn');
   await fund(request, owner);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'usb', hasResidentKey: false, hasUserVerification: true, isUserVerified: true } });
+  await passkeysIn(page);
   await signIn(page, owner);
   await page.getByRole('link', { name: 'Gates', exact: true }).click();
   await page.locator('#gate-key-form').getByLabel('Label').fill('YubiKey 5');

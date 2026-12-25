@@ -2,7 +2,7 @@
 // device's enrollment (with an app manifest too), allowing a site or app on the OAuth consent
 // page, and answering a gate request. Each page is checked in the states a person sees it in.
 import { test, expect } from '@playwright/test';
-import { separateVisitors, fund, uniqueName, startEnrollment, enrollViaApi, asLocal } from './helpers.js';
+import { separateVisitors, fund, uniqueName, startEnrollment, enrollViaApi, asLocal, passkeysIn } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { generateKeyPair, exportPublicJwk, signJws, createProof } from '../../packages/verify/src/index.js';
 import { hotp } from '../../src/services/totp.js';
@@ -207,9 +207,7 @@ test('a gate request answered with a security key', async ({ page, request, base
   // The local server binds security keys to http://localhost:8787 (APP_ORIGIN in wrangler.local.toml).
   test.skip(new URL(baseURL).origin !== 'http://localhost:8787', 'security keys register only on the local server\'s own origin');
   const owner = uniqueName('help-key'); await fund(request, owner);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'usb', hasResidentKey: false, hasUserVerification: true, isUserVerified: true } });
+  await passkeysIn(page);
   // Registered with the module the dashboard's Gates page uses (that page has its own test).
   await page.goto('/gate.html');
   const gate = await page.evaluate(async owner => {

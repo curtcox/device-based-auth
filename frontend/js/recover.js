@@ -10,6 +10,7 @@ import { h, $, replace, notice } from './html.js';
 import { labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { getConfig } from './auth.js';
+import { deviceName } from './device-name.js';
 
 const root = $('#recover-root');
 const dba = new DBA({ origin: location.origin, name: 'dashboard' });
@@ -29,7 +30,8 @@ function method({ id, title, intro, fields, label, help, run }) {
 
 const accountField = () => labeled('Account id', h('input', { name: 'account', required: true, autocomplete: 'username', placeholder: 'acct_… (on your recovery sheet and the Account page)', pattern: '[A-Za-z0-9_\\-]{1,128}' }),
   'Your account\'s id, starting acct_. It is printed on your recovery sheet and shown on the dashboard\'s Account page.');
-const device = () => ({ name: 'Recovered browser' });
+/** Nobody names it on the way in, so it says how and when it came. */
+const device = () => ({ name: `${deviceName()}, recovered ${new Date().toISOString().slice(0, 10)}` });
 
 async function choose() {
   // Someone who signs in with Google or GitHub has lost nothing with their devices. Offered only

@@ -14,6 +14,7 @@ import { explainReason } from './common.js';
 import { withHelp } from '../help.js';
 import { locationSample, parseSamples, samplesText, reliabilityReport, reliabilityCheckErrors, suggestChecks, SAMPLE_NAME, grantAddressLists, grantNamedLists, createAddressListResolver, createAreaListResolver, createHoursListResolver, sealTo } from '/lib/verify/index.js';
 import { errorNotice } from '../errors.js';
+import { deviceName } from '../device-name.js';
 
 const SAMPLES_KEY = 'dba-location-samples';
 const CHECKS_KEY = 'dba-location-checks';
@@ -70,10 +71,8 @@ function renderDevice() {
   const useHelp = 'Opens a window where you approve this browser as a device of your account. Approving issues it a dashboard credential, charged the price of issuing a credential, and signs the dashboard in on this browser; revoke the device in the dashboard when you are done.';
   use.addEventListener('click', async () => {
     use.disabled = true;
-    const ua = navigator.userAgent;
-    const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
     status.append(notice('info', 'Approve this browser in the window that just opened.'));
-    try { device = await enrollDashboardDevice(`Dashboard — ${browser}`); renderDevice(); } catch (error) {
+    try { device = await enrollDashboardDevice(deviceName()); renderDevice(); } catch (error) {
       use.disabled = false;
       status.append(error.code === 'popup_blocked' ? notice('error', 'The approval window was blocked. Allow pop-ups for this site and try again.') : errorNotice(error));
     }

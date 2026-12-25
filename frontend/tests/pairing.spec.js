@@ -1,7 +1,7 @@
 // Adding a device by pointing one at the other (spec/pairing.md): two browsers, each direction, by
 // camera and by typing. The camera is a canvas read by the vendored reader, as in Safari.
 import { test, expect } from '@playwright/test';
-import { passkeysIn, registerPasskey, uniqueName, signIn, separateVisitors } from './helpers.js';
+import { anotherBrowser, codeOn, passkeysIn, readCode, registerPasskey, uniqueName, signIn, separateVisitors } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { cameraSeeing, pointAt } from './pair-camera.js';
 
@@ -13,15 +13,12 @@ async function twoDevices({ page, browser, request }, prefix) {
   const owner = uniqueName(prefix);
   await cameraSeeing(page.context());
   await signIn(page, owner);
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await context.setExtraHTTPHeaders({ 'CF-Connecting-IP': `2001:db8:ff::${Math.floor(Math.random() * 65535).toString(16)}` });
+  const { context, page: phone } = await anotherBrowser(browser);
   await cameraSeeing(context);
-  const phone = await context.newPage();
   const account = (await (await request.get('/api/v1/account', { headers: { Authorization: `LocalDev ${owner}` } })).json()).account;
   await page.goto('/app.html#devices');
   return { owner, account, phone, context };
 }
-const codeOn = async page => { await expect(page.locator('#pair-code')).toBeVisible(); return page.locator('#pair-code').textContent(); };
 /** Both screens show one number; approving on the computer lets the phone in. */
 async function approve(page, phone) {
   const number = await phone.locator('#pair-number').textContent();
@@ -139,7 +136,7 @@ test('a signed-in device moved to another account gives up its old credential', 
 
 test('a computer whose account has a passkey approves with one touch of it', async ({ page, browser, request }) => {
   const { owner, account, phone, context } = await twoDevices({ page, browser, request }, 'pair-passkey');
-  const keys = await registerPasskey(page, 'Touch ID');
+  await registerPasskey(page, 'Touch ID');
   await phone.goto('/pair.html');
   await page.goto('/pair.html');
   await page.getByLabel('Or type the code from the other screen').fill(await codeOn(phone));
@@ -148,7 +145,7 @@ test('a computer whose account has a passkey approves with one touch of it', asy
   await expect(phone.locator('#pair-joined')).toBeVisible();
   // The phone is a device whose sign-in is not recent. It adds a tablet, once its own key says yes.
   await onAccount(phone, account);
-  await passkeysIn(phone, keys);
+  await passkeysIn(phone, page);
   const tabletContext = await browser.newContext(); const tablet = await tabletContext.newPage();
   await tablet.goto('/pair.html');
   await phone.goto('/pair.html');
@@ -171,10 +168,7 @@ test('signing in to a site: a phone in the wrong account, or in none, ends there
   await context.route('https://cronly.org/**', route => route.fulfill({ contentType: 'text/plain', body: 'back at cronly' }));
   /** The computer adds whatever shows its code on the phone. */
   const addFromComputer = async () => {
-    const code = await codeOn(phone);
-    await page.goto('/pair.html');
-    await page.getByLabel('Or type the code from the other screen').fill(code);
-    await page.getByRole('button', { name: 'Use this code' }).click();
+    await readCode(page, phone);
     await approve(page, phone);
     await expect(phone.locator('#shared-account')).toHaveText(account);
   };
@@ -197,9 +191,7 @@ test('signing in to a site: a phone in the wrong account, or in none, ends there
   const fresh = await browser.newContext(); const tablet = await fresh.newPage();
   await tablet.goto(`/authorize.html?${SITE}`);
   await tablet.getByRole('button', { name: NEW }).click();
-  await page.goto('/pair.html');
-  await page.getByLabel('Or type the code from the other screen').fill(await codeOn(tablet));
-  await page.getByRole('button', { name: 'Use this code' }).click();
+  await readCode(page, tablet);
   await approve(page, tablet);
   await expect(tablet.locator('#shared-account')).toHaveText(account);
   await fresh.close();

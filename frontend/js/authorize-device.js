@@ -8,14 +8,7 @@ import { h, replace, notice, dl } from './html.js';
 import { labeled, withHelp, buttonHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { declined } from './authorize-account.js';
-
-/** A name people can recognize on the approval page. */
-function browserName() {
-  const ua = navigator.userAgent;
-  const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-  const system = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'this computer';
-  return `${browser} on ${system}`;
-}
+import { deviceName } from './device-name.js';
 
 /** The page for `client` (its audience record). `follow` leaves for a web address. */
 export async function deviceConsent(client, { request, root, follow }) {
@@ -61,7 +54,7 @@ export async function deviceConsent(client, { request, root, follow }) {
   }
 
   function ask() {
-    const name = h('input', { name: 'device-name', maxlength: 64, required: true, value: browserName(), autocomplete: 'off' });
+    const name = h('input', { name: 'device-name', maxlength: 64, required: true, value: deviceName(), autocomplete: 'off' });
     const send = h('button', { type: 'submit', id: 'ask' }, 'Ask to be let in');
     const form = h('form', { class: 'stack' },
       labeled('Name for this browser', name, 'What the person who approves will see, and what the site is told. Make it one they will recognize, such as “Ann’s laptop”.'),
@@ -70,7 +63,7 @@ export async function deviceConsent(client, { request, root, follow }) {
     form.addEventListener('submit', async event => {
       event.preventDefault(); send.disabled = true;
       try {
-        await dba.enroll({ aud: [client.name], grants: [{ actions: [`${client.namespace}:sign-in`] }], device: { name: name.value.trim() || browserName(), kind: 'browser' } }, {
+        await dba.enroll({ aud: [client.name], grants: [{ actions: [`${client.namespace}:sign-in`] }], device: { name: name.value.trim() || deviceName(), kind: 'browser' } }, {
           popup: false,
           onApprovalUrl: url => {
             const copy = h('button', { type: 'button', class: 'secondary', onclick: () => navigator.clipboard.writeText(url).then(() => { copy.textContent = 'Copied'; }) }, 'Copy the link');

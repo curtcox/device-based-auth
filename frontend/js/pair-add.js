@@ -1,9 +1,10 @@
 /** The signed-in device's side of pairing (spec/pairing.md): read the new device's screen or show it a code, then approve. */
 import { api } from './api.js';
 import { h, replace, notice, dl } from './html.js';
-import { buttonHelp, withHelp } from './help.js';
+import { buttonHelp, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { codeView } from './pair-code.js';
+import { distinctName } from './device-name.js';
 import { signAnswer } from './passkey.js';
 import { watchReadiness, confirmationStep, confirmedText } from './readiness.js';
 
@@ -21,12 +22,19 @@ async function confirmWithPasskey() {
   await api('/api/v1/session/reverify', { method: 'POST', body: await signAnswer(asked.gate_request, { gates }) });
 }
 
+/** What to call the new device: its own name, numbered when a device in use here has it already. */
+async function suggestedName(name) {
+  const { items } = await api('/api/v1/devices').catch(() => ({ items: [] }));
+  return distinctName(name || 'New device', items.filter(device => device.credentials.some(c => c.state === 'active')).map(device => device.name));
+}
+
 /** What the owner checks before approving. */
-function review(state) {
+function review(state, name) {
   return [
     h('h3', {}, `Add “${state.device?.name || 'Unnamed device'}”?`),
     h('p', {}, 'The new device shows this number. ', h('strong', {}, 'Approve only if the device in front of you shows it too:')),
     h('p', { class: 'pair-number', id: 'pair-number' }, String(state.number)),
+    labeled('Name on your account', name, 'What this device is called in your list of devices. Name it so that you can tell it from the others, for example whose it is.'),
     dl([['Goes on account', h('span', { class: 'mono' }, state.account)], ['It may', 'Do everything you can on this account, as this browser can, except changes that need you to confirm it is you'], ['Price', 'Free']]),
     state.same_network ? h('p', { class: 'small muted', id: 'pair-network' }, 'Both devices are on the same network.')
       : notice('warn', h('span', { id: 'pair-network' }, h('strong', {}, 'The two devices are on different networks. '), 'That is normal when one is on mobile data. If somebody sent you a link or a code to enter, deny this: they would get into your account.'))
@@ -53,12 +61,13 @@ export function addDevice(box, { code, onAdded } = {}) {
     const facts = h('div', { class: 'stack' }); const steps = h('div', { 'aria-live': 'polite' }); const out = h('div', {});
     const approve = h('button', { type: 'button', id: 'pair-approve', hidden: true }, 'Approve');
     const deny = h('button', { type: 'button', id: 'pair-deny', class: 'secondary' }, 'Deny');
+    const name = h('input', { name: 'device-name', maxlength: 100, autocomplete: 'off' });
     let drawn = false; let passkey = false;
     const watch = watchReadiness(steps, {
       load: async () => {
         const state = await call('/status', { code: read });
         if (state.status !== 'read') { watch.stop(); replace(box, notice('warn', `This request is ${state.status === 'expired' ? 'over: nobody approved it in time' : `already ${state.status}`}.`), again('Add a device')); }
-        else if (!drawn) { drawn = true; replace(facts, review(state)); }
+        else if (!drawn) { drawn = true; name.value = await suggestedName(state.device?.name); replace(facts, review(state, name)); }
         passkey = passkeyHere(state);
         approve.textContent = passkey ? 'Approve with your passkey' : 'Approve';
         return { ...state, ready: state.ready || passkey, passkey };
@@ -71,7 +80,7 @@ export function addDevice(box, { code, onAdded } = {}) {
       approve.disabled = deny.disabled = true;
       try {
         if (path === '/approve' && passkey) await confirmWithPasskey();
-        await call(path, { code: read }); watch.stop(); done();
+        await call(path, { code: read, ...(path === '/approve' && name.value.trim() ? { device_name: name.value.trim() } : {}) }); watch.stop(); done();
       }
       catch (error) { replace(out, errorNotice(error)); approve.disabled = deny.disabled = false; watch.refresh(); }
     };

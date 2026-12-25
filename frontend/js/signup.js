@@ -11,12 +11,11 @@ import { registerPasskey } from './register-passkey.js';
 import { h, $, replace, notice, usd } from './html.js';
 import { labeled, checkLabel, withHelp, describe } from './help.js';
 import { errorNotice } from './errors.js';
+import { deviceName } from './device-name.js';
 
 const root = $('#signup-root');
 const dba = new DBA({ origin: location.origin, name: 'dashboard' });
 const DEPOSITS = [500, 1000, 2000];
-
-const browserName = () => { const ua = navigator.userAgent; return `Dashboard — ${/Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser'}`; };
 
 /** The form: deposit, device name, terms, then Checkout. */
 async function form() {
@@ -31,7 +30,7 @@ async function form() {
   const submit = h('button', { type: 'submit' }, 'Continue to payment');
   const el = h('form', { class: 'stack', id: 'signup-form' },
     labeled('First deposit', amount, `The credit your account starts with. Your first charge, ${usd(config.prices.issue)} for this browser's own credential, comes out of it. New accounts can pay at most $20 at a time in their first week; you can add more later from the dashboard.`), quote,
-    labeled('Name for this browser', h('input', { name: 'name', value: browserName(), maxlength: 80, required: true }), 'What this browser is called on your account, so you can tell it from your other devices in the dashboard (for example, the computer it is on). Up to 80 characters.'),
+    labeled('Name for this browser', h('input', { name: 'name', value: deviceName(), maxlength: 80, required: true }), 'What this browser is called on your account, so you can tell it from your other devices in the dashboard (for example, the computer it is on). Up to 80 characters.'),
     checkLabel(terms, h('span', {}, ' I accept the ', h('a', { href: '/terms.html', target: '_blank' }, 'terms'), ' and the ', h('a', { href: '/privacy.html', target: '_blank' }, 'privacy policy'), '.'), 'Required: the account is created under these. The links open in a new tab.'),
     h('div', { class: 'actions' }, withHelp(submit, 'Makes this browser\'s key, then takes you to the card payment page (Stripe Checkout, run by tally, our payment ledger) for the total above. You are charged only if you pay there. Once the payment arrives, the account is created and this browser is its only way in until you add another.')),
     h('p', { class: 'muted small' }, `Credit never expires. Each credential costs ${usd(config.prices.issue)}; see `, h('a', { href: '/pricing.html' }, 'pricing'), '. Already have an account? ', h('a', { href: '/app.html' }, 'Sign in'), '. Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'),

@@ -58,23 +58,37 @@ export async function makeDevice(page) {
   await page.evaluate(() => localStorage.removeItem('dba-local-user'));
 }
 
-/** A device that keeps passkeys, in this page; with `from`, the ones another page's device has, as a passkey manager syncs them. */
-export async function passkeysIn(page, from) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasUserVerification: true, isUserVerified: true } });
-  const { credentials } = from ? await from.cdp.send('WebAuthn.getCredentials', { authenticatorId: from.authenticatorId }) : { credentials: [] };
-  for (const credential of credentials) await cdp.send('WebAuthn.addCredential', { authenticatorId, credential });
-  return { cdp, authenticatorId };
+/** Another person's or device's browser: nothing stored, an address of its own, the size of a phone. */
+export async function anotherBrowser(browser) {
+  const part = () => Math.floor(Math.random() * 65535).toString(16);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { 'CF-Connecting-IP': `2001:db8:ff::${part()}:${part()}` } });
+  return { context, page: await context.newPage() };
 }
-/** Register a passkey on the Gates page; returns the device that keeps it. */
+
+/** The code a pairing page shows (spec/pairing.md). */
+export async function codeOn(page) { await expect(page.locator('#pair-code')).toBeVisible(); return page.locator('#pair-code').textContent(); }
+/** A signed-in browser reads the code on `device`'s screen and sees the number that screen shows. */
+export async function readCode(signedIn, device) {
+  const code = await codeOn(device);
+  await signedIn.goto('/pair.html');
+  await signedIn.getByLabel('Or type the code from the other screen').fill(code);
+  await signedIn.getByRole('button', { name: 'Use this code' }).click();
+  await expect(signedIn.locator('#pair-number')).toHaveText(await device.locator('#pair-number').textContent());
+}
+
+/** Give this page's browser a place to keep passkeys; with `from`, the ones another page's browser has, as a passkey manager syncs them. */
+export async function passkeysIn(page, from) {
+  const { credentials } = page.context();
+  for (const { rpId, ...passkey } of from ? await from.context().credentials.get() : []) await credentials.create(rpId, passkey);
+  await credentials.install();
+}
+/** Register a passkey on the Gates page. */
 export async function registerPasskey(page, label) {
-  const keys = await passkeysIn(page);
+  await passkeysIn(page);
   await page.goto('/app.html#gates');
   await page.locator('#gate-key-form').getByLabel('Label').fill(label);
   await page.getByRole('button', { name: 'Register security key' }).click();
   await expect(page.locator('#flash')).toContainText('is registered');
-  return keys;
 }
 
 /** Start an enrollment for a new (Node-side) device. Returns the start response body. */

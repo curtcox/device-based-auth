@@ -2,7 +2,7 @@
 // code after losing the browser (task B9, done/clerk_free_accounts.md §3.2, §3.5). The local
 // server has no Stripe, so the page pays through the local-only development route.
 import { test, expect } from '@playwright/test';
-import { separateVisitors } from './helpers.js';
+import { separateVisitors, passkeysIn } from './helpers.js';
 import { expectHelp } from './help-check.js';
 
 separateVisitors();
@@ -23,11 +23,7 @@ test('signs up with this browser, makes a recovery sheet, and recovers in anothe
   await expect(page.locator('#signup-account')).toHaveText(/^acct_[0-9A-Z]{26}$/);
   const account = await page.locator('#signup-account').textContent();
 
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: { protocol: 'ctap2', transport: 'usb', hasUserVerification: true, isUserVerified: true }
-  });
+  await passkeysIn(page);
   await page.getByRole('button', { name: 'Register a passkey' }).click();
   await expect(page.locator('#signup-passkey')).toContainText('Passkey registered.');
 
@@ -65,9 +61,7 @@ test('a browser nothing can confirm adds a passkey that waits 72 hours, and can 
   await page.getByRole('button', { name: 'Continue to payment' }).click();
   await page.getByRole('button', { name: 'Pay (local development: no card)' }).click();
   await expect(page.locator('#signup-account')).toHaveText(/^acct_/);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'usb', hasUserVerification: true, isUserVerified: true } });
+  await passkeysIn(page);
 
   // Only the refusal is made up (the ten minutes after paying have not passed); the rest is real.
   await page.route('**/api/v1/gates', route => route.request().method() === 'POST' && !route.request().postDataJSON().delayed

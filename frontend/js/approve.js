@@ -298,7 +298,7 @@ function failure(error, retry) {
     h('p', {}, h('a', { href: '/app.html#account', target: '_blank', rel: 'noopener', id: 'add-credit' }, 'Add credit on your Account page'), ', then approve again. This request stays open until it expires.'));
   }
   if (error.status === 409 && error.code !== 'account_mismatch') return notice('warn', h('strong', {}, 'Already decided. '), `${error.message}.`);
-  if (error.status === 401) return notice('error', `${error.message}. Sign in again and retry. `, errorDocsLink(error));
+  if (error.status === 401 && !error.signInEnded) return notice('error', `${error.message}. Sign in again and retry. `, errorDocsLink(error));
   return errorNotice(error);
 }
 

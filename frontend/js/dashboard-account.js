@@ -12,6 +12,7 @@ import { emailSection, recoverySection } from './dashboard-recovery.js';
 import { signInSection } from './dashboard-sign-ins.js';
 import { identitiesSection } from './dashboard-identities.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint } from './help.js';
+import { deviceName } from './device-name.js';
 
 // ---------------------------------------------------------------------------------------------
 // Account
@@ -52,13 +53,6 @@ const pushStore = () => { try { return window.localStorage; } catch { return nul
 const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
-function browserName() {
-  const ua = navigator.userAgent;
-  const name = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-  const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
-  return os ? `${name} on ${os}` : name;
-}
-
 /** Subscribe this browser and register it with the account. */
 async function enablePush(name) {
   if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked for this site in the browser settings.');
@@ -91,7 +85,7 @@ function pushSection(subscriptions) {
     }, { describedBy: offHelp })
   ]);
   const form = h('form', { class: 'stack', id: 'push-form' },
-    labeled('Name for this browser', h('input', { name: 'name', value: browserName(), maxlength: 64, required: true }),
+    labeled('Name for this browser', h('input', { name: 'name', value: deviceName(), maxlength: 64, required: true }),
       'A name to tell this browser apart in the list of browsers that get notices.'),
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Notify this browser'),
       'Asks the browser for permission to show notifications, then subscribes it and sends a first notice so you can see it works.')));

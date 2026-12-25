@@ -3,7 +3,7 @@
  * device sign-in, a DPoP proof bound to this exact method and URL) and turns the
  * `{ error, code, ... }` envelope into an ApiError.
  */
-import { authHeaders, handleUnauthorized, nonceChallenge } from './auth.js';
+import { authHeaders, authMode, handleUnauthorized, nonceChallenge } from './auth.js';
 
 /** An API failure carrying the server's machine-readable code and HTTP status. */
 export class ApiError extends Error {
@@ -31,6 +31,7 @@ function refusal(status, data) {
 export async function api(path, { method = 'GET', body, auth = true, idempotencyKey } = {}) {
   const url = new URL(path, location.origin).href;
   const key = idempotencyKey || crypto.randomUUID();
+  const signedIn = auth && authMode();
   const send = async () => {
     const headers = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -48,6 +49,7 @@ export async function api(path, { method = 'GET', body, auth = true, idempotency
   const text = await response.text();
   let data;
   try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text.slice(0, 200) || `HTTP ${response.status}` }; }
-  if (!response.ok) throw refusal(response.status, data);
+  // `signInEnded`: this browser was signed in until now (its device was revoked), so pages offer the way back.
+  if (!response.ok) throw Object.assign(refusal(response.status, data), signedIn && !authMode() ? { signInEnded: true } : {});
   return data;
 }

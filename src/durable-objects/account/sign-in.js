@@ -346,6 +346,8 @@ export class AccountSignIn {
     return this.tx(async tx => {
       const code = await tx.get(`code:${id}`);
       assert(code && code.expires_at > now && !code.used_at, 'invalid_grant', 'Authorization code is invalid or expired', 400);
+      // Revoking a device ends the sign-in it was in the middle of.
+      if (code.cid) assert(!(await tx.get(`cred:${code.cid}`))?.revoked_at, 'invalid_grant', 'The device that signed in was revoked', 400);
       code.used_at = now; await tx.put(`code:${id}`, code);
       return code;
     });

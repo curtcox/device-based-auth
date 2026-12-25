@@ -25,7 +25,7 @@ function addDeviceSection() {
 export async function devices() {
   const data = await api('/api/v1/devices');
   const mine = currentDevice()?.payload?.sub;
-  const revokeHelp = hint(h('strong', {}, 'Revoke device'), ': revokes every credential bound to that device\'s key, and any it delegated, so it stops working on every site within about a minute. ',
+  const revokeHelp = hint(h('strong', {}, 'Revoke device'), ': revokes every credential bound to that device\'s key, and any it delegated, so it stops working on every site within about a minute. A site you signed in to from it with this account may stay signed in there until that site ends its session: sign out at the site too. ',
     'If the device is one of your gates, it can no longer approve anything. Its key stays blocked: a new credential for it needs you, signed in within the last few minutes, to approve it again. ',
     mine ? 'Revoking the device this browser signs in with signs you out here. ' : '', 'Free, and it cannot be undone.');
   const rows = data.items.map(d => {

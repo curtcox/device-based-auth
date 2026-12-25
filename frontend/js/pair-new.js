@@ -9,16 +9,9 @@ import { withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { dashboardDevice, adoptDevice, expectedAccount } from './auth.js';
 import { codeView, repeat } from './pair-code.js';
+import { deviceName } from './device-name.js';
 
 const call = (path, body) => api(`/api/v1/pairings${path}`, { method: 'POST', body, auth: false });
-
-/** "iPhone (Safari)", from what the browser says about itself. */
-function deviceName() {
-  const ua = navigator.userAgent;
-  const kind = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Device';
-  const browser = matchMedia('(display-mode: standalone)').matches ? 'installed app' : /Edg/.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'browser';
-  return `${kind} (${browser})`;
-}
 
 /** A fresh key, and its signed request. It names the account when the page is for one, so no other device can add it. */
 async function newKey() {

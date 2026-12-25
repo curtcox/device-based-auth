@@ -1,7 +1,7 @@
 // Account changes a device or key asks its owner to approve (src/api/change-requests.js): the
 // Approvals page shows each in full, with help, and makes exactly it or refuses it.
 import { test, expect } from '@playwright/test';
-import { separateVisitors, signIn, fund, uniqueName, asLocal } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, asLocal, passkeysIn } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { hotp } from '../../src/services/totp.js';
 
@@ -60,9 +60,7 @@ test('approving a passkey registers it in this browser', async ({ page, request 
   const headers = asLocal(owner);
   const key = await ok(await request.post('/api/v1/keys', { headers, data: { name: 'Agent', scopes: ['gates:read', 'gates:write'] } }));
   const made = await ok(await request.post('/api/v1/change-requests', { headers: { Authorization: `ApiKey ${key.secret}` }, data: { kind: 'gate_add', params: { kind: 'webauthn', label: 'Yubikey' } } }));
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'usb', hasUserVerification: true, isUserVerified: true } });
+  await passkeysIn(page);
   await signIn(page, owner);
   await page.goto('/app.html#approvals');
   await page.locator('#change-list').getByRole('button', { name: 'Approve change' }).click();

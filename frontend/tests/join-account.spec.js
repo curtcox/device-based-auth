@@ -27,11 +27,11 @@ const WAYS = {
   GitHub: { enter: providerWay('github') },
   'a passkey that the second browser has too': {
     first: page => registerPasskey(page, 'Phone passkey'),
-    enter: async ({ second, owner, prepared }) => {
+    enter: async ({ second, owner, page }) => {
       await recoverWith(second, '#recover-gate', { 'Account id': owner }, 'Ask for approval');
       const number = await second.locator('#recover-number').textContent();
       const approval = await second.context().newPage();
-      await passkeysIn(approval, prepared);
+      await passkeysIn(approval, page);
       await approval.goto(await second.getByRole('link', { name: 'Approve with a passkey or security key' }).getAttribute('href'));
       await approval.locator('#gate-number-input').fill(number);
       await approval.getByRole('button', { name: 'Approve with security key' }).click();
@@ -70,10 +70,10 @@ for (const [way, { first, enter }] of Object.entries(WAYS)) test(`a second brows
   const owner = uniqueName('join');
   await fund(request, owner);
   await (first ? signIn : becomeDashboardDevice)(page, owner);
-  const prepared = await first?.(page);
+  await first?.(page);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { 'CF-Connecting-IP': `2001:db8:a::${(testInfo.workerIndex + 1).toString(16)}:${(testInfo.repeatEachIndex + 1).toString(16)}` } });
   const second = await context.newPage();
-  await enter({ second, owner, request, prepared });
+  await enter({ second, owner, request, page });
   await expect(second.locator('#recovered-account, #account-strip').first()).toBeVisible({ timeout: 15_000 });
   await second.goto('/app.html#account');
   await expect(second.locator('#account-id')).toHaveText(owner);
