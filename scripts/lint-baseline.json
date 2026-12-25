@@ -6,13 +6,6 @@
     "complexity": {
       "packages/browser-sdk/frame/policy.js": 2,
       "packages/browser-sdk/frame/session.js": 1,
-      "packages/cli/audiences-run.js": 3,
-      "packages/cli/commands/enroll.js": 3,
-      "packages/cli/credentials.js": 1,
-      "packages/cli/openai-login.js": 1,
-      "packages/cli/openai-usage.js": 10,
-      "packages/cli/server-check.js": 2,
-      "packages/cli/workload.js": 2,
       "packages/docs-kit/node/examples.mjs": 3,
       "packages/docs-kit/src/runner-core.js": 3,
       "packages/verify/src/dbsc.js": 1,

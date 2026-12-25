@@ -15,6 +15,14 @@ export function relativeTime(seconds, now = Math.floor(Date.now() / 1000)) {
 
 const iso = seconds => new Date(seconds * 1000).toISOString().replace('.000Z', 'Z');
 
+/** The line saying what attested the device's key, or none. The vendor's text loses control characters. */
+function attestationLines(attestation) {
+  if (!attestation || typeof attestation !== 'object') return [];
+  const clean = text => String(text).replace(/[\p{Cc}\p{Cf}]/gu, '');
+  const details = [attestation.format, attestation.tpm_manufacturer && `TPM manufacturer ${attestation.tpm_manufacturer}`, attestation.app_id && `app ${attestation.app_id}`].filter(Boolean).map(clean);
+  return [`Attested:  ${clean(attestation.security_level ?? '?')} key (${details.join(', ')})`];
+}
+
 /**
  * A plain-English summary of a decoded credential (or access token) payload: who, what, until
  * when. Decoding proves nothing; callers say so when the signature has not been checked.
@@ -26,12 +34,7 @@ export function describeCredential(payload, now = Math.floor(Date.now() / 1000))
   const version = typeof payload.jti === 'string' && payload.jti.startsWith(`${payload.cid}.`) ? ` (version ${payload.jti.slice(payload.cid.length + 1)})` : '';
   lines.push(payload.cnf ? `Credential ${payload.cid ?? '?'}${version}` : `Access token for credential ${payload.cid ?? '?'} (bearer: anyone holding it can use it)`);
   lines.push(`Device:    ${payload.sub ?? '?'} ${device}`.trimEnd());
-  const attestation = payload.device?.attestation;
-  if (attestation && typeof attestation === 'object') {
-    const clean = text => String(text).replace(/[\p{Cc}\p{Cf}]/gu, '');
-    const details = [attestation.format, attestation.tpm_manufacturer && `TPM manufacturer ${attestation.tpm_manufacturer}`, attestation.app_id && `app ${attestation.app_id}`].filter(Boolean).map(clean);
-    lines.push(`Attested:  ${clean(attestation.security_level ?? '?')} key (${details.join(', ')})`);
-  }
+  lines.push(...attestationLines(payload.device?.attestation));
   lines.push(`Account:   ${payload.acct ?? '?'}`);
   lines.push(`Sites:     ${Array.isArray(payload.aud) ? payload.aud.join(', ') : '?'}`);
   if (Number.isSafeInteger(payload.exp)) lines.push(`${payload.exp > now ? 'Expires' : 'Expired'}:   ${iso(payload.exp)} (${relativeTime(payload.exp, now)})`);

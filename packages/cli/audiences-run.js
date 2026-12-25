@@ -24,6 +24,28 @@ async function readOrNull(request, path, codes, auth = true) {
   }
 }
 
+/** The audience as its owner sees it, or as anyone does with the fields that hides named in `hidden`. */
+async function readAudience(request, desired, account) {
+  const current = await readOrNull(request, `/api/v1/audiences/${encodeURIComponent(desired.name)}`, ['unknown_audience'], false);
+  if (current?.owner !== account) return { current, hidden: [] };
+  const mine = await readOrNull(request, '/api/v1/audiences?mine=1', ['insufficient_scope', 'forbidden']);
+  const full = mine?.items?.find(a => a.name === desired.name);
+  return full ? { current: full, hidden: [] } : { current, hidden: ['revocation_webhook', 'account_events'] };
+}
+
+/** The change request already asking for account events, so the owner is not asked twice; or null. */
+async function accountEventsRequest(request, desired, { account, current, hidden }) {
+  if (!desired.account_events || current?.owner !== account || current.account_events || hidden.length) return null;
+  const { items } = await request('GET', '/api/v1/change-requests');
+  return items.find(c => c.kind === 'account_events_on' && c.params.audience === desired.name) ?? null;
+}
+
+/** The account's gates when the audience needs any: null when this credential may not read them. */
+async function readGates(request, desired) {
+  if (!desired.needs_gates.length) return [];
+  return (await readOrNull(request, '/api/v1/gates', ['insufficient_scope', 'forbidden']))?.items ?? null;
+}
+
 /**
  * Read everything the steps depend on.
  * @param {AudienceRequest} request
@@ -33,24 +55,15 @@ async function readOrNull(request, path, codes, auth = true) {
  *   (`published` undefined) and registration checks it.
  */
 export async function assessAudience(request, desired, { fetchProof, withPrice = false, origin }) {
-  const name = encodeURIComponent(desired.name);
   // The proof instructions are a signed token, stored nowhere: asking for them changes nothing,
   // and they say which account this credential belongs to.
-  const instructions = await request('POST', `/api/v1/audiences/${name}/domain-proof`);
+  const instructions = await request('POST', `/api/v1/audiences/${encodeURIComponent(desired.name)}/domain-proof`);
   const account = instructions.document.account;
   const local = instructions.url.startsWith('http:');
-  let current = await readOrNull(request, `/api/v1/audiences/${name}`, ['unknown_audience'], false);
-  let hidden = [];
-  if (current?.owner === account) {
-    const mine = await readOrNull(request, '/api/v1/audiences?mine=1', ['insufficient_scope', 'forbidden']);
-    const full = mine?.items?.find(a => a.name === desired.name);
-    if (full) current = full; else hidden = ['revocation_webhook', 'account_events'];
-  }
-  // Asked for before? Then say where that stands instead of asking the owner twice.
-  const ask = desired.account_events && current?.owner === account && !current.account_events && !hidden.length;
-  const asked = ask ? (await request('GET', '/api/v1/change-requests')).items.find(c => c.kind === 'account_events_on' && c.params.audience === desired.name) ?? null : null;
+  const { current, hidden } = await readAudience(request, desired, account);
+  const asked = await accountEventsRequest(request, desired, { account, current, hidden });
   const published = !current && !local ? (fetchProof ? await fetchProof(instructions.url) : undefined) : null;
-  const gates = desired.needs_gates.length ? (await readOrNull(request, '/api/v1/gates', ['insufficient_scope', 'forbidden']))?.items ?? null : [];
+  const gates = await readGates(request, desired);
   const price = withPrice ? (await readOrNull(request, '/api/v1/prices', ['not_found'], false))?.skus?.audience?.price_microdollars : undefined;
   return { account, current, hidden, request: asked, gates, price, origin, now: Math.floor(Date.now() / 1000), proof: { url: instructions.url, local, published, document: instructions.document } };
 }

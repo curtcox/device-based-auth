@@ -83,6 +83,25 @@ async function fetchPaginated(baseUrl, adminKey, fetcher) {
   return { buckets, truncated: Boolean(page) };
 }
 
+/** The Costs API's daily buckets added up: { totalUsd, currency }. */
+function costTotals(buckets) {
+  let totalUsd = 0;
+  let currency = 'usd';
+  for (const { amount } of buckets.flatMap(bucket => bucket.results || []).filter(Boolean)) {
+    const value = Number(amount?.value);
+    if (Number.isFinite(value)) totalUsd += value;
+    if (typeof amount?.currency === 'string' && amount.currency) currency = amount.currency.toLowerCase();
+  }
+  return { totalUsd, currency };
+}
+
+/** The Completions Usage API's daily buckets added up, under the names the report uses. */
+function completionTotals(buckets) {
+  const results = buckets.flatMap(bucket => bucket.results || []);
+  const total = field => results.reduce((sum, r) => sum + (Number(r?.[field]) || 0), 0);
+  return { input_tokens: total('input_tokens'), output_tokens: total('output_tokens'), cached_input_tokens: total('input_cached_tokens'), requests: total('num_model_requests') };
+}
+
 /**
  * Fetch OpenAI organization costs and completions usage directly from OpenAI using the caller's
  * local `OPENAI_ADMIN_KEY`. Nothing is sent to devicebasedauth.org.
@@ -102,33 +121,14 @@ export async function fetchOpenaiUsage({ adminKey, month, projectId, origin = 'h
     fetchPaginated(`${base}/v1/organization/usage/completions?${common}`, adminKey.trim(), fetch)
   ]);
 
-  let totalUsd = 0;
-  let currency = 'usd';
-  for (const bucket of costsPage.buckets) {
-    for (const r of bucket.results || []) {
-      const val = Number(r?.amount?.value);
-      if (Number.isFinite(val)) totalUsd += val;
-      if (typeof r?.amount?.currency === 'string' && r.amount.currency) currency = r.amount.currency.toLowerCase();
-    }
-  }
-
-  let inputTokens = 0; let outputTokens = 0; let cachedInputTokens = 0; let requests = 0;
-  for (const bucket of compPage.buckets) {
-    for (const r of bucket.results || []) {
-      inputTokens += Number(r?.input_tokens) || 0;
-      outputTokens += Number(r?.output_tokens) || 0;
-      cachedInputTokens += Number(r?.input_cached_tokens) || 0;
-      requests += Number(r?.num_model_requests) || 0;
-    }
-  }
-
+  const { totalUsd, currency } = costTotals(costsPage.buckets);
   return {
     month: bounds.month,
     start_time: bounds.startTime,
     end_time: bounds.endTime,
     project_id: project ?? null,
     costs: { total_usd: Number(totalUsd.toFixed(6)), currency, buckets: costsPage.buckets.length, truncated: costsPage.truncated },
-    completions: { input_tokens: inputTokens, output_tokens: outputTokens, cached_input_tokens: cachedInputTokens, requests, buckets: compPage.buckets.length, truncated: compPage.truncated }
+    completions: { ...completionTotals(compPage.buckets), buckets: compPage.buckets.length, truncated: compPage.truncated }
   };
 }
 

@@ -22,17 +22,28 @@ export async function serverCheck({ credential, url, canPin, relay = null }, io)
   if (rules === null) return { pin: null, via: null };
   const needs = serverNeeds(rules);
   checkSupported(needs, { host, url, canPin, relay });
-  const context = needs.addresses ? await resolveAddresses(rules, io) : {};
   const via = relay ? relayUrl(relay, url) : null;
-  if (needs.route) Object.assign(context, await checkRoute({ url, via, payload, aud, keys: needs.latency ? record?.server_keys : null }, io));
-  else if (needs.latency) context.rtt_ms = await timeServer({ url, keys: record?.server_keys }, io);
+  const context = await serverContext({ rules, needs, url, via, payload, aud, serverKeys: record?.server_keys }, io);
   // Through a relay the device never connects to the site itself: the route's upstream decides.
   const candidates = needs.addresses && !needs.route ? await io.lookup(host) : [undefined];
   for (const address of candidates) {
     if (meetsServerRules(rules, { ...context, address }).ok) return { pin: address ?? null, via };
   }
-  const why = meetsServerRules(rules, { ...context, address: candidates[0] }).reasons.map(r => r.join(', ')).join('; ');
-  throw new UsageError(`${host} does not meet this credential's server rules (net.server): ${why}${needs.latency && context.rtt_ms === undefined ? `. ${aud ?? host} must answer ${RTT_CHALLENGE_HEADER} with a ${RTT_ECHO_HEADER} signed by its audience's server_keys` : ''}.`);
+  throw new UsageError(refusal({ host, aud, rules, needs, context: { ...context, address: candidates[0] } }));
+}
+
+/** What the evaluator is told about the site: its addresses, its route, and its round trip. */
+async function serverContext({ rules, needs, url, via, payload, aud, serverKeys }, io) {
+  const context = needs.addresses ? await resolveAddresses(rules, io) : {};
+  if (needs.route) return { ...context, ...await checkRoute({ url, via, payload, aud, keys: needs.latency ? serverKeys : null }, io) };
+  return needs.latency ? { ...context, rtt_ms: await timeServer({ url, keys: serverKeys }, io) } : context;
+}
+
+/** Why the site meets no rule, with what it must answer when its round trip could not be timed. */
+function refusal({ host, aud, rules, needs, context }) {
+  const why = meetsServerRules(rules, context).reasons.map(r => r.join(', ')).join('; ');
+  const untimed = needs.latency && context.rtt_ms === undefined ? `. ${aud ?? host} must answer ${RTT_CHALLENGE_HEADER} with a ${RTT_ECHO_HEADER} signed by its audience's server_keys` : '';
+  return `${host} does not meet this credential's server rules (net.server): ${why}${untimed}.`;
 }
 
 /** Refuse rules this command cannot check, saying which one can. */

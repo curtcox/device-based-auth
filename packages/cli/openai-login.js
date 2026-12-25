@@ -244,21 +244,28 @@ export async function callOpenaiPlanResponses({ accessToken, apiOrigin = 'https:
   return extractStreamedText(raw);
 }
 
-/** Assemble output text from an OpenAI Responses SSE stream (or plain JSON fallback). */
-export function extractStreamedText(raw) {
-  const trimmed = String(raw ?? '').trim();
-  if (trimmed.startsWith('{')) {
-    const obj = JSON.parse(trimmed);
-    return obj.output_text || (obj.output || []).flatMap(o => (o.content || []).map(c => c.text || '')).join('');
-  }
-  let text = '';
-  let fallback = '';
-  for (const line of trimmed.split(/\r?\n/)) {
+/** The events of a server-sent event stream whose data is JSON, in order; anything else is skipped. */
+function* streamEvents(raw) {
+  for (const line of raw.split(/\r?\n/)) {
     if (!line.startsWith('data:')) continue;
     const data = line.slice(5).trim();
     if (!data || data === '[DONE]') continue;
-    let ev;
-    try { ev = JSON.parse(data); } catch { continue; }
+    let event;
+    try { event = JSON.parse(data); } catch { continue; }
+    yield event;
+  }
+}
+
+/** The text of a whole (not streamed) Responses answer. */
+const responseText = answer => answer.output_text || (answer.output || []).flatMap(o => (o.content || []).map(c => c.text || '')).join('');
+
+/** Assemble output text from an OpenAI Responses SSE stream (or plain JSON fallback). */
+export function extractStreamedText(raw) {
+  const trimmed = String(raw ?? '').trim();
+  if (trimmed.startsWith('{')) return responseText(JSON.parse(trimmed));
+  let text = '';
+  let fallback = '';
+  for (const ev of streamEvents(trimmed)) {
     if (ev.type === 'response.output_text.delta' && typeof ev.delta === 'string') text += ev.delta;
     else if (ev.type === 'response.output_text.done' && typeof ev.text === 'string' && !text) fallback = ev.text;
     else if (ev.type === 'response.completed' && ev.response?.output_text && !text && !fallback) fallback = ev.response.output_text;

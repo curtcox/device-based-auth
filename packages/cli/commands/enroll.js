@@ -227,17 +227,27 @@ export async function importCredential(profile, { positionals }) {
   for (const line of describeCredential(inspectCredential(credential).payload)) out(line);
 }
 
+/** `dba renew --if-due`: renew at two thirds of the lifetime, or when the issuer withdrew the key. */
+async function renewIfDue(profile) {
+  const before = await requireDevice(profile);
+  const { payload } = inspectCredential(before.credential);
+  if (payload.exp * 1000 <= Date.now()) throw new ApiError('The credential has expired; enroll again with `dba enroll --force`.', 'expired');
+  if (!shouldRenew(payload) && !await keyWithdrawn(profile, before.credential)) { out(`Not due: ${payload.cid} expires ${relativeTime(payload.exp)}; renewal is due ${relativeTime(Math.ceil(payload.iat + ((payload.exp - payload.iat) * 2) / 3))}.`); return; }
+  const after = await usableDevice(profile, { force: true });
+  if (after.credential === before.credential) throw new ApiError('The credential was not renewed (see the message above, or another dba process is renewing it now).', 'renew_failed');
+}
+
+/** Where a rotated key goes: the place the previous one (its key.json) was kept in. */
+function keyPlace(previous) {
+  if ([TPM_BACKEND, WINDOWS_TPM_BACKEND].includes(previous?.key_store)) return 'tpm';
+  return previous?.key_store ? 'os' : 'file';
+}
+
 /** `dba renew`: renew now, optionally moving to a new key (--rotate), or only when due (--if-due). */
 export async function renew(profile, { options }) {
   if (options['if-due']) {
     if (options.rotate) throw new UsageError('--if-due and --rotate cannot be combined');
-    const before = await requireDevice(profile);
-    const { payload } = inspectCredential(before.credential);
-    if (payload.exp * 1000 <= Date.now()) throw new ApiError('The credential has expired; enroll again with `dba enroll --force`.', 'expired');
-    if (!shouldRenew(payload) && !await keyWithdrawn(profile, before.credential)) { out(`Not due: ${payload.cid} expires ${relativeTime(payload.exp)}; renewal is due ${relativeTime(Math.ceil(payload.iat + ((payload.exp - payload.iat) * 2) / 3))}.`); return; }
-    const after = await usableDevice(profile, { force: true });
-    if (after.credential === before.credential) throw new ApiError('The credential was not renewed (see the message above, or another dba process is renewing it now).', 'renew_failed');
-    return;
+    return renewIfDue(profile);
   }
   const device = await requireDevice(profile);
   const { cid } = inspectCredential(device.credential).payload;
@@ -246,7 +256,7 @@ export async function renew(profile, { options }) {
   // its thumbprint, so the old one is untouched); key.json changes only after the server agreed:
   // until then the old key and credential are the good pair. A rotated credential carries no
   // attestation (the server drops it), so a TPM key is not attested again here.
-  const fresh = options.rotate ? await newSavedKey(profile, [TPM_BACKEND, WINDOWS_TPM_BACKEND].includes(previous?.key_store) ? 'tpm' : previous?.key_store ? 'os' : 'file') : null;
+  const fresh = options.rotate ? await newSavedKey(profile, keyPlace(previous)) : null;
   const next = fresh?.key ?? null;
   const saved = fresh?.saved ?? null;
   const body = next ? { new_key_proof: await rotationProof(next, cid) } : {};
