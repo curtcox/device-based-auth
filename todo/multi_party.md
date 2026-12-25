@@ -4,7 +4,7 @@ Status: **planned 2026-12-25; nothing built.** Task `^multi-party`; each part be
 [TASKS.md](../TASKS.md). Written to be picked up cold. It extends circles
 ([spec/circles.md](../spec/circles.md), [p2pmfa_circle.md](p2pmfa_circle.md)) and the gate engine
 ([done/additional_gates.md](../done/additional_gates.md)); [group_gate.md](group_gate.md) shares its answers.
-§11 holds the questions only the owner can answer, each with the answer this plan assumes.
+§11 holds the owner's answers to its open questions.
 
 ## 1. What the owner asked for
 
@@ -270,7 +270,7 @@ in that entry of the decision.
 
 ## 11. Questions for the owner
 
-Built as assumed unless the owner says otherwise. Task: `^mp-answers`.
+**Answered 2026-12-25: the owner accepted every assumed answer** (`^mp-answers`).
 
 1. **How many circles for each account?** Assumed 8. Each can hold 25 members and has its own notices, so more
    costs storage that nobody pays for.
