@@ -6,6 +6,9 @@ to do, what you should see, and which open question it settles. Record the outco
 anything surprising) in §9 of `todo/vendor_integrations.md` and fix the affected code or spec
 before marking the item done.
 
+Pairing, moving and signing in on a real iPhone and Mac have a list of their own:
+[device-checks.md](device-checks.md).
+
 Use a separate test account with a small balance, never a customer's. Revoke what you create when
 you finish (Provider links: Delete; Credentials: Revoke; delete trust policies).
 

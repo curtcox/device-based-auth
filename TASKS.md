@@ -132,7 +132,7 @@ the detail.
     /pair.html#move and the Devices page move a signed-in browser. It first says what it leaves (other_ways_in), refuses when it is the account's only way in, ends the Google or GitHub sign-in left underneath and offers it to the new account. move-account.spec.js in Chromium and WebKit, src/recovery.test.js. Not tried with real Google or GitHub sign-ins: ^pair-real
   - [x] Return to the site that asked ^pair-return needs:js,tests who:claude after:pair-pages done:2026-12-22
   - [ ] Try it on a real iPhone and Mac ^pair-real needs:ops who:curt after:pair-pages,pair-switch,pair-return
-    Safari and the Home Screen app, each direction, and with the Mac's camera covered.
+    Safari and the Home Screen app, each direction, and with the Mac's camera covered. Steps: [device-checks.md](docs/ops/device-checks.md), checks 1-6.
 - [ ] One account on every device: DBA alone, Google, GitHub ^multi-device
   Owner request 2026-12-22. A person's phone signed in with Google or GitHub and opened a second account instead of the one their computer uses; site sign-ins from it then went to the wrong account. The pages name the account only in small print.
   - [x] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude done:2026-12-24
@@ -150,7 +150,7 @@ the detail.
   - [x] Run those tests in WebKit at phone size ^md-webkit needs:js,tests who:claude after:md-join-tests done:2026-12-25
     Playwright project iphone (iPhone 15, WebKit): join-account and side-by-side, also in CI
   - [ ] Check on a real iPhone or iPad and a Mac ^md-real-devices needs:ops who:curt after:md-show-account,md-join-tests
-    Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Add the steps to docs/ops/live-checks.md first (claude).
+    Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Steps: [device-checks.md](docs/ops/device-checks.md), checks 5-9.
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
     Owner 2026-12-24: it keeps another way in; its money and devices stay there
   - [x] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests done:2026-12-25
