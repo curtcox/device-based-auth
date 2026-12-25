@@ -125,7 +125,7 @@ the detail.
   - [x] Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
   - [x] Pair by code: server and SDK ^pair-core needs:js,tests who:claude after:pair-design done:2026-12-22
   - [x] "Add a device" and "I have another device" pages ^pair-pages needs:js,tests who:claude after:pair-core done:2026-12-22
-  - [ ] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages
+  - [/] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages
     When both are on the same network, the signed-in device can list the new one's request, so there is nothing to scan: the person checks that both show the same number, then approves. Being on the same network only says whom to ask and never lets anyone in. The new device must learn nothing about who else is on the network (a cafe or office shares one address). Falls back to the code when the addresses differ.
   - [x] Move a device that is in a stray account ^pair-switch needs:js,tests who:claude after:pair-pages done:2026-12-25
     Pairing signs the device out of the other account and says so. If the Google or GitHub sign-in used there can be linked to this account, offer that in the same step.
