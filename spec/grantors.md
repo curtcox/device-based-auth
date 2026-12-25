@@ -21,6 +21,12 @@ minute). Naming the audience is refused, not only its actions: a site may accept
 it to identify the account. A device's own account can always narrow further by granting fewer of its
 devices; no setting here widens what an account grants.
 
+An approval page can say this before anyone decides. `POST /api/v1/enrollments/describe` answers
+`accepted_accounts`, the accounts that every requested audience accepts, when not all accounts are (an
+empty list: no account can approve the request). `POST /api/v1/enrollments/readiness` lists
+`{ "need": "grantor", "sites", "accounts" }` for a signed-in account that is not one of them. When
+exactly one account is accepted, `/approve.html` treats the request as naming it.
+
 ## Verifiers
 
 A verifier that loads the audience's record (`createVerifier({ catalog: true })`) applies its

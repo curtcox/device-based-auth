@@ -1,6 +1,7 @@
 # Sign in to the account asked for, or to none
 
-Status: **in progress since 2026-12-24; `^ra-cli`, `^ra-server`, `^ra-sdk` and `^ra-pages` are built.** Written to be picked up cold. Tasks: `^right-account` and its
+Status: **in progress since 2026-12-24; `^ra-cli`, `^ra-server`, `^ra-sdk`, `^ra-pages`
+and `^ra-grantors` are built.** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
 
@@ -50,7 +51,7 @@ offers another; and an account a site has refused is not remembered for that sit
 | Any sign-in on a page (`renderSignIn` in `frontend/js/sign-in.js`) | On a page held to one account, another one is ended at once | Built 2026-12-24; only the approval page has an account to hold to so far |
 | The server (`authenticate` in `src/auth/middleware.js`) | Compares `DBA-Account` with the account the caller opens before that account is asked anything | Built 2026-12-24 |
 | A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `prompt=select_account` lets the person choose | Nothing lets the site say which account it needs |
-| A site that accepts only some accounts (`grantable_by`, [spec/grantors.md](../spec/grantors.md)) | Refused when issuing, 403 `grantor_not_accepted` | `src/api/readiness.js` does not check it, so the page offers Approve and it then fails |
+| A site that accepts only some accounts (`grantable_by`, [spec/grantors.md](../spec/grantors.md)) | The approval page says so in place of Approve; the server refuses, 403 `grantor_not_accepted` | Built 2026-12-24 |
 | Links to approve something (`/app.html#approvals`) | Name no account | Opened as another account, the list is simply empty |
 | The CLI after an enrollment | Asks for the account it used before, and refuses a credential of another | Built 2026-12-24, in the unreleased CLI 0.3.0 |
 
@@ -100,11 +101,12 @@ The credential that comes back is compared before it is saved. Options the SDK d
 (`packages/browser-sdk/enrollment-request.js`). Pairing honours the name too: a code is not spent on a device of
 another account ([spec/pairing.md](../spec/pairing.md) §1). Tests: `enroll-account.test.js` beside the SDK.
 
-### `^ra-grantors`: say it before Approve
+### `^ra-grantors`: say it before Approve (built 2026-12-24)
 
-Readiness reports a site that does not accept the signed-in account (`grantable_by`), and the page shows it in
-place of Approve. When exactly one account is accepted, treat it as named. Showing that id reveals nothing: the
-site's record is public.
+`describe` answers `accepted_accounts` when the sites do not take every account, and readiness the need
+`grantor` ([spec/grantors.md](../spec/grantors.md), `src/services/grantors.js`). The page shows it in place of
+Approve, with the accounts that can. When exactly one account is accepted, the page treats it as named. Showing
+these ids reveals nothing: the site's record is public.
 
 ### `^ra-remember`: a browser remembers its accounts
 

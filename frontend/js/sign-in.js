@@ -46,18 +46,24 @@ export async function holdTo(account) {
 }
 
 /**
- * For a page held to one account while the browser is signed in to another. Signing out ends a
- * password or provider sign-in and comes back; for a browser that is one of that account's devices
- * it would revoke the device, so there the link goes to another window instead.
+ * How to come back to this request as another account. Signing out ends a password or provider
+ * sign-in; for a browser that is one of the account's devices it would revoke the device, so there
+ * the link goes to another window instead.
+ * @param {() => void} [beforeLeaving] keeps what was typed
  */
+export function switchAccount(beforeLeaving = () => {}) {
+  return authMode() === 'device'
+    ? [h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this request in a private window or another browser instead, and sign in to the account it needs there.'),
+      withHelp(copyButton('Copy this request’s link', () => location.href), 'Copies the address of this page, with the request in it. Opening it does nothing by itself: only an account it accepts can approve it.')]
+    : withHelp(h('button', { type: 'button', class: 'secondary', id: 'switch-account', onclick: () => { beforeLeaving(); return signOut(); } }, 'Switch account'),
+      'Signs this browser out and comes back to this request, so you can sign in to the account it needs. The request stays open.');
+}
+
+/** For a page held to one account while the browser is signed in to another. */
 export function otherAccountPanel(current) {
   return h('section', { class: 'panel', id: 'other-account-signed-in' }, h('h2', {}, 'Use the account this request names'),
     h('p', {}, 'Only account ', h('strong', { class: 'mono' }, expectedAccount()), ' can approve it, and this browser is signed in to ', h('span', { class: 'mono' }, current), '.'),
-    authMode() === 'device'
-      ? [h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this request in a private window or another browser instead, and sign in to the account it needs there.'),
-        withHelp(copyButton('Copy this request’s link', () => location.href), 'Copies the address of this page, with the request in it. Opening it does nothing by itself: only the account it names can approve it.')]
-      : withHelp(h('button', { type: 'button', class: 'secondary', id: 'switch-account', onclick: () => signOut() }, 'Switch account'),
-        'Signs this browser out and comes back to this request, so you can sign in to the account it needs. The request stays open.'));
+    switchAccount());
 }
 
 /** What the panel says after a sign-in opened another account than the page is for. */

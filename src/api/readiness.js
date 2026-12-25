@@ -1,5 +1,6 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
+import { grantorNeed } from '../services/grantors.js';
 import { recentlySignedIn, REVERIFY_MINUTES } from '../auth/reverify.js';
 import { confirmationReason, enrollmentPrice, readTicket } from './enrollments.js';
 import { MINUTE } from '../utils/time.js';
@@ -48,15 +49,16 @@ export async function approvalReadiness(request, env, auth) {
   const prior = await rpc(env.ENROLLMENTS, data.id, 'get');
   assert(prior.status === 'pending', 'already_decided', `This enrollment was already ${prior.status}`, 409);
   const reason = confirmationReason(data, body);
-  const [unknown, account, confirm] = await Promise.all([
-    rpc(env.REGISTRY, 'global', 'get-many', { names: body.aud ?? data.aud }).then(() => null, error => error.message),
+  const [sites, account, confirm] = await Promise.all([
+    rpc(env.REGISTRY, 'global', 'get-many', { names: body.aud ?? data.aud }).then(found => ({ records: Object.values(found) }), error => ({ records: [], unknown: error.message })),
     rpc(env.ACCOUNTS, auth.account, 'account'),
     reason ? confirmation(env, auth) : null
   ]);
   const balance = account.balance_microdollars;
   const needs = [
     data.requested_account && data.requested_account !== auth.account ? { need: 'account', account: data.requested_account } : null,
-    unknown ? { need: 'sites', message: unknown } : null,
+    sites.unknown ? { need: 'sites', message: sites.unknown } : null,
+    grantorNeed(sites.records, auth.account),
     balance < price ? { need: 'credit', short_microdollars: price - balance } : null,
     confirm && confirm.status !== 'confirmed' ? { need: 'confirmation' } : null
   ].filter(Boolean);

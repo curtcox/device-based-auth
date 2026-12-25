@@ -1,7 +1,7 @@
 import { checkGrantAddressListUris } from './address-lists.js';
 import { checkGrantNamedListUris } from './named-lists.js';
 import { assert } from '../utils/errors.js';
-import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
+import { checkGrantors } from './grantors.js';
 import { deviceKeyId } from '../../packages/verify/src/device-key.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId, derivedId } from '../utils/ids.js';
@@ -49,17 +49,6 @@ function withoutAttestation(device) {
 /** Validate a P-256 public key. */
 export function cleanJwk(jwk) {
   try { return publicJwk(jwk); } catch { assert(false, 'invalid_key', 'public_jwk must be a P-256 public JWK'); }
-}
-
-/**
- * Refuse audiences whose owner lets only some accounts issue credentials naming them
- * (grantable_by, todo/device_principals.md DP1). Naming the audience at all is refused, not only
- * its actions: a site may accept any credential naming it to identify the account.
- */
-function checkGrantors(records, account) {
-  for (const record of records) {
-    assert(acceptsGrantor(record, account), 'grantor_not_accepted', `${record.name} accepts credentials only from accounts its owner chose; ask its owner to issue this device a credential (spec/grantors.md)`, 403, { audience: record.name });
-  }
 }
 
 /**

@@ -59,6 +59,29 @@ describe('grantable_by', () => {
     expect((await issueOwn(env, 'carol')).response.body.code).toBe('grantor_not_accepted');
   });
 
+  it('says before a decision which accounts can approve, and refuses for the same reason', async () => {
+    const ask = async (env, asked) => {
+      const { body: { request } } = await call(env, 'POST', '/api/v1/enrollments', { body: { request: await (await newDevice()).enrollRequest({ aud: [SITE, 'hashbin.org'], grants: GRANTS, ...asked }) } });
+      const describe = (await call(env, 'POST', '/api/v1/enrollments/describe', { body: { request } })).body;
+      const as = async who => {
+        const ready = (await call(env, 'POST', '/api/v1/enrollments/readiness', { auth: who, body: { request } })).body;
+        const approved = ready.ready ? null : (await call(env, 'POST', '/api/v1/enrollments/approve', { auth: who, body: { request } })).body.code;
+        return { needs: ready.needs, approved };
+      };
+      return { accepted: describe.accepted_accounts, as };
+    };
+    const anyone = await ask(await setup());
+    expect(anyone.accepted).toBeUndefined();
+    expect((await anyone.as('bob')).needs).toEqual([]);
+    const listed = await ask(await setup(['bob']));
+    expect(listed.accepted).toEqual(['alice', 'bob']);
+    expect((await listed.as('bob')).needs).toEqual([]);
+    expect(await listed.as('carol')).toEqual({ needs: [{ need: 'grantor', sites: [SITE], accounts: ['alice', 'bob'] }], approved: 'grantor_not_accepted' });
+    const owned = await ask(await setup('owner'));
+    expect(owned.accepted).toEqual(['alice']);
+    expect((await owned.as('alice')).needs).toEqual([]);
+  });
+
   it('refuses values it cannot read', async () => {
     const env = await setup();
     for (const grantable_by of ['nobody', [], ['bad id!'], ['bob', 'bob'], Array.from({ length: 21 }, (_, i) => `acct${i}`), 7]) {

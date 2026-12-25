@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { appApproval, readAppApproval } from './approve-app.js';
 import { confirmSection, readConfirm } from './approve-confirm.js';
 import { initAuth, signedInLabel } from './auth.js';
-import { holdTo, otherAccountPanel, renderSignIn } from './sign-in.js';
+import { holdTo, otherAccountPanel, renderSignIn, switchAccount } from './sign-in.js';
 import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
@@ -51,6 +51,7 @@ function describe() {
     requestedBy(),
     dl([
       info.requested_account ? [info.invited ? 'Invited by DBA account' : 'Requested DBA account', info.requested_account] : null,
+      onlyAccepted() ? ['Accepted DBA account', `${info.accepted_accounts[0]}: the only one these sites accept credentials from`] : null,
       info.home ? ['Home account', h('span', { id: 'home-account' }, `“${info.home.name ?? 'Unnamed device'}” of account ${info.home.acct}: the device linked it, and DBA checked the link. Its owner will see this credential and can make the device give it up.`)] : null,
       info.revocation_observers?.length ? ['Also notify on revocation', info.revocation_observers.join(', ')] : null,
       ['Kind', info.device?.kind || 'other'],
@@ -71,6 +72,16 @@ function describe() {
       h('ul', { class: 'small' }, grant.actions.map(action => h('li', {}, h('code', {}, action), catalog.get(action) ? ` — ${catalog.get(action)}` : action.endsWith(':*') ? ' — every action in this namespace' : '')))))),
     noSpendingLimit(info.grants),
     h('details', {}, h('summary', {}, 'Requested grants as JSON'), h('pre', { class: 'code' }, pretty(info.grants))));
+}
+
+/** Do the sites accept credentials from one account only (spec/grantors.md)? Then only it can approve, as if the request named it. */
+const onlyAccepted = () => info.accepted_accounts?.length === 1;
+
+/** The sites this account may not issue credentials for, and which accounts may. */
+function refusedBySites({ sites, accounts }, current, form) {
+  return [h('p', { id: 'grantor-refused' }, `${sites.join(' and ')} accept${sites.length > 1 ? '' : 's'} credentials only from accounts ${sites.length > 1 ? 'their owners' : 'its owner'} chose, and `, h('span', { class: 'mono' }, current), ' is not one of them. Nothing was charged.'),
+    accounts.length ? [h('p', {}, 'These accounts can approve it:'), h('ul', {}, accounts.map(id => h('li', { class: 'mono' }, id))), switchAccount(() => saveDraft(form))]
+      : h('p', {}, 'No account can approve this request: the sites it names accept different ones. Deny it, and ask the device to request one site at a time.')];
 }
 
 /** Say it when nothing caps what the device may spend at the sites; a cap is in the description. */
@@ -130,6 +141,7 @@ function drawReadiness(form) {
   return (state, refresh) => {
     const left = state.needs.map(n => ({
       sites: () => ['The site has to register first', h('p', {}, `${n.message}. Only its owner can fix this; there is nothing for you to do here.`), checkAgain(refresh)],
+      grantor: () => ['Use an account the site accepts', refusedBySites(n, state.account, form)],
       credit: () => ['Add credit', h('p', {}, `Approving costs ${money(state.price_microdollars)} and your balance is ${money(state.balance_microdollars)}. `, h('a', { href: '/app.html#account', target: '_blank', rel: 'noopener', id: 'add-credit' }, 'Add credit on your Account page'), ', then come back here.'), checkAgain(refresh)],
       confirmation: () => ['Confirm it is you', h('p', {}, info.manifest ? 'This app’s spending is checked in the background, so approving it needs proof from the last 10 minutes that it is you.' : 'This device asks for permissions on devicebasedauth.org itself, so approving it needs proof from the last 10 minutes that it is you.'),
         confirmationStep(state.confirmation, { refresh, expiresAt: state.expires_at, link: true, beforeLeaving: () => saveDraft(form) })]
@@ -314,7 +326,8 @@ async function boot() {
     replace(root, summary, notice('warn', `This request was already ${info.status}. Nothing more to do here.`));
     return;
   }
-  const { mode, other } = await holdTo(info.requested_account);
+  const needed = info.requested_account ?? (onlyAccepted() ? info.accepted_accounts[0] : null);
+  const { mode, other } = await holdTo(needed);
   // Signed out, the sign-in panel says what this page is for, so the page's own intro waits.
   const intro = $('#approve-intro');
   const showForm = () => { replace(signInArea); intro.hidden = false; replace(root, readyBox, summary, approvalForm()); markOwnGithubPages(); };
@@ -323,7 +336,7 @@ async function boot() {
   else {
     intro.hidden = true;
     replace(root, summary);
-    await renderSignIn(signInArea, { title: 'Sign in to approve', intro: `A device is asking for the credential described above. ${info.requested_account ? `Only account ${info.requested_account} can approve it: sign in to that one` : 'Sign in to the account that should own it and pay for it'}, then approve or deny it. This request stays open while you do.`, onSignedIn: showForm });
+    await renderSignIn(signInArea, { title: 'Sign in to approve', intro: `A device is asking for the credential described above. ${needed ? `Only account ${needed} can approve it: sign in to that one` : 'Sign in to the account that should own it and pay for it'}, then approve or deny it. This request stays open while you do.`, onSignedIn: showForm });
   }
 }
 

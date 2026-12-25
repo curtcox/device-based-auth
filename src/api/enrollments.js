@@ -20,6 +20,7 @@ import { credentialDeviceKeyId } from '../../packages/verify/src/device-key.js';
 import { confirmProposalProblem } from '../../packages/verify/src/confirm-proposal.js';
 import { jwks, issuerName } from '../services/issuer.js';
 import { applyInvitation } from '../services/invitations.js';
+import { acceptedAccounts } from '../services/grantors.js';
 import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
 const ENROLL_TYP = 'dba-enroll+jwt';
@@ -197,6 +198,7 @@ export async function describeEnrollment(request, env) {
     requested_by: data.requested_by ?? null, shared_origin: data.requested_by ? isSharedOrigin(data.requested_by) : false,
     revocation_observers: data.revocation_observers || [], requested_account: data.requested_account || null,
     home: data.lineage?.home ? { acct: data.lineage.acct, name: data.lineage.name } : null, invited: !!data.invited, ...optional('confirm', data.confirm),
+    ...optional('accepted_accounts', audiences.error ? null : acceptedAccounts(Object.values(audiences))),
     ...(data.manifest ? { manifest: data.manifest, app: readAppManifest(data.manifest, data.requested_by).app, budget_check_price_microdollars: price('app_budget_check'), joined_read_price_microdollars: price('joined_read'), budget_check_interval_seconds: DEFAULT_APP_BUDGET_INTERVAL_SECONDS } : {}),
     status: decision.status, price_microdollars: (isLedgerOnly(data.aud) && !data.manifest ? 0 : price('issue') + (data.manifest ? price('app_budget_check') : 0)) + (data.lineage?.home ? price('home_link') : 0)
   };

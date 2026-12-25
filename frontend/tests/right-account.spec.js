@@ -122,3 +122,43 @@ test('a device of another account cannot put this browser on it from a page for 
   expect((await as(needed, 'approve')).ok()).toBe(true);
   await expect(approveButton(page)).toBeVisible();
 });
+
+/** A site of `owner`'s that accepts credentials only from the accounts given (spec/grantors.md), and a request for it. */
+async function siteRequest(request, owner, grantable_by) {
+  const namespace = uniqueName('grant'); const site = `${namespace}.localhost`;
+  const made = await request.post('/api/v1/audiences', { headers: asLocal(owner), data: { name: site, namespace, catalog: [{ action: `${namespace}:read`, description: 'Read things.' }], grantable_by } });
+  expect(made.ok(), await made.text()).toBe(true);
+  return { site, start: await startEnrollment(request, { aud: [site], grants: [{ actions: [`${namespace}:read`] }] }) };
+}
+
+test('a site that accepts only its owner’s account makes the request name that account', async ({ page, request }) => {
+  const [owner, other] = [uniqueName('owner'), uniqueName('other')];
+  await fund(request, owner, 5_000_000);
+  const { start } = await siteRequest(request, owner, 'owner');
+  await page.goto(`/approve.html#${start.request}`);
+  await expect(page.locator('#request-summary')).toContainText('the only one these sites accept credentials from');
+  await expect(page.locator('#approve-sign-in')).toContainText(`Only account ${owner} can approve it`);
+  await useLocal(page, other);
+  await expect(refused(page)).toContainText(other);
+  await useLocal(page, owner);
+  await approveButton(page).click();
+  await approved(page);
+});
+
+test('a site that does not accept this account says so in place of Approve, and which accounts can', async ({ page, request }) => {
+  const [owner, second, other] = [uniqueName('owner'), uniqueName('second'), uniqueName('other')];
+  for (const who of [owner, second, other]) await fund(request, who, 5_000_000);
+  const { site, start } = await siteRequest(request, owner, [second]);
+  await signIn(page, other);
+  await page.goto(`/approve.html#${start.request}`);
+  await expect(page.locator('#grantor-refused')).toContainText(`${site} accepts credentials only from accounts its owner chose, and ${other} is not one of them.`);
+  await expect(page.locator('#readiness')).toContainText(second);
+  await expect(approveButton(page)).toBeHidden();
+  await expectHelp(page);
+  await page.getByLabel('Device name').fill('Renamed box');
+  await page.getByRole('button', { name: 'Switch account' }).click();
+  await useLocal(page, second);
+  await expect(page.getByLabel('Device name')).toHaveValue('Renamed box');
+  await approveButton(page).click();
+  await approved(page);
+});
