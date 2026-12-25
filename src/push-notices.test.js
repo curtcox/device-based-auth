@@ -30,7 +30,7 @@ describe('security notices', () => {
     const added = await subscribe();
     expect(added.status).toBe(200);
     expect(added.body).toMatchObject({ name: 'My laptop', push_service: 'fcm.googleapis.com', delivered: true });
-    expect((await notices())[0]).toMatchObject({ title: 'Security notices are on', url: 'http://localhost:8787/app.html#account' });
+    expect((await notices())[0]).toMatchObject({ title: 'Security notices are on', url: 'http://localhost:8787/app.html#account&account=alice' });
     const list = await call(env, 'GET', '/api/v1/push-subscriptions', { auth: 'alice' });
     expect(list.body.items).toEqual([{ id: added.body.id, name: 'My laptop', push_service: 'fcm.googleapis.com', created_at: t }]);
     expect(JSON.stringify(list.body)).not.toContain(browser.subscription.keys.auth);
@@ -65,7 +65,7 @@ describe('security notices', () => {
     const cid = inspectCredential(approve.body.credential).payload.cid;
     let got = await notices();
     expect(got).toHaveLength(2);
-    expect(got[1]).toEqual({ title: 'Credential issued', body: 'Build server for hashbin.org.', url: `http://localhost:8787/app.html#credential/${cid}`, tag: 'issued' });
+    expect(got[1]).toEqual({ title: 'Credential issued', body: 'Build server for hashbin.org.', url: `http://localhost:8787/app.html#credential/${cid}&account=alice`, tag: 'issued' });
     await enroll(env, 'alice', await newDevice());
     await enroll(env, 'alice', await newDevice());
     expect(await notices()).toHaveLength(2);
@@ -123,7 +123,7 @@ describe('security notices', () => {
     const first = await ask();
     await ask();
     const asks = (await notices()).filter(n => n.title === 'Approval needed');
-    expect(asks).toEqual([{ title: 'Approval needed', body: 'Deploy bot asks to hashbin:content:delete on abc at hashbin.org. Approve or deny within 10 minutes.', url: 'http://localhost:8787/app.html#approvals', tag: `gate-${first.body.step_up.id}` }]);
+    expect(asks).toEqual([{ title: 'Approval needed', body: 'Deploy bot asks to hashbin:content:delete on abc at hashbin.org. Approve or deny within 10 minutes.', url: 'http://localhost:8787/app.html#approvals&account=alice', tag: `gate-${first.body.step_up.id}` }]);
   });
 
   it('drops a browser whose push service says it is gone', async () => {

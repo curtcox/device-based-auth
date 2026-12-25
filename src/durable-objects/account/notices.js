@@ -1,4 +1,5 @@
 import { assert } from '../../utils/errors.js';
+import { dashboardLink } from '../../utils/dashboard-link.js';
 import { MAX_SUBSCRIPTIONS, broadcast, noticeText } from '../../services/push.js';
 
 /**
@@ -14,10 +15,13 @@ export class AccountNotices {
     this.background((async () => {
       const subs = (await this.storage.get('push:subs')) || [];
       if (!subs.length) return;
-      const results = await broadcast(this.env, subs, { title, body, url: url || `${this.env.APP_ORIGIN || ''}/app.html${path || ''}`, tag }, now);
+      const results = await broadcast(this.env, subs, { title, body, url: url || await this.ownLink(path), tag }, now);
       await this.dropGone(results.filter(r => r.gone).map(r => r.id));
     })());
   }
+
+  /** A link to a dashboard page that only this account may open. */
+  async ownLink(page) { return dashboardLink(this.env, page, (await this.storage.get('profile'))?.account); }
 
   async dropGone(ids) {
     if (!ids.length) return;
@@ -44,7 +48,7 @@ export class AccountNotices {
       if (!same) await this.audit(tx, now, 'push.subscribed', { subscription_id: entry.id, name });
       return entry;
     });
-    const [first] = await broadcast(this.env, [item], { title: 'Security notices are on', body: `This browser (“${noticeText(name)}”) will be told when credentials, API keys or enrollment tokens are issued on your devicebasedauth.org account.`, url: `${this.env.APP_ORIGIN || ''}/app.html#account`, tag: 'subscribed' }, now);
+    const [first] = await broadcast(this.env, [item], { title: 'Security notices are on', body: `This browser (“${noticeText(name)}”) will be told when credentials, API keys or enrollment tokens are issued on your devicebasedauth.org account.`, url: await this.ownLink('#account'), tag: 'subscribed' }, now);
     if (first.gone) await this.dropGone([item.id]);
     return { ...visibleSubscription(item), delivered: first.ok, ...(first.ok ? {} : { delivery_status: first.status, delivery_error: first.error }) };
   }
@@ -59,7 +63,7 @@ export class AccountNotices {
       await this.audit(tx, now, 'push.unsubscribed', { subscription_id: id, name: entry.name });
       return { entry, all: subs };
     });
-    this.background(broadcast(this.env, removed.all, { title: 'Security notices turned off', body: `Notices to “${noticeText(removed.entry.name)}” were turned off. If that was not you, sign in and check your account.`, url: `${this.env.APP_ORIGIN || ''}/app.html#account`, tag: 'unsubscribed' }, now));
+    this.background(broadcast(this.env, removed.all, { title: 'Security notices turned off', body: `Notices to “${noticeText(removed.entry.name)}” were turned off. If that was not you, sign in and check your account.`, url: await this.ownLink('#account'), tag: 'unsubscribed' }, now));
     return { ...visibleSubscription(removed.entry), removed: true };
   }
 }

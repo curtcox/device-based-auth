@@ -7,8 +7,10 @@
  * shell (state, flash messages, the account strip and the router) is dashboard.js.
  */
 import { initAuth, preloadSdk } from './auth.js';
-import { renderSignIn } from './sign-in.js';
-import { $, replace } from './html.js';
+import { holdTo, otherAccountPanel, renderSignIn } from './sign-in.js';
+import { splitAccount } from './link-account.js';
+import { pageIntro } from './help.js';
+import { $, h, replace } from './html.js';
 import { state, setViews, render, refreshStrip, clearFlash, errorBox, flash, flashError } from './dashboard.js';
 import { resumeSignIn, CONFIRMED_EVENT } from './confirm-sign-in.js';
 import { lockView } from './dashboard-lock.js';
@@ -45,13 +47,28 @@ async function signedIn() {
   resumeSignIn();
 }
 
+/** The account the address names, when it is a link for one account's owner. */
+const linkedAccount = () => splitAccount(location.hash.slice(1)).account;
+
 async function boot() {
   preloadSdk();
   const auth = await initAuth();
   state.config = auth.config;
-  window.addEventListener('hashchange', () => { clearFlash(); render(); });
-  if (auth.mode) return signedIn();
-  await renderSignIn($('#sign-in-area'), { title: 'Sign in to your dashboard', intro: 'See every device and credential you issued, approve requests, and revoke anything.', onSignedIn: signedIn });
+  const account = linkedAccount();
+  const { mode, other } = await holdTo(account);
+  window.addEventListener('hashchange', () => {
+    // A link for another account than this page is on starts over, held to that one.
+    if (other || (linkedAccount() && linkedAccount() !== (state.accountInfo?.account ?? account))) { location.reload(); return; }
+    clearFlash(); render();
+  });
+  if (mode) return signedIn();
+  if (other) {
+    replace($('#sign-in-area'), pageIntro({ what: 'The link you opened leads to a page of one account’s dashboard.', why: 'It opens as that account only, so you never read or change the wrong one by mistake.' }),
+      otherAccountPanel(other, { title: 'This link is for another account', only: 'can open it' }),
+      h('p', {}, 'Or ', h('a', { href: '/app.html' }, 'open the dashboard of the account you are signed in to'), ', without this link.'));
+    return;
+  }
+  await renderSignIn($('#sign-in-area'), { title: 'Sign in to your dashboard', intro: account ? `This link is for account ${account}, and only that one can open it. Sign in to it here.` : 'See every device and credential you issued, approve requests, and revoke anything.', onSignedIn: signedIn });
 }
 
 boot().catch(error => replace($('#sign-in-area'), errorBox(error)));

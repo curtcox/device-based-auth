@@ -52,7 +52,7 @@ describe('security email', () => {
     const [mail] = await emails();
     expect(mail).toMatchObject({ to: 'alice@example.com', subject: 'Credential with account access issued' });
     expect(mail.text).toContain('Laptop for devicebasedauth.org can now act on your devicebasedauth.org account.');
-    expect(mail.text).toContain('Review: http://localhost:8787/app.html#credential/');
+    expect(mail.text).toMatch(/Review: http:\/\/localhost:8787\/app\.html#credential\/\S+&account=\S+\n/);
     expect(sent[0].url).toBe('https://email.us-east-1.amazonaws.com/v2/email/outbound-emails');
     expect(sent[0].body.FromEmailAddress).toBe(SES.EMAIL_FROM);
     expect(sent[0].init.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 Credential=AKIDTEST\/\d{8}\/us-east-1\/ses\/aws4_request, SignedHeaders=content-type;host;x-amz-date, Signature=[0-9a-f]{64}$/);

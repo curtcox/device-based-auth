@@ -73,7 +73,7 @@ function accountEventsStep(desired, state) {
   if (!state.current) return at('owner', 'once it is registered, apply turns it on, asking the owner first unless it uses an API key');
   const asked = state.request;
   if (asked?.status === 'denied') return at('blocked', `the owner denied it (${asked.id}): take account_events out of the file, or ask again with dba changes request or request_change`);
-  if (['pending', 'approved', 'applying'].includes(asked?.status)) return at('owner', `waiting for the owner to approve ${asked.id}: ${state.origin}/app.html#approvals`);
+  if (['pending', 'approved', 'applying'].includes(asked?.status)) return at('owner', `waiting for the owner to approve ${asked.id}: ${state.origin}/app.html#approvals&account=${encodeURIComponent(state.account)}`);
   return at('owner', 'apply turns it on, asking the owner first unless it uses an API key');
 }
 

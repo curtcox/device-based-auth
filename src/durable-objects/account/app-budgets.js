@@ -89,7 +89,7 @@ export class AccountAppBudgets {
       return { cred, service, account: (await tx.get('profile')).account, charged: paid.charged };
     });
     if (snapshot.pauseNotice) await this.alert(snapshot.pauseNotice, now);
-    if (snapshot.refusal) assert(false, snapshot.refusal === 'insufficient_balance' ? snapshot.refusal : 'app_sharing_required', 'Budget monitoring needs funds and active joined sharing', snapshot.refusal === 'insufficient_balance' ? 402 : 409, { required_microdollars: price('app_budget_check'), links: { deposit: `${this.env.APP_ORIGIN}/app.html#account` } });
+    if (snapshot.refusal) assert(false, snapshot.refusal === 'insufficient_balance' ? snapshot.refusal : 'app_sharing_required', 'Budget monitoring needs funds and active joined sharing', snapshot.refusal === 'insufficient_balance' ? 402 : 409, { required_microdollars: price('app_budget_check'), links: { deposit: await this.ownLink('#account') } });
     if (snapshot.result) return snapshot.result;
     const { cred, service, account, charged } = snapshot;
     const results = await Promise.all(cred.aud.map(site => fetchJoinedSummary(this.env, account, service, JOINED_SITES.find(s => s.name === site), now, { credentials: [cid] })));

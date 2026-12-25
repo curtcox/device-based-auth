@@ -257,7 +257,7 @@ describe('gates over MCP and change requests (^gates-mcp)', () => {
     const made = await tool('add_gate', { kind: 'webauthn', label: 'Yubikey' });
     // No gate can approve it from elsewhere: nobody would be there to register the key.
     expect(made.gate_request).toBeUndefined();
-    expect(made.approve_url).toContain('/app.html#approvals');
+    expect(made.approve_url).toMatch(/\/app\.html#approvals&account=.+$/);
     const approved = (await approve(made)).body;
     expect(approved).toMatchObject({ status: 'applied', result: { kind: 'webauthn', state: 'pending' }, setup: { public_key: { challenge: expect.any(String) } } });
     const seen = await tool('get_change_request', { id: made.id });

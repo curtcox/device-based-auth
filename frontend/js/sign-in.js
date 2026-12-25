@@ -46,23 +46,27 @@ export async function holdTo(account) {
 }
 
 /**
- * How to come back to this request as another account. Signing out ends a password or provider
+ * How to come back to this page as another account. Signing out ends a password or provider
  * sign-in; for a browser that is one of the account's devices it would revoke the device, so there
  * the link goes to another window instead.
  * @param {() => void} [beforeLeaving] keeps what was typed
  */
 export function switchAccount(beforeLeaving = () => {}) {
   return authMode() === 'device'
-    ? [h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this request in a private window or another browser instead, and sign in to the account it needs there.'),
-      withHelp(copyButton('Copy this request’s link', () => location.href), 'Copies the address of this page, with the request in it. Opening it does nothing by itself: only an account it accepts can approve it.')]
+    ? [h('p', {}, 'This browser is a device of that account, so signing out here would revoke it. Open this page in a private window or another browser instead, and sign in to the account it needs there.'),
+      withHelp(copyButton('Copy this page’s link', () => location.href), 'Copies the address of this page. Opening it does nothing by itself: it still needs the right account.')]
     : withHelp(h('button', { type: 'button', class: 'secondary', id: 'switch-account', onclick: () => { beforeLeaving(); return signOut(); } }, 'Switch account'),
-      'Signs this browser out and comes back to this request, so you can sign in to the account it needs. The request stays open.');
+      'Signs this browser out and comes back to this page, so you can sign in to the account it needs. Nothing else changes: a request stays open.');
 }
 
-/** For a page held to one account while the browser is signed in to another. */
-export function otherAccountPanel(current) {
-  return h('section', { class: 'panel', id: 'other-account-signed-in' }, h('h2', {}, 'Use the account this request names'),
-    h('p', {}, 'Only account ', h('strong', { class: 'mono' }, expectedAccount()), ' can approve it, and this browser is signed in to ', h('span', { class: 'mono' }, current), '.'),
+/**
+ * For a page held to one account while the browser is signed in to another.
+ * @param {string} current the account it is signed in to
+ * @param {{ title?: string, only?: string }} [words] only: what just the expected account can do
+ */
+export function otherAccountPanel(current, { title = 'Use the account this request names', only = 'can approve it' } = {}) {
+  return h('section', { class: 'panel', id: 'other-account-signed-in' }, h('h2', {}, title),
+    h('p', {}, 'Only account ', h('strong', { class: 'mono' }, expectedAccount()), ` ${only}, and this browser is signed in to `, h('span', { class: 'mono' }, current), '.'),
     switchAccount());
 }
 

@@ -16,6 +16,7 @@ import { validateServiceCircle } from '../durable-objects/service-circles.js';
 import { PROOF_MEMORY_S } from '../utils/limits.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 import { MINUTE } from '../utils/time.js';
+import { dashboardLink } from '../utils/dashboard-link.js';
 
 // Per environment (a Worker has one; tests make many), so a cached record never crosses registries.
 const audienceCaches = new WeakMap();
@@ -162,7 +163,7 @@ export async function authorize(request, env, auth, binding = false) {
   return {
     allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: denialReasons(decision, evaluation),
     per_grant_reasons: evaluation.reasons, caveats: grantCaveats(grant),
-    step_up: decision.step_up ? { ...decision.step_up, approve_url: `${env.APP_ORIGIN}/app.html#approvals` } : undefined,
+    step_up: decision.step_up ? { ...decision.step_up, approve_url: dashboardLink(env, '#approvals', payload.acct) } : undefined,
     gate_request: decision.gate_request, gates: decision.gates, by_timeout: decision.by_timeout || undefined,
     device_id: payload.sub, account: payload.acct, cid: payload.cid,
     expires_in: cacheableFor(decision, grant, body.service_circle), ...cost

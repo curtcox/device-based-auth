@@ -78,7 +78,7 @@ test('a browser that is a device of another account is not signed out, which wou
   await becomeDashboardDevice(page, other);
   await page.goto(`/approve.html#${start.request}`);
   await expect(page.locator('#other-account-signed-in')).toContainText('signing out here would revoke it');
-  await expect(page.getByRole('button', { name: 'Copy this request’s link' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy this page’s link' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Switch account' })).toHaveCount(0);
   await expectHelp(page);
 });
@@ -161,4 +161,26 @@ test('a site that does not accept this account says so in place of Approve, and 
   await expect(page.getByLabel('Device name')).toHaveValue('Renamed box');
   await approveButton(page).click();
   await approved(page);
+});
+
+test('a dashboard link for one account opens as that account, and is refused in any other', async ({ page, request }) => {
+  const [owner, other] = [uniqueName('owner'), uniqueName('other')];
+  await fund(request, owner); await fund(request, other);
+  const link = `/app.html#approvals&account=${owner}`;
+  // Signed out: the wrong sign-in is refused, the right one opens the page the link names.
+  await page.goto(link);
+  await expect(page.locator('#sign-in-area')).toContainText(`This link is for account ${owner}, and only that one can open it.`);
+  await useLocal(page, other);
+  await expect(refused(page)).toContainText(other);
+  await useLocal(page, owner);
+  await expect(page.getByRole('heading', { name: 'Approvals', level: 1 })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('#approvals');
+  // A link for another account, opened in the same tab, starts over instead of showing this one's page.
+  await page.evaluate(name => { location.hash = `#gates&account=${name}`; }, other);
+  await expect(page.locator('#other-account-signed-in')).toContainText(`Only account ${other} can open it, and this browser is signed in to ${owner}.`);
+  await expect(page.locator('#app-layout')).toBeHidden();
+  await expectHelp(page);
+  await page.getByRole('link', { name: 'open the dashboard of the account you are signed in to' }).click();
+  await expect(page.getByRole('heading', { name: 'Credentials', exact: true })).toBeVisible();
+  await expect(page.locator('#signed-in-as')).toContainText(owner);
 });

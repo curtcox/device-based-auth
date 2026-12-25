@@ -5,6 +5,7 @@ import { emailConfigured, emailLine, sendEmail } from '../../services/email.js';
 import { NOTICE_INTERVAL_MS } from '../../services/push.js';
 import { scheduleCompaction } from './shared.js';
 import { MINUTE } from '../../utils/time.js';
+import { dashboardLink } from '../../utils/dashboard-link.js';
 
 /** Wait before the second and third attempt when SES did not take a message. */
 export const EMAIL_RETRY_MS = Object.freeze([MINUTE, 10 * MINUTE]);
@@ -41,9 +42,10 @@ export class AccountEmail {
     try {
       return await this.tx(async tx => {
         if (!(await this.emailReady(tx, now, always ? 'off' : 'sensitive', paid))) return false;
+        const { account } = await tx.get('profile');
         const id = randomId('mail', 10);
         if (paid) await scheduleCompaction(tx, now); else await this.chargeNotice(tx, id, 'event', now);
-        await tx.put(`mailq:${new Date(now).toISOString()}:${id}`, { id, subject: emailLine(title), text: emailBody(this.env, { body, link: url || appLink(this.env, path), at: now }), at: now, send_at: now, attempts: 0 });
+        await tx.put(`mailq:${new Date(now).toISOString()}:${id}`, { id, subject: emailLine(title), text: emailBody(this.env, { body, link: url || dashboardLink(this.env, path, account), at: now, account }), at: now, send_at: now, attempts: 0 });
         await this.scheduleWake(tx, now);
         return true;
       });
@@ -129,6 +131,7 @@ export class AccountEmail {
       await tx.delete('mailq:digest');
       await tx.put('mail:digest', { sent_at: now });
       if (!events.length) return;
+      const { account } = await tx.get('profile');
       const lines = [];
       for (const e of events.slice(0, DIGEST_LINES)) {
         const cred = await tx.get(`cred:${e.cid}`);
@@ -141,7 +144,7 @@ export class AccountEmail {
       const id = randomId('mail', 10);
       await tx.put(`mailq:${new Date(now).toISOString()}:${id}`, {
         id, subject: `${count} credential${events.length === 1 ? '' : 's'} issued or rotated`,
-        text: emailBody(this.env, { body: `Credentials issued or moved to a new key on your account since ${utc(digest.since)}:\n\n${lines.join('\n')}${more}`, link: appLink(this.env, '#credentials'), at: now }),
+        text: emailBody(this.env, { body: `Credentials issued or moved to a new key on your account since ${utc(digest.since)}:\n\n${lines.join('\n')}${more}`, link: dashboardLink(this.env, '#credentials', account), at: now, account }),
         at: now, send_at: now, attempts: 0
       });
     });
@@ -149,16 +152,15 @@ export class AccountEmail {
 }
 
 const utc = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-const appLink = (env, path) => `${env.APP_ORIGIN || ''}/app.html${path || ''}`;
 
 /** Plain text: what happened, when, where to look, and why this email came. */
-function emailBody(env, { body, link, at }) {
+function emailBody(env, { body, link, at, account }) {
   return [
     body, '',
     `When: ${utc(at)}`,
     `Review: ${link}`, '',
     'If this was not you, sign in, revoke what you do not recognise, and change your sign-in.', '',
     '--',
-    `This address gets security emails for your devicebasedauth.org account. Each costs ${price('notice')} µ$ from your balance; choose which you get, or turn them off, on the Account page: ${appLink(env, '#account')}`
+    `This address gets security emails for your devicebasedauth.org account. Each costs ${price('notice')} µ$ from your balance; choose which you get, or turn them off, on the Account page: ${dashboardLink(env, '#account', account)}`
   ].join('\n');
 }

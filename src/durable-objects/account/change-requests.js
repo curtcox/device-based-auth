@@ -8,6 +8,7 @@ import { reverifyGates } from './reverify.js';
 import { EXPIRED_VISIBLE_MS, scheduleCompaction, spendWithin } from './shared.js';
 import { HOUR, MINUTE } from '../../utils/time.js';
 import { CHANGE_LIMITS } from '../../utils/limits.js';
+import { dashboardLink } from '../../utils/dashboard-link.js';
 
 /** Waiting changes one credential may have at once, and what it may ask for in an hour. */
 // How long one attempt to carry an approved change out may take before another may start.
@@ -76,7 +77,7 @@ export class AccountChangeRequests {
     if (gateRequest?.entries.some(e => e.gates.some(g => g.state === 'sent' && FACTOR_KINDS.includes(g.kind)))) await this.announceGateRequest(gateRequest, now, account);
     else this.notify({ title: 'Change waiting for you', body: `${noticeText(requester.name) || 'A credential'} asks: ${noticeText(change.summary, 160)}. Approve it only if you expected it.`, path: '#approvals', tag: `change-${row.id}` }, now);
     return {
-      ...visibleChange(row, now), charged: row.charged, approve_url: `${this.env.APP_ORIGIN}/app.html#approvals`,
+      ...visibleChange(row, now), charged: row.charged, approve_url: dashboardLink(this.env, '#approvals', account),
       ...(gateRequest ? { gate_request: { ...visibleRequest(gateRequest, now), ...(hasFactorGates(gateRequest) ? { approve_url: await approvalLink(this.env, account, gateRequest) } : {}) } } : {})
     };
   }

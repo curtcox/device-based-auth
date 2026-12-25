@@ -312,7 +312,8 @@ the detail.
   - [x] Say before Approve that a site refuses this account ^ra-grantors needs:js,tests who:claude done:2026-12-24
     describe answers accepted_accounts, readiness the need grantor; approve.html shows it in place of Approve, and a single accepted account counts as named. src/services/grantors.js
   - [ ] Remember a browser's accounts and how each signs in ^ra-remember needs:js,tests who:claude after:ra-pages
-  - [/] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages
+  - [x] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages done:2026-12-24
+    dashboardLink (src/utils/dashboard-link.js) names the account in approve_url, push notices and security emails; the dashboard holds to it (frontend/js/link-account.js, app.js). A circle's join_url is unchanged: programs read its token
   - [ ] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt
   - [ ] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several
   - [ ] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember

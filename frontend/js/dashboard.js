@@ -7,6 +7,7 @@
 import { api } from './api.js';
 import { signOut, reauthenticate, authMode, signedInLabel, enrollDashboardDevice, currentDevice } from './auth.js';
 import { h, $, replace, usd, money, num, badge, date, notice } from './html.js';
+import { splitAccount } from './link-account.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
 import { hint, describe, buttonHelp, helpId, withHelp } from './help.js';
 import { firstPasskeyWarning } from './first-passkey.js';
@@ -192,7 +193,8 @@ let pendingPrefill = null;
 
 function route() {
   const original = location.hash.slice(1);
-  const { route: raw, prefill } = splitPrefill(original);
+  // The page is held to the account a link names before this runs (app.js).
+  const { route: raw, prefill } = splitPrefill(splitAccount(original).route);
   if (raw !== original) {
     pendingPrefill = prefill;
     // Drop the values from the address bar, so a reload or a copied link does not carry them.
