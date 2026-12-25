@@ -30,10 +30,11 @@ function requireNamedAccount(request, account) {
 }
 
 /**
- * A sign-in provider's session: the account it opens, opened if this is its first request. The
- * provider's webhook opens none, so the address it verified is read from it then.
+ * A sign-in provider's session, in the account it opens. One that has no account yet is refused
+ * and stores nothing, because the person may have meant another sign-in; only the route that
+ * `opens` accounts (POST /api/v1/account) makes one, and reads the address the provider verified.
  */
-async function authenticateSession(request, env, token) {
+async function authenticateSession(request, env, token, opens) {
   const provider = sessionProvider(env);
   assert(provider, 'invalid_auth', 'Session sign-in is not configured', 401);
   const signedIn = await provider.session(env, token);
@@ -43,12 +44,13 @@ async function authenticateSession(request, env, token) {
   // opens nothing.
   const { account, sub } = signedIn;
   requireNamedAccount(request, account);
-  const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: REQUEST_LIMITS.session }, session: session_key, addr: clientAddress(request), ...(account !== sub ? { link_sub: sub } : { ask_email: true }) });
+  const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: REQUEST_LIMITS.session }, session: session_key, addr: clientAddress(request), existing: !opens, ...(account !== sub ? { link_sub: sub } : { ask_email: true }) });
+  assert(init.account, 'account_not_opened', 'This sign-in has no devicebasedauth.org account. Open one with POST /api/v1/account, or sign in the way your account knows', 409, { account });
   if (init.email_wanted) {
     const email = await provider.email(env, sub);
     if (email !== undefined) await rpc(env.ACCOUNTS, account, 'init', { account, email, existing: true });
   }
-  return { account, session: true, kind: provider.id, factor_age_minutes: signedIn.factor_age_minutes, rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
+  return { account, session: true, kind: provider.id, factor_age_minutes: signedIn.factor_age_minutes, rated: true, opened: init.opened === true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
 }
 
 /**
@@ -57,7 +59,7 @@ async function authenticateSession(request, env, token) {
  * first relying party. Returns { account, session, scopes?, sites?, key_id?, device? }; `sites` are
  * the only audiences an API key made for some of them may act for. Every kind honours `DBA-Account`.
  */
-export async function authenticate(request, env, { anyAudience = false, recovery = false } = {}) {
+export async function authenticate(request, env, { anyAudience = false, recovery = false, opens = false } = {}) {
   const header = request.headers.get('Authorization') || '';
   if (header.startsWith('LocalDev ')) {
     // "LocalDev <account>" or "LocalDev <account> <session>": local sessions may name themselves,
@@ -78,7 +80,7 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     const token = header.slice(7).trim();
     // An app connected through the MCP OAuth flow: acts like an API key with the approved scopes.
     if (isMcpAccessToken(token)) return authenticateMcpToken(token, env, account => requireNamedAccount(request, account));
-    return authenticateSession(request, env, token);
+    return authenticateSession(request, env, token, opens);
   }
   if (header.startsWith('ApiKey ')) {
     const token = header.slice(7).trim();

@@ -108,6 +108,7 @@ describe('MCP OAuth authorization and tokens', () => {
   it('needs a recent sign-in, like creating an API key', async () => {
     const { client_id } = (await register()).body;
     const stale = { ...env, CLERK_SECRET_KEY: 'sk_test', CLERK_VERIFY_TOKEN: async () => ({ sub: 'carol', sid: 's', fva: [30, -1] }) };
+    await call(stale, 'POST', '/api/v1/account', { auth: 'Bearer clerk-session' });
     const response = await worker.fetch(new Request(`${ORIGIN}/oauth/authorize`, { method: 'POST', headers: { Authorization: 'Bearer clerk-session', 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id, redirect_uri: REDIRECT, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', approve: true }) }), stale);
     expect(response.status).toBe(403);
     expect((await response.json()).code).toBe('reverification_required');

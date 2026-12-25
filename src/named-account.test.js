@@ -32,6 +32,7 @@ async function webhook(env, type, data) {
 
 /** What the account's object has stored; undefined when nothing ever reached it. */
 const stored = (env, account) => env.ACCOUNTS.objects.get(account)?.storage.data;
+const open = (env, auth, headers) => call(env, 'POST', '/api/v1/account', { auth, headers });
 const securityEmail = async (env, auth) => (await call(env, 'GET', '/api/v1/account', { auth })).body.security_email_address;
 
 describe('DBA-Account holds a request to one account', () => {
@@ -78,14 +79,28 @@ describe('DBA-Account holds a request to one account', () => {
   });
 });
 
-describe("Clerk's webhook opens no account; the first request does", () => {
+describe("Clerk's webhook opens no account; asking for one does", () => {
   let env; const realNow = Date.now;
   beforeEach(async () => { env = withClerk(await testEnv()); return () => { Date.now = realNow; }; });
+
+  it('refuses a sign-in without an account everywhere else, and stores nothing', async () => {
+    const auth = bearer('user_n');
+    for (const [method, path] of [['GET', '/api/v1/whoami'], ['GET', '/api/v1/account'], ['POST', '/api/v1/keys'], ['POST', '/oauth/authorize']])
+      expect(await call(env, method, path, { auth, ...(method === 'POST' ? { body: {} } : {}) }), path).toMatchObject({ status: 409, body: { code: 'account_not_opened', account: 'user_n' } });
+    // Nor for a request meant for another account.
+    expect(await open(env, auth, named('alice'))).toMatchObject(mismatch('alice', 'user_n'));
+    expect(stored(env, 'user_n')?.size ?? 0).toBe(0);
+    expect(clerkAsked).toEqual([]);
+    expect((await open(env, auth)).body).toMatchObject({ account: 'user_n', opened: true });
+    expect((await open(env, auth)).body).toMatchObject({ account: 'user_n', opened: false });
+    expect((await call(env, 'GET', '/api/v1/whoami', { auth })).body.account).toBe('user_n');
+  });
 
   it('stores nothing for a new user, then opens the account with the address Clerk verified', async () => {
     expect((await webhook(env, 'user.created', clerkUser('user_n', 'n@example.com'))).body).toMatchObject({ received: true });
     expect(stored(env, 'user_n')?.size ?? 0).toBe(0);
     clerkAnswer = id => Response.json(clerkUser(id, 'now@example.com'));
+    await open(env, bearer('user_n'));
     expect(await securityEmail(env, bearer('user_n'))).toBe('now@example.com');
     // Asked once; from then on the webhook tells.
     await call(env, 'GET', '/api/v1/account', { auth: bearer('user_n') });
@@ -97,6 +112,7 @@ describe("Clerk's webhook opens no account; the first request does", () => {
   it('takes no address Clerk has not verified, and does not ask again', async () => {
     let t = realNow(); Date.now = () => t;
     clerkAnswer = id => Response.json(clerkUser(id, 'n@example.com', 'unverified'));
+    await open(env, bearer('user_n'));
     expect(await securityEmail(env, bearer('user_n'))).toBeNull();
     t += 2 * HOUR;
     await call(env, 'GET', '/api/v1/account', { auth: bearer('user_n') });
@@ -106,6 +122,7 @@ describe("Clerk's webhook opens no account; the first request does", () => {
   it('signs in while Clerk does not answer, and asks again an hour later until it has', async () => {
     let t = realNow(); Date.now = () => t;
     clerkAnswer = () => new Response('down', { status: 503 });
+    await open(env, bearer('user_n'));
     expect(await securityEmail(env, bearer('user_n'))).toBeNull();
     expect(await securityEmail(env, bearer('user_n'))).toBeNull();
     expect(clerkAsked).toHaveLength(1);

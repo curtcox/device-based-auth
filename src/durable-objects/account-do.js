@@ -210,8 +210,8 @@ export class AccountDO {
   }
 
   /**
-   * Create the account on first sight; with `existing` (Clerk's webhook) only an account that is
-   * already there, so nobody's is opened before they sign in to it. `email` (the primary address
+   * Create the account on first sight; with `existing` (Clerk's webhook, and a provider's sign-in
+   * that has not asked for an account) only one that is already there. `email` (the primary address
    * Clerk verified) is where security emails go: see noteProviderEmail in account/email-address.js.
    * With `ask_email` the answer's `email_wanted` says to read it from Clerk now.
    * `signup` ({ id, jkt }, from a paid sign-up: api/signup.js) binds a new account to the key that
@@ -225,15 +225,15 @@ export class AccountDO {
     const result = await this.tx(async tx => {
       let profile = await tx.get('profile');
       if (link_sub !== undefined) assert(profile?.clerk_sub === link_sub, 'invalid_auth', 'This sign-in is not linked to that account', 401);
-      const opening = !profile;
+      const opening = !profile || profile.never_opened === true;
       if (opening && existing) return {};
       const dashboard = session ? await dashboardState(tx, session, now) : undefined;
       const dashboard_net = session ? await this.dashboardNet(tx, session, addr, now) : undefined;
-      if (opening) { profile = { account, created_at: now, ...(signup ? { created_via: 'signup', signup: { id: signup.id, jkt: signup.jkt }, terms_accepted_at: now } : {}) }; await tx.put('profile', profile); }
+      if (opening) { profile = { ...(profile?.linked_to ? { linked_to: profile.linked_to } : {}), account, created_at: now, ...(signup ? { created_via: 'signup', signup: { id: signup.id, jkt: signup.jkt }, terms_accepted_at: now } : {}) }; await tx.put('profile', profile); }
       if (session) profile = await this.noteVisit(tx, profile, now);
       if (address !== undefined) profile = await this.noteProviderEmail(tx, profile, address, now);
       const email_wanted = ask_email ? await this.wantsProviderEmail(tx, profile, opening, now) : false;
-      return { ...profile, dashboard, ...(dashboard_net ? { dashboard_net } : {}), ...(email_wanted ? { email_wanted } : {}) };
+      return { ...profile, ...(opening ? { opened: true } : {}), dashboard, ...(dashboard_net ? { dashboard_net } : {}), ...(email_wanted ? { email_wanted } : {}) };
     });
     if (result.dashboard_net === 'denied') await this.noteDashboardDenial(addr, now);
     return result;

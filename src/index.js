@@ -3,10 +3,6 @@ import { requireAccess } from './auth/dba-net.js';
 import { authenticate } from './auth/middleware.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
 import { clerkWebhook } from './providers/sign-in/clerk-webhook.js';
-import { startSignup, completeSignup, devSignupPaid } from './api/signup.js';
-import { recoverAccount, completeRecovery, confirmEmailRecovery, accountRecovery } from './api/recovery.js';
-import { accountEmail, verifyEmail } from './api/email-address.js';
-import { clerkLink } from './api/clerk-link.js';
 import { joined } from './api/joined.js';
 import { joinedEvents, joinedEventToken, joinedEventReceipt } from './api/joined-events.js';
 import { JOINED_ROUTES } from './api/joined-routes.js';
@@ -23,7 +19,7 @@ import { caBundle, deviceCertificateFor } from './api/certificates.js';
 import { createCredential, listCredentials, getCredential, credentialDecisions, revokeCredential, revokeDevice, revokeApp, revokeAll, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
 import { authorize } from './api/authorize.js';
 import { AUDIENCE_ROUTES, AUDIENCE_HANDLERS } from './api/audience-routes.js';
-import { SIGN_UP_ROUTES } from './api/sign-up-routes.js';
+import { SIGN_UP_ROUTES, SIGN_UP_HANDLERS } from './api/sign-up-routes.js';
 import { PAIRING_ROUTES, PAIRING_HANDLERS } from './api/pairing-routes.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
@@ -77,8 +73,8 @@ const V1 = '/api/v1';
 // returns what the first request made (src/idempotency.test.js).
 // Per-route behaviour is declared here, never by comparing handler names (lint B2): `dashboard`
 // ('unlocked-while-gated', 'open-outside-network'; requireDashboardUnlocked), `recovery: true`
-// (accepts a recovery-renewal credential), `quote` (how a dry run prices it; api/dry-run.js),
-// `readBudget: 'circle'`, `cors: 'always'` and `wwwAuthenticate: 'oauth-resource'` (/mcp),
+// (accepts a recovery-renewal credential), `opens: true` (opens the account of a provider's
+// sign-in that has none), `quote` (how a dry run prices it; api/dry-run.js), `readBudget: 'circle'`, `cors: 'always'` and `wwwAuthenticate: 'oauth-resource'` (/mcp),
 // `siteKeys: true` (a key limited to some sites may use it though it names none),
 // `lifecycle: true` (Graph lifecycle notifications); src/index.test.js checks their values.
 export const API_ROUTES = [
@@ -262,7 +258,7 @@ const CORE_HANDLERS = {
   'location-handoff-upload': (route, request, env) => locationHandoffUpload(request, env),
   rtt: (route, request, env) => rttSample(request, env),
   gates,
-  ...CIRCLE_HANDLERS, ...PAIRING_HANDLERS,
+  ...CIRCLE_HANDLERS, ...PAIRING_HANDLERS, ...SIGN_UP_HANDLERS,
   'gate-requests': gateRequests,
   'gate-links': (route, request, env) => gateLinks(route, request, env),
   'sign-in-gates': signInGates,
@@ -277,16 +273,6 @@ const CORE_HANDLERS = {
   prices: (route, request, env) => labeledPriceList(env),
   books: (route, request, env) => books(request, env),
   export: (route, request, env, auth) => accountExport(request, env, auth),
-  signup: (route, request, env) => startSignup(request, env, new URL(request.url).searchParams.get('dry_run') === '1'),
-  'signup-complete': (route, request, env) => completeSignup(request, env),
-  'dev-signup-paid': (route, request, env) => devSignupPaid(request, env),
-  recover: (route, request, env) => recoverAccount(request, env),
-  'recover-complete': (route, request, env) => completeRecovery(request, env),
-  'recover-email-link': (route, request, env) => confirmEmailRecovery(request, env),
-  'account-email': (route, request, env, auth) => accountEmail(request, env, auth),
-  'email-verify': (route, request, env) => verifyEmail(request, env),
-  'clerk-link': (route, request, env, auth) => clerkLink(request, env, auth),
-  'account-recovery': (route, request, env, auth) => accountRecovery(request, env, auth),
   'dpop-nonce': (route, request, env, auth) => dpopNonce(auth),
   'dev-fresh-object': (route, request, env, auth) => devFreshObject(env, auth),
   'dev-deposit': (route, request, env, auth) => devDeposit(request, env, auth),
@@ -361,7 +347,7 @@ async function admit(request, env, path) {
 /** Who is asking, once they are known to be allowed on this route (null: a public route's anonymous caller). */
 async function authorizedCaller(route, request, env) {
   let auth = authenticated.get(request) ?? null;
-  if (!auth && route.access !== PUBLIC) auth = await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.recovery === true });
+  if (!auth && route.access !== PUBLIC) auth = await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.recovery, opens: route.opens });
   const named = route.bodyResource ? await bodyResource(request, route.bodyResource, env) : undefined;
   await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : named);
   requireSiteKeyRoute(auth, route);

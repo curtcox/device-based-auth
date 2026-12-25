@@ -89,7 +89,7 @@ for (const redirects of [false, true]) test(`Google or GitHub: the wrong one is 
   await page.addInitScript(() => { if (!localStorage.getItem('stub-session')) localStorage.setItem('stub-session', 'out'); });
   await googleSession(page, () => person, { redirects });
   await page.goto(`/approve.html#${start.request}`);
-  await expect(page.getByRole('button', GOOGLE)).toHaveAccessibleDescription(new RegExp(`another account than ${needed}, you are signed out again and no account is created`));
+  await expect(page.getByRole('button', GOOGLE)).toHaveAccessibleDescription(new RegExp(`another account than ${needed}, or none, you are signed out again and no account is created`));
   await page.getByRole('button', GOOGLE).click();
   await expect(refused(page)).toContainText(other);
   await expect(page.locator('#approve-form')).toHaveCount(0);

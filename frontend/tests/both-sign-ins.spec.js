@@ -22,7 +22,7 @@ test('Google or GitHub: signs in on the dashboard, signs in again, and signs out
   await fund(request, owner);
   await signedOut(page); await googleSession(page, owner);
   await page.goto('/app.html');
-  await expect(page.getByRole('button', GOOGLE)).toHaveAccessibleDescription(/The first time, this creates your account/);
+  await expect(page.getByRole('button', GOOGLE)).toHaveAccessibleDescription(/you are asked before one is created/);
   await expect(page.getByLabel('Local account name')).toHaveCount(0);
   await expect(page.locator('#sign-in-alternatives')).toContainText('create one with only this browser');
   await expectHelp(page);

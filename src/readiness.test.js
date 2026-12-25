@@ -91,6 +91,7 @@ describe('Google or GitHub', () => {
 
   it('is confirmed by signing in, and afterwards by signing in again, never by a wait', async () => {
     const status = async age => (await call(env, 'GET', '/api/v1/session/confirmation', { headers: { Authorization: session('user_g', age) } })).body;
+    await call(env, 'POST', '/api/v1/account', { headers: { Authorization: session('user_g', 3) } });
     expect(await status(3)).toMatchObject({ status: 'confirmed', confirmed_until: t + 7 * MINUTE, ways: { google_or_github: true } });
     expect(await status(30)).toMatchObject({ status: 'sign_in_again', confirmed_until: null });
   });

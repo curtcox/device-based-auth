@@ -4,6 +4,9 @@ import { requireRecentSignIn } from '../auth/reverify.js';
 import { verifyClerkSession, clerkAccount } from '../providers/sign-in/clerk.js';
 import { setClerkAccountLink } from '../providers/sign-in/clerk-api.js';
 
+/** POST /api/v1/account: open the account of a sign-in that has none; the route does it (`opens`). */
+export const openAccount = auth => ({ account: auth.account, opened: auth.opened === true });
+
 /**
  * POST /api/v1/account/clerk-link { session_token }: let the Clerk user who holds that session sign
  * in to this account (done/clerk_free_accounts.md §3.6, task B9). Refused when that user already

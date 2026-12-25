@@ -18,7 +18,17 @@
 <h1>Account (2 of 2)</h1>
 <p class="lead">Your account, settings, API keys, history, deposits, sign-up and recovery.</p>
 <p>Parts: <a href="account.html">1</a> <strong>2</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_account_recovery"><code>GET /api/v1/account/recovery</code></a></li><li><a href="#post_api_v1_account_recovery"><code>POST /api/v1/account/recovery</code></a></li><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#delete_api_v1_account_clerk_link"><code>DELETE /api/v1/account/clerk-link</code></a></li><li><a href="#get_api_v1_account_recovery"><code>GET /api/v1/account/recovery</code></a></li><li><a href="#post_api_v1_account_recovery"><code>POST /api/v1/account/recovery</code></a></li><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
+<section class="docs-op" id="delete_api_v1_account_clerk_link" data-op="dba:op/delete_api_v1_account_clerk_link">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/account/clerk-link</code></h2>
+<p>POST {session_token}: let the Clerk user holding that session sign in to this account (an account made without Clerk adds a Google or GitHub sign-in). Refused if that user opens another account or has its own with money or credentials. DELETE: unlink it, if you keep another way in. Both need a recent sign-in.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_account_clerk_link</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/account/clerk-link">Try it</a></p>
+</section>
 <section class="docs-op" id="get_api_v1_account_recovery" data-op="dba:op/get_api_v1_account_recovery">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/account/recovery</code></h2>
 <p>GET: how you could get back in after losing every device (recovery codes left; whether you accepted having no way back). POST {acknowledge_no_recovery:true}: accept that losing every device loses this account.</p>

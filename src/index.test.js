@@ -23,7 +23,7 @@ it('resolves every route to a handler function, and every handler to a route', (
   expect(Object.keys(HANDLERS).filter(name => !used.has(name))).toEqual([]);
 });
 it('declares per-route behaviour with known attribute values', () => {
-  const allowed = { dashboard: [DASHBOARD_OPEN, DASHBOARD_UNLOCKED], quote: QUOTE_KINDS, readBudget: ['circle'], cors: ['always'], wwwAuthenticate: ['oauth-resource'], recovery: [true], lifecycle: [true] };
+  const allowed = { dashboard: [DASHBOARD_OPEN, DASHBOARD_UNLOCKED], quote: QUOTE_KINDS, readBudget: ['circle'], cors: ['always'], wwwAuthenticate: ['oauth-resource'], recovery: [true], opens: [true], lifecycle: [true] };
   for (const route of API_ROUTES) for (const [field, values] of Object.entries(allowed)) {
     if (field in route) expect(values, `${route.method} ${route.path} ${field}`).toContain(route[field]);
   }

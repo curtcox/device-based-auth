@@ -8,6 +8,7 @@ import { authMode, dropSignIn, expectAccount, expectedAccount, getConfig, provid
 import { h, copyButton, replace, notice } from './html.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
+import { firstSignIn } from './first-sign-in.js';
 import { useAnotherDevice } from './pair-new.js';
 import { accountHere, likelyAccount, rememberAccount, waysIn } from './accounts-here.js';
 import { expectedHere } from './remembered-panel.js';
@@ -21,6 +22,8 @@ const LEFT = 'dba-switched-from';
 let refused = null;
 /** Is the expected account only the one used here before? Then the person may choose another. */
 let remembered = false;
+/** Has the Google or GitHub sign-in in use no account yet? The panel then asks before one is created. */
+let unopened = false;
 
 const thisPage = () => location.pathname + location.search;
 function noteStart() { try { sessionStorage.setItem(STARTED, JSON.stringify({ at: Date.now(), account: expectedAccount(), page: thisPage() })); } catch { /* private mode: a reload then reads as signed in before */ } }
@@ -39,11 +42,19 @@ function justLeft() {
   try { const account = sessionStorage.getItem(LEFT); sessionStorage.removeItem(LEFT); return account; } catch { return null; }
 }
 
-/** The account this browser is signed in to when it is not the expected one, else null. The server compares them before it opens either. */
+/** The account this browser is signed in to when it is not the expected one, else null. The server compares them before it opens either. Notes in `unopened` a sign-in that has no account. */
 async function otherAccount() {
+  unopened = false;
   try { await api('/api/v1/whoami'); return null; }
-  catch (error) { if (error.code === 'account_mismatch') return error.details.account; throw error; }
+  catch (error) {
+    if (error.code === 'account_mismatch') return error.details.account;
+    if (error.code !== 'account_not_opened') throw error;
+    unopened = true; return null;
+  }
 }
+
+/** Nothing to ask the server: signed out, or signed in to whatever account without a doubt that it exists. */
+const settled = () => !authMode() || (!expectedAccount() && authMode() !== 'clerk');
 
 /** The account in use here, for the next sign-in to expect. `site`: it signed in to that one. */
 export const rememberUse = (account, site) => rememberAccount(account, { ...signedInHow(), site });
@@ -54,7 +65,8 @@ function release() { expectAccount(null); remembered = false; }
 /**
  * Hold this page to one account; without one, to none in particular, except that a sign-in begun
  * here still has to be the account it was begun for. Call it after initAuth(). An account this browser was signed in to already stays signed in; a sign-in begun on this page
- * that came back with another account is ended.
+ * that came back with another account is ended. A Google or GitHub sign-in without an account counts
+ * as signed out: renderSignIn asks what to do with it.
  * @param {string|null} account
  * @returns {Promise<{ mode: string|null, other: string|null }>} mode: how it is signed in to that
  *   account, null when it is not; other: the different account it is signed in to
@@ -63,14 +75,14 @@ export async function holdTo(account) {
   const begun = startedHere();
   expectAccount(account ?? begun);
   remembered = !account && begun !== null;
-  if (!expectedAccount() || !authMode()) return { mode: authMode(), other: null };
+  if (settled()) return { mode: authMode(), other: null };
   let other;
   try { other = await otherAccount(); }
   catch (error) { if (error.status === 401) return { mode: null, other: null }; throw error; }
   if (other && authMode() !== 'device' && begun === expectedAccount()) { await dropSignIn(); refused = other; other = null; }
   forgetStart();
   if (remembered && !refused) { release(); other = null; }
-  return { mode: other || refused ? null : authMode(), other };
+  return { mode: other || refused || unopened ? null : authMode(), other };
 }
 
 /**
@@ -158,8 +170,8 @@ async function providerButton(arrived) {
   const open = await providerSignIn(arrived);
   const button = h('button', { type: 'button', onclick: () => { if (account) noteStart(); open(); } }, 'Sign in with Google or GitHub');
   return [withHelp(button, `Opens the sign-in window, run for us by Clerk, and brings you back to this page. ${account
-    ? `If it opens another account than ${account}, you are signed out again and no account is created. Use this only if that account has a Google or GitHub sign-in.`
-    : 'The first time, this creates your account. If you have an account that uses only its devices, this opens it only after you link the sign-in on the Account page.'}`),
+    ? `If it opens another account than ${account}, or none, you are signed out again and no account is created. Use this only if that account has a Google or GitHub sign-in.`
+    : 'If that sign-in has no account yet, you are asked before one is created. An account that uses only its devices opens with it once you add the sign-in on the Account page.'}`),
   h('p', { class: 'muted small' }, 'After your first sign-in you can make this browser a device and sign in with it instead.')];
 }
 
@@ -172,7 +184,7 @@ async function providerButton(arrived) {
  *   can do what the page is for
  */
 export async function renderSignIn(container, options) {
-  if (!expectedAccount()) {
+  if (!expectedAccount() && !unopened) {
     const likely = likelyAccount({ ...options, except: justLeft() });
     if (likely) { expectAccount(likely.account); remembered = true; }
   }
@@ -183,12 +195,17 @@ async function drawSignIn(container, options) {
   const { title = 'Sign in', intro = '', onSignedIn, site } = options;
   const config = await getConfig();
   const another = () => { refused = null; release(); return drawSignIn(container, options); };
+  if (unopened) {
+    replace(container, firstSignIn({ onSignedIn, known: likelyAccount(options), another: async () => { unopened = false; await dropSignIn(); return another(); } }));
+    return;
+  }
   const said = h('div', { role: 'alert' }, refused ? refusal(refused) : null);
   const arrived = async () => {
     replace(said);
-    if (!expectedAccount()) return onSignedIn();
+    if (settled()) return onSignedIn();
     try {
       const other = await otherAccount();
+      if (unopened) return drawSignIn(container, options);
       if (!other) { forgetStart(); if (remembered) release(); return onSignedIn(); }
       await dropSignIn(); replace(said, refusal(other));
     } catch (error) { replace(said, errorNotice(error)); await dropSignIn(); }

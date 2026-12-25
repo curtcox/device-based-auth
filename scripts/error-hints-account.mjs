@@ -21,6 +21,7 @@ export const GATE_AND_ACCOUNT_HINTS = {
   device_credential_required: { hint: 'Use a device credential whose grant names the sites it may change, or an API key.' },
   sign_in_gate_required: { hint: 'Open the dashboard and approve this sign-in with the gate it names. If you cannot reach that gate, use a recovery code on the same page.' },
   account_mismatch: { hint: 'Switch to the account the request names: the approval page offers it, and keeps the request open. If a site named an account you linked there, unlink it at the site to use this one instead.' },
+  account_not_opened: { hint: 'Open any page that signs you in, such as the dashboard: it asks whether to create an account or use the one you have.' },
   already_linked: { hint: 'Nothing to do: that sign-in already opens this account.' },
   not_linked: { hint: 'Nothing to unlink. To add a Google or GitHub sign-in, use the Account page.' },
   clerk_user_linked: { hint: 'Sign in with it to see which account it opens, and unlink it there first, or link a different sign-in here.' },

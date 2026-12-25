@@ -137,8 +137,9 @@ the detail.
   - [x] Make it hard to miss which account you approve or sign in with ^md-show-account needs:js,tests who:claude done:2026-12-24
     approve.html and authorize.html say "Signed in as …" and the account id in small print, and offer no way to change it there. Show it prominently, with how it is signed in, say when the account is new or empty, and add "Use another account". Tests: both pages, each kind of sign-in, and that switching keeps the request.
     Both pages show the account id, how it is signed in, a warning when it was opened today or has no balance, and Use another account; frontend/tests/account-card.spec.js covers each kind of sign-in and that switching keeps the request
-  - [/] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude
+  - [x] Say when a sign-in is about to open a new account ^md-ask-first needs:js,tests who:claude done:2026-12-24
     A first Google or GitHub sign-in creates an account at once. Offer "I already have an account" (link this sign-in from a device that is in it, or recover onto this one) before anything is stored.
+    A Google or GitHub sign-in without an account answers 409 account_not_opened and stores nothing; only POST /api/v1/account opens one, after the sign-in panel has asked (frontend/js/first-sign-in.js). Tests: src/named-account.test.js, frontend/tests/first-sign-in.spec.js
   - [ ] Link a sign-in that has already opened an account of its own ^md-link-used-signin needs:js,tests who:claude
     Refused with clerk_user_has_account when that account has a balance, credentials or keys (clerk-link.js), which is the common case for someone with two accounts. Design first: what may be left behind, moved or closed, and proof of control of both accounts. Never loosens the recent sign-in either side needs.
   - [ ] Let one account have both Google and GitHub ^md-several-signins needs:js,tests who:claude

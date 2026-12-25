@@ -98,7 +98,7 @@
 
 ### API operations
 
-- dba:op/delete_api_v1_account_clerk_link: DELETE /api/v1/account/clerk-link https://devicebasedauth.org/docs/api/account.html#delete_api_v1_account_clerk_link
+- dba:op/delete_api_v1_account_clerk_link: DELETE /api/v1/account/clerk-link https://devicebasedauth.org/docs/api/account-2.html#delete_api_v1_account_clerk_link
 - dba:op/delete_api_v1_account_email: DELETE /api/v1/account/email https://devicebasedauth.org/docs/api/account.html#delete_api_v1_account_email
 - dba:op/delete_api_v1_address_lists_id: DELETE /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_address_lists_id
 - dba:op/delete_api_v1_area_lists_id: DELETE /api/v1/area-lists/{id} https://devicebasedauth.org/docs/api/discovery-2.html#delete_api_v1_area_lists_id
@@ -286,6 +286,7 @@
 - dba:op/patch_api_v1_joined: PATCH /api/v1/joined https://devicebasedauth.org/docs/api/joined.html#patch_api_v1_joined
 - dba:op/patch_api_v1_links_id: PATCH /api/v1/links/{id} https://devicebasedauth.org/docs/api/providers.html#patch_api_v1_links_id
 - dba:op/patch_api_v1_microsoft_proxy_path: PATCH /api/v1/microsoft/proxy/{path} https://devicebasedauth.org/docs/api/microsoft.html#patch_api_v1_microsoft_proxy_path
+- dba:op/post_api_v1_account: POST /api/v1/account https://devicebasedauth.org/docs/api/account.html#post_api_v1_account
 - dba:op/post_api_v1_account_clerk_link: POST /api/v1/account/clerk-link https://devicebasedauth.org/docs/api/account.html#post_api_v1_account_clerk_link
 - dba:op/post_api_v1_account_email: POST /api/v1/account/email https://devicebasedauth.org/docs/api/account.html#post_api_v1_account_email
 - dba:op/post_api_v1_account_email_verify: POST /api/v1/account/email/verify https://devicebasedauth.org/docs/api/account.html#post_api_v1_account_email_verify
@@ -472,6 +473,7 @@
 - dba:error/access_tokens_refused: access_tokens_refused https://devicebasedauth.org/docs/api/errors.html#access_tokens_refused
 - dba:error/account_id_too_long: account_id_too_long https://devicebasedauth.org/docs/api/errors.html#account_id_too_long
 - dba:error/account_mismatch: account_mismatch https://devicebasedauth.org/docs/api/errors.html#account_mismatch
+- dba:error/account_not_opened: account_not_opened https://devicebasedauth.org/docs/api/errors.html#account_not_opened
 - dba:error/account_sign_in: account_sign_in https://devicebasedauth.org/docs/api/errors.html#account_sign_in
 - dba:error/address_list_in_sign_in_rule: address_list_in_sign_in_rule https://devicebasedauth.org/docs/api/errors.html#address_list_in_sign_in_rule
 - dba:error/agent_key_cap_reached: agent_key_cap_reached https://devicebasedauth.org/docs/api/errors.html#agent_key_cap_reached
@@ -555,7 +557,7 @@
 - dba:error/email_in_use: email_in_use https://devicebasedauth.org/docs/api/errors.html#email_in_use
 - dba:error/email_mismatch: email_mismatch https://devicebasedauth.org/docs/api/errors.html#email_mismatch
 - dba:error/email_unavailable: email_unavailable https://devicebasedauth.org/docs/api/errors.html#email_unavailable
-- dba:error/enrollment_token_inactive: enrollment_token_inactive https://devicebasedauth.org/docs/api/errors.html#enrollment_token_inactive
+- dba:error/enrollment_token_inactive: enrollment_token_inactive https://devicebasedauth.org/docs/api/errors-2.html#enrollment_token_inactive
 - dba:error/entra_mfa_unconfigured: entra_mfa_unconfigured https://devicebasedauth.org/docs/api/errors-2.html#entra_mfa_unconfigured
 - dba:error/events_keys_unavailable: events_keys_unavailable https://devicebasedauth.org/docs/api/errors-2.html#events_keys_unavailable
 - dba:error/events_paused: events_paused https://devicebasedauth.org/docs/api/errors-2.html#events_paused
@@ -639,7 +641,7 @@
 - dba:error/invalid_days: invalid_days https://devicebasedauth.org/docs/api/errors-2.html#invalid_days
 - dba:error/invalid_deposit: invalid_deposit https://devicebasedauth.org/docs/api/errors-2.html#invalid_deposit
 - dba:error/invalid_directory: invalid_directory https://devicebasedauth.org/docs/api/errors-2.html#invalid_directory
-- dba:error/invalid_email: invalid_email https://devicebasedauth.org/docs/api/errors-2.html#invalid_email
+- dba:error/invalid_email: invalid_email https://devicebasedauth.org/docs/api/errors-3.html#invalid_email
 - dba:error/invalid_enrollment: invalid_enrollment https://devicebasedauth.org/docs/api/errors-3.html#invalid_enrollment
 - dba:error/invalid_enrollment_token: invalid_enrollment_token https://devicebasedauth.org/docs/api/errors-3.html#invalid_enrollment_token
 - dba:error/invalid_environment: invalid_environment https://devicebasedauth.org/docs/api/errors-3.html#invalid_environment
@@ -720,7 +722,7 @@
 - dba:error/invalid_signature: invalid_signature https://devicebasedauth.org/docs/api/errors-3.html#invalid_signature
 - dba:error/invalid_signup: invalid_signup https://devicebasedauth.org/docs/api/errors-3.html#invalid_signup
 - dba:error/invalid_site: invalid_site https://devicebasedauth.org/docs/api/errors-3.html#invalid_site
-- dba:error/invalid_sites: invalid_sites https://devicebasedauth.org/docs/api/errors-3.html#invalid_sites
+- dba:error/invalid_sites: invalid_sites https://devicebasedauth.org/docs/api/errors-4.html#invalid_sites
 - dba:error/invalid_source: invalid_source https://devicebasedauth.org/docs/api/errors-4.html#invalid_source
 - dba:error/invalid_sources: invalid_sources https://devicebasedauth.org/docs/api/errors-4.html#invalid_sources
 - dba:error/invalid_state: invalid_state https://devicebasedauth.org/docs/api/errors-4.html#invalid_state
@@ -806,7 +808,7 @@
 - dba:error/openai_upstream_error: openai_upstream_error https://devicebasedauth.org/docs/api/errors-4.html#openai_upstream_error
 - dba:error/operation_not_allowed: operation_not_allowed https://devicebasedauth.org/docs/api/errors-4.html#operation_not_allowed
 - dba:error/operation_not_handed_out: operation_not_handed_out https://devicebasedauth.org/docs/api/errors-4.html#operation_not_handed_out
-- dba:error/operator_not_allowed: operator_not_allowed https://devicebasedauth.org/docs/api/errors-4.html#operator_not_allowed
+- dba:error/operator_not_allowed: operator_not_allowed https://devicebasedauth.org/docs/api/errors-5.html#operator_not_allowed
 - dba:error/operator_unavailable: operator_unavailable https://devicebasedauth.org/docs/api/errors-5.html#operator_unavailable
 - dba:error/other_account_sign_in: other_account_sign_in https://devicebasedauth.org/docs/api/errors-5.html#other_account_sign_in
 - dba:error/other_way_in: other_way_in https://devicebasedauth.org/docs/api/errors-5.html#other_way_in
@@ -894,7 +896,7 @@
 - dba:error/too_many_identities: too_many_identities https://devicebasedauth.org/docs/api/errors-5.html#too_many_identities
 - dba:error/too_many_installations: too_many_installations https://devicebasedauth.org/docs/api/errors-5.html#too_many_installations
 - dba:error/too_many_issuers: too_many_issuers https://devicebasedauth.org/docs/api/errors-5.html#too_many_issuers
-- dba:error/too_many_keys: too_many_keys https://devicebasedauth.org/docs/api/errors-5.html#too_many_keys
+- dba:error/too_many_keys: too_many_keys https://devicebasedauth.org/docs/api/errors-6.html#too_many_keys
 - dba:error/too_many_links: too_many_links https://devicebasedauth.org/docs/api/errors-6.html#too_many_links
 - dba:error/too_many_memberships: too_many_memberships https://devicebasedauth.org/docs/api/errors-6.html#too_many_memberships
 - dba:error/too_many_mutes: too_many_mutes https://devicebasedauth.org/docs/api/errors-6.html#too_many_mutes

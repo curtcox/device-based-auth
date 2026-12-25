@@ -256,6 +256,9 @@ export async function clerkSignInToken({ fresh }) {
 /** End the sign-in that clerkSignInToken used; the device stays signed in. */
 export async function endClerkSession() { if (mode === 'device' && clerk?.user) await clerk.signOut(() => {}); }
 
+/** Ends the last panel's listener: a panel drawn again must not act on the same sign-in twice. */
+let stopHearing = null;
+
 /**
  * Offer Google or GitHub on this page: returns what opens the sign-in window. `onSignIn` hears each
  * person who arrives, also when signing in left the page and came back to it.
@@ -263,7 +266,8 @@ export async function endClerkSession() { if (mode === 'device' && clerk?.user) 
 export async function providerSignIn(onSignIn) {
   clerk ||= await loadClerk((await getConfig()).clerk_publishable_key);
   let here = false;
-  clerk.addListener(({ user }) => {
+  stopHearing?.();
+  stopHearing = clerk.addListener(({ user }) => {
     if (!user) { here = false; return; }
     if (here) return;
     here = true; mode = 'clerk'; onSignIn();

@@ -42,7 +42,7 @@ export class AccountClerkLink {
   /** On a Clerk user's own account: remember which account its sign-in opens. */
   async op_clerk_mark_linked({ account, linked_to }, now) {
     await this.tx(async tx => {
-      const profile = (await tx.get('profile')) || { account, created_at: now };
+      const profile = (await tx.get('profile')) || { account, created_at: now, never_opened: true };
       await tx.put('profile', { ...profile, linked_to });
     });
     return { ok: true };
@@ -57,7 +57,8 @@ export class AccountClerkLink {
       const profile = await tx.get('profile');
       if (!profile || profile.linked_to !== from) return;
       const { linked_to: _gone, ...rest } = profile;
-      await tx.put('profile', rest);
+      // Only the link made this record: without it the sign-in has no account, as before.
+      await (profile.never_opened ? tx.delete('profile') : tx.put('profile', rest));
     });
     return { ok: true };
   }

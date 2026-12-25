@@ -119,7 +119,7 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
     expect((await call(env, 'GET', '/api/v1/whoami', { auth: bearer('user_evil', { dba_account: ghost }) })).body.code).toBe('invalid_auth');
     expect(env.ACCOUNTS.get(ghost).storage.rows.size).toBe(0);
     // Without the claim a Clerk user opens only their own account.
-    expect((await call(env, 'GET', '/api/v1/whoami', { auth: bearer('user_evil') })).body.account).toBe('user_evil');
+    expect((await call(env, 'POST', '/api/v1/account', { auth: bearer('user_evil') })).body).toMatchObject({ account: 'user_evil', opened: true });
   });
 
   it('unlinks only when another way in remains', async () => {
@@ -132,6 +132,16 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
     expect((await call(env, 'DELETE', '/api/v1/account/clerk-link', { auth: clerk })).body).toMatchObject({ linked: false });
     expect(clerkCalls.at(-1)).toMatchObject({ url: 'https://api.clerk.com/v1/users/user_new/metadata', body: { public_metadata: { dba_account: null } } });
     expect((await call(env, 'GET', '/api/v1/whoami', { auth: clerk })).body.code).toBe('invalid_auth');
+  });
+
+  it('leaves a sign-in without an account when it is unlinked, as it was before', async () => {
+    await link();
+    // Clerk's old token does not name the account yet: it opens no second one by itself.
+    expect((await call(env, 'GET', '/api/v1/whoami', { auth: bearer('user_new') })).body.code).toBe('account_not_opened');
+    await as('POST', '/api/v1/settings/recovery-codes');
+    expect((await as('DELETE', '/api/v1/account/clerk-link')).body).toMatchObject({ linked: false });
+    expect(env.ACCOUNTS.get('user_new').storage.rows.size).toBe(0);
+    expect((await call(env, 'GET', '/api/v1/whoami', { auth: bearer('user_new') })).body.code).toBe('account_not_opened');
   });
 
   it('lets an unlinked sign-in be linked to another account', async () => {
@@ -169,6 +179,7 @@ describe('Clerk webhooks and linked or Clerk-free accounts', () => {
 
   it('keeps a Clerk account working with only its devices after its Clerk user is deleted', async () => {
     await webhook(userEvent('user.created', 'user_c', { email: 'c@example.com' }));
+    await call(env, 'POST', '/api/v1/account', { auth: bearer('user_c') });
     await setFunds(env, 'user_c', 1_000_000);
     const phone = await newDevice();
     const credential = (await enroll(env, bearer('user_c'), phone, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }] })).approve.body.credential;

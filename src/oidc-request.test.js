@@ -118,6 +118,7 @@ describe('a site that asks the person to confirm', () => {
     env = await testEnv({ ENVIRONMENT: 'production', CLERK_SECRET_KEY: 'sk_test', CLERK_VERIFY_TOKEN: async token => JSON.parse(atob(token)) });
     await rpc(env.ACCOUNTS, 'operator', 'init', { account: 'operator' });
     await setFunds(env, 'operator', 1_000_000);
+    await call(env, 'POST', '/api/v1/account', { headers: { Authorization: session(3) } });
   });
 
   it('gets no code from an old sign-in, and is told when a recent one was', async () => {
