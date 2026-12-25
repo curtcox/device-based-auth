@@ -1,7 +1,7 @@
 // The check behind the help tests (frontend/js/help.js has the convention): every visible field
 // and button on a page has help text tied to it with aria-describedby, and the page opens with an
 // intro saying what it is for. Collapsed sections are opened first, so what they hold is checked.
-import { expect } from '@playwright/test';
+import { expect } from './test.js';
 
 /**
  * Problems on the current page: fields and buttons without help, and a missing intro.

@@ -2,7 +2,7 @@
 // Linked devices pages (frontend/js/help.js): every field and button says what it does, in each state the pages
 // can be in. Features that are off locally (Claude Linked billing, the GitHub App) are shown
 // through stubbed API answers.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, signIn, fund, uniqueName, asLocal } from './helpers.js';
 import { expectHelp } from './help-check.js';
 

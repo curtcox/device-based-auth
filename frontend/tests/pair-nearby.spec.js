@@ -1,6 +1,6 @@
 // A new device on the same network is offered on the signed-in one (spec/pairing.md §1.1): the number on
 // its screen is typed instead of scanning. Also runs in WebKit at phone size.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { anotherBrowser, codeOn, registerPasskey, separateVisitors, signIn, uniqueName } from './helpers.js';
 import { expectHelp } from './help-check.js';
 

@@ -1,5 +1,5 @@
 // Letting another account act for a site (src/api/audience-delegate.js), from both accounts' dashboards.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { expectHelp } from './help-check.js';
 import { asLocal, fund, signIn, uniqueName, separateVisitors } from './helpers.js';
 

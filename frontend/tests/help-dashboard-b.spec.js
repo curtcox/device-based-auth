@@ -1,6 +1,6 @@
 // Help on the dashboard's Approvals, Gates, Address lists and Certificate authorities pages, and on
 // the page a session sees from outside the dashboard's network rule (frontend/js/help.js).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { createProof, generateKeyPair, exportPublicJwk } from '../../packages/verify/src/index.js';

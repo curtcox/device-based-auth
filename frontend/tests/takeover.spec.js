@@ -1,6 +1,6 @@
 // Taking over a site another account registered (src/api/audience-takeover.js), against a small site served here.
 import { createServer } from 'node:http';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { expectHelp } from './help-check.js';
 import { asLocal, fund, signIn, uniqueName, separateVisitors } from './helpers.js';
 

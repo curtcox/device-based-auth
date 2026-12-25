@@ -69,6 +69,8 @@ export default defineConfig([
   { files: ['src/durable-objects/**/*.js'], ignores: ['src/durable-objects/account/**', 'src/durable-objects/account-do.js', '**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, NO_API) } },
   { files: ['src/durable-objects/account/**/*.js', 'src/durable-objects/account-do.js'], ignores: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(NO_API) } },
   { files: ['src/utils/**/*.js'], ignores: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, { group: ['../api/*', '../services/*', '../durable-objects/*', '../providers/*', '../auth/*'], message: 'src/utils is the bottom layer: it imports nothing else from src/.' }) } },
+  // test.js lets go of a test's route handlers when it ends; Playwright's own `test` fails now and then without that.
+  { files: ['frontend/tests/**/*.js'], ignores: ['frontend/tests/test.js'], rules: { 'no-restricted-imports': ['error', { name: '@playwright/test', message: "Import test and expect from './test.js'." }] } },
   // Its released copies are immutable: attach the cause and drop this with the next kit release.
   { files: ['packages/docs-kit/src/publish.js'], rules: { 'preserve-caught-error': 'off' } },
   // From packages/<name>/a.js the Worker is ../../src/, one level deeper per directory.

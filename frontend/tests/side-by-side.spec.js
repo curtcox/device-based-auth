@@ -1,6 +1,6 @@
 // Several devices of one account, side by side (^md-side-by-side): told apart by name, and signing
 // out, revoking or losing one leaves the others. Also runs in WebKit at phone size (^md-webkit).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { anotherBrowser, asLocal, enrollViaApi, fund, readCode, separateVisitors, signIn, uniqueName } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { createProof } from '../../packages/verify/src/index.js';

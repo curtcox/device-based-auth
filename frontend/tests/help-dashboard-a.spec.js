@@ -1,5 +1,5 @@
 // Help on the dashboard's credential, device, API access and account pages (frontend/js/help.js).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { hotp } from '../../src/services/totp.js';

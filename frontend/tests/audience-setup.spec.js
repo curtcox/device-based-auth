@@ -1,6 +1,6 @@
 // Registering a site from its domain alone (spec/audience-setup.md), against a small site served here.
 import { createServer } from 'node:http';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { expectHelp } from './help-check.js';
 import { fund, signIn, uniqueName, separateVisitors } from './helpers.js';
 

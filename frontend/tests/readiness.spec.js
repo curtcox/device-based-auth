@@ -1,13 +1,9 @@
 // What a decision needs is said before it is asked for (^approve-readiness), for an account with a
 // Google or GitHub sign-in and for one that uses DBA alone.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { uniqueName, fund, signIn, asLocal, becomeDashboardDevice, makeDevice, separateVisitors, startEnrollment } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
-
-// Route handlers that read a real response (route.fetch, then response.json()) can still be running
-// when a test ends; Playwright then disposes the response and the handler fails the run afterwards.
-test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
 
 separateVisitors();
 

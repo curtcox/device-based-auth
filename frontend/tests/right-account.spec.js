@@ -1,11 +1,9 @@
 // A page for one account ends signed in to that account, or to none (todo/right_account.md
 // `^ra-pages`): a sign-in that opens another is ended, and one that was there before is left alone.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { uniqueName, fund, signIn, asLocal, becomeDashboardDevice, separateVisitors, startEnrollment } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
-
-test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
 
 separateVisitors();
 

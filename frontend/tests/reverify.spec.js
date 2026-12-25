@@ -1,6 +1,6 @@
 // A dashboard signed in with this browser's own device confirms it is the owner through a gate
 // before an operation that needs a recent sign-in (task B9, done/clerk_free_accounts.md §3.4).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment, passkeysIn } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { hotp } from '../../src/services/totp.js';

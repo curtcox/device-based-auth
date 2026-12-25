@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, signIn, fund, uniqueName, asLocal, enrollViaApi } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
 import { price } from '../../src/utils/pricing.js';

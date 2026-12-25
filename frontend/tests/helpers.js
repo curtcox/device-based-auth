@@ -1,6 +1,6 @@
 // Shared helpers for the browser tests. Devices made here (Node side) use the same verify library
 // as everything else, so a test can create real credentials without a browser when it only needs one.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { generateKeyPair, exportPublicJwk, signJws, createProof } from '../../packages/verify/src/index.js';
 
 /** A fresh local account name per test, so tests never share balances or credentials. */

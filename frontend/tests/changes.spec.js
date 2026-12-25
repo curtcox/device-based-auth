@@ -1,6 +1,6 @@
 // Account changes a device or key asks its owner to approve (src/api/change-requests.js): the
 // Approvals page shows each in full, with help, and makes exactly it or refuses it.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, signIn, fund, uniqueName, asLocal, passkeysIn } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { hotp } from '../../src/services/totp.js';

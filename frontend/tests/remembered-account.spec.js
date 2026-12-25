@@ -1,11 +1,9 @@
 // With no account named, a page expects the one this browser used before, and another takes a
 // deliberate choice (todo/right_account.md `^ra-remember`).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
-
-test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
 
 separateVisitors();
 

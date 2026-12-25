@@ -1,7 +1,7 @@
 // A browser in the wrong account moves to the account of another device (^pair-switch): it is told
 // what it leaves, is not moved out of an account only it can open, and its Google or GitHub sign-in
 // is offered to the new account. Also runs in WebKit at phone size.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { anotherBrowser, asLocal, becomeDashboardDevice, fund, passkeysIn, readCode, registerPasskey, separateVisitors, signIn, uniqueName } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';

@@ -1,6 +1,6 @@
 // Help on the developer tools (frontend/tools/, frontend/js/help.js): every field and button has a
 // hint, in each tool's first state and after its main interaction.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, fund, uniqueName, enrollViaApi, signIn, asLocal } from './helpers.js';
 import { expectHelp } from './help-check.js';
 

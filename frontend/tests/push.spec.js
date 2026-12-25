@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { createServer } from 'node:http';
 import { separateVisitors, signIn, fund, uniqueName, enrollViaApi } from './helpers.js';
 import { pushBrowser } from '../../test-utils/push.js';

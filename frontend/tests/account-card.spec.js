@@ -1,10 +1,9 @@
 // Which account a decision is for, shown where it is made, with a way to another one (^md-show-account).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { asLocal, becomeDashboardDevice, fund, separateVisitors, signIn, startEnrollment, uniqueName } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
-test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
 separateVisitors();
 
 const SITE = new URLSearchParams({ client_id: 'cronly.org', redirect_uri: 'https://cronly.org/auth/dba/callback', response_type: 'code', scope: 'openid', state: 'keep-me', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256' });

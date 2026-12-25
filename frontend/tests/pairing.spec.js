@@ -1,6 +1,6 @@
 // Adding a device by pointing one at the other (spec/pairing.md): two browsers, each direction, by
 // camera and by typing. The camera is a canvas read by the vendored reader, as in Safari.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { anotherBrowser, codeOn, passkeysIn, readCode, registerPasskey, uniqueName, signIn, separateVisitors } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { cameraSeeing, pointAt } from './pair-camera.js';

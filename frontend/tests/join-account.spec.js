@@ -2,7 +2,7 @@
 // same account (^md-join-tests). Reading a code with a signed-in device is in pairing.spec.js, an
 // app through the SDK in enrollment.spec.js; the command line and the server's side of the emailed
 // link in packages/cli/account.test.js and src/email-recovery.test.js.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { asLocal, becomeDashboardDevice, fund, passkeysIn, registerPasskey, separateVisitors, signIn, uniqueName } from './helpers.js';
 import { googleSession } from './google.js';
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { generateKeyPair, exportPublicJwk, sealingKey, openSealed } from '../../packages/verify/src/index.js';
 import { separateVisitors, fund, uniqueName, enrollViaApi, signIn, asLocal, sendSigned } from './helpers.js';
 

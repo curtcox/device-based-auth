@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, signIn, asLocal, uniqueName } from './helpers.js';
 
 separateVisitors();

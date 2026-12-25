@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, passkeysIn } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
 import { hotp } from '../../src/services/totp.js';

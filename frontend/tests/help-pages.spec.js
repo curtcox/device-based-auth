@@ -1,6 +1,6 @@
 // Help on the dashboard's sign-in screen and the public pages: sign-up, recovery, email links,
 // books, landing and pricing (frontend/js/help.js). Each state a visitor can reach is checked.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors } from './helpers.js';
 import { expectHelp } from './help-check.js';
 

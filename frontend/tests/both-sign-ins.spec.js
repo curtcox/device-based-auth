@@ -1,13 +1,12 @@
 // Every page that signs someone in, for both kinds of account (^both-sign-ins-tests): one that
 // signs in with Google or GitHub, and one that uses DBA alone. Approving and confirming are in
 // readiness.spec.js and reverify.spec.js; signing up and recovering with DBA alone in signup.spec.js.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { becomeDashboardDevice, uniqueName, fund, separateVisitors, startEnrollment } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
 // A stand-in may still be reading an answer when a test ends (see readiness.spec.js).
-test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
 separateVisitors();
 
 const GOOGLE = { name: 'Sign in with Google or GitHub' };

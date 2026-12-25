@@ -1,5 +1,5 @@
 // Errors on pages link to the docs entry that says what they mean and how to fix them (js/errors.js).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors } from './helpers.js';
 
 separateVisitors();

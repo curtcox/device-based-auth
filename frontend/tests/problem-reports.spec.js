@@ -1,6 +1,6 @@
 // "Report a problem" (frontend/js/problem-reports.js): signed out, on every ceremony, sending only
 // what the person saw and agreed to, and none of the secrets these pages handle.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { fakeReportsRelay } from '../../test-utils/reports-relay.js';
 import { fund, separateVisitors, signIn, startEnrollment, uniqueName } from './helpers.js';
 

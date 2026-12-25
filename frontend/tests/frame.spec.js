@@ -1,7 +1,7 @@
 // The embeddable frame (spec/frame.md §11, task S16) in a real browser: an embedder page on a
 // second loopback origin (http://127.0.0.1:<port>, a different site from the frame at
 // localhost:8787) and a fake audience registered as localhost:<port>.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { createServer } from 'node:http';
 import { separateVisitors, signIn, fund, uniqueName, asLocal, startEnrollment } from './helpers.js';
 import { generateKeyPair, exportPublicJwk, signJws } from '../../packages/verify/src/index.js';

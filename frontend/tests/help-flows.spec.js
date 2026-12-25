@@ -1,7 +1,7 @@
 // Help on the consent pages people land on from other apps (frontend/js/help.js): approving a
 // device's enrollment (with an app manifest too), allowing a site or app on the OAuth consent
 // page, and answering a gate request. Each page is checked in the states a person sees it in.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './test.js';
 import { separateVisitors, fund, uniqueName, startEnrollment, enrollViaApi, asLocal, passkeysIn } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { generateKeyPair, exportPublicJwk, signJws, createProof } from '../../packages/verify/src/index.js';
