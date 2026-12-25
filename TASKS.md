@@ -302,7 +302,7 @@ the detail.
     Also has ^ra-cli: publish after 2026-12-24's commits
   - [x] CLI: remember the profile's account; store no other's credential ^ra-cli needs:js,tests who:claude done:2026-12-24
     A profile keeps its account per server, also after revoke; the next enroll names it, --any-account lets another, and a credential of any other account is refused unsaved; packages/cli/enroll-account.test.js
-  - [ ] Server: refuse another account before opening or storing one ^ra-server needs:js,tests who:claude
+  - [/] Server: refuse another account before opening or storing one ^ra-server needs:js,tests who:claude
   - [ ] Pages: a wrong sign-in opens nothing ^ra-pages needs:js,tests who:claude after:ra-server
   - [ ] Let a site name the account (OpenID Connect) ^ra-site needs:js,docs,tests who:claude after:ra-pages
   - [ ] SDK: enroll() names the account, never drops it ^ra-sdk needs:js,tests who:claude
