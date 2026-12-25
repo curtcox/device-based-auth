@@ -6,7 +6,6 @@
 import { ApiError } from '../utils/errors.js';
 import { digest } from '../auth/tokens.js';
 import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
-import { CONNECTOR_SITES } from '../services/connectors.js';
 import { gatewayMetadataUrl } from '../services/gateway.js';
 
 export const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -17,9 +16,6 @@ export const rpcError = (id, code, message, data) => answer({ id, error: { code,
 export const methodNotFound = id => rpcError(id, -32601, 'Method not found');
 /** A tool's own failure: the call worked, the tool says why it could not do it. */
 export const toolError = (id, error) => rpcReply(id, { content: [{ type: 'text', text: JSON.stringify(error) }], isError: true });
-
-/** Every site action a connection can be granted (the sites' catalogs, less their sessions). */
-const GRANTABLE = new Set(CONNECTOR_SITES.flatMap(({ site }) => site.catalog.map(e => e.action).filter(a => a !== `${site.namespace}:session`)));
 
 export const unauthorized = (env, presented) => new Response(JSON.stringify({ error: 'Authentication required', code: 'auth_required' }), { status: 401, headers: { ...JSON_HEADERS, 'WWW-Authenticate': `Bearer resource_metadata="${gatewayMetadataUrl(env)}"${presented ? ', error="invalid_token"' : ''}` } });
 
@@ -46,12 +42,10 @@ export function connectionRefusal(env, caller, id, error, toolName) {
   if (error.code === 'site_not_connected') return toolError(id, { error: error.message, code: error.code });
   if (error.code !== 'insufficient_scope') return undefined;
   const { missing = [], granted = [] } = error.details ?? {};
-  // An OAuth client can send the owner back to consent for what is missing, if it can be
-  // granted at all; an agent key or an action no connection can hold gets a tool error.
-  const grantable = missing.every(a => GRANTABLE.has(a));
-  if (!caller.key && grantable) return askForScope(env, toolName, { missing, granted });
-  const why = grantable ? `${error.message}; create an agent key that includes ${missing.join(', ')}` : `${toolName} is not available through devicebasedauth.org (it needs ${missing.join(', ')}, which only the site itself grants)`;
-  return toolError(id, { error: why, code: 'insufficient_scope', missing });
+  // An OAuth client can send the owner back to consent for what is missing (always something a
+  // connection can hold: scripts/gateway-tools.mjs); an agent key gets a tool error.
+  if (!caller.key) return askForScope(env, toolName, { missing, granted });
+  return toolError(id, { error: `${error.message}; create an agent key that includes ${missing.join(', ')}`, code: 'insufficient_scope', missing });
 }
 
 /** A refusal of the caller's input or balance as a JSON-RPC error; anything else is thrown on. */

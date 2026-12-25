@@ -1,15 +1,48 @@
 // The source of src/services/gateway-tools.js (scripts/generate-gateway-tools.mjs).
 import { FIRST_PARTY } from '../src/services/first-party.js';
 
+/**
+ * The tools that change something, each decided by name: offered through the gateway, or left out.
+ * A sibling's new one stops the build until it is listed here, so copying a catalog never lets
+ * agents do something nobody chose. Read-only tools are offered without being listed.
+ */
+export const WRITE_TOOLS = Object.freeze({
+  'hashbin.org': { offered: ['publish', 'set_alias', 'delete_content'], left_out: [] },
+  'cronly.org': { offered: ['schedule_one_shot', 'cancel_one_shot', 'prose_to_cron', 'apply_change', 'run_job'], left_out: [] },
+  'subetha.us': {
+    offered: ['publish', 'chat_join', 'chat_link', 'chat_unlink', 'chat_bridge_pair', 'chat_profile', 'chat_post', 'chat_reply', 'chat_react', 'chat_follow', 'chat_remind', 'chat_run_command'],
+    // Owner decision 2026-12-24 (^gateway-subetha-tools): topics, endpoints, subscriptions, tokens
+    // and report settings are changed at SubEtha itself, or by a connection to its own server.
+    left_out: ['create_topic', 'create_endpoint', 'verify_endpoint', 'update_endpoint', 'delete_endpoint', 'create_subscription', 'update_subscription', 'delete_subscription', 'create_token', 'revoke_token', 'set_report_settings']
+  }
+});
+
+/** The tools of one site's catalog the gateway offers; throws for a write tool nobody decided on. */
+export function offeredTools(site, catalog) {
+  const { offered = [], left_out = [] } = WRITE_TOOLS[site] ?? {};
+  const undecided = catalog.tools.filter(t => t.annotations.readOnlyHint !== true && !offered.includes(t.name) && !left_out.includes(t.name)).map(t => t.name);
+  if (undecided.length) throw new Error(`${site}: decide in scripts/gateway-tools.mjs (WRITE_TOOLS) whether the gateway offers ${undecided.join(', ')}`);
+  return catalog.tools.filter(t => !left_out.includes(t.name));
+}
+
+/**
+ * The actions a tool needs, each in the site's catalog here: one that is not could never be
+ * granted, so every call would be refused. Add the action to src/services/first-party.js first.
+ */
+function toolScopes(site, tool) {
+  const scopes = tool.securitySchemes.flatMap(s => s.scopes ?? []).map(s => s.startsWith(`${site.namespace}:`) ? s : `${site.namespace}:${s}`);
+  const unknown = scopes.filter(scope => !site.catalog.some(entry => entry.action === scope));
+  if (unknown.length) throw new Error(`${site.name}: ${tool.name} needs ${unknown.join(', ')}, which no connection can be granted`);
+  return scopes;
+}
+
 /** The generated module's text. `read(site)` returns that site's dba-tools/1 catalog. */
 export function buildGatewayTools(read) {
   const tools = [];
   for (const site of FIRST_PARTY.filter(s => s.namespace !== 'dba')) {
-    const catalog = read(site.name);
-    for (const tool of catalog.tools) {
-      const scopes = tool.securitySchemes.flatMap(s => s.scopes ?? []).map(s => s.startsWith(`${site.namespace}:`) ? s : `${site.namespace}:${s}`);
+    for (const tool of offeredTools(site.name, read(site.name))) {
       tools.push({
-        name: `${site.namespace}_${tool.name}`, site: site.name, tool: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: tool.annotations, scopes, third_party_content: tool.third_party_content,
+        name: `${site.namespace}_${tool.name}`, site: site.name, tool: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: tool.annotations, scopes: toolScopes(site, tool), third_party_content: tool.third_party_content,
         ...(tool.dry_run === true ? { dry_run: true } : {}),
         ...(tool.ui_resource ? { ui_resource: tool.ui_resource } : {}),
         ...(tool.invoking ? { invoking: tool.invoking } : {}),

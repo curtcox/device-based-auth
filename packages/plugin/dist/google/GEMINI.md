@@ -119,9 +119,9 @@ whatever transport works (push, email, chat). Topics are named `@handle/name`.
 
 ### Topics
 
-Listing and creating topics (`subetha_list_topics`, `subetha_create_topic`) need a subetha API token
-with the topics scope; a connection made through devicebasedauth.org may not have it. If they
-refuse, ask the owner to create the topic on subetha.us.
+`subetha_list_topics` shows the topics this connection may set up, with their policies. Creating or
+changing a topic, an endpoint, a subscription or a token is not offered here: ask the owner to do it
+on subetha.us. `subetha_get_trace` shows where a message went and whether it was acknowledged.
 
 ### Host notes
 

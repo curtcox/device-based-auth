@@ -83,8 +83,7 @@ describe('gateway connector (VX8)', () => {
     expect(tokens.scope.split(' ').sort()).toEqual(['cronly:read', 'hashbin:content:write']);
     const listed = (await rpc(tokens.access_token, 'tools/list')).body.result.tools.map(t => t.name);
     expect(listed.some(n => n.startsWith('subetha_'))).toBe(false);
-    const refused = await callTool(tokens.access_token, 'subetha_list_topics');
-    expect(refused.isError).toBe(true);
+    expect((await rpc(tokens.access_token, 'tools/call', { name: 'subetha_list_topics', arguments: {} })).status).toBe(403);
     expect(siteCalls).toHaveLength(0);
     const refreshed = await form({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLIENT, resource: GATEWAY });
     expect(refreshed.status).toBe(200);
@@ -104,10 +103,6 @@ describe('gateway connector (VX8)', () => {
     expect(refused.headers.get('WWW-Authenticate')).toBe(`Bearer error="insufficient_scope", scope="cronly:read cronly:run", resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp/all", error_description="cronly_run_job needs cronly:run"`);
     // A site the consent did not reach at all: the same, naming that site's action.
     expect((await rpc(tokens.access_token, 'tools/call', { name: 'hashbin_balance' })).headers.get('WWW-Authenticate')).toContain('scope="cronly:read hashbin:balance:read"');
-    // An action no connection can hold (subetha's topics need a SubEtha API token): a tool error.
-    const topics = await callTool(tokens.access_token, 'subetha_list_topics');
-    expect(topics.isError).toBe(true);
-    expect(JSON.parse(topics.content[0].text).error).toMatch(/not available through devicebasedauth\.org/);
     expect(siteCalls).toHaveLength(0);
     expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before);
     const widened = await connect('cronly:read cronly:run');
@@ -204,6 +199,27 @@ describe('gateway connector (VX8)', () => {
     expect(adk.destructive_tools).toContain('cronly_apply_change');
     expect((await call(env, 'GET', '/api/v1/gateway/policy?host=x')).status).toBe(400);
     expect(readFileSync('src/services/gateway-tools.js', 'utf8')).toBe(buildGatewayTools(site => JSON.parse(readFileSync(`spec/tools/${site}.json`, 'utf8'))));
+  });
+});
+
+describe('which site tools the gateway offers', () => {
+  const tool = (name, readOnlyHint, scopes = ['publish']) => ({ name, annotations: { readOnlyHint }, securitySchemes: [{ type: 'oauth2', scopes }] });
+  const build = (...tools) => () => buildGatewayTools(site => ({ tools: site === 'subetha.us' ? tools : [] }));
+
+  it("offers SubEtha's settings to read, and none to change", () => {
+    const offered = GATEWAY_SITE_TOOLS.map(t => t.name);
+    expect(offered).toEqual(expect.arrayContaining(['subetha_list_topics', 'subetha_get_trace', 'subetha_list_endpoints', 'subetha_list_subscriptions', 'subetha_list_tokens', 'subetha_get_report_settings']));
+    expect(offered.filter(name => /^subetha_(create|update|delete|verify|revoke|set)_/.test(name))).toEqual([]);
+  });
+
+  it('stops at a tool that changes something until someone decides on it', () => {
+    expect(build(tool('publish', false), tool('new_read', true), tool('create_token', false))()).toContain('subetha_new_read');
+    expect(build(tool('publish', false), tool('create_token', false))()).not.toContain('create_token');
+    expect(build(tool('drop_everything', false))).toThrow(/subetha\.us: decide .* drop_everything/);
+  });
+
+  it('stops at a tool whose action no connection can be granted', () => {
+    expect(build(tool('new_read', true, ['subetha:nothing']))).toThrow(/new_read needs subetha:nothing/);
   });
 });
 

@@ -3,5 +3,5 @@
 import { writeFileSync } from 'node:fs';
 import { API_ROUTES } from '../src/index.js';
 import { toolCatalog } from '../src/api/mcp.js';
-writeFileSync('spec/tools/devicebasedauth.org.json', JSON.stringify(toolCatalog(API_ROUTES), null, 2) + '\n');
+writeFileSync('spec/tools/devicebasedauth.org.json', JSON.stringify(toolCatalog(API_ROUTES), null, 1) + '\n');
 console.log('wrote spec/tools/devicebasedauth.org.json');

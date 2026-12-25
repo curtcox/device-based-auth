@@ -780,7 +780,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "properties": {
     "topic": {
      "type": "string",
-     "description": "Topic name: @handle/name or t_<26 base32 chars>"
+     "description": "Topic name: @handle/name (@me/name is your own) or t_<26 base32 chars>"
     },
     "message": {
      "type": "string"
@@ -892,7 +892,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "properties": {
     "topic": {
      "type": "string",
-     "description": "Topic name: @handle/name or t_<26 base32 chars>"
+     "description": "Topic name: @handle/name (@me/name is your own) or t_<26 base32 chars>"
     },
     "since": {
      "type": "string",
@@ -941,7 +941,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "properties": {
     "topic": {
      "type": "string",
-     "description": "Topic name: @handle/name or t_<26 base32 chars>"
+     "description": "Topic name: @handle/name (@me/name is your own) or t_<26 base32 chars>"
     },
     "since": {
      "type": "string"
@@ -997,7 +997,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "properties": {
     "topic": {
      "type": "string",
-     "description": "Topic name: @handle/name or t_<26 base32 chars>"
+     "description": "Topic name: @handle/name (@me/name is your own) or t_<26 base32 chars>"
     },
     "question": {
      "type": "string",
@@ -1027,7 +1027,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "site": "subetha.us",
   "tool": "list_topics",
   "title": "List topics",
-  "description": "List topics owned by the authenticated account, with their policies. Needs the topics scope (a SubEtha API token); clients connected through devicebasedauth.org can't use it.",
+  "description": "List topics owned by the authenticated account, with their policies. Available to topics/admin API tokens and to DBA devices or connected clients holding subetha:topics:setup (filtered to their grant).",
   "inputSchema": {
    "type": "object",
    "properties": {}
@@ -1039,39 +1039,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "openWorldHint": false
   },
   "scopes": [
-   "subetha:topics"
-  ],
-  "third_party_content": []
- },
- {
-  "name": "subetha_create_topic",
-  "site": "subetha.us",
-  "tool": "create_topic",
-  "title": "Create topic",
-  "description": "Create (or update the policy of) a topic in your namespace (@handle/name) or a secret t_ topic. Needs the topics scope (a SubEtha API token); clients connected through devicebasedauth.org can't use it.",
-  "inputSchema": {
-   "type": "object",
-   "required": [
-    "topic"
-   ],
-   "properties": {
-    "topic": {
-     "type": "string",
-     "description": "Topic name: @handle/name or t_<26 base32 chars>"
-    },
-    "policy": {
-     "type": "object"
-    }
-   }
-  },
-  "annotations": {
-   "readOnlyHint": false,
-   "destructiveHint": true,
-   "idempotentHint": true,
-   "openWorldHint": false
-  },
-  "scopes": [
-   "subetha:topics"
+   "subetha:topics:setup"
   ],
   "third_party_content": []
  },
@@ -1089,7 +1057,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "properties": {
     "topic": {
      "type": "string",
-     "description": "Topic name: @handle/name or t_<26 base32 chars>"
+     "description": "Topic name: @handle/name (@me/name is your own) or t_<26 base32 chars>"
     },
     "message": {
      "type": "string",
@@ -1178,6 +1146,132 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "openWorldHint": false
   },
   "scopes": [],
+  "third_party_content": []
+ },
+ {
+  "name": "subetha_get_trace",
+  "site": "subetha.us",
+  "tool": "get_trace",
+  "title": "Get message trace",
+  "description": "Inspect a message's delivery plan, per-step outcomes, acknowledgement state, and delivery summary. Non-admin callers see redacted endpoint addresses and provider errors.",
+  "inputSchema": {
+   "type": "object",
+   "required": [
+    "topic",
+    "id"
+   ],
+   "properties": {
+    "topic": {
+     "type": "string",
+     "description": "Topic name: @handle/name (@me/name is your own) or t_<26 base32 chars>"
+    },
+    "id": {
+     "type": "string",
+     "description": "Message id"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "subetha:subscribe"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "subetha_list_endpoints",
+  "site": "subetha.us",
+  "tool": "list_endpoints",
+  "title": "List endpoints",
+  "description": "List alert endpoints (addresses masked). For a DBA device or connected client, returns only endpoints bound to topics in its subetha:routing:read grant (plus its own push endpoints).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "subetha:routing:read"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "subetha_list_subscriptions",
+  "site": "subetha.us",
+  "tool": "list_subscriptions",
+  "title": "List subscriptions",
+  "description": "List topic-to-endpoint subscriptions with their filters, escalation delays (after_s), min_priority, and paused state.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "subetha:routing:read"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "subetha_list_tokens",
+  "site": "subetha.us",
+  "tool": "list_tokens",
+  "title": "List tokens",
+  "description": "List API tokens (never secrets). For a DBA device or connected client, returns only non-admin tokens whose scopes fall within its subetha:tokens:write grant.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "subetha:tokens:write"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "subetha_get_report_settings",
+  "site": "subetha.us",
+  "tool": "get_report_settings",
+  "title": "Get problem report settings",
+  "description": "Whether a topic takes problem reports from anyone, and how: its public keys, how long reports are kept and its limits. reports is null when it takes none.",
+  "inputSchema": {
+   "type": "object",
+   "required": [
+    "topic"
+   ],
+   "properties": {
+    "topic": {
+     "type": "string",
+     "description": "Topic name: @handle/name (@me/name is your own) or t_<26 base32 chars>"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "subetha:reports:setup"
+  ],
   "third_party_content": []
  },
  {
@@ -1605,9 +1699,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "type": "string",
      "enum": [
       "recent",
-      "relevant"
+      "relevant",
+      "semantic"
      ],
-     "default": "recent"
+     "default": "recent",
+     "description": "semantic finds messages close in meaning to the query's words (one workspace only, and only where its owner turned it on)"
     },
     "limit": {
      "type": "integer",
