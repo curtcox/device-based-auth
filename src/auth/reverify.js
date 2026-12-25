@@ -68,6 +68,12 @@ export function recentlySignedIn(auth, now = Date.now()) {
   return auth.kind === 'clerk' && auth.factor_age_minutes !== null && auth.factor_age_minutes !== undefined && auth.factor_age_minutes <= REVERIFY_MINUTES;
 }
 
+/** When this person last proved it was them, for a caller recentlySignedIn lets through (ms). */
+export function lastConfirmedAt(auth, now) {
+  if (auth.kind === 'device') return auth.device.signed_in_at;
+  return auth.kind === 'clerk' ? now - auth.factor_age_minutes * MINUTE : now;
+}
+
 /**
  * Issue to a device that was revoked, which reinstates it (master plan §10: removing a revocation
  * needs a recent sign-in). Callers pass `reinstate: true` only for a person who signed in

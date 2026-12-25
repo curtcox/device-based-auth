@@ -21,7 +21,7 @@ import { exchangeAssertion, exchangeIdJag } from './assertion-exchange.js';
 import { JWT_BEARER } from '../auth/id-jag.js';
 import { checkSignInRtt, issueSignInRtt, rttChallenge, RTT_KEY } from '../auth/dba-net.js';
 import { PERSONAL_SCOPES, agreedClaims, grantedScopes } from './sign-in-claims.js';
-import { PROMPTS, prompts, wantedSignIn } from './oidc-request.js';
+import { PROMPTS, confirmedForSite, declinedAnswer, prompts, wantedSignIn } from './oidc-request.js';
 import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 
 export const CODE_SECONDS = 60;
@@ -42,7 +42,7 @@ export function oidcConfiguration(env, { mcp = false } = {}) {
     subject_types_supported: ['public', 'pairwise'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES.filter(s => !mcp || !PERSONAL_SCOPES.includes(s)), 'offline_access', ...KEY_SCOPES, EMA_SCOPE], authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true, ema_setup_endpoint: `${env.APP_ORIGIN}/api/v1/ema/issuer`,
-    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'],
+    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'dba_confirmed_at', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'],
     acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: true, prompt_values_supported: PROMPTS
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
@@ -107,26 +107,29 @@ function requirePkce({ code_challenge: challenge, code_challenge_method: method 
  * GET /oauth/authorize: on to the consent page, with the account the site named as `sub`, so no ID
  * token stays in the page's address. A person agrees to every sign-in to a site, so `prompt=none`
  * always gets interaction_required: the same answer in every browser, which tells a site nothing
- * about who is signed in here.
+ * about who is signed in here. A site that signs devices in has no person to confirm, so
+ * `prompt=login` gets login_required there.
  */
 export async function oidcAuthorizePage(request, env) {
   const params = new URL(request.url).searchParams;
   const page = () => Response.redirect(`${env.APP_ORIGIN}/authorize.html?${params}`, 302);
   const body = Object.fromEntries(params);
   const asks = prompts(body);
-  if (body.claims === undefined && body.id_token_hint === undefined && !asks.includes('none')) return page();
+  if (body.claims === undefined && body.id_token_hint === undefined && !asks.includes('none') && !asks.includes('login')) return page();
   let asking;
   // An unknown client or return address is explained on the page; nothing is sent there.
   try { asking = await askingClient(env, body); } catch (error) { if (error instanceof ApiError) return page(); throw error; }
   const { app, audience, redirect } = asking;
   const refuse = (error, error_description) => Response.redirect(sendBack(env, redirect, { error, error_description }).redirect, 302);
   try {
-    const { sub, acr_values } = await wantedSignIn(env, body, { device: audience?.sign_in_subject === 'device' });
+    const device = audience?.sign_in_subject === 'device';
+    const { sub, acr_values } = await wantedSignIn(env, body, { device });
     // `prompt` is OpenID Connect's: an app's OAuth request goes to the page, which knows its earlier consent.
     if (asks.includes('none') && (audience || isConfidentialOidc(app, body))) {
       assert(asks.length === 1, 'invalid_request', 'prompt=none cannot be combined with another value');
       return refuse('interaction_required', 'The person agrees to each sign-in at devicebasedauth.org');
     }
+    if (device && asks.includes('login')) return refuse('login_required', `${audience.name} signs devices in, and a device cannot confirm who holds it`);
     for (const name of ['claims', 'id_token_hint']) params.delete(name);
     if (sub) params.set('sub', sub);
     if (acr_values) params.set('acr_values', acr_values);
@@ -147,7 +150,7 @@ const wrongAccount = (env, redirect) => sendBack(env, redirect, { error: 'login_
 export async function oidcAuthorize(request, env, auth) {
   const sent = await readJson(request);
   const { app, audience, redirect } = await askingClient(env, sent);
-  if (!sent.approve) return sendBack(env, redirect, { error: 'access_denied' });
+  if (!sent.approve) return sendBack(env, redirect, app && !isConfidentialOidc(app, sent) ? { error: 'access_denied' } : declinedAnswer(sent, auth));
   // Each device is its own user there, so an account cannot sign in (spec/device-sign-in.md).
   assert(audience?.sign_in_subject !== 'device', 'device_sign_in', `${audience?.name} signs devices in, not accounts: a device with a credential for it signs in at POST /api/v1/device-sign-in`, 409);
   const { sub, acr_values } = await wantedSignIn(env, sent);
@@ -193,12 +196,13 @@ async function signInTo({ env, auth, request, body, redirect, scopes, site }) {
   const now = Date.now();
   const share = agreedClaims(body.share, scopes);
   const { amr, claims, ...device } = signInDevice(auth);
+  const confirmed = confirmedForSite(body, auth, now);
   const bind = { key: RTT_KEY.test(body.rtt_key ?? '') ? body.rtt_key : '', peer: networkLocation(request)?.ip ?? null };
   const rtt = await signInRtt(env, auth, body, bind);
   const signIn = await rpc(env.ACCOUNTS, auth.account, 'sign-in', {
     account: auth.account, client_id: site.clientId, addr: bind.peer, rtt: rtt ? { rtt_ms: rtt.rtt_ms, samples: rtt.samples } : null, policy: site.gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
     ...device,
-    code: { id, client_id: site.clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(site.owner ? { owner: site.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: grantedScopes(scopes, share).join(' '), share, auth_time: Math.floor(now / 1000), amr, ...claims, expires_at: now + CODE_SECONDS * 1000 }
+    code: { id, client_id: site.clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(site.owner ? { owner: site.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: grantedScopes(scopes, share).join(' '), share, auth_time: Math.floor(now / 1000), amr, ...confirmed, ...claims, expires_at: now + CODE_SECONDS * 1000 }
   });
   if (signIn.status === 'pending') return { pending: true, gate_request: signIn.gate_request };
   if (signIn.status === 'rtt_needed') return askForRtt(env, auth, signIn.rtt, rtt, bind);
@@ -309,7 +313,7 @@ async function signInTokens(env, account, code) {
   const shared = { iss: issuerName(env), sub: code.subject ?? account, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS };
   const identity = { acct: account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}), ...(code.home ? { home: code.home } : {}), ...code.shared };
   const { auth_time, amr } = code;
-  const optional = Object.fromEntries(['acr', 'dba_gates', 'dba_net', 'nonce'].filter(name => code[name]).map(name => [name, code[name]]));
+  const optional = Object.fromEntries(['acr', 'dba_gates', 'dba_net', 'dba_confirmed_at', 'nonce'].filter(name => code[name]).map(name => [name, code[name]]));
   const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { ...shared, auth_time, amr, ...optional, ...identity }, signer.key);
   const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { ...shared, client_id: code.client_id, scope: code.scope, jti: randomId('at'), ...identity }, signer.key);
   return { access_token: accessToken, token_type: 'Bearer', expires_in: TOKEN_SECONDS, id_token: idToken, scope: code.scope };

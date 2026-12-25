@@ -199,6 +199,7 @@
       "acr",
       "dba_gates",
       "dba_net",
+      "dba_confirmed_at",
       "acct",
       "dev",
       "cid",
@@ -219,6 +220,7 @@
      "claims_parameter_supported": true,
      "prompt_values_supported": [
       "none",
+      "login",
       "consent",
       "select_account"
      ]

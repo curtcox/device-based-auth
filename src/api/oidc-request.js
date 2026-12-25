@@ -8,11 +8,27 @@ import { assert } from '../utils/errors.js';
 import { isAccountId } from '../utils/ids.js';
 import { decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { issuerName, jwks } from '../services/issuer.js';
+import { lastConfirmedAt, recentlySignedIn, requireRecentSignIn } from '../auth/reverify.js';
 
-/** `login` is not here: signing in again is asked of an account's own changes, not yet by a site. */
-export const PROMPTS = Object.freeze(['none', 'consent', 'select_account']);
+export const PROMPTS = Object.freeze(['none', 'login', 'consent', 'select_account']);
 
 export const prompts = params => String(params.prompt ?? '').split(' ').filter(Boolean);
+
+/**
+ * `prompt=login`: the person has to confirm it is them, as for a change to their account. The
+ * request passes through their browser, which could leave `prompt` out, so the ID token says when
+ * they did (`dba_confirmed_at`) and a site that asked checks that it is there.
+ * @returns {{ dba_confirmed_at?: number }} what the sign-in's code carries
+ */
+export function confirmedForSite(params, auth, now) {
+  if (!prompts(params).includes('login')) return {};
+  requireRecentSignIn(auth, 'sign in to a site that asks you to confirm it is you');
+  return { dba_confirmed_at: Math.floor(lastConfirmedAt(auth, now) / 1000) };
+}
+
+/** What a site hears when the person goes back: that they declined, or that they never confirmed it was them. */
+export const declinedAnswer = (params, auth) => (prompts(params).includes('login') && !recentlySignedIn(auth)
+  ? { error: 'login_required', error_description: 'The person did not confirm it was them' } : { error: 'access_denied' });
 
 /** The `claims` parameter: JSON in an address, or already an object in a JSON body. */
 function claimsObject(claims) {

@@ -94,7 +94,8 @@ device's id there. `login_hint` only suggests. An essential `acr` is enforced li
 
 `prompt=none` is answered `interaction_required` without looking: people agree to every sign-in, and an answer
 that depended on the browser would let any site ask whether a given account is signed in here. `prompt=login`
-is not supported, and `prompt_values_supported` leaves it out (`^ra-prompt-login`).
+(`^ra-prompt-login`) asks for the recent sign-in an account's own changes need, and the ID token says when it was in
+`dba_confirmed_at`, since the browser could leave `prompt` out; `finish()` checks it.
 
 ### `^ra-sdk`: the browser SDK names it too (built 2026-12-24)
 

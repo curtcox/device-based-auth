@@ -52,3 +52,16 @@ it('holds a sign-in to the account the site names, there and again at the site',
   expect(claims).toContain('alice');
   await expect(oidc.finish(await answer('bob', unnamed), state)).rejects.toMatchObject({ code: 'account_mismatch' });
 });
+
+it('has the person confirm it is them when the site asks, and refuses a sign-in that does not say they did', async () => {
+  const oidc = createOidcClient({ issuer: ORIGIN, clientId: 'hashbin.org', redirectUri: 'https://hashbin.org/auth/dba/callback', fetch: fetcher() });
+  const { url, state } = await oidc.begin({ prompt: 'login' });
+  const query = Object.fromEntries(new URL(url).searchParams);
+  const answer = async asked => new URL((await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { ...asked, approve: true } })).body.redirect).searchParams;
+  expect((await oidc.finish(await answer(query), state)).dba_confirmed_at).toBeGreaterThan(0);
+  const { prompt, ...without } = query;
+  expect(prompt).toBe('login');
+  await expect(oidc.finish(await answer(without), state)).rejects.toMatchObject({ code: 'not_confirmed' });
+  const late = { ...state, confirmed_since: state.confirmed_since + 3600 };
+  await expect(oidc.finish(await answer(query), late)).rejects.toMatchObject({ code: 'not_confirmed' });
+});

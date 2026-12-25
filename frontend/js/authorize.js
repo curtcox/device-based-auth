@@ -19,7 +19,7 @@ import { sitePicker } from './authorize-audiences.js';
 import { claimPicker } from './authorize-claims.js';
 import { watchReadiness, confirmationStep, confirmedText, stepsPanel } from './readiness.js';
 
-const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values', 'sub', 'claims', 'id_token_hint'];
+const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values', 'sub', 'claims', 'id_token_hint', 'prompt'];
 const MCP_PREFIX = 'dbamcp_';
 const SCOPE_TEXT = {
   openid: 'Your devicebasedauth.org account id',
@@ -28,6 +28,8 @@ const SCOPE_TEXT = {
   github: 'Your GitHub login, if you allow it below',
   device: 'Which device you signed in with (device id, credential id and device name), when you use one'
 };
+/** Is this among what the site asks for with OpenID Connect's `prompt`? */
+const asksFor = value => (query.get('prompt') || '').split(' ').includes(value);
 const root = $('#authorize-root');
 const query = new URLSearchParams(location.search);
 const request = Object.fromEntries(PARAMS.filter(p => query.has(p)).map(p => [p, query.get(p)]));
@@ -317,16 +319,16 @@ async function appConsent() {
       h('p', { id: 'approve-waiting' }, `The button to allow ${client.client_name} appears here when the step at the top of this page is done. You can cancel at any time.`),
       appButtons(client, site, decide, cost)),
     out);
-  confirmFirst(ready);
+  confirmFirst(ready, 'An app you allow can act on your account, so this needs proof from the last 10 minutes that it is you.');
 }
 
-/** Connecting an app needs a recent confirmation: ask for it before the decision (^approve-readiness). */
-function confirmFirst(box) {
+/** An app, or a site with prompt=login, needs a recent confirmation: ask for it before the decision (^approve-readiness). */
+function confirmFirst(box, why) {
   const allow = $('#allow'); const waitingText = $('#approve-waiting');
   watchReadiness(box, {
     load: async () => { const confirmation = await api('/api/v1/session/confirmation'); return { ready: confirmation.status === 'confirmed', confirmation }; },
     draw: ({ ready, confirmation }, refresh) => {
-      if (!ready) return stepsPanel('Before you can allow this', [['Confirm it is you', h('p', {}, 'An app you allow can act on your account, so this needs proof from the last 10 minutes that it is you.'), confirmationStep(confirmation, { refresh, link: true })]]);
+      if (!ready) return stepsPanel('Before you can allow this', [['Confirm it is you', h('p', {}, why), confirmationStep(confirmation, { refresh, link: true })]]);
       const until = confirmedText(confirmation);
       return until ? notice('success', h('span', { id: 'readiness-done' }, `Ready to decide. ${until}`)) : null;
     },
@@ -372,7 +374,9 @@ async function signInConsent(client, me, scopes) {
   const claims = await claimPicker(client.name, scopes);
   const out = h('div', {});
   const decide = decider(out, claims.read, denied => noteAnswer(client.name, me.account, denied));
-  replace(root,
+  const confirms = asksFor('login');
+  const ready = h('div', { id: 'readiness-box', 'aria-live': 'polite' });
+  replace(root, ready,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.name, client.first_party ? [' ', badge('active', 'first party')] : null),
       client.description ? h('p', { id: 'client-description' }, client.description) : null,
@@ -384,12 +388,14 @@ async function signInConsent(client, me, scopes) {
       claims.el,
       h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), authMode() === 'device' ? '. Because you are using a device credential, the site learns which device you used.' : '.'),
       h('p', { class: 'small muted' }, 'You will return to ', h('span', { class: 'mono' }, new URL(request.redirect_uri).origin), '.'),
-      choice(h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Sign in to ${client.name}`),
+      confirms ? h('p', { id: 'approve-waiting' }, `The button to sign in to ${client.name} appears here when the step at the top of this page is done. You can cancel at any time.`) : null,
+      choice(h('button', { type: 'button', id: 'allow', hidden: confirms, onclick: () => decide(true) }, `Sign in to ${client.name}`),
         `Sends you back to ${client.name} signed in, giving it your account id and only the optional details you chose above. What it receives cannot be taken back from here. The site pays for the sign-in, not you. If your account requires an approval for signing in, you are asked for it first.`,
         h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'),
         `Sends you back to ${client.name} without signing in or sharing anything; it is told you declined. Cancel if you did not just try to sign in there.`),
       notThisAccount()),
     out);
+  if (confirms) confirmFirst(ready, `${client.name} asks for proof from the last 10 minutes that it is you. It is told when you confirmed.`);
 }
 
 async function consent() {
@@ -405,7 +411,7 @@ async function consent() {
 }
 
 /** Did the site ask to let the person pick another account (OpenID Connect's prompt=select_account)? */
-const choosesAccount = () => (query.get('prompt') || '').split(' ').includes('select_account');
+const choosesAccount = () => asksFor('select_account');
 
 /** The site asking, once its return address is known to be its own; null for an app, or one consent() refuses. */
 async function askingSite() {

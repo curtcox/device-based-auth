@@ -320,7 +320,8 @@ the detail.
   - [ ] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several
   - [ ] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember
   - [ ] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several
-  - [/] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests
+  - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
+    prompt=login needs a confirmation from the last 10 minutes; the ID token says when in dba_confirmed_at, and createOidcClient checks it; login_required when the person goes back unconfirmed
 
 
 ## Several approvers and stronger proof of the person

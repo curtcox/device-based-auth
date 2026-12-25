@@ -1,7 +1,10 @@
 // A site can name the one account a sign-in must be (OpenID Connect `claims`, `id_token_hint`), and
 // ask for an answer without a screen (`prompt=none`) (todo/right_account.md ^ra-site).
-import { beforeEach, describe, expect, it } from 'vitest';
-import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { testEnv, call, worker, setFunds, newDevice, ORIGIN } from '../test-utils/env.js';
+import { asDevice, clerkFreeEnv, signUp } from '../test-utils/signup.js';
+import { rpc } from './utils/rpc.js';
+import { MINUTE } from './utils/time.js';
 import { decodeJws, sha256b64u } from '../packages/verify/src/index.js';
 
 const redirect_uri = 'https://cronly.org/auth/dba/callback';
@@ -97,6 +100,61 @@ describe('the authorization endpoint', () => {
   });
 
   it('publishes what it supports', async () => {
-    expect((await call(env, 'GET', '/.well-known/openid-configuration')).body).toMatchObject({ claims_parameter_supported: true, prompt_values_supported: ['none', 'consent', 'select_account'] });
+    expect((await call(env, 'GET', '/.well-known/openid-configuration')).body).toMatchObject({ claims_parameter_supported: true, prompt_values_supported: ['none', 'login', 'consent', 'select_account'] });
+  });
+});
+
+// ^ra-prompt-login: prompt=login has the person confirm it is them.
+describe('a site that asks the person to confirm', () => {
+  const session = age => `Bearer ${btoa(JSON.stringify({ sub: 'user_g', sid: 'sess_g', fva: [age, -1] }))}`;
+  const post = (params, age) => call(env, 'POST', '/oauth/authorize', { headers: { Authorization: session(age) }, body: { ...base, approve: true, ...params } });
+  const claimsOf = async made => {
+    const code = new URL(made.body.redirect).searchParams.get('code');
+    const { body } = await call(env, 'POST', '/oauth/token', { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri, client_id: 'cronly.org', code_verifier: verifier }).toString() });
+    expect(body, JSON.stringify(body)).toHaveProperty('id_token');
+    return decodeJws(body.id_token).payload;
+  };
+  beforeEach(async () => {
+    env = await testEnv({ ENVIRONMENT: 'production', CLERK_SECRET_KEY: 'sk_test', CLERK_VERIFY_TOKEN: async token => JSON.parse(atob(token)) });
+    await rpc(env.ACCOUNTS, 'operator', 'init', { account: 'operator' });
+    await setFunds(env, 'operator', 1_000_000);
+  });
+
+  it('gets no code from an old sign-in, and is told when a recent one was', async () => {
+    expect((await post({ prompt: 'login' }, 30)).body.code).toBe('reverification_required');
+    const now = Math.floor(Date.now() / 1000);
+    const { dba_confirmed_at: at, auth_time } = await claimsOf(await post({ prompt: 'login consent' }, 3));
+    expect(at).toBeGreaterThanOrEqual(now - 181); expect(at).toBeLessThanOrEqual(auth_time - 179);
+  });
+
+  it('sees that the person confirmed only when it asked: a request without prompt has no claim', async () => {
+    expect(await claimsOf(await post({}, 30))).not.toHaveProperty('dba_confirmed_at');
+    expect(await claimsOf(await post({ prompt: 'select_account' }, 3))).not.toHaveProperty('dba_confirmed_at');
+  });
+
+  it('is answered login_required when they go back unconfirmed, and access_denied when they declined', async () => {
+    const back = async (params, age) => new URL((await post({ ...params, approve: false }, age)).body.redirect).searchParams.get('error');
+    expect(await back({ prompt: 'login' }, 30)).toBe('login_required');
+    expect(await back({ prompt: 'login' }, 3)).toBe('access_denied');
+    expect(await back({}, 30)).toBe('access_denied');
+  });
+
+  it('counts a device confirmed by paying ten minutes ago, and not one after that', async () => {
+    const made = await clerkFreeEnv(); env = made.env;
+    const laptop = await newDevice();
+    const { credential } = await signUp(env, made.tally, laptop);
+    const ask = () => asDevice(env, laptop, credential)('POST', '/oauth/authorize', { body: { ...base, approve: true, prompt: 'login' } });
+    const start = Date.now();
+    expect((await ask()).body.redirect).toContain('code=dbac_');
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => start + 11 * MINUTE);
+    try { expect((await ask()).body.code).toBe('reverification_required'); } finally { clock.mockRestore(); }
+  });
+
+  it('is refused at once by a site that signs devices in, and passed on to the page by any other', async () => {
+    env = await testEnv();
+    expect(back(await open({ prompt: 'login' }))).toMatchObject({ to: `${ORIGIN}/authorize.html`, prompt: 'login' });
+    const audience = await rpc(env.REGISTRY, 'global', 'get', { name: 'cronly.org' });
+    await env.REGISTRY.get('global').storage.put('aud:cronly.org', { ...audience, sign_in_subject: 'device' });
+    expect(back(await open({ prompt: 'login' }))).toMatchObject({ to: redirect_uri, error: 'login_required', state: 'st' });
   });
 });

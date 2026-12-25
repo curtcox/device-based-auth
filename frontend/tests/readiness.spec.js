@@ -49,6 +49,31 @@ test('Google or GitHub: connecting an app asks to sign in again before offering 
   await page.waitForURL(url => url.hostname === 'agent.example');
 });
 
+test('a site with prompt=login: signing in there asks to confirm first, and Cancel leaves without it', async ({ page, request, baseURL }) => {
+  const [owner, person] = [uniqueName('site'), uniqueName('google-login')];
+  await fund(request, owner); await fund(request, person);
+  await googleSession(page, person);
+  const redirect = 'https://asks.example/callback'; const name = `${owner}.localhost`;
+  await page.route('https://asks.example/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back' }));
+  const registered = await request.post('/api/v1/audiences', { headers: asLocal(owner), data: { name, namespace: owner, catalog: [{ action: `${owner}:read`, description: 'Read' }], redirect_uris: [redirect] } });
+  expect(registered.ok(), await registered.text()).toBeTruthy();
+  const ask = `/oauth/authorize?${new URLSearchParams({ client_id: name, redirect_uri: redirect, response_type: 'code', scope: 'openid', state: 'st', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256', prompt: 'login' })}`;
+  await page.goto(ask);
+  const signInThere = page.getByRole('button', { name: `Sign in to ${name}` });
+  await expect(page.locator('#readiness')).toContainText('asks for proof from the last 10 minutes that it is you');
+  await expect(signInThere).toBeHidden();
+  await expectHelp(page);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.waitForURL(url => url.hostname === 'asks.example');
+  // The server counts a local account as just confirmed, so not login_required here (src/oidc-request.test.js).
+  expect(new URL(page.url()).searchParams.get('error')).toBe('access_denied');
+  await page.goto(new URL(ask, baseURL).href);
+  await page.getByRole('button', { name: 'Sign in again' }).click();
+  await page.getByRole('button', { name: 'Sign in with Google or GitHub' }).click();
+  await signInThere.click();
+  await page.waitForURL(url => url.hostname === 'asks.example' && url.searchParams.has('code'));
+});
+
 for (const redirects of [false, true]) test(`a device browser confirms with Google or GitHub in place${redirects ? ', also when signing in leaves the page' : ''}`, async ({ page, request }) => {
   const owner = uniqueName('device-google');
   await fund(request, owner);
