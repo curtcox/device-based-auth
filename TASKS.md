@@ -207,7 +207,7 @@ the detail.
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
   - [x] Offer subetha:reports:setup (gated, never fail-open) in the subetha catalog ^subetha-reports-scope needs:js,tests who:claude done:2026-12-23
     Seeded v32: lets a device or connected client turn a topic's problem reports on, with the owner approving each change. Before subetha.us offers it, so no client asks for a scope unknown here.
-  - [ ] Bring the gateway's copy of subetha's tools up to date ^gateway-subetha-tools needs:js,tests who:claude
+  - [/] Bring the gateway's copy of subetha's tools up to date ^gateway-subetha-tools needs:js,tests who:claude
     spec/tools/subetha.us.json lacks subetha's alert setup and report settings tools and its topic tools' new scope. sync-tool-catalogs.mjs brings them into /mcp/all, where clients could then manage topics, endpoints and tokens: decide which belong in the gateway first. gateway.test.js expects subetha's topic tools to be unreachable. The file is 62 KiB of 64.
     Owner 2026-12-24: offer only the read-only new tools a DBA scope covers; the rest stay out
 - [/] Interactive documentation for the four sites ^B18
