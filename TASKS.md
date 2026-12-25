@@ -144,7 +144,7 @@ the detail.
     Refused with clerk_user_has_account when that account has a balance, credentials or keys (clerk-link.js), which is the common case for someone with two accounts. Design first: what may be left behind, moved or closed, and proof of control of both accounts. Never loosens the recent sign-in either side needs.
   - [ ] Let one account have both Google and GitHub ^md-several-signins needs:js,tests who:claude
     One linked sign-in per account today; Google and GitHub with different email addresses open different accounts. Tests: add, list and remove each; the last way in cannot be removed.
-  - [ ] Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude
+  - [/] Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude
     From a clean second browser, each ending in the same account id: Google, GitHub, a passkey, approval by another device, a recovery code, and a verified email address after its wait. Then the command line, and an app through the SDK. signup.spec.js covers only the recovery code in a second browser.
   - [ ] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests
     Each listed with a name that tells it apart; signing out, revoking or losing one leaves the others; a revoked device's site sign-ins and approvals stop; a replacement can be added; a device in another account sees and can approve nothing of this one.
