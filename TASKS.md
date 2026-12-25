@@ -153,7 +153,7 @@ the detail.
     Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Add the steps to docs/ops/live-checks.md first (claude).
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
     Owner 2026-12-24: it keeps another way in; its money and devices stay there
-  - [ ] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests
+  - [/] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests
   - [ ] Decide if revoking a device stops its security notices (a thief could silence yours) ^md-revoked-notices who:curt needs:decide
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
