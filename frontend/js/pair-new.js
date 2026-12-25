@@ -42,7 +42,7 @@ export async function joinAccount(outer, { onSignedIn, code, leaving }) {
     },
     reads: 'join',
     onCode: join,
-    how: h('p', {}, h('strong', {}, 'Point your signed-in device at this screen. '), 'Its camera app will do. Or open devicebasedauth.org there and choose Devices, then Add a device. Then approve this device there.'),
+    how: () => h('p', {}, h('strong', {}, 'Point your signed-in device at this screen. '), 'Its camera app will do. Or open devicebasedauth.org there and choose Devices, then Add a device. Then approve this device there.'),
     other: 'your signed-in device'
   });
   async function join(read) {

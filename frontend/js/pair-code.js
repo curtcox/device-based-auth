@@ -29,10 +29,11 @@ export function repeat(box, ms, step) {
  * @param {(opened: any) => Promise<string>} side.look the pairing's status; anything but 'open' or 'expired' ends this view
  * @param {'add'|'join'} side.reads the kind of code this side reads
  * @param {(code: string) => Promise<void>} side.onCode the other screen's code
- * @param {any} side.how what to do with the code shown here
+ * @param {(opened: any) => any} side.how what to do with the code shown here
+ * @param {(take: (read: any) => void) => HTMLElement} [side.also] another way to connect, drawn first; `take` gives onCode what it read
  * @param {string} side.other the other device, as a phrase
  */
-export function codeView(box, { open, look, reads, onCode, how, other }) {
+export function codeView(box, { open, look, reads, onCode, how, other, also }) {
   const shown = h('div', { class: 'pair-shown' });
   const reading = h('div', { class: 'stack' });
   const said = h('div', { role: 'alert' });
@@ -46,7 +47,7 @@ export function codeView(box, { open, look, reads, onCode, how, other }) {
     stop();
     let opened;
     try { opened = await open(); } catch (error) { replace(shown, errorNotice(error)); return; }
-    replace(shown, h('div', { id: 'pair-qr' }, qrSvg(opened.url, { label: 'QR code for the other device' })), h('div', {}, how, h('p', { id: 'pair-code', class: 'pair-code' }, opened.code)));
+    replace(shown, h('div', { id: 'pair-qr' }, qrSvg(opened.url, { label: 'QR code for the other device' })), h('div', {}, how(opened), h('p', { id: 'pair-code', class: 'pair-code' }, opened.code), opened.nearby_number ? h('p', { id: 'pair-nearby-number' }, 'On the same Wi-Fi? Then there is nothing to scan: on your signed-in device choose Devices, then Add a device, and enter ', h('strong', { class: 'mono' }, String(opened.nearby_number)), '.') : null));
     stop = repeat(box, opened.interval * 1000, async () => {
       const status = await look(opened);
       if (status === 'expired') { if (left > 1) await fresh(left - 1); else renew(); return true; }
@@ -67,6 +68,6 @@ export function codeView(box, { open, look, reads, onCode, how, other }) {
     replace(said); replace(reading, cameraView({ kind: reads, onCode: take, onStop: buttons }));
   } }, 'Scan the other screen instead'), `Turns on this device's camera so you can point it at ${other}. The picture stays on this device.`)));
   buttons();
-  replace(box, shown, reading, form, said);
+  replace(box, also?.(take), shown, reading, form, said);
   fresh(FRESH_CODES);
 }

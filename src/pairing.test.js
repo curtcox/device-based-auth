@@ -138,6 +138,94 @@ describe('pairing (spec/pairing.md)', () => {
   });
 });
 
+describe('new devices nearby (spec/pairing.md §1.1)', () => {
+  const NEXT_DOOR = { 'CF-Connecting-IP': '2001:db8:1:3::10' };
+  const listed = async (options = {}) => {
+    const { code } = (await alice('/offer', undefined, options)).body;
+    return (await alice('/status', { code }, options)).body.nearby;
+  };
+  const wrong = number => 1000 + (number - 1000 + 1) % 9000;
+
+  it('lists a device on the same network, and its number connects it like its code', async () => {
+    const phone = await newShows();
+    expect(phone.nearby_number).toBeGreaterThanOrEqual(1000);
+    // Another address of the same home; only the name is told.
+    expect(await listed({ headers: { 'CF-Connecting-IP': '2001:db8:1:2::99' } })).toEqual([{ name: 'iPhone' }]);
+    const claimed = await alice('/claim', { nearby_number: String(phone.nearby_number) });
+    expect(claimed.body).toMatchObject({ status: 'read', code: phone.code, number: phone.nearby_number, same_network: true, device: { name: 'iPhone' } });
+    expect((await waited(phone.ticket)).body).toMatchObject({ status: 'read', number: phone.nearby_number });
+    // Claimed is not approved, and nobody else is offered it any more.
+    expect((await waited(phone.ticket)).body).not.toHaveProperty('credential');
+    expect(await listed()).toEqual([]);
+    expect((await post('/claim', { nearby_number: phone.nearby_number }, { auth: 'bob' })).body.code).toBe('pair_number_wrong');
+    expect((await alice('/approve', { code: phone.code })).body.status).toBe('approved');
+  });
+
+  it('is neither listed nor connected from another network, where the code still works', async () => {
+    const phone = await newShows();
+    expect(await listed({ headers: NEXT_DOOR })).toEqual([]);
+    expect((await alice('/claim', { nearby_number: phone.nearby_number }, { headers: NEXT_DOOR })).body.code).toBe('pair_number_wrong');
+    expect((await alice('/claim', { code: phone.code }, { headers: NEXT_DOOR })).body).toMatchObject({ status: 'read', same_network: false });
+    // Read elsewhere by its code, it leaves its own network's list too.
+    expect(await listed()).toEqual([]);
+  });
+
+  it('tells the new device nothing about who is on its network', async () => {
+    const alone = await newShows();
+    await alice('/offer');
+    const beside = await newShows();
+    expect(Object.keys(beside).sort()).toEqual(Object.keys(alone).sort());
+    expect((await waited(beside.ticket)).body).toEqual({ status: 'open', interval: 2, cost_microdollars: 0 });
+    // Nor may someone who is not signed in list or claim one.
+    expect((await post('/claim', { nearby_number: beside.nearby_number })).status).toBe(401);
+  });
+
+  it('two devices show different numbers, and each connects its own', async () => {
+    const mine = await newShows(); const theirs = await newShows();
+    expect(mine.nearby_number).not.toBe(theirs.nearby_number);
+    expect((await alice('/claim', { nearby_number: mine.nearby_number })).body.code).toBe(mine.code);
+    expect((await waited(theirs.ticket)).body.status).toBe('open');
+  });
+
+  it('stops taking numbers after ten wrong ones, from whichever account, for 15 minutes', async () => {
+    const phone = await newShows();
+    for (let i = 0; i < 10; i++) expect((await post('/claim', { nearby_number: wrong(phone.nearby_number) }, { auth: `guesser${i}` })).body.code).toBe('pair_number_wrong');
+    expect((await alice('/claim', { nearby_number: phone.nearby_number })).body.code).toBe('pair_nearby_closed');
+    expect((await alice('/claim', { code: phone.code })).status).toBe(200);
+    t += 15 * MINUTE;
+    const later = await newShows();
+    expect((await alice('/claim', { nearby_number: later.nearby_number })).status).toBe(200);
+  });
+
+  it('a device for one account is refused by another, and stays listed for the right one', async () => {
+    const phone = await newShows({ requested_account: 'alice' });
+    expect((await post('/claim', { nearby_number: phone.nearby_number }, { auth: 'stranger' })).body.code).toBe('account_mismatch');
+    expect((await alice('/claim', { nearby_number: phone.nearby_number })).status).toBe(200);
+  });
+
+  it('lists a device while its code lasts, at most 20 of them, and then forgets the network', async () => {
+    const before = new Set(env.ENROLLMENTS.objects?.keys());
+    for (let i = 0; i < 20; i++) expect((await newShows()).nearby_number).toEqual(expect.any(Number));
+    const late = await newShows();
+    expect(late.nearby_number).toBeNull();
+    expect(await listed()).toHaveLength(20);
+    t += 2 * MINUTE;
+    expect(await listed()).toEqual([]);
+    expect((await newShows()).nearby_number).toEqual(expect.any(Number));
+    const names = [...env.ENROLLMENTS.objects.keys()].filter(name => name.startsWith('net:') && !before.has(name));
+    expect(names).toHaveLength(1);
+    expect(names[0]).not.toContain('2001');
+    const object = env.ENROLLMENTS.get(names[0]);
+    expect(object.storage.alarm).toBe(t + 15 * MINUTE);
+    await object.alarm();
+    expect(object.storage.rows.size).toBe(0);
+  });
+
+  it('refuses a number that is not one', async () => {
+    for (const nearby_number of ['12', '0123', 'abcd', null, 12345]) expect((await alice('/claim', { nearby_number })).body.code, String(nearby_number)).toBe('invalid_request');
+  });
+});
+
 describe('pairing asks for the passkey when the account has one', () => {
   it('refuses until this browser confirms, and takes a plain approval without one', async () => {
     const { env: production, tally } = await clerkFreeEnv(); env = production;

@@ -4,6 +4,7 @@ import { h, replace, notice, dl } from './html.js';
 import { buttonHelp, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { codeView } from './pair-code.js';
+import { nearbyDevices } from './pair-nearby.js';
 import { distinctName } from './device-name.js';
 import { confirmWithPasskey, passkeyHere } from './passkey.js';
 import { watchReadiness, confirmationStep, confirmedText } from './readiness.js';
@@ -34,15 +35,23 @@ function review(state, name) {
  * @param {{ code?: string, onAdded?: () => void }} options code: the new device's, already read
  */
 export function addDevice(box, { code, onAdded } = {}) {
+  let nearby = null;
   const start = () => codeView(box, {
     open: () => call('/offer', {}),
-    look: async opened => { const state = await call('/status', { code: opened.code }); if (state.status === 'read') decide(opened.code); return state.status; },
+    look: async opened => {
+      const state = await call('/status', { code: opened.code });
+      if (state.status === 'read') decide(opened.code);
+      nearby.show(state.nearby ?? []);
+      return state.status;
+    },
     reads: 'add',
     onCode: claim,
-    how: h('p', {}, h('strong', {}, 'Point the new device at this screen. '), 'Its camera app will do. In an app on its Home Screen, open the sign-in page there and choose “Use a device you already have”.'),
+    also: take => { nearby = nearbyDevices(number => take({ nearby_number: number })); return nearby.box; },
+    how: () => h('p', {}, h('strong', {}, 'Point the new device at this screen. '), 'Its camera app will do. In an app on its Home Screen, open the sign-in page there and choose “Use a device you already have”.'),
     other: 'the new device'
   });
-  const claim = async read => { await call('/claim', { code: read }); decide(read); };
+  /** A code as read or typed, or `{ nearby_number }` from a device on this network. */
+  const claim = async read => { const { code: its } = await call('/claim', typeof read === 'string' ? { code: read } : read); decide(its); };
   const again = label => h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: start }, label), 'Shows a new code for another try. Codes last 2 minutes.'));
 
   function decide(read) {

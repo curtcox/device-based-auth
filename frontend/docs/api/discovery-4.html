@@ -31,18 +31,19 @@
 </section>
 <section class="docs-op" id="post_api_v1_pairings_claim" data-op="dba:op/post_api_v1_pairings_claim">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/claim</code></h2>
-<p>A signed-in device sends the code a new device shows, and learns which device it is. Approving is a separate step.</p>
+<p>A signed-in device sends the code a new device shows, or on the same network its nearby_number, and learns which device it is. Approving is a separate step.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_claim</code></dd></dl>
 <h3>Request body</h3><pre data-language="json"><code>{
  &quot;type&quot;: &quot;object&quot;,
- &quot;required&quot;: [
-  &quot;code&quot;
- ],
  &quot;properties&quot;: {
   &quot;code&quot;: {
    &quot;type&quot;: &quot;string&quot;,
    &quot;maxLength&quot;: 40,
    &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  },
+  &quot;nearby_number&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;description&quot;: &quot;Instead of code, on the same network: the 4 digits the new device shows.&quot;
   }
  }
 }</code></pre>
@@ -54,7 +55,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_pairings_status" data-op="dba:op/post_api_v1_pairings_status">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/status</code></h2>
-<p>Follow a pairing of this account: the new device, whether it asked from the same network, the number both screens show, and what approving still needs.</p>
+<p>Follow a pairing of this account: the new device, whether it asked from the same network, the number both screens show, and what approving still needs. While its own code waits: the new devices waiting on its network (nearby).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_status</code></dd></dl>
 <h3>Request body</h3><pre data-language="json"><code>{
  &quot;type&quot;: &quot;object&quot;,

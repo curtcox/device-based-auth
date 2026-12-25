@@ -3,7 +3,7 @@ import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { PAIRING_LIMITS } from '../utils/limits.js';
 import { HOUR, MINUTE } from '../utils/time.js';
-import { signToken, verifyToken } from '../auth/tokens.js';
+import { deriveValue, signToken, verifyToken } from '../auth/tokens.js';
 import { requireRecentSignIn, recentlySignedIn } from '../auth/reverify.js';
 import { appAudience } from '../services/issuer.js';
 import { issueCredential, withAttestation, cleanDevice } from '../services/credentials.js';
@@ -39,6 +39,9 @@ function networkOf(request) {
   return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':');
 }
 
+/** The new devices waiting on a network; its address is never the object's name. */
+const nearby = async (env, network, op, args = {}) => rpc(env.ENROLLMENTS, `net:${await deriveValue(env.TOKEN_SIGNING_KEY, `pair-net:${network}`)}`, op, args);
+
 /**
  * The new device, from its signed request; what it asks for is ignored (it becomes a dashboard
  * device), except the one account it may join (`requested_account`), if it names one.
@@ -70,12 +73,18 @@ async function open(env, entry, link) {
   return { code: shown(code), url: `${env.APP_ORIGIN}/pair.html#${link}-${shown(code)}`, expires_in: seconds(PAIRING_LIMITS.codeMs), interval: POLL_INTERVAL };
 }
 
-/** POST /api/v1/pairings { request }: the new device shows a code. */
+/**
+ * POST /api/v1/pairings { request }: the new device shows a code, and a number for a signed-in one
+ * on the same network. It learns nothing about whether there is one.
+ */
 export async function startPairing(request, env) {
   const body = await readJson(request, 32768);
   const id = randomId('pai');
-  const opened = await open(env, { kind: 'request', id, joining: await newDevice(body.request, env), network: networkOf(request) }, 'add');
-  return { ...opened, ticket: await waitTicket(env, readCode(opened.code), id) };
+  const joining = await newDevice(body.request, env); const network = networkOf(request);
+  const opened = await open(env, { kind: 'request', id, joining, network }, 'add');
+  const code = readCode(opened.code);
+  const { number } = await nearby(env, network, 'nearby-add', { id, code, name: joining.device.name ?? null });
+  return { ...opened, nearby_number: number, ticket: await waitTicket(env, code, id) };
 }
 
 /** POST /api/v1/pairings/offer: a signed-in device shows a code. */
@@ -94,13 +103,26 @@ export async function joinPairing(request, env) {
   return { status: 'read', ticket: await waitTicket(env, code, entry.id), interval: POLL_INTERVAL, ...readBy(entry) };
 }
 
-/** POST /api/v1/pairings/claim { code }: a signed-in device read the new one's code. */
+/** The number a new device on the same network shows, as typed. */
+function readNumber(value) {
+  const number = String(value).trim();
+  assert(/^[1-9][0-9]{3}$/.test(number), 'invalid_request', 'nearby_number is the 4 digits the new device shows');
+  return Number(number);
+}
+
+/**
+ * POST /api/v1/pairings/claim { code } or { nearby_number }: a signed-in device read the new one's
+ * code, or, on the same network, the number it shows.
+ */
 export async function claimPairing(request, env, auth) {
-  const { code: typed } = await readJson(request, 1024);
-  const code = readCode(typed);
+  const body = await readJson(request, 1024); const network = networkOf(request);
+  const shownNumber = body.nearby_number === undefined ? null : readNumber(body.nearby_number);
+  const typed = shownNumber === null ? readCode(body.code) : null;
   await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: 'pair-claim', limit: PAIRING_LIMITS.claimsPerMinute, window_ms: MINUTE });
+  const code = typed ?? (await nearby(env, network, 'nearby-find', { number: shownNumber })).code;
   requireWantedAccount((await pairing(env, code, 'pair-get'))?.joining, auth.account);
-  const entry = await pairing(env, code, 'pair-read', { kind: 'request', network: networkOf(request), patch: { account: auth.account, by: nameOf(auth), number: twoDigits() } });
+  const entry = await pairing(env, code, 'pair-read', { kind: 'request', network, patch: { account: auth.account, by: nameOf(auth), number: shownNumber ?? twoDigits() } });
+  await nearby(env, entry.network, 'nearby-remove', { id: entry.id });
   return approverView(env, auth, code, entry);
 }
 
@@ -137,10 +159,14 @@ async function ownPairing(env, auth, body) {
   return { code, entry };
 }
 
-/** POST /api/v1/pairings/status { code }: the signed-in device follows a pairing of its account. */
+/**
+ * POST /api/v1/pairings/status { code }: the signed-in device follows a pairing of its account. While
+ * its own code waits to be read, it also hears which new devices wait on its network.
+ */
 export async function pairingStatus(request, env, auth) {
   const { code, entry } = await ownPairing(env, auth, await readJson(request, 1024));
-  return approverView(env, auth, code, entry);
+  const view = await approverView(env, auth, code, entry);
+  return entry.kind === 'offer' && entry.status === 'open' ? { ...view, nearby: (await nearby(env, networkOf(request), 'nearby-list')).devices } : view;
 }
 
 /** POST /api/v1/pairings/approve { code, device_name? }: put the new device on the account, free. */

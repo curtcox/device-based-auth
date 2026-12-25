@@ -32,6 +32,26 @@ are tied together and the rest is the same:
    suggests the new device's own name, numbered when a device in use on the account already has it.
 4. The new device's next poll carries its credential.
 
+### 1.1 On the same network, nothing to scan
+
+`POST /api/v1/pairings` also returns `nearby_number`: four digits the new device shows under its code.
+While a signed-in device shows its own code, its `…/status` answers `nearby`: the names of the new
+devices showing a code on the same network (one IPv4 address, or one IPv6 /64). Its owner types the number
+from the new device's screen, `…/claim { nearby_number }`, which does what claiming the code does, and
+both screens go on showing that number. Approving is the same separate step.
+
+- **The network decides only whom to list.** One address may be a cafe or a mobile carrier, so being listed
+  lets nobody take the device: that needs the number, which only its own screen shows.
+- **The new device learns nothing** about who else is there. It always shows a number, whether or not a
+  signed-in device is near.
+- **What strangers there can see:** a signed-in one sees the name a new device gives itself, such as "iPhone
+  (Safari)", for the 2 minutes its code lasts. Never its code, number, address or account.
+- **Guessing:** 10 wrong numbers in 15 minutes and only codes work on that network until they are over, on top
+  of the 10 claims a minute any account may make.
+- **Different networks** (mobile data, a VPN, iCloud Private Relay, one device on IPv6 and the other on
+  IPv4): nothing is listed, and the code works as always. So too when 20 devices already wait there; then
+  `nearby_number` is null.
+
 An installed web app on an iPhone has storage of its own, and the Camera app opens links in Safari
 instead. So the installed app either shows its code to the other device or reads one with the camera
 inside its own page. A page that cannot use a camera still has the code to type.
@@ -54,12 +74,15 @@ count as recently confirmed, and the account's browsers get the notice every new
 | A link that puts your browser on a stranger's account | Opening a `join` link does nothing until its button is pressed, and the page says whose device showed it and that this browser will leave its present account |
 | Guessing a code | 40 bits for 2 minutes, behind the per-address limit on public calls. A hit gives a prompt on someone's screen, never access |
 | The credential or ticket is copied | The credential works only with the new device's key, which never leaves it. The ticket only reads the result |
+| A stranger on the same network takes the new device listed there | They need the number on its screen: 9,000 to guess from, 10 wrong tries per network in 15 minutes. If they hit, the new screen names their device and the end of their account id |
+| A stranger's device is listed beside yours | You type the number on your own new device, which connects that one and no other |
 | Code read twice, or approved twice | One object per code takes one reader and one decision. The issue is keyed by the pairing, so a retry does not make a second credential |
 | Approving from another account | The pairing is bound to the account whose session claimed or offered it |
-| The network used as proof | It never is. "Same network" is only shown, and a different one only adds a warning |
+| The network used as proof | It never is. "Same network" is only shown, a different one only adds a warning, and a device listed because of it still needs its number |
 | Unlocked computer, no passkey | Someone at it can add a device, as they can already use the account. The notice and the Devices page show it; add a passkey to prevent it |
 
-Pairings are kept for 15 minutes, then erased, network address included.
+Pairings are kept for 15 minutes, then erased, network address included. The list
+of a network is kept under a keyed hash of its address and erased 15 minutes after its last change.
 
 ## 4. A device that is in another account
 

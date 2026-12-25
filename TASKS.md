@@ -125,8 +125,9 @@ the detail.
   - [x] Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
   - [x] Pair by code: server and SDK ^pair-core needs:js,tests who:claude after:pair-design done:2026-12-22
   - [x] "Add a device" and "I have another device" pages ^pair-pages needs:js,tests who:claude after:pair-core done:2026-12-22
-  - [/] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages
+  - [x] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages done:2026-12-25
     When both are on the same network, the signed-in device can list the new one's request, so there is nothing to scan: the person checks that both show the same number, then approves. Being on the same network only says whom to ask and never lets anyone in. The new device must learn nothing about who else is on the network (a cafe or office shares one address). Falls back to the code when the addresses differ.
+    Add a device lists new devices waiting on the same network; the owner types the 4 digits one shows, then approves as before. Being listed lets nobody take it, and the new device learns nothing (spec/pairing.md 1.1). src/pairing.test.js, pair-nearby.spec.js in Chromium and WebKit
   - [x] Move a device that is in a stray account ^pair-switch needs:js,tests who:claude after:pair-pages done:2026-12-25
     Pairing signs the device out of the other account and says so. If the Google or GitHub sign-in used there can be linked to this account, offer that in the same step.
     /pair.html#move and the Devices page move a signed-in browser. It first says what it leaves (other_ways_in), refuses when it is the account's only way in, ends the Google or GitHub sign-in left underneath and offers it to the new account. move-account.spec.js in Chromium and WebKit, src/recovery.test.js. Not tried with real Google or GitHub sign-ins: ^pair-real

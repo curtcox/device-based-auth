@@ -361,7 +361,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_pairings" data-op="dba:op/post_api_v1_pairings">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings</code></h2>
-<p>Add this device to an account by letting a signed-in device read its screen: returns a code that works once within 2 minutes, a link to show as a QR code, and a ticket to poll with. Free, no sign-in (spec/pairing.md).</p>
+<p>Add this device to an account by letting a signed-in device read its screen: returns a code that works once within 2 minutes, a link to show as a QR code, a number (nearby_number) for a signed-in device on the same network, and a ticket to poll with. Free, no sign-in (spec/pairing.md).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings</code></dd></dl>
 <h3>Request body</h3><pre data-language="json"><code>{
  &quot;type&quot;: &quot;object&quot;,

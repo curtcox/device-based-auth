@@ -77,7 +77,7 @@ test('without a camera, the code is typed; a wrong or refused one changes nothin
   await codeOn(page);
   const type = async (on, code) => { await on.getByLabel('Or type the code from the other screen').fill(code); await on.getByRole('button', { name: 'Use this code' }).click(); };
   await type(page, 'nope');
-  await expect(page.locator('#add-device-section [role=alert]').first()).toContainText('8 letters and digits');
+  await expect(page.locator('#add-device-section')).toContainText('A code has 8 letters and digits');
   await type(page, 'AAAA-AAAA');
   await expect(page.locator('#add-device-section')).toContainText('wrong or has run out');
   await type(page, (await codeOn(phone)).toLowerCase());

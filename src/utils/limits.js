@@ -59,9 +59,10 @@ export const LOCATION_HANDOFF_LIMITS = Object.freeze({ bytes: 1024 * 1024, lifet
 /**
  * Pairing (spec/pairing.md): how long a code can be read, how long its owner then has to decide, when
  * it is erased, and what one account may do: codes shown an hour, codes read a minute, and devices
- * added an hour, which are free.
+ * added an hour, which are free. `nearby`: new devices one network lists at a time, and wrong numbers
+ * tried there within `keepMs` before only the code works.
  */
-export const PAIRING_LIMITS = Object.freeze({ codeMs: 2 * MINUTE, decideMs: 10 * MINUTE, keepMs: 15 * MINUTE, codesPerHour: 60, claimsPerMinute: 10, devicesPerHour: 10 });
+export const PAIRING_LIMITS = Object.freeze({ codeMs: 2 * MINUTE, decideMs: 10 * MINUTE, keepMs: 15 * MINUTE, codesPerHour: 60, claimsPerMinute: 10, devicesPerHour: 10, nearby: Object.freeze({ devices: 20, misses: 10 }) });
 
 /** Google and GitHub sign-ins an account may have besides the one it began with. */
 export const LINKED_SIGN_INS = 5;

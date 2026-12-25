@@ -382,7 +382,7 @@ bears it. Gate links (`/api/v1/gate-links/*`) are not listed: answering a gate r
 the `gate` price when the request is made.
 
 Pairing (`/api/v1/pairings*`, spec/pairing.md) is free too, and not in the table because a code
-stores a row and an alarm, more than metering would. It lets people in, so an empty balance must
+stores a row and an alarm (and one more row for its network's list), more than metering would. It lets people in, so an empty balance must
 not stop it, like recovery. PUBLIC_LIMITER and the cost brake cap the public calls, and an account may show 60
 codes and add 10 devices an hour.
 

@@ -67,6 +67,12 @@ or GitHub sign-in that does not open the right account, and choose **Create a ne
 4. Do it once more with the camera uncovered, scanning instead of typing, in Safari and in Chrome.
    **Expect:** Safari asks for the camera and reads the code too.
 
+5. Sign out on the iPhone and once more **Use a device you already have**, with both on the same Wi-Fi. Mac:
+   **Add a device**.
+   **Expect:** within a few seconds the Mac shows **Waiting on this network** with "iPhone (Safari)". Type the
+   4 digits from the iPhone, press **Connect it** and approve. If nothing is listed, note whether iCloud Private
+   Relay or a VPN is on: they hide that both are on one network, and then only the code works.
+
 ## 4. The iPhone lets the Mac in
 
 1. Mac: open a private Safari window at <https://devicebasedauth.org/app.html> and press **Use a device you
