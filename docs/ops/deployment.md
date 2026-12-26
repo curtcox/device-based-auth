@@ -310,12 +310,14 @@ sharing choices remain off. Production tally top-ups remain closed.
 operator's ([what a report holds](../../frontend/docs/problem-reports.html)). Without this section
 there is no button and nothing is offered.
 
-1. Run `subetha reports init @you/dba-reports`. The private key stays on your device.
+1. Run `subetha reports init @you/dba-reports`, or in SubEtha's console open **Reports → Take reports
+   on a topic**. The private key stays with you: keep a copy, since nobody can read a report without it.
 2. Set the GitHub variable `DBA_PROBLEM_REPORTS` to the line it prints: the topic, its public
    key and the days it keeps a report (1 to 90):
    `{"topic":"@you/dba-reports","key":{"kty":"EC","crv":"P-256","x":"…","y":"…"},"days":30}`.
    The deploy check refuses anything else, a private key (`d`) above all: the site publishes this.
-3. After the next deploy, `/app.html` shows the button in its footer. Send yourself a report.
+3. After the next deploy, `/app.html` shows the button in its footer. Send yourself a report, and open it
+   by its number: `subetha reports show @you/dba-reports R-…`, or the console's **Reports** tab.
 
 Never put the topic in `wrangler.toml`: a fork would send its people's reports to you.
 

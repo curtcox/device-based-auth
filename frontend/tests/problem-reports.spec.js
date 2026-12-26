@@ -1,5 +1,6 @@
 // "Report a problem" (frontend/js/problem-reports.js): signed out, on every ceremony, sending only
 // what the person saw and agreed to, and none of the secrets these pages handle.
+import { readFile } from 'node:fs/promises';
 import { test, expect } from './test.js';
 import { fakeReportsRelay } from '../../test-utils/reports-relay.js';
 import { fund, separateVisitors, signIn, startEnrollment, uniqueName } from './helpers.js';
@@ -103,6 +104,41 @@ test('a refusal is an answer: a wrong recovery code brings no offer', async ({ p
   await expect(form.locator('.notice')).toBeVisible();
   await expect(reportButton(page)).toBeVisible();
   await expect(offerOf(page)).toHaveCount(0);
+});
+
+test('a refused consent is reported beside its error: saved when SubEtha cannot be reached, then sent under the same number', async ({ page, request }) => {
+  const { relay } = await withReports(page);
+  const owner = uniqueName('reporter');
+  await fund(request, owner);
+  const redirect = 'https://planted.example/callback';
+  const app = await (await request.post('/oauth/register', { data: { client_name: 'Planted app', redirect_uris: [redirect] } })).json();
+  await signIn(page, owner);
+  await page.goto(`/authorize.html?${new URLSearchParams({ client_id: app.client_id, redirect_uri: redirect, response_type: 'code', state: 'plantedstate', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256', resource: 'https://hashbin.org/mcp', scope: 'offline_access planted:everything' })}`);
+  await page.getByRole('button', { name: /^Allow / }).click();
+  const refusal = page.locator('#authorize-root .notice.error', { hasText: 'scope may only list' });
+  const report = refusal.getByRole('button', { name: 'Report this error' });
+  await expect(report).toHaveAccessibleDescription(/nothing is sent until you agree/);
+  await expect(page.getByRole('button', { name: 'Report this error' })).toHaveCount(1);
+  await expect(offerOf(page)).toHaveCount(0);
+
+  const down = route => route.abort();
+  await page.route('https://subetha.us/**', down);
+  await report.click();
+  await dialogOf(page).getByRole('button', { name: 'Send report' }).click();
+  await expect(dialogOf(page)).toContainText("couldn't be sent");
+  await expect(dialogOf(page).getByRole('button', { name: 'Copy' })).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), dialogOf(page).getByRole('button', { name: 'Save as a file' }).click()]);
+  const saved = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(relay.reports).toEqual([]);
+
+  await page.unroute('https://subetha.us/**', down);
+  const text = await sendReport(page, relay);
+  expect(JSON.parse(text)).toEqual(saved);
+  expect(saved.steps).toContainEqual(expect.objectContaining({ what: 'asked for consent', detail: { app: 'not known here', target: 'a built-in site', dba_scopes: 'offline_access', other_scopes: 1, dba_scopes_not_offered: 'none', other_scopes_not_offered: 1 } }));
+  expect(text).not.toMatch(/planted/i);
+  for (const secret of [app.client_id, owner, 'hashbin']) expect(text).not.toContain(secret);
+  await dialogOf(page).getByRole('button', { name: 'Close' }).click();
+  await expect(refusal).toContainText(`The number is ${saved.id}`);
 });
 
 test('an enrollment ticket in the address, credentials, codes and passkey data are never in a report', async ({ page, request }) => {

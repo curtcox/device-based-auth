@@ -15,6 +15,8 @@ import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
 import { reverifyNotice } from './dashboard-reverify.js';
 import { errorNotice } from './errors.js';
+import { reportable } from './report-offer.js';
+import { noteAppRequest, noteSiteRequest } from './consent-report.js';
 import { deviceConsent } from './authorize-device.js';
 import { joinAccount } from './pair-new.js';
 import { sitePicker } from './authorize-audiences.js';
@@ -37,6 +39,9 @@ const query = new URLSearchParams(location.search);
 const request = Object.fromEntries(PARAMS.filter(p => query.has(p)).map(p => [p, query.get(p)]));
 
 const seconds = n => n % 60 === 0 ? `${n / 60} minute${n === 60 ? '' : 's'}` : `${n} seconds`;
+/** A refusal, with the offer to report it beside it when this server takes reports. */
+const refused = error => reportable(errorNotice(error), error);
+const refusedBecause = (why, error) => replace(root, reportable(notice('error', why), error));
 let waiting = null;
 /** Monthly limits (site → dollars) an earlier consent gave this client; null until the server has said. */
 let currentLimits = null;
@@ -150,7 +155,7 @@ function decider(out, extra = () => ({}), answered = () => {}) {
     } catch (error) {
       replace(out, error.code === 'reverification_required'
         ? reverifyNotice({ what: 'Allowing this needs a sign-in or confirmation from the last 10 minutes.', retry: () => decide(approve) })
-        : errorNotice(error));
+        : refused(error));
       for (const b of root.querySelectorAll('button')) b.disabled = false;
     }
   };
@@ -212,8 +217,10 @@ function limitField(site) {
 async function loadClient() {
   const query = `client_id=${encodeURIComponent(request.client_id)}${request.resource ? `&resource=${encodeURIComponent(request.resource)}` : ''}`;
   const client = await api(`/oauth/client?${query}`, { auth: false }).catch(error => ({ error }));
-  if (client.error) { replace(root, notice('error', 'This app registration is not valid. Ask the app to connect again.')); return null; }
-  if (!client.redirect_uris.some(r => redirectMatches(r, request.redirect_uri))) { replace(root, notice('error', `The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`)); return null; }
+  if (client.error) { refusedBecause('This app registration is not valid. Ask the app to connect again.', client.error); return null; }
+  const asked = (request.scope || '').split(' ').filter(Boolean);
+  noteAppRequest(client, asked, isOidcSignIn(client, asked) ? [] : askedScopes(client, client.connector).unknown);
+  if (!client.redirect_uris.some(r => redirectMatches(r, request.redirect_uri))) { refusedBecause(`The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`); return null; }
   return client;
 }
 
@@ -314,7 +321,7 @@ async function appConsent() {
       appIntro(client, site),
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),
-      unknown.length ? notice('error', 'This request names permissions that do not exist and will be refused.') : null,
+      unknown.length ? reportable(notice('error', 'This request names permissions that do not exist and will be refused.')) : null,
       sites.el,
       h('p', { class: 'small', id: 'data-destination' }, `What it reads there goes to ${client.client_name}.`),
       limits.length ? [h('h3', {}, 'It may spend'), h('div', { id: 'connector-limits', class: 'stack' }, limits.map(l => l.el))] : null,
@@ -366,7 +373,7 @@ function notThisAccount() {
 
 /** The code for another device, before the consent page; also what a site gets with prompt=select_account. */
 function chooseAccount() {
-  const ask = () => consent().catch(error => replace(root, errorNotice(error)));
+  const ask = () => consent().catch(error => replace(root, refused(error)));
   const box = h('div', { class: 'stack' });
   replace(root, h('div', { class: 'panel', id: 'choose-account' }, h('h2', {}, 'Use the account on your other device'), box,
     signedInAccounts().length > 1 ? signedInHere() : null,
@@ -411,9 +418,11 @@ async function consent() {
     api(`/api/v1/audiences/${encodeURIComponent(request.client_id)}`, { auth: false }).catch(error => ({ error })),
     api('/api/v1/whoami')
   ]);
-  if (client.error) { replace(root, notice('error', `Unknown site “${request.client_id}”. It has to register as an audience before it can use Sign in with devicebasedauth.org.`)); return; }
-  if (!client.redirect_uris?.includes(request.redirect_uri)) { replace(root, notice('error', `The return address ${request.redirect_uri} is not registered for ${client.name}. For your safety you will not be sent there.`)); return; }
-  await signInConsent(client, me, (request.scope || 'openid').split(' ').filter(Boolean));
+  if (client.error) { refusedBecause(`Unknown site “${request.client_id}”. It has to register as an audience before it can use Sign in with devicebasedauth.org.`, client.error); return; }
+  const scopes = (request.scope || 'openid').split(' ').filter(Boolean);
+  noteSiteRequest(client, scopes);
+  if (!client.redirect_uris?.includes(request.redirect_uri)) { refusedBecause(`The return address ${request.redirect_uri} is not registered for ${client.name}. For your safety you will not be sent there.`); return; }
+  await signInConsent(client, me, scopes);
 }
 
 /** Did the site ask to let the person pick another account (OpenID Connect's prompt=select_account)? */
@@ -437,7 +446,7 @@ async function boot() {
   if (mode) return choosesAccount() && !request.sub ? chooseAccount() : consent();
   const leave = request.sub && site ? goBack(site, request, follow) : null;
   replace(root, h('p', {}, request.client_id.startsWith(MCP_PREFIX) ? 'An app wants to use your devicebasedauth.org account.' : `${request.client_id} wants you to sign in with devicebasedauth.org.`), accountAsked(request, query.get('login_hint')), leave);
-  await renderSignIn($('#authorize-sign-in'), { title: other ? `${request.client_id} asks for one account` : 'Sign in first', other, only: 'can sign in there from here', site: site?.name, hint: query.get('login_hint'), onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, errorNotice(error))); } });
+  await renderSignIn($('#authorize-sign-in'), { title: other ? `${request.client_id} asks for one account` : 'Sign in first', other, only: 'can sign in there from here', site: site?.name, hint: query.get('login_hint'), onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, refused(error))); } });
 }
 
-boot().catch(error => replace(root, errorNotice(error)));
+boot().catch(error => replace(root, refused(error)));

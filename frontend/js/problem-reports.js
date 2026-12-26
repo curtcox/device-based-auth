@@ -8,8 +8,9 @@ import { Reporter, offerReport, openReportDialog, watchErrors } from '/vendor/su
 import { broke, createRecorder, recordingFetch } from '/lib/problem-recorder.js';
 import { authMode, getConfig, localUser } from './auth.js';
 import { onErrorShown } from './errors.js';
-import { h, $ } from './html.js';
+import { h, $, replace } from './html.js';
 import { withHelp } from './help.js';
+import { connectReports } from './report-offer.js';
 
 /** This page's address, with or without the .html that Cloudflare leaves off. */
 const PAGE = location.pathname.replace(/\.html$/, '');
@@ -36,8 +37,11 @@ const dialog = { readers: `the people who run ${location.host}`, days: 30 };
 let ready = false;
 let waiting = false;
 let signedInAs = null;
+/** The place of the offer beside the newest error, until its report is sent. */
+let offered = null;
 
 function offer() {
+  if (offered?.isConnected) return;
   if (ready) offerReport(recorder.reporter, dialog);
   else waiting = true;
 }
@@ -60,7 +64,7 @@ globalThis.fetch = recordingFetch({
 const ownId = element => (/^[a-z]+(?:-[a-z]+){0,4}$/.test(element?.id ?? '') ? element.id : 'unnamed');
 document.addEventListener('click', event => {
   const button = event.target.closest?.('button, a.button');
-  if (button && button.id !== 'report-problem') recorder.step('pressed', { button: ownId(button), form: button.form ? ownId(button.form) : null });
+  if (button && button.id !== 'report-problem' && !button.closest('.report-offer')) recorder.step('pressed', { button: ownId(button), form: button.form ? ownId(button.form) : null });
 }, true);
 document.addEventListener('submit', event => recorder.step('submitted', { form: ownId(event.target) }), true);
 
@@ -70,10 +74,36 @@ function addButton() {
   $('.site-footer .bar').append(withHelp(button, 'Tells the people who run this site what went wrong. You see exactly what would be sent first, and nothing is sent until you agree.'));
 }
 
-getConfig().then(({ problem_reports: settings, git_sha: release }) => {
+const configured = getConfig().then(({ problem_reports: settings, git_sha: release }) => {
   ready = recorder.configure(settings, release);
   if (!ready) return;
   dialog.days = settings.days;
   addButton();
   if (waiting) offer();
 }, () => { /* the page itself says it could not load; without the configuration there is nowhere to report to */ });
+
+/** The offer inside an error's own notice; once a report is sent, its number, which outlives the dialog. */
+function drawOffer(place) {
+  const report = async () => {
+    const number = await openReportDialog(recorder.reporter, dialog);
+    if (!number) return;
+    offered = null;
+    replace(place, h('span', { tabindex: '-1' }, 'Reported. The number is ', h('strong', { class: 'mono' }, number), '. Quote it to ask about this, or to have the report deleted.'));
+    place.firstChild.focus();
+  };
+  replace(place, withHelp(h('button', { type: 'button', class: 'secondary small', onclick: report }, 'Report this error'),
+    'Tells the people who run this site, and gives you a number to quote. You see exactly what would be sent first, and nothing is sent until you agree.'));
+}
+
+/** Where to put the offer for an error, or for a refusal of the page's own (null). It replaces the one in the corner. */
+function beside(error) {
+  if (error) { recorder.error(error); if (!broke(error, inCeremony())) return null; }
+  offered?.remove();
+  document.querySelector('[data-subetha-report=offer]')?.remove();
+  waiting = false;
+  const place = h('div', { class: 'report-offer' });
+  offered = place;
+  configured.then(() => { if (ready && offered === place) drawOffer(place); });
+  return place;
+}
+connectReports({ note: recorder.step, beside });

@@ -25,7 +25,7 @@
 <li><a href="#operators">Turning reports on</a></li>
 </ol></nav>
 <div class="docs-body">
-<p>Press <strong>Report a problem</strong> at the bottom of the <a href="/app.html">dashboard</a> or of the page you sign in, sign up, approve, recover or pair a device on, or accept the offer the page makes after something breaks. It works signed out. If there is no button, this server takes no reports.</p>
+<p>Press <strong>Report a problem</strong> at the bottom of the <a href="/app.html">dashboard</a> or of the page you sign in, sign up, approve, recover or pair a device on, or accept the offer the page makes after something breaks. When a site or an app is refused on the consent page, the offer is beside the error, and so is the report’s number once you have sent it. It works signed out. If there is no button, this server takes no reports.</p>
 <section id="holds">
 <h2>What a report holds</h2>
 <ul>
@@ -33,6 +33,7 @@
 <li>the last steps you took, by fixed names: which button you pressed, and whether you were signed in with a device or a sign-in provider</li>
 <li>the requests the page made to this site: the route without ids or names, how it ended, its error code and Cloudflare's request id</li>
 <li>errors: their kind, code and place in the program, not their text</li>
+<li>on the consent page: which app known to devicebasedauth.org asked, whether it asked for devicebasedauth.org itself, a built-in site or a registered one, which of devicebasedauth.org’s own scopes it named, and how many others, without saying what they or the site are called</li>
 <li>what you write yourself</li>
 </ul>
 <p>It never holds credentials, keys, enrollment requests, recovery or pairing codes, passkey data, or the part of a link after <code>#</code>. Those are not recorded, and ones you type are removed when they can be recognized. Nor does it hold your account id, or the names of your devices, sites and roles, unless you type them. Ordinary words cannot be recognized as private, so read the report before you send it.</p>
