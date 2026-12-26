@@ -17,7 +17,7 @@ import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { signToken, verifyToken, digest, deriveValue } from '../auth/tokens.js';
-import { KEY_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT } from '../auth/scopes.js';
+import { KEY_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT, actionScopes } from '../auth/scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
 import { signJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName } from '../services/issuer.js';
@@ -169,7 +169,7 @@ export function emaClient(client, redirectUri) {
  * narrow what was approved).
  */
 export function mcpScopes(scope, { ema = false } = {}) {
-  const asked = String(scope ?? '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
+  const asked = actionScopes(scope);
   if (!asked.length) return [...MCP_DEFAULT_SCOPES];
   assert(asked.every(s => KEY_SCOPES.includes(s) || (ema && s === EMA_SCOPE)), 'invalid_scope', `scope may only list ${KEY_SCOPES.join(', ')}`);
   return [...new Set(asked)];

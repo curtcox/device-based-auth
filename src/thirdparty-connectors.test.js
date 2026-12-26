@@ -52,6 +52,12 @@ describe('connectors for registered audiences', () => {
     const result = await portal().authenticate(bearer(tokens.body.access_token));
     expect(result).toMatchObject({ ok: true, kind: 'connector', userId: 'portal-alice', scopes: ['reports:read'] });
 
+    // ChatGPT adds the sign-in scopes discovery lists: left out, and the answer says what was granted.
+    const added = await connect(MCP, 'openid email offline_access portal:reports:read');
+    expect(added.body).toMatchObject({ scope: 'portal:reports:read', refresh_token: expect.stringMatching(/^dbar_/) });
+    expect(decodeJws(added.body.access_token).payload.grants).toEqual([expect.objectContaining({ actions: ['portal:reports:read'] })]);
+    expect((await connect(MCP, 'email portal:reports:delete')).body.code).toBe('invalid_scope');
+
     // Wider actions need a new consent; the refresh token keeps working for the site.
     const wider = await connect(MCP, 'reports:read reports:submit offline_access');
     expect(wider.body.scope).toBe('portal:reports:read portal:reports:submit');

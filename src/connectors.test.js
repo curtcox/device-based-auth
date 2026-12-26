@@ -83,6 +83,17 @@ describe('connector records', () => {
     expect(decodeJws(own.body.access_token).payload.svc).toBeUndefined();
   });
 
+  it('leaves out the sign-in scopes ChatGPT adds from our metadata, and still refuses an unknown one', async () => {
+    const chatgpt = (resource, scope) => connect(resource, scope, CHATGPT, CHATGPT_CB);
+    const asked = await chatgpt('https://hashbin.org/mcp', 'openid profile email device balance:read offline_access');
+    expect(asked.status).toBe(200);
+    expect(asked.body.scope).toBe('hashbin:balance:read');
+    // Only sign-in scopes: the read-only default, as when it asks for nothing.
+    expect((await chatgpt('https://cronly.org/mcp', 'openid profile')).body.scope).toBe((await connect('https://cronly.org/mcp')).body.scope);
+    expect((await chatgpt(`${ORIGIN}/mcp`, 'openid profile account:read')).body.scope).toBe('account:read');
+    expect((await chatgpt('https://hashbin.org/mcp', 'profile everything:write')).body.code).toBe('invalid_scope');
+  });
+
   it('refresh rotates; an old refresh token revokes the whole record, which sites see in the status list', async () => {
     const tokens = await connect('https://hashbin.org/mcp', 'balance:read');
     await connect('https://cronly.org/mcp', 'read');

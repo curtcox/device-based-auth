@@ -5,7 +5,7 @@ import { price } from '../utils/pricing.js';
 import { signToken, verifyToken, digest } from '../auth/tokens.js';
 import { sha256b64u, signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
-import { KEY_SCOPES, EMA_SCOPE } from '../auth/scopes.js';
+import { KEY_SCOPES, EMA_SCOPE, SIGN_IN_SCOPES } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { mcpResource } from '../auth/mcp-token.js';
 import { mcpClient, mcpScopes, namedAudiences, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
@@ -26,7 +26,7 @@ import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 
 export const CODE_SECONDS = 60;
 const TOKEN_SECONDS = 600;
-export const SCOPES = ['openid', 'profile', 'device', ...PERSONAL_SCOPES];
+export const SCOPES = SIGN_IN_SCOPES;
 
 /**
  * OpenID Connect discovery, also served as OAuth authorization-server metadata (RFC 8414) for MCP

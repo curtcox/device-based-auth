@@ -17,6 +17,7 @@ import { siteDiscovery } from './site-discovery.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { signConnectorToken } from '../../packages/verify/src/issuer.js';
 import { flagEnabled } from '../providers/registry.js';
+import { actionScopes } from '../auth/scopes.js';
 import { knownClientByCimd } from '../auth/known-clients.js';
 import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
@@ -74,14 +75,14 @@ function defaultConnectorActions(site) {
 
 /**
  * The site actions an authorization asks for. Scope values may be full actions
- * ("hashbin:content:write") or the site's own names ("content:write"); `openid` and
- * `offline_access` are ignored, and none means the read-only default. Sign-in is never granted.
+ * ("hashbin:content:write") or the site's own names ("content:write"); `offline_access` and the
+ * sign-in scopes are ignored (actionScopes), and none means the read-only default. Sign-in is never granted.
  */
 export function connectorActions(site, scope) {
-  const asked = String(scope ?? '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
+  const allowed = new Set(site.catalog.map(e => e.action).filter(a => a !== `${site.namespace}:session`));
+  const asked = actionScopes(scope, s => allowed.has(`${site.namespace}:${s}`));
   if (!asked.length) return defaultConnectorActions(site);
   const full = asked.map(s => s.startsWith(`${site.namespace}:`) ? s : `${site.namespace}:${s}`);
-  const allowed = new Set(site.catalog.map(e => e.action).filter(a => a !== `${site.namespace}:session`));
   assert(full.every(a => allowed.has(a)), 'invalid_scope', `scope may only list ${site.name} actions: ${[...allowed].map(a => a.slice(site.namespace.length + 1)).join(', ')}`);
   return [...new Set(full)];
 }
@@ -123,7 +124,7 @@ export function connectorBudgets(budgets, sites) {
  */
 export function gatewayActions(scope, env) {
   const offered = connectorSites(env);
-  const asked = String(scope ?? '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
+  const asked = actionScopes(scope);
   if (!asked.length) return offered.map(({ site }) => ({ site: site.name, actions: defaultConnectorActions(site) }));
   const ofSite = site => asked.filter(a => a.startsWith(`${site.namespace}:`));
   assert(asked.every(a => offered.some(({ site }) => a.startsWith(`${site.namespace}:`))), 'invalid_scope', `gateway scopes are site actions such as hashbin:content:write (sites: ${offered.map(s => s.site.name).join(', ')})`);

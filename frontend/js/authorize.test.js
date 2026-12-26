@@ -177,6 +177,14 @@ describe('an app that asks to use the account', () => {
     expect(text()).toContain('will be refused');
   });
 
+  it('leaves out the sign-in scopes some apps add, which are no permissions', async () => {
+    const { text } = await start(connects());
+    const named = shown('#app-scopes').textContent;
+    const added = await start({ ...connects(), request: { ...connects().request, scope: 'openid profile email paste:read offline_access' } });
+    expect(shown('#app-scopes').textContent).toBe(named);
+    expect(text() + added.text()).not.toContain('will be refused');
+  });
+
   it('connects at once when the owner allowed it before', async () => {
     const { address } = await start({ ...connects({ [AUTHORIZE]: { redirect: 'https://helper.example/cb?code=again' } }), until: '#authorize-root .notice.info' });
     await goes(address, 'https://helper.example/cb?code=again');
