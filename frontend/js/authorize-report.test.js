@@ -66,7 +66,7 @@ describe('a refused consent', () => {
     await vi.waitFor(() => expect(text()).toContain(NUMBER));
     const [{ report, text: whole }] = sent;
     expect(report.steps.find(step => step.what === 'asked for consent').detail).toEqual({
-      app: 'chatgpt', target: 'a registered site', dba_scopes: 'openid, email, offline_access', other_scopes: 2, dba_scopes_not_offered: 'none', other_scopes_not_offered: 1
+      app: 'chatgpt', target: 'a registered site', own_scopes: 'openid, email, offline_access', other_scopes: 2, own_scopes_not_offered: 'none', other_scopes_not_offered: 1
     });
     expect(report.requests).toContainEqual(expect.objectContaining({ method: 'POST', path: '/oauth/authorize', status: 400, code: 'invalid_scope' }));
     expect(report.errors).toContainEqual(expect.objectContaining({ message: 'HTTP 400 invalid_scope' }));
@@ -112,10 +112,10 @@ it('tells the kinds of request apart, and names DBA’s own scopes without a col
   noteSiteRequest({ first_party: true }, ['openid', 'planted']);
   noteSiteRequest({ name: 'planted.example' }, ['openid']);
   expect(noted).toEqual([
-    { app: 'not known here', target: 'devicebasedauth.org', dba_scopes: 'credentials.read', other_scopes: 1, dba_scopes_not_offered: 'none', other_scopes_not_offered: 1 },
-    expect.objectContaining({ target: 'the gateway', dba_scopes: 'none', other_scopes: 0 }),
-    expect.objectContaining({ app: 'claude', target: 'a built-in site', dba_scopes: 'ema_issuer.manage', dba_scopes_not_offered: 'ema_issuer.manage' }),
-    expect.objectContaining({ app: 'none', target: 'a built-in site', dba_scopes: 'openid', other_scopes: 1 }),
+    { app: 'not known here', target: 'devicebasedauth.org', own_scopes: 'credentials.read', other_scopes: 1, own_scopes_not_offered: 'none', other_scopes_not_offered: 1 },
+    expect.objectContaining({ target: 'the gateway', own_scopes: 'none', other_scopes: 0 }),
+    expect.objectContaining({ app: 'claude', target: 'a built-in site', own_scopes: 'ema_issuer.manage', own_scopes_not_offered: 'ema_issuer.manage' }),
+    expect.objectContaining({ app: 'none', target: 'a built-in site', own_scopes: 'openid', other_scopes: 1 }),
     expect.objectContaining({ target: 'a registered site' })
   ]);
 });

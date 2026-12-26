@@ -134,7 +134,7 @@ test('a refused consent is reported beside its error: saved when SubEtha cannot 
   await page.unroute('https://subetha.us/**', down);
   const text = await sendReport(page, relay);
   expect(JSON.parse(text)).toEqual(saved);
-  expect(saved.steps).toContainEqual(expect.objectContaining({ what: 'asked for consent', detail: { app: 'not known here', target: 'a built-in site', dba_scopes: 'offline_access', other_scopes: 1, dba_scopes_not_offered: 'none', other_scopes_not_offered: 1 } }));
+  expect(saved.steps).toContainEqual(expect.objectContaining({ what: 'asked for consent', detail: { app: 'not known here', target: 'a built-in site', own_scopes: 'offline_access', other_scopes: 1, own_scopes_not_offered: 'none', other_scopes_not_offered: 1 } }));
   expect(text).not.toMatch(/planted/i);
   for (const secret of [app.client_id, owner, 'hashbin']) expect(text).not.toContain(secret);
   await dialogOf(page).getByRole('button', { name: 'Close' }).click();

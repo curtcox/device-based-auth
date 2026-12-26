@@ -122,7 +122,7 @@ the detail.
     Deployment.md §7a; it shows after the next deploy. One topic for all the public apps (subetha ^diag-owner-topics). Then send one from a page and read it by its number.
   - [x] Make a refused consent easy to report and to trace ^reports-consent who:claude needs:js,tests done:2026-12-26
     Put the offer beside the error. Add which known client asked, whether for DBA, a built-in or a registered site, and the scopes DBA itself defines; only count the others. Never codes, state, PKCE values, tokens, account ids, site names or addresses: plant each in a test. If SubEtha cannot be reached, say it was not sent and offer Copy and Save; the number in the saved file still finds it if it is sent later.
-    The offer is inside the error's notice on the consent page, one at a time, and the number stays there (frontend/js/report-offer.js). consent-report.js adds the app, the kind of place and DBA's scopes, and counts the rest, also those not offered. authorize-report.test.js plants names, addresses, state, nonce, challenge and account ids; problem-reports.spec.js saves one while SubEtha is down and sends it after under the same number. Shown only once ^reports-on is done.
+    Inside the error's notice, one at a time; the number stays there. Tests: authorize-report.test.js, problem-reports.spec.js. Shown once ^reports-on is done.
 - [ ] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external
   SubEtha's client is on its main and live, 2026-12-23.
 - [ ] Add a device by pointing it at one you have ^pair-devices

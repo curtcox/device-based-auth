@@ -25,11 +25,12 @@ export function noteSiteRequest(client, asked) {
 
 function noteRequest({ app, target, ours, asked, refused }) {
   const own = new Set([...OWN_SCOPES, ...ours]);
-  // With a dot, because the reports client takes "credentials:read" for a secret and its value.
+  // With a dot, because the reports client takes "credentials:read" for a secret and its value, and
+  // own_, because it takes a long word after dba_ for a key.
   const named = scopes => [...new Set(scopes)].filter(scope => own.has(scope)).map(scope => scope.replace(':', '.')).join(', ') || 'none';
   const counted = scopes => new Set(scopes.filter(scope => !own.has(scope))).size;
   noteForReport('asked for consent', {
-    app, target, dba_scopes: named(asked), other_scopes: counted(asked),
-    dba_scopes_not_offered: named(refused), other_scopes_not_offered: counted(refused)
+    app, target, own_scopes: named(asked), other_scopes: counted(asked),
+    own_scopes_not_offered: named(refused), other_scopes_not_offered: counted(refused)
   });
 }
