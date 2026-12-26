@@ -230,7 +230,9 @@ const isOidcSignIn = (client, rawScopes) => client.oidc_capable && !request.reso
 function askedScopes(client, site) {
   const known = site ? site.actions : client.scopes;
   const bare = s => site && s.startsWith(`${site.namespace ?? site.site.split('.')[0]}:`) ? s.slice(s.indexOf(':') + 1) : s;
-  const asked = (request.scope || '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access').map(bare);
+  // Sign-in scopes are no permissions of an app: the server leaves them out too (actionScopes, src/auth/scopes.js).
+  const signIn = s => s === 'openid' || s === 'offline_access' || (SCOPE_TEXT[s] && !known[s]);
+  const asked = (request.scope || '').split(' ').filter(s => s && !signIn(s)).map(bare);
   const scopes = asked.length ? asked : site ? site.default_actions : client.default_scopes;
   return { known, scopes, unknown: scopes.filter(s => !known[s]) };
 }

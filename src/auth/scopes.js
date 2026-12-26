@@ -17,6 +17,18 @@ export const USER_SCOPES = Object.freeze(Object.keys(DBA_SCOPES));
 export const EMA_SCOPE = 'ema_issuer:manage';
 export const EMA_SCOPE_TEXT = 'Let Claude register your Claude organization as a trusted sign-in issuer (Enterprise Managed Auth), so Claude can reconnect the AI clients you already connected without asking you each time.';
 
+/** The scopes of a sign-in (OpenID Connect): who the person is, never what an app may do. */
+export const SIGN_IN_SCOPES = Object.freeze(['openid', 'profile', 'device', 'email', 'github']);
+
+/**
+ * What an app asks to do, from its `scope` parameter. Some clients (ChatGPT) add the sign-in scopes our
+ * metadata lists to whatever a site asks for; an app gets no sign-in, so those are left out rather
+ * than refused (RFC 6749 §3.3), and the token answer names what was granted. One that is also an action of
+ * the site (`offered`) stays.
+ */
+export const actionScopes = (scope, offered = () => false) => String(scope ?? '').split(' ')
+  .filter(s => s && s !== 'openid' && s !== 'offline_access' && (!SIGN_IN_SCOPES.includes(s) || offered(s)));
+
 /** What an API key or connected app may hold: a leaked one must not be able to make or revoke keys. */
 export const KEY_SCOPES = Object.freeze(USER_SCOPES.filter(scope => scope !== 'keys:write'));
 
