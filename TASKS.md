@@ -292,7 +292,8 @@ the detail.
     Settled 2026-12-25: owner chose Clerk's free plan, and the second account stays signed in; design in todo/right_account.md
   - [x] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember done:2026-12-25
     Built 2026-12-25: a device of A approves as B and stays A's device (frontend/tests/right-account.spec.js). SDK 1.15.0 adds DBA.slots(). npm test 3291, Chromium 233 and iPhone 21 passed. Not pushed or deployed
-  - [/] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several
+  - [x] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several done:2026-12-25
+    frontend/js/right-account.test.js: 7 ways in x 5 starts against the real Worker, stores compared; breaking either check on purpose fails all 35. named-account.test.js read a field that does not exist, so its store checks were empty: fixed, and they hold. Real devices: ^ra-real
   - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
   - [ ] Two accounts in one browser on a real Mac and iPhone ^ra-real who:curt after:ra-several
     After ^ra-several is deployed. Steps: [device-checks.md](docs/ops/device-checks.md), check 10

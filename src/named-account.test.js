@@ -31,7 +31,7 @@ async function webhook(env, type, data) {
 }
 
 /** What the account's object has stored; undefined when nothing ever reached it. */
-const stored = (env, account) => env.ACCOUNTS.objects.get(account)?.storage.data;
+const stored = (env, account) => env.ACCOUNTS.objects.get(account)?.storage.rows;
 const open = (env, auth, headers) => call(env, 'POST', '/api/v1/account', { auth, headers });
 const securityEmail = async (env, auth) => (await call(env, 'GET', '/api/v1/account', { auth })).body.security_email_address;
 

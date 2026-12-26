@@ -1,6 +1,6 @@
 # Checks on a real iPhone and Mac
 
-For the owner: `^pair-real` (checks 1 to 6) and `^md-real-devices` (checks 5 to 9). The automated
+For the owner: `^pair-real` (checks 1 to 6), `^md-real-devices` (checks 5 to 9) and `^ra-real` (check 10). The automated
 tests cover these paths in Chromium and in WebKit at phone size, with stand-ins for Google, GitHub,
 the camera and the passkey. What only real devices can show: the camera, the Home Screen app's
 separate storage, passkeys syncing through iCloud, and real Google and GitHub sign-ins.
@@ -147,6 +147,31 @@ An app on the Home Screen has its own storage, so it is a separate device from S
 2. The Mac and the Home Screen app, if it is signed in, still work.
 3. Add the iPhone again as in check 2. **Expect:** it works at once.
 
+## 10. Two accounts in one browser
+
+Needs a second account, called B here: one from check 1, or a new one (free) made with a Google or GitHub
+sign-in that does not open the right account. Use Chrome on the Mac, signed in to the right account as its device.
+
+1. In a terminal, ask for a credential from account B, whose id is on its Account page (use B's id for `ACCOUNT_B`):
+
+   ```bash
+   npx @devicebasedauth/cli --profile device-check-b enroll --account ACCOUNT_B --aud cronly.org --action cronly:read --name "Mac terminal B"
+   ```
+
+   Open the link it prints in Chrome. **Expect:** the page says that only account B can approve it, and that the right
+   account stays signed in. There is no **Approve** button.
+2. Press **Sign in with Google or GitHub** and pick the sign-in of the *right* account, if it has one, or any that
+   does not open B. **Expect:** "That is a different account" or "no account", still no **Approve**, and nothing new
+   in either account.
+3. Sign in with B's sign-in. **Expect:** you come back to the same request, now with **Approve**. Approve it.
+4. Open <https://devicebasedauth.org/app.html> in the same tab. **Expect:** B's dashboard, with **2 accounts are signed
+   in here** at the top. Open that and press **Use** beside the right account. **Expect:** its dashboard, with no signing in.
+5. Open a second tab, and use B in it. Reload both tabs. **Expect:** each keeps its own account.
+6. In that list press **Sign out** beside B. **Expect:** it asks first; then the right account is still signed in, its
+   **Devices** page still lists Chrome, and the other tab asks you to sign in to B.
+7. On the iPhone in Safari, repeat steps 1, 3 and 4 with a new request, which you open there. Signing in
+   leaves the page on a phone. **Expect:** it comes back to the request, as B.
+
 ## Afterwards
 
 - Under **Devices**, revoke what these checks left: private windows, the terminal, extra copies.
@@ -154,6 +179,10 @@ An app on the Home Screen has its own storage, so it is a separate device from S
 
   ```bash
   npx @devicebasedauth/cli --profile device-check revoke
+  ```
+
+  ```bash
+  npx @devicebasedauth/cli --profile device-check-b revoke
   ```
 
 - Tick the tasks when their checks pass, or tell Claude the number of the check that did not and what
@@ -165,4 +194,8 @@ An app on the Home Screen has its own storage, so it is a separate device from S
 
   ```bash
   npx tasklines done md-real-devices --note "Checks 5-9 of docs/ops/device-checks.md passed"
+  ```
+
+  ```bash
+  npx tasklines done ra-real --note "Check 10 of docs/ops/device-checks.md passed"
   ```
