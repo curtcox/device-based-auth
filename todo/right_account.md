@@ -1,8 +1,8 @@
 # Sign in to the account asked for, or to none
 
 Status: **in progress since 2026-12-24; `^ra-cli`, `^ra-server`, `^ra-sdk`, `^ra-pages`,
-`^ra-grantors`, `^ra-links`, `^ra-site` and `^ra-remember` are built; `^ra-several-design` is drafted and waits for
-the owner's two answers (end of its section).** Written to be picked up cold. Tasks: `^right-account` and its
+`^ra-grantors`, `^ra-links`, `^ra-site` and `^ra-remember` are built; `^ra-several-design` is settled
+(2026-12-25).** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
 
@@ -143,7 +143,7 @@ unchanged: programs read its token as the rest of the fragment, and that token a
 server lets join. The joined summary's `links` name no account yet: they are DBA's side of the
 `dba-site/1` contract the sibling sites share.
 
-### `^ra-clerk-several`: what Clerk allows (researched 2026-12-25; the owner decides)
+### `^ra-clerk-several`: what Clerk allows (researched 2026-12-25; the owner stays on the free plan)
 
 - **Clerk supports it, on a paid plan.** "Simultaneous sessions" is not in the free Hobby plan; Pro includes it, at
   $25 a month, or $20 a month billed yearly ([pricing](https://clerk.com/pricing), read 2026-12-25). Development
@@ -158,7 +158,7 @@ server lets join. The joined summary's `links` name no account yet: they are DBA
   account, and one Clerk session beside them, with nothing from Clerk. Pro adds one case: two accounts
   signed in with Google or GitHub at once, neither of them with this browser as a device.
 
-### `^ra-several-design`: several accounts in one browser (draft 2026-12-25, waiting for the owner)
+### `^ra-several-design`: several accounts in one browser (settled 2026-12-25)
 
 **The case to serve first** (the owner, 2026-12-25): a browser that is a device of A opens an approval link for B.
 It approves as B, and is still a device of A afterwards. Today the page offers a private window, or leaving A.
@@ -192,8 +192,8 @@ time. If it is not, the page says so and shows the sign-in panel held to it, wit
 | "Use a device you already have" (pairing) | B gets its own slot | B gets its own slot; A's sign-in stays |
 | Google or GitHub | B's sign-in stands beside A's device | It replaces A's sign-in. The button says so, and offers to make this browser a device of A first. With Clerk Pro both stay |
 
-- After a request, B stays signed in until its owner signs out or Clerk's session ends (7 days at most). *The
-  alternative is the older fallback: B's sign-in is used for one request and then ended.* See the questions below.
+- After a request, B stays signed in until its owner signs out or Clerk's session ends (7 days at most). Every page
+  shows the accounts signed in here, and one press signs out of just one.
 - `pair.html` adds. "Move this browser" stays for a browser that is in the wrong account: it adds, then signs
   out of the old one, with everything `^pair-switch` says and checks before that.
 - "Confirm with Google or GitHub" for a device of A needs a fresh Clerk session, so without Pro it ends B's Google or
@@ -221,12 +221,10 @@ approval, sign-in (`authorize.html`), dashboard and pairing pages. `frontend/doc
 
 **Not covered:** merging accounts, and the CLI, which has profiles.
 
-**For the owner to settle** (the recommendation first):
-
-1. Stay on Clerk's free plan, with one Google or GitHub sign-in at a time beside any number of devices; or pay for Pro
-   ($25 a month). Nothing in this design has to be redone if Pro comes later.
-2. Keep B signed in after the request, as §2 decision 2 reads; or end a Google or GitHub sign-in made for one
-   request once that is answered. Ending it leaves less behind and asks for a sign-in every time.
+**What the owner decided (2026-12-25).** Stay on Clerk's free plan: one Google or GitHub sign-in at a time, beside
+any number of devices. Keep the second account signed in until its owner signs out of it. Anyone using the browser
+can then use both accounts, so it must be easy to see which are signed in and to sign out of just one. Turning on
+Clerk Pro later adds sessions and redoes nothing.
 
 ### `^ra-several`: build it
 
