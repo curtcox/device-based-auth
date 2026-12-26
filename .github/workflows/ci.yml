@@ -135,6 +135,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx vitest run packages/verify packages/cli
+  cloud-setup:
+    # What prepares a Claude Code cloud session (docs/ops/cloud-sessions.md), in a bare Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 10
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl ca-certificates python3-pip
+      - uses: actions/checkout@v7
+      - run: bash scripts/cloud-setup.sh
+      # As a session starts, and then its first command.
+      - run: |
+          CLAUDE_ENV_FILE=/tmp/session-env bash scripts/cloud-session.sh
+          . /tmp/session-env
+          node scripts/check-cloud-setup.mjs
+        shell: bash
   plugin-hosts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -196,7 +211,7 @@ jobs:
           DBA_SAMPLES_OS_KEYCHAIN: '1'
   deploy:
     # Everything that tests the service has passed. The other jobs test published packages, client
-    # plugins and the iOS sample (scripts/workflow-gates.test.js lists them).
+    # plugins, cloud sessions and the iOS sample (scripts/workflow-gates.test.js lists them).
     needs: [verify, samples, conformance, e2e, joined-stack]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/deploy.yml

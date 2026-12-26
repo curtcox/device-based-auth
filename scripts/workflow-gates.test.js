@@ -9,8 +9,8 @@ const DEPLOY = readFileSync('.github/workflows/deploy.yml', 'utf8');
 const runs = text => [...text.matchAll(/^\s*- run: (.+)$/gm)].map(m => m[1].trim());
 const GATE = /^npm (?:test|run (?:lint|check:[\w-]+))$/;
 
-// Jobs about published packages, client plugins and the iOS sample: nothing the Worker serves.
-const NOT_HOLDING_A_DEPLOY = ['releases', 'node-22', 'plugin-hosts', 'ios-sample'];
+// Jobs about published packages, client plugins, cloud sessions and the iOS sample: nothing the Worker serves.
+const NOT_HOLDING_A_DEPLOY = ['releases', 'node-22', 'cloud-setup', 'plugin-hosts', 'ios-sample'];
 
 it('deploys a push only after every CI job that tests the service', () => {
   const jobs = [...CI.slice(CI.indexOf('\njobs:\n')).matchAll(/^ {2}([\w-]+):$/gm)].map(m => m[1]);

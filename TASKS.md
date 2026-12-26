@@ -321,10 +321,12 @@ the detail.
 
 - [ ] Work on these tasks from Claude Code cloud sessions ^cloud-sessions
   Owner request 2026-12-25. What cloud machines have, checked that day: https://code.claude.com/docs/en/cloud-environments.md (Ubuntu 24.04, 4 CPUs, 16 GB)
-  - [/] Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup who:claude needs:js,tests
+  - [x] Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup who:claude needs:js,tests done:2026-12-25
     Cloud has Node 22 and 24; package.json wants 26. Node 26 must also be first on PATH for later commands and hooks. Install what ci.yml does, within about 5 minutes so that it is cached; run the script in a CI job on ubuntu-24.04 so it cannot rot
+    scripts/cloud-setup.sh, cloud-session.sh, check-cloud-setup.mjs; how to: docs/ops/cloud-sessions.md. Tried in a bare Ubuntu 24.04 behind a proxy with the cloud's documented limits: 77 s, all six checks pass. Not yet tried in a real cloud session (^cloud-try)
   - [ ] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup
     At claude.ai/code: use the script of ^cloud-setup, and add Playwright's download host (cdn.playwright.dev) to the allowed domains, which the default list lacks. No production secrets: the tests need none
+    Steps, ready to paste: [cloud-sessions.md](docs/ops/cloud-sessions.md). Push ^cloud-setup's commit first
   - [ ] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide
     AGENTS.md says push to main; main has no protection and the cloud does not limit branches. Recommended: a branch and a pull request, except changes to TASKS.md alone, which do not deploy. A GitHub ruleset would enforce it, but for local pushes too
   - [ ] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env
