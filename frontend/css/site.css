@@ -172,6 +172,7 @@ svg.qr { display: block; width: 100%; max-width: 220px; height: auto; margin: 8p
 .notice.error { border-left-color: var(--danger); background: var(--danger-soft); }
 .notice > :first-child { margin-top: 0; }
 .notice > :last-child { margin-bottom: 0; }
+.report-offer:not(:empty) { margin-top: 10px; }
 .badge { display: inline-block; font-size: 0.78rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
 .badge-active, .badge-approved, .badge-allow, .badge-ok, .badge-valid { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 .badge-revoked, .badge-denied, .badge-deny, .badge-invalid { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
