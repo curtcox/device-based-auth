@@ -290,7 +290,7 @@ the detail.
   - [x] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several done:2026-12-25
     Drafted 2026-12-25 in the plan; waits for the owner's two answers at the end of its section, then settle and start ^ra-several
     Settled 2026-12-25: owner chose Clerk's free plan, and the second account stays signed in; design in todo/right_account.md
-  - [ ] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember
+  - [/] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember
   - [ ] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several
   - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
 - [ ] Declared but not wired: remove what nothing uses, and flag the next one ^unwired
