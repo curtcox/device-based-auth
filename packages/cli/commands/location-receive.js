@@ -8,6 +8,7 @@
 import { appendFile } from 'node:fs/promises';
 import { sealingKey, openSealed, parseSamples, SAMPLE_NAME } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
+import { pause } from '../pause.js';
 import { secondsOption } from '../args.js';
 import { qrText } from './local-qr.js';
 import { out, note, ensureDir, readTextFile, usableDevice } from './profile.js';
@@ -30,17 +31,17 @@ export function newSamples(text, existing) {
 }
 
 /** Poll the slot until the phone has sent, or the wait is over: the answer, or null. */
-async function waitForSamples(profile, device, id, { until, pause, now }) {
+async function waitForSamples(profile, device, id, { until, sleep, now }) {
   for (;;) {
     const answer = await profile.client.request('GET', `${PATH}/${encodeURIComponent(id)}`, { device });
     if (answer.status === 'received') return answer;
     if (now() >= until) return null;
-    await pause(Math.min(POLL_MS, Math.max(0, until - now())));
+    await sleep(Math.min(POLL_MS, Math.max(0, until - now())));
   }
 }
 
 /** `dba location receive [--wait SECONDS] [--file F]`. */
-export async function receiveSamples(profile, options, file, { pause = ms => new Promise(r => setTimeout(r, ms)), now = Date.now } = {}) {
+export async function receiveSamples(profile, options, file, { sleep = pause, now = Date.now } = {}) {
   const wait = secondsOption(options.wait, 'wait') ?? DEFAULT_WAIT_SECONDS;
   const device = await usableDevice(profile);
   const seal = await sealingKey();
@@ -49,7 +50,7 @@ export async function receiveSamples(profile, options, file, { pause = ms => new
   note(`Open this on the phone that holds the samples, and press "Send to the CLI" there (${opened.cost_microdollars} µ$ charged):\n\n${qrText(link)}\n`);
   out(link);
   note(`Waiting up to ${wait} seconds. Only this run can open what the phone sends: stopping it leaves the link useless.`);
-  const answer = await waitForSamples(profile, device, opened.id, { until: Math.min(now() + wait * 1000, opened.expires_at), pause, now });
+  const answer = await waitForSamples(profile, device, opened.id, { until: Math.min(now() + wait * 1000, opened.expires_at), sleep, now });
   if (!answer) throw new UsageError('Nothing arrived from the phone in time. Run dba location receive again for a new link.');
   let text;
   try { text = await openSealed(seal.privateJwk, answer.sealed); } catch { throw new UsageError('What arrived was not sealed to this run\'s key, so it was dropped. Run dba location receive again.'); }

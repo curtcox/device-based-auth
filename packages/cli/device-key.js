@@ -4,6 +4,7 @@
  */
 import { generateKeyPair, exportPublicJwk, importJwk, publicJwk, jwkThumbprint, createProof, inspectCredential, unb64u } from '@devicebasedauth/verify';
 import { UsageError } from './errors.js';
+import { pause } from './pause.js';
 import { TPM_BACKEND, TPM_PROTECTION, TPM_NAME, TPM_PARENT, tpmPublicJwk, tpmSigner } from './tpm.js';
 import { WINDOWS_TPM_BACKEND, WINDOWS_TPM_NAME } from './windows-tpm.js';
 import { powershellEncoded } from './powershell.js';
@@ -238,7 +239,7 @@ export async function saveDeviceKey(key, { mode = 'auto', secrets, now = new Dat
     const account = await jwkThumbprint(key.publicJwk);
     let saved = false;
     for (let attempt = 1; !saved && attempt <= attempts; attempt++) {
-      if (attempt > 1) await new Promise(resolve => setTimeout(resolve, retryDelayMs));
+      if (attempt > 1) await pause(retryDelayMs);
       try { saved = await secrets.save(account, key.privateJwk.d) && await secrets.load(account) === key.privateJwk.d; } catch { saved = false; }
     }
     if (saved) {

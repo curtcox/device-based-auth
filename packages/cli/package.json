@@ -1,10 +1,10 @@
 {
   "name": "@devicebasedauth/cli",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "dba: enroll devices, inspect, revoke and use devicebasedauth.org credentials from the command line",
   "type": "module",
   "bin": { "dba": "dba.js" },
-  "files": ["dba.js", "lib.js", "vault.js", "enhance.js", "mcp.js", "openai-usage.js", "openai-login.js", "errors.js", "args.js", "text.js", "approval-wait.js", "enrollment.js", "device-key.js", "client.js", "credentials.js", "gates.js", "curl.js", "account.js", "workload.js", "agent-keys.js", "windows-agent.js", "powershell.js", "tpm.js", "tpm-node.js", "windows-tpm.js", "relay.js", "server-check.js", "audiences-plan.js", "audiences-run.js", "problem-recorder.js", "problem-report.js", "vendor/", "commands/"],
+  "files": ["dba.js", "lib.js", "vault.js", "enhance.js", "mcp.js", "openai-usage.js", "openai-login.js", "errors.js", "args.js", "text.js", "approval-wait.js", "pause.js", "enrollment.js", "device-key.js", "client.js", "credentials.js", "gates.js", "curl.js", "account.js", "workload.js", "agent-keys.js", "windows-agent.js", "powershell.js", "tpm.js", "tpm-node.js", "windows-tpm.js", "relay.js", "server-check.js", "audiences-plan.js", "audiences-run.js", "problem-recorder.js", "problem-report.js", "vendor/", "commands/"],
   "engines": { "node": ">=22" },
   "dependencies": { "@devicebasedauth/verify": "0.3.1" },
   "optionalDependencies": { "@anthropic-ai/sdk": "^1.15.0" },

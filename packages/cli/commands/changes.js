@@ -1,6 +1,6 @@
 /** `dba changes` (^owner-approved-changes): ask the account owner to approve one exact change, and wait. */
-import { setTimeout as sleep } from 'node:timers/promises';
 import { UsageError } from '../errors.js';
+import { pause } from '../pause.js';
 import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS, approvalWindow } from '../approval-wait.js';
 import { relativeTime } from '../credentials.js';
@@ -14,23 +14,23 @@ const MIN_WINDOW = 60;
 export const describeChange = c => `${c.id}  ${c.status}${c.status === 'pending' ? ` (expires ${relativeTime(Math.floor(c.expires_at / 1000))})` : ''}  ${c.summary}${c.error ? `: ${c.error.message}` : ''}`;
 
 /** Read a change until the owner has decided and it is made, or `waitSeconds` pass. Each read is charged. */
-export async function waitForChange(client, auth, id, { waitSeconds, interval = 3, pause = sleep, now = Date.now }) {
+export async function waitForChange(client, auth, id, { waitSeconds, interval = 3, sleep = pause, now = Date.now }) {
   const until = now() + waitSeconds * 1000;
   for (let wait = interval; ; wait = Math.min(wait * 1.5, 30)) {
     const change = await client.request('GET', `${PATH}/${encodeURIComponent(id)}`, auth);
     if (!WAITING.includes(change.status) || now() >= until) return change;
-    await pause(Math.min(wait * 1000, Math.max(0, until - now())));
+    await sleep(Math.min(wait * 1000, Math.max(0, until - now())));
   }
 }
 
 /** Ask for a change, say where to approve it, and wait for the outcome. */
-export async function requestChange(profile, auth, { kind, params, waitSeconds = DEFAULT_APPROVAL_WAIT_SECONDS, pause, onAsked }) {
+export async function requestChange(profile, auth, { kind, params, waitSeconds = DEFAULT_APPROVAL_WAIT_SECONDS, sleep, onAsked }) {
   const made = await profile.client.request('POST', PATH, { ...auth, body: { kind, params, wait_seconds: Math.max(MIN_WINDOW, approvalWindow(waitSeconds)) } });
   await onAsked?.(made);
   note(`Asked the account owner: ${made.summary}.`);
   note(`Approve it at ${made.gate_request?.approve_url ?? made.approve_url}${made.gate_request?.approve_url ? ` or ${made.approve_url}` : ''}`);
   note(`Waiting (change ${made.id}). Stop at any time; \`dba changes show ${made.id}\` says what became of it.`);
-  return waitForChange(profile.client, auth, made.id, { waitSeconds, pause });
+  return waitForChange(profile.client, auth, made.id, { waitSeconds, sleep });
 }
 
 /** Print the outcome; the exit status is 0 when made, 3 while it still waits, and 1 otherwise. */

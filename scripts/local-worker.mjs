@@ -14,13 +14,19 @@ export async function portTaken(origin, variable) {
 }
 
 /**
+ * Where the Worker on `port` takes a debugger. Left to itself, wrangler looks for a free port, and two
+ * that start at the same moment find the same one: the second exits with "Address already in use".
+ */
+export const inspectorPort = port => port + 1000;
+
+/**
  * Start the Worker on `port`, its storage in `persistDir` and its money at the tally on `tallyPort`.
  * `vars` are extra Worker variables. Returns { child, origin, stop(), log() }.
  */
 export function startWorker({ port, persistDir, tallyPort, vars = {} }) {
   const origin = `http://localhost:${port}`;
   const all = { APP_ORIGIN: origin, ISSUER: origin, STATUS_ORIGIN: `${origin}/status`, ...vars };
-  const args = ['wrangler', 'dev', '--config', 'wrangler.local.toml', '--local', '--port', String(port), '--persist-to', persistDir,
+  const args = ['wrangler', 'dev', '--config', 'wrangler.local.toml', '--local', '--port', String(port), '--inspector-port', String(inspectorPort(port)), '--persist-to', persistDir,
     ...Object.entries(all).flatMap(([name, value]) => ['--var', `${name}:${value}`]), ...tallyVars(tallyPort)];
   // Its own process group, so stopping it also stops workerd underneath npx and wrangler.
   const child = spawn('npx', args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });

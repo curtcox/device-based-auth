@@ -1,6 +1,7 @@
 /** Gates and confirmation (task B7): `dba confirm`, `dba gates` and `dba approvals`. */
 import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError, ApiError } from '../errors.js';
+import { pause } from '../pause.js';
 import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { relativeTime, autoRenewEnabled } from '../credentials.js';
@@ -158,7 +159,7 @@ async function listApprovals(profile, device, options) {
     }
     for (const req of [...waiting, ...invites]) seen.add(req.id);
     if (!options.watch) return;
-    await new Promise(resolve => setTimeout(resolve, 5000));
+    await pause(5000);
   }
 }
 

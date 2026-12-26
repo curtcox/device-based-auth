@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// `dba location receive` against the real API; the test's pause plays the phone, sealing to the link's key.
+// `dba location receive` against the real API; the test's sleep plays the phone, sealing to the link's key.
 const held = vi.hoisted(() => ({ device: null }));
 vi.mock('./commands/profile.js', async original => ({ ...await original(), usableDevice: async () => held.device }));
 const { receiveSamples, newSamples } = await import('./commands/location-receive.js');
@@ -44,7 +44,7 @@ function phone(text) {
 it('adds the samples the phone sealed to this run, skipping ones it holds, and counts them by device', async () => {
   writeFileSync(file, `${JSON.stringify(sample(1, 'dev_a'))}\n`);
   const sent = [sample(1, 'dev_a'), sample(2, 'dev_a'), sample(3, 'dev_b', []), { at: 'x', inside: [] }, sample(4, 'dev_b', ['bad name'])].map(s => JSON.stringify(s)).join('\n');
-  expect(await receiveSamples(profile, { wait: '60' }, file, { pause: phone(sent) })).toBe(0);
+  expect(await receiveSamples(profile, { wait: '60' }, file, { sleep: phone(sent) })).toBe(0);
   expect(readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line).at)).toEqual([1, 2, 3]);
   expect(printed.join('')).toContain('Added 2 samples (1 from dev_a, 1 from dev_b)');
   expect(printed.join('')).toContain('▀');
@@ -52,14 +52,14 @@ it('adds the samples the phone sealed to this run, skipping ones it holds, and c
 
 it('gives up when nothing arrives, and refuses what was sealed to another key', async () => {
   let t = 0;
-  await expect(receiveSamples(profile, { wait: '6' }, file, { pause: async ms => { t += ms; }, now: () => t })).rejects.toThrow(UsageError);
+  await expect(receiveSamples(profile, { wait: '6' }, file, { sleep: async ms => { t += ms; }, now: () => t })).rejects.toThrow(UsageError);
   const forged = async () => {
     const link = printed.join('').match(/https?:\/\/\S+#receive=\S+/g).at(-1);
     const token = link.split('#receive=')[1].split('~')[0];
     const other = { kty: 'EC', crv: 'P-256', x: 'f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU', y: 'x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0' };
     await call(env, 'POST', '/api/v1/location-handoffs/upload', { body: { token, sealed: await sealTo(other, 'x') } });
   };
-  await expect(receiveSamples(profile, { wait: '60' }, file, { pause: forged })).rejects.toThrow('not sealed to this run');
+  await expect(receiveSamples(profile, { wait: '60' }, file, { sleep: forged })).rejects.toThrow('not sealed to this run');
 });
 
 it('counts new samples without trusting device names', () => {

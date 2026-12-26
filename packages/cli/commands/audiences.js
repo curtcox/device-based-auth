@@ -7,6 +7,7 @@
  * change beyond this credential's spending limit), 2 when it cannot be done as asked.
  */
 import { UsageError } from '../errors.js';
+import { pause } from '../pause.js';
 import { accountAuth, out, readTextFile } from './profile.js';
 import { parseDesired, planSteps, formatSteps } from '../audiences-plan.js';
 import { takeoverCommand } from './takeover.js';
@@ -75,7 +76,7 @@ async function showSteps(client, desired, auth, { json, plan, file, fetcher }) {
 }
 
 /** `dba audiences plan|apply|status FILE` and `dba audiences setup|takeover|delegate DOMAIN`. */
-export async function audiencesCommand(profile, { options, positionals }, { sleep = ms => new Promise(r => setTimeout(r, ms)), fetcher } = {}) {
+export async function audiencesCommand(profile, { options, positionals }, { sleep = pause, fetcher } = {}) {
   const [sub, file] = positionals;
   if (Object.hasOwn(DOMAIN_COMMANDS, sub)) return DOMAIN_COMMANDS[sub](profile, file, options);
   if (!['plan', 'apply', 'status'].includes(sub) || !file) throw new UsageError(`Usage: ${USAGE}`);

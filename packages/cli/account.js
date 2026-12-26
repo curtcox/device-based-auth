@@ -5,6 +5,7 @@
  * commands/account.js does the files and the printing.
  */
 import { UsageError, ApiError } from './errors.js';
+import { pause } from './pause.js';
 import { enrollmentPayload, signEnrollmentRequest } from './enrollment.js';
 
 /** Recovery methods `dba recover` knows. */
@@ -45,7 +46,7 @@ export async function startRecovery(client, key, { via, account, code, email, de
  * hands over a credential or `waitSeconds` pass. Network errors are retried; a refusal throws.
  * Returns the answer with the credential, or { status: 'timeout', last } with the last "not yet".
  */
-export async function pollTicket(client, key, path, ticket, { waitSeconds = 900, onPending, sleep = ms => new Promise(r => setTimeout(r, ms)), clock = () => Date.now() } = {}) {
+export async function pollTicket(client, key, path, ticket, { waitSeconds = 900, onPending, sleep = pause, clock = () => Date.now() } = {}) {
   const deadline = clock() + waitSeconds * 1000;
   let last = null;
   for (;;) {

@@ -4,6 +4,7 @@
  * address to open to finish, which carries a code only that site's own browser session can use.
  */
 import { UsageError, ApiError } from '../errors.js';
+import { pause } from '../pause.js';
 import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { out, note, usableDevice } from './profile.js';
@@ -21,7 +22,7 @@ export function signInRequest(address, origin) {
   return body;
 }
 
-export async function signInCommand(profile, { options, positionals: [address] }, { sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+export async function signInCommand(profile, { options, positionals: [address] }, { sleep = pause } = {}) {
   const body = signInRequest(address, profile.origin);
   const wait = secondsOption(options.wait, 'wait') ?? DEFAULT_APPROVAL_WAIT_SECONDS;
   const device = await usableDevice(profile);

@@ -4,6 +4,7 @@
  * that from its own gates (POST /api/v1/session/reverify), which `reverifyDevice` waits for.
  */
 import { UsageError, ApiError } from './errors.js';
+import { pause } from './pause.js';
 import { cleanText, day } from './text.js';
 
 const CID = /^crd_[0-9A-Za-z]{8,32}$/;
@@ -62,7 +63,7 @@ export function formatAgentKeys(items, now = Date.now()) {
  * Ask this dashboard device's gates to stand in for a recent sign-in and wait for them. Returns
  * when reverified; throws when denied or the wait ends.
  */
-export async function reverifyDevice(client, device, { waitSeconds = 300, onPending = () => {}, sleep = ms => new Promise(r => setTimeout(r, ms)), clock = () => Date.now() } = {}) {
+export async function reverifyDevice(client, device, { waitSeconds = 300, onPending = () => {}, sleep = pause, clock = () => Date.now() } = {}) {
   const deadline = clock() + waitSeconds * 1000;
   let told = false;
   for (;;) {
