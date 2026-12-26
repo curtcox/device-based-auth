@@ -1,7 +1,8 @@
 # Sign in to the account asked for, or to none
 
 Status: **in progress since 2026-12-24; `^ra-cli`, `^ra-server`, `^ra-sdk`, `^ra-pages`,
-`^ra-grantors`, `^ra-links`, `^ra-site` and `^ra-remember` are built.** Written to be picked up cold. Tasks: `^right-account` and its
+`^ra-grantors`, `^ra-links`, `^ra-site` and `^ra-remember` are built; `^ra-several-design` is drafted and waits for
+the owner's two answers (end of its section).** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
 
@@ -142,20 +143,96 @@ unchanged: programs read its token as the rest of the fragment, and that token a
 server lets join. The joined summary's `links` name no account yet: they are DBA's side of the
 `dba-site/1` contract the sibling sites share.
 
-### `^ra-several-design`, `^ra-several`: several accounts in one browser
+### `^ra-clerk-several`: what Clerk allows (researched 2026-12-25; the owner decides)
 
-Design first; it is the largest part and touches every page.
+- **Clerk supports it, on a paid plan.** "Simultaneous sessions" is not in the free Hobby plan; Pro includes it, at
+  $25 a month, or $20 a month billed yearly ([pricing](https://clerk.com/pricing), read 2026-12-25). Development
+  instances have every paid feature.
+- **It is off here.** Production's Clerk settings say `single_session_mode: true`
+  (`https://clerk.devicebasedauth.org/v1/environment`, public). Which plan the application is on shows only in
+  Clerk's dashboard.
+- **To turn it on:** Clerk dashboard, the production instance, **Sessions**, **Multi-session handling**, **Save**
+  ([guide](https://clerk.com/docs/guides/secure/session-options)). `Clerk.signOut()` then ends every session unless
+  given a `sessionId`, so the five calls in `frontend/js/auth.js` must change first.
+- **Little depends on it.** Only Google and GitHub sign-ins are Clerk's. A browser can hold one device key for each
+  account, and one Clerk session beside them, with nothing from Clerk. Pro adds one case: two accounts
+  signed in with Google or GitHub at once, neither of them with this browser as a device.
 
-- Device sign-ins: one SDK slot for each account in place of the single `dashboard` slot (`DEVICE_SLOT`).
-- Google and GitHub sign-ins: whether the provider allows several sessions at once, and what that costs
-  (`^ra-clerk-several`). If it does not, the fallback is a sign-in used for one request and then ended.
-- Which account a tab acts as: chosen per tab, shown in the header, and never changed by another tab.
-- Signing out: this account or all of them. Signing out of one never revokes another's device.
-- Pairing (`adoptDevice`, [spec/pairing.md](../spec/pairing.md) §4) revokes the account the browser was in.
-  With several it should add instead; `^pair-switch` follows from this.
-- Update the threat model: a page must not act as one account while showing another.
+### `^ra-several-design`: several accounts in one browser (draft 2026-12-25, waiting for the owner)
 
-Then replace **Switch account** and the private-window advice in `wrongAccount` with a choice of account.
+**The case to serve first** (the owner, 2026-12-25): a browser that is a device of A opens an approval link for B.
+It approves as B, and is still a device of A afterwards. Today the page offers a private window, or leaving A.
+
+**What a browser holds.** Any number of *device sign-ins*, at most one for each account, and at most one *Google or
+GitHub sign-in* (several with Clerk Pro). The server needs no change: each request already carries its own
+sign-in, and no cookie of ours says who is asking.
+
+- An account's device key lives in the SDK slot `dashboard:<account>`. The slot `dashboard` that browsers have today
+  is read as the slot of the account its credential names, and is not moved. The keys differ, so two
+  accounts cannot be linked by them.
+- The slots themselves are the list of device sign-ins, not `accounts-here.js`, which a person can turn off. The SDK
+  gets a way to list its slots, so this needs an SDK release.
+- `signup.html` and `recover.html` write to `dashboard` too, over a key that is there. They get a slot of their own
+  until the account is known, as pairing has.
+
+**Which account a tab acts as.** One account per tab, kept in `sessionStorage`, shown in the header on every page, and
+changed only in that tab. The first that applies:
+
+1. the account the link, command or site names;
+2. the one this tab acts as already;
+3. of the accounts signed in here, the one last used at that site, else the one last used.
+
+If a named account is signed in here, the page simply opens as it: that is the whole of the first case the second
+time. If it is not, the page says so and shows the sign-in panel held to it, with "A stays signed in".
+
+**Adding an account** never touches another:
+
+| Way in to B | While A is a device here | While A is the Google or GitHub sign-in here |
+|---|---|---|
+| "Use a device you already have" (pairing) | B gets its own slot | B gets its own slot; A's sign-in stays |
+| Google or GitHub | B's sign-in stands beside A's device | It replaces A's sign-in. The button says so, and offers to make this browser a device of A first. With Clerk Pro both stay |
+
+- After a request, B stays signed in until its owner signs out or Clerk's session ends (7 days at most). *The
+  alternative is the older fallback: B's sign-in is used for one request and then ended.* See the questions below.
+- `pair.html` adds. "Move this browser" stays for a browser that is in the wrong account: it adds, then signs
+  out of the old one, with everything `^pair-switch` says and checks before that.
+- "Confirm with Google or GitHub" for a device of A needs a fresh Clerk session, so without Pro it ends B's Google or
+  GitHub sign-in. The button says so when there is one.
+
+**Signing out.** "Sign out of this account" ends the tab's account only: its device is revoked, or its Google or
+GitHub sign-in ended. "Sign out of all accounts here" lists them and asks again. Another account's device is never
+revoked by either.
+
+**What could go wrong, and what stops it**
+
+| Risk | What stops it |
+|---|---|
+| A page shows A and acts as B | Once a tab has an account, every request carries it in `DBA-Account`, also when no link named it. The server compares before it opens either (`^ra-server`) |
+| Another tab replaces or ends the Google or GitHub sign-in | The next request of this tab is refused, 409 or 401. The tab then shows the sign-in panel for its own account |
+| A's device is revoked, and the page goes on as B | `handleUnauthorized` falls back only to another sign-in of the *same* account. Today it falls back to any |
+| Someone approves with the wrong one of two accounts | The header and the account card name it. With no account named, the card offers the others signed in here |
+| A site learns that one person has both accounts | A site is told of one account and never how many there are; `prompt=none` still answers without looking |
+| Whoever picks up the browser reaches more accounts | True, and the same as several sign-ins anywhere. The list is on the Account page, with sign out of all. Changes that need a confirmation still need it for each account |
+
+**What replaces what.** `switchAccount` and its private-window advice become a list of the accounts signed in here
+and "Sign in to another one"; `otherAccountPanel` becomes the sign-in panel for the named account. This goes for the
+approval, sign-in (`authorize.html`), dashboard and pairing pages. `frontend/docs/accounts.html` and
+[spec/pairing.md](../spec/pairing.md) §4 change with it.
+
+**Not covered:** merging accounts, and the CLI, which has profiles.
+
+**For the owner to settle** (the recommendation first):
+
+1. Stay on Clerk's free plan, with one Google or GitHub sign-in at a time beside any number of devices; or pay for Pro
+   ($25 a month). Nothing in this design has to be redone if Pro comes later.
+2. Keep B signed in after the request, as §2 decision 2 reads; or end a Google or GitHub sign-in made for one
+   request once that is answered. Ending it leaves less behind and asks for a sign-in every time.
+
+### `^ra-several`: build it
+
+In this order, each step working on its own: slots and the tab's account in `auth.js` (and the SDK's list); the
+approval page, which serves the first case; the sign-in page and dashboard links; pairing, sign-up and
+recovery; the header, signing out and the Account page; docs, `spec/pairing.md` and the security log.
 
 ### `^ra-tests`: every way in, with the wrong account
 

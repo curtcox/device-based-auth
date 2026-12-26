@@ -286,7 +286,9 @@ the detail.
   - [x] Remember a browser's accounts and how each signs in ^ra-remember needs:js,tests who:claude after:ra-pages done:2026-12-24
   - [x] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages done:2026-12-24
   - [ ] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt
+    Clerk needs Pro for it ($25/mo, $20 yearly) and production is in single-session mode; devices need nothing from Clerk. Yours to decide: stay free (recommended) or pay. todo/right_account.md has the steps
   - [ ] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several
+    Drafted 2026-12-25 in the plan; waits for the owner's two answers at the end of its section, then settle and start ^ra-several
   - [ ] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember
   - [ ] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several
   - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
