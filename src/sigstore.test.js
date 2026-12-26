@@ -5,6 +5,8 @@ import { spki, caCertificate } from './services/x509.js';
 import { FULCIO_OID, GITHUB_OIDC_ISSUER, dssePae, verifySigstoreBundle } from './services/sigstore.js';
 import { testEnv, call } from '../test-utils/env.js';
 import githubAdapter from './providers/platform/github.js';
+import { toBase64 } from '../test-utils/attestation.js';
+import { derSignature } from '../test-utils/der.js';
 
 // task B12 GH5 §9.3, B17 VX12: Sigstore build-provenance attestation verification.
 
@@ -12,8 +14,6 @@ const enc = new TextEncoder();
 const SIG_ALG = seq(oid('1.2.840.10045.4.3.2')); // ecdsa-with-SHA256
 const OID_CN = '2.5.4.3';
 const OID_O = '2.5.4.10';
-const toBase64 = bytes => btoa(String.fromCharCode(...bytes));
-const derSig = raw => seq(integer(raw.slice(0, 32)), integer(raw.slice(32)));
 const name = (cn, org) => seq(set(seq(oid(OID_O), utf8(org))), set(seq(oid(OID_CN), utf8(cn))));
 const ext = (id, critical, value) => seq(oid(id), ...(critical ? [bool(true)] : []), octets(value));
 
@@ -59,7 +59,7 @@ async function makeFulcioLeaf(ca, {
     explicit(3, seq(...extensions))
   );
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, ca.pair.privateKey, tbs));
-  return { pair, der: seq(tbs, SIG_ALG, bits(derSig(sig))) };
+  return { pair, der: seq(tbs, SIG_ALG, bits(derSignature(sig))) };
 }
 
 async function makeBundle(leaf, {
@@ -99,7 +99,7 @@ async function makeBundle(leaf, {
     dsseEnvelope: {
       payloadType: 'application/vnd.in-toto+json',
       payload: toBase64(payloadBytes),
-      signatures: [{ sig: toBase64(derSig(rawSig)) }]
+      signatures: [{ sig: toBase64(derSignature(rawSig)) }]
     }
   };
 }

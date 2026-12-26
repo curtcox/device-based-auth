@@ -2,15 +2,12 @@
 // device's enrollment (with an app manifest too), allowing a site or app on the OAuth consent
 // page, and answering a gate request. Each page is checked in the states a person sees it in.
 import { test, expect } from './test.js';
-import { separateVisitors, fund, uniqueName, startEnrollment, enrollViaApi, asLocal, passkeysIn } from './helpers.js';
+import { separateVisitors, fund, uniqueName, startEnrollment, enrollViaApi, asLocal, passkeysIn, totpCode } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { generateKeyPair, exportPublicJwk, signJws, createProof } from '../../packages/verify/src/index.js';
-import { hotp } from '../../src/services/totp.js';
 
 separateVisitors();
 
-const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); };
-const code = (secret, offset = 0) => hotp(secret, Math.floor(Date.now() / 30000) + offset);
 const challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
 const signInQuery = new URLSearchParams({ client_id: 'cronly.org', redirect_uri: 'https://cronly.org/auth/dba/callback', response_type: 'code', scope: 'openid profile', state: 'st', nonce: 'n', code_challenge: challenge, code_challenge_method: 'S256' });
 
@@ -36,8 +33,8 @@ async function signIn(page, name) {
 /** An authenticator app gate, set up and activated through the API. */
 async function totpGate(request, owner, label) {
   const made = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label } })).json();
-  const secret = unbase32(made.setup.secret);
-  expect((await request.post(`/api/v1/gates/${made.id}/activate`, { headers: asLocal(owner), data: { code: await code(secret) } })).ok()).toBeTruthy();
+  const secret = made.setup.secret;
+  expect((await request.post(`/api/v1/gates/${made.id}/activate`, { headers: asLocal(owner), data: { code: await totpCode(secret) } })).ok()).toBeTruthy();
   return { id: made.id, secret };
 }
 
@@ -138,7 +135,7 @@ test('signing in to a site: the consent page explains what is shared, and the ga
   await expect(approver.locator('#gate-summary')).toContainText('sign in to cronly.org');
   await expect(approver.getByLabel('Number shown on the sign-in page')).toHaveAccessibleDescription(/If you are not signing in right now, deny/);
   await expectHelp(approver);
-  await approver.getByLabel('Code from Phone app').fill(await code(phone.secret, 1));
+  await approver.getByLabel('Code from Phone app').fill(await totpCode(phone.secret, 1));
   await approver.getByRole('button', { name: 'Deny', exact: true }).click();
   await expect(approver.locator('#gate-root')).toContainText('Denied.');
   await expectHelp(approver);
@@ -197,15 +194,13 @@ test('a gate request for a device\'s action, answered with an authenticator code
   await expect(page.locator('#gate-summary')).toContainText('hashbin:content:delete');
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveAccessibleDescription(/Approve only if you started it/);
   await expectHelp(page);
-  await page.getByLabel('Code from Phone app').fill(await code(phone.secret, 1));
+  await page.getByLabel('Code from Phone app').fill(await totpCode(phone.secret, 1));
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(page.locator('#gate-root')).toContainText('Approved. Thank you.');
   await expectHelp(page);
 });
 
-test('a gate request answered with a security key', async ({ page, request, baseURL }) => {
-  // The local server binds security keys to http://localhost:8787 (APP_ORIGIN in wrangler.local.toml).
-  test.skip(new URL(baseURL).origin !== 'http://localhost:8787', 'security keys register only on the local server\'s own origin');
+test('a gate request answered with a security key', async ({ page, request }) => {
   const owner = uniqueName('help-key'); await fund(request, owner);
   await passkeysIn(page);
   // Registered with the module the dashboard's Gates page uses (that page has its own test).

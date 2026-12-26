@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { price } from './utils/pricing.js';
@@ -23,13 +23,12 @@ beforeEach(async () => {
   for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
 });
 
-const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 const authorize = async (owner, client_id, redirect_uri, scope) => call(env, 'POST', '/oauth/authorize', { auth: owner, body: { client_id, redirect_uri, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: `${ORIGIN}/mcp`, approve: true, scope } });
 async function claudeToken(owner = 'alice', scope = 'ema_issuer:manage') {
   const approved = await authorize(owner, CLAUDE, CALLBACK, scope);
   expect(approved.status, JSON.stringify(approved.body)).toBe(200);
   const code = new URL(approved.body.redirect).searchParams.get('code');
-  const tokens = await form({ grant_type: 'authorization_code', code, client_id: CLAUDE, redirect_uri: CALLBACK, code_verifier: verifier, resource: `${ORIGIN}/mcp` });
+  const tokens = await requestToken(env, { grant_type: 'authorization_code', code, client_id: CLAUDE, redirect_uri: CALLBACK, code_verifier: verifier, resource: `${ORIGIN}/mcp` });
   expect(tokens.status).toBe(200);
   return tokens.body;
 }
@@ -57,7 +56,7 @@ describe('EMA express setup (AN10)', () => {
     const listed = await call(env, 'GET', '/api/v1/assertion-issuers', { auth: 'alice' });
     expect(listed.body.items.map(i => i.issuer)).toEqual([ISSUER]);
     // The refreshed token keeps the scope (refreshes only narrow).
-    const refreshed = await form({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLAUDE, scope: 'ema_issuer:manage' });
+    const refreshed = await requestToken(env, { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLAUDE, scope: 'ema_issuer:manage' });
     expect(refreshed.status).toBe(200);
     expect(refreshed.body.scope).toBe('ema_issuer:manage');
   });

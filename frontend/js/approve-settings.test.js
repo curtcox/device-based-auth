@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 // The approval form's own settings: periodic confirmation, and an app's budgets.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, openPage, type } from '../../test-utils/page.js';
+import { closePage, openPage, type, shown } from '../../test-utils/page.js';
 
 afterEach(closePage);
 
 const GATES = [{ id: 'gate_key', kind: 'webauthn', label: 'Key' }, { id: 'gate_code', kind: 'totp', label: 'Codes' }, { id: 'gate_new', kind: 'dba-device', label: 'Phone', state: 'pending' }];
-const shown = selector => document.querySelector(selector);
 
 /** Put sections in a form, as the approval page does. */
 function inForm(...sections) {

@@ -1,6 +1,6 @@
 import { test, expect } from './test.js';
 import { readFile } from 'node:fs/promises';
-import { separateVisitors, signIn, uniqueName, usd } from './helpers.js';
+import { separateVisitors, signIn, uniqueName, usd, ORIGIN } from './helpers.js';
 
 separateVisitors();
 
@@ -10,7 +10,7 @@ test('serves every page with security headers', async ({ request }) => {
   for (const path of PAGES) {
     // The asset server may canonicalize /page.html to /page (same origin); the page must load.
     const first = await request.get(path, { maxRedirects: 0 });
-    if (first.status() === 307) expect(new URL(first.headers().location, 'http://localhost:8787').origin, path).toBe('http://localhost:8787');
+    if (first.status() === 307) expect(new URL(first.headers().location, ORIGIN).origin, path).toBe(ORIGIN);
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     const headers = response.headers();

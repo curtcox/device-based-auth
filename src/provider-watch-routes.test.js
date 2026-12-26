@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, runAlarms, meter, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, runAlarms, meter, ORIGIN, pathOf } from '../test-utils/env.js';
 import { createFakeGraph } from '../test-utils/fakes/graph.js';
 import { createFakeGoogle } from '../test-utils/fakes/google.js';
 import { verifySiteEvent, verifyStandardWebhook, newWebhookSecret } from '../packages/verify/src/index.js';
@@ -14,7 +14,6 @@ const DAY = 86_400_000;
 let env; let graph; let google; let t; const realNow = Date.now;
 const deliveries = [];
 
-const pathOf = url => { const u = new URL(url); return `${u.pathname}${u.search}`; };
 const balance = async (who = 'alice') => (await call(env, 'GET', '/api/v1/account', { auth: who })).body.balance_microdollars;
 
 beforeEach(async () => {

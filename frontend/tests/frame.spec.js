@@ -1,9 +1,9 @@
 // The embeddable frame (spec/frame.md §11, task S16) in a real browser: an embedder page on a
 // second loopback origin (http://127.0.0.1:<port>, a different site from the frame at
-// localhost:8787) and a fake audience registered as localhost:<port>.
+// DBA_E2E_PORT) and a fake audience registered as localhost:<port>.
 import { test, expect } from './test.js';
 import { createServer } from 'node:http';
-import { separateVisitors, signIn, fund, uniqueName, asLocal, startEnrollment } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, asLocal, startEnrollment, ORIGIN } from './helpers.js';
 import { generateKeyPair, exportPublicJwk, signJws } from '../../packages/verify/src/index.js';
 import { dirFor, releaseOf } from '../../scripts/build-frame.mjs';
 
@@ -12,9 +12,9 @@ test.describe.configure({ mode: 'serial' });
 // app.test is a non-loopback http origin for the refusal test.
 test.use({ launchOptions: { args: ['--host-resolver-rules=MAP app.test 127.0.0.1'], ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}) } });
 
-const FRAME = 'http://localhost:8787/frame/v1/';
+const FRAME = `${ORIGIN}/frame/v1/`;
 // The newest release, for behaviour that 1.0 does not have.
-const LATEST = `http://localhost:8787/frame/${dirFor(releaseOf())}/`;
+const LATEST = `${ORIGIN}/frame/${dirFor(releaseOf())}/`;
 let embedder; let audience; let embedderPort; let audiencePort; let namespace;
 const seen = []; const streams = [];
 
@@ -46,16 +46,16 @@ test.beforeAll(async ({ request }) => {
   const docs = await (await request.get('/docs/static-web-apps.html')).text();
   const code = docs.match(/<pre class="code" id="embed-sample"><code>([\s\S]*?)<\/code><\/pre>/)[1];
   sample = code.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&')
-    .replace("'https://devicebasedauth.org'", "'http://localhost:8787'").replace('https://devicebasedauth.org/frame/v1/', FRAME);
+    .replace("'https://devicebasedauth.org'", `'${ORIGIN}'`).replace('https://devicebasedauth.org/frame/v1/', FRAME);
   expect(sample).toContain(FRAME);
-  expect(sample).toContain("'http://localhost:8787'");
+  expect(sample).toContain(`'${ORIGIN}'`);
   embedder = createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     const html = embedderPage({ sandboxed: req.url.startsWith('/sandboxed') });
     res.end(req.url.startsWith('/latest') ? html.replaceAll(FRAME, LATEST) : html);
   });
   audience = createServer((req, res) => {
-    const cors = { 'Access-Control-Allow-Origin': 'http://localhost:8787', 'Access-Control-Allow-Headers': 'Authorization, DPoP, DBA-Confirmation, Content-Type, Idempotency-Key, X-Dry-Run, CF-Connecting-IP', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE', 'Access-Control-Expose-Headers': 'x-cost-micros, DPoP-Nonce' };
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'Authorization, DPoP, DBA-Confirmation, Content-Type, Idempotency-Key, X-Dry-Run, CF-Connecting-IP', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE', 'Access-Control-Expose-Headers': 'x-cost-micros, DPoP-Nonce' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
     seen.push({ method: req.method, url: req.url, authorization: req.headers.authorization, dpop: req.headers.dpop, origin: req.headers.origin, referer: req.headers.referer, cookie: req.headers.cookie });
     if (req.url === '/stream') {
@@ -152,20 +152,20 @@ test('enrolls through the panel and an approval popup that names the embedder, t
   expect(await last(page, 'head', 'r1')).toEqual({ type: 'head', id: 'r1', status: 200, headers: { 'content-type': 'application/json', 'x-cost-micros': '40', 'content-length': '11' } });
   expect(await page.evaluate(() => new TextDecoder().decode(window.log.find(m => m.type === 'chunk' && m.id === 'r1').bytes))).toBe('{"ok":true}');
   const got = seen.at(-1);
-  expect(got).toMatchObject({ method: 'POST', url: '/things?x=1', origin: 'http://localhost:8787' });
+  expect(got).toMatchObject({ method: 'POST', url: '/things?x=1', origin: ORIGIN });
   expect(got.authorization).toMatch(/^DBA eyJ/);
   expect(got.dpop).toMatch(/^eyJ/);
   expect(got.referer).toBeUndefined();
   expect(got.cookie).toBeUndefined();
 
   // Refusals: another origin, devicebasedauth.org itself, a forbidden header, session and secret actions.
-  await page.evaluate(audienceUrl => {
+  await page.evaluate(({ audienceUrl, issuer }) => {
     window.send({ type: 'request', id: 'x1', method: 'GET', url: 'https://example.com/' });
-    window.send({ type: 'request', id: 'x2', method: 'GET', url: 'http://localhost:8787/api/v1/account' });
+    window.send({ type: 'request', id: 'x2', method: 'GET', url: `${issuer}/api/v1/account` });
     window.send({ type: 'request', id: 'x3', method: 'GET', url: audienceUrl, headers: { Authorization: 'x' } });
     window.send({ type: 'connect', grants: [{ audience: 'cronly.org', actions: ['cronly:session'], limits: { spend_usd_per_month: 1 } }] });
     window.send({ type: 'connect', grants: [{ audience: 'cronly.org', actions: ['cronly:secrets:write'], limits: { spend_usd_per_month: 1 } }] });
-  }, `http://localhost:${audiencePort}/`);
+  }, { audienceUrl: `http://localhost:${audiencePort}/`, issuer: ORIGIN });
   await page.waitForFunction(() => window.log.filter(m => m.type === 'error').length >= 5);
   const errors = await page.evaluate(() => window.log.filter(m => m.type === 'error').map(m => [m.id ?? null, m.code]));
   expect(errors).toEqual([['x1', 'forbidden_destination'], ['x2', 'forbidden_destination'], ['x3', 'forbidden_header'], [null, 'forbidden_action'], [null, 'forbidden_action']]);
@@ -224,7 +224,7 @@ test('the approval page warns that every app on a shared origin can use the devi
   const owner = uniqueName('shared');
   await fund(request, owner);
   const pair = await generateKeyPair(false);
-  const signed = await signJws({ typ: 'dba-enroll+jwt', jwk: await exportPublicJwk(pair.publicKey) }, { iat: Math.floor(Date.now() / 1000), aud: ['cronly.org'], grants: [{ actions: ['cronly:read'], limits: { spend_usd_per_month: 1 } }], device: { name: 'https://someone.github.io (Chrome)', kind: 'browser' }, requested_by: 'https://someone.github.io', return_origin: 'http://localhost:8787' }, pair.privateKey);
+  const signed = await signJws({ typ: 'dba-enroll+jwt', jwk: await exportPublicJwk(pair.publicKey) }, { iat: Math.floor(Date.now() / 1000), aud: ['cronly.org'], grants: [{ actions: ['cronly:read'], limits: { spend_usd_per_month: 1 } }], device: { name: 'https://someone.github.io (Chrome)', kind: 'browser' }, requested_by: 'https://someone.github.io', return_origin: ORIGIN }, pair.privateKey);
   const start = await (await request.post('/api/v1/enrollments', { data: { request: signed } })).json();
   await signIn(page, owner);
   await page.goto(`/approve.html#${start.request}`);

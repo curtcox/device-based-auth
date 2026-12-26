@@ -4,11 +4,10 @@
 // Real attestations from Apple are tested in src/apple-attestation.test.js.
 import { seq, octets, explicit, bool, concat } from '../src/services/der.js';
 import { certificate, ext, spkiOf } from './android-attestation.js';
+import { toBase64, sha256 } from './attestation.js';
 
 const NONCE_OID = '1.2.840.113635.100.8.2';
-const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 const text = value => new TextEncoder().encode(value);
-const b64 = bytes => btoa(String.fromCharCode(...bytes));
 
 /** Just enough CBOR encoding for an attestation object (maps, arrays, strings, bytes, small ints). */
 export function encodeCbor(value) {
@@ -28,7 +27,7 @@ export async function appleAuthority() {
   const rootSpki = await spkiOf(root.publicKey);
   const ca = ext('2.5.29.19', seq(bool(true)), true);
   const interCert = await certificate({ serial: Uint8Array.of(0x0a), issuer: 'Test App Attestation Root CA', subject: 'Test App Attestation CA 1', spki: await spkiOf(inter.publicKey), signer: { kind: 'ec', hash: 'SHA-384', privateKey: root.privateKey }, notBefore: Date.UTC(2025, 0, 1), notAfter: Date.UTC(2045, 0, 1), extensions: [ca] });
-  return { rootSpki, rootSpkiB64u: b64(rootSpki).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), interCert, interSigner: { kind: 'ec', hash: 'SHA-384', privateKey: inter.privateKey } };
+  return { rootSpki, rootSpkiB64u: toBase64(rootSpki).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), interCert, interSigner: { kind: 'ec', hash: 'SHA-384', privateKey: inter.privateKey } };
 }
 
 /**
@@ -46,7 +45,7 @@ export async function appleAttestation(authority, { appId, clientData, environme
   const counterBytes = Uint8Array.of(counter >>> 24, (counter >> 16) & 255, (counter >> 8) & 255, counter & 255);
   const authData = concat(await sha256(text(rpId)), Uint8Array.of(0x40), counterBytes, aaguid, Uint8Array.of(credId.length >> 8, credId.length & 255), credId, encodeCbor(new Map([[1, 2]])));
   const nonce = await sha256(concat(authData, await sha256(nonceFor)));
-  const leaf = await certificate({ serial: Uint8Array.of(0x01, 0x8d), issuer: 'Test App Attestation CA 1', subject: b64(realKeyId), spki: await spkiOf(key.publicKey), signer: authority.interSigner, notBefore: Date.UTC(2025, 0, 1), notAfter, extensions: [ext(NONCE_OID, seq(explicit(1, octets(nonce))))] });
+  const leaf = await certificate({ serial: Uint8Array.of(0x01, 0x8d), issuer: 'Test App Attestation CA 1', subject: toBase64(realKeyId), spki: await spkiOf(key.publicKey), signer: authority.interSigner, notBefore: Date.UTC(2025, 0, 1), notAfter, extensions: [ext(NONCE_OID, seq(explicit(1, octets(nonce))))] });
   const object = encodeCbor(new Map([['fmt', 'apple-appattest'], ['attStmt', new Map([['x5c', [leaf, authority.interCert]], ['receipt', Uint8Array.of(0)]])], ['authData', authData]]));
-  return { object: b64(object), keyId: b64(keyId ?? realKeyId) };
+  return { object: toBase64(object), keyId: toBase64(keyId ?? realKeyId) };
 }

@@ -1,38 +1,34 @@
 import { describe, it, expect } from 'vitest';
-import { generateKeyPair, exportPublicJwk, jwkThumbprint, signJws, b64u } from './jose.js';
+import { generateKeyPair, signJws, b64u } from './jose.js';
 import { issuerSigner, jwksFor, signCredential, signStatusList } from './issuer.js';
 import { setBit } from './status-list.js';
 import { createVerifier } from './verifier.js';
 import { createStatement, verifyStatement, STATEMENT_TYP } from './statement.js';
+import { deviceKey } from '../../../test-utils/device-key.js';
 
 const ISSUER = 'https://devicebasedauth.org';
 const NOW = 1795017600;
-async function device() {
-  const pair = await generateKeyPair(false);
-  const jwk = await exportPublicJwk(pair.publicKey);
-  return { privateKey: pair.privateKey, publicJwk: jwk, jkt: await jwkThumbprint(jwk) };
-}
 const credentialFor = dev => ({ iss: ISSUER, sub: 'dev_ABCDEFGH12', acct: 'acct_1', aud: ['notjustme.us', 'hashbin.org'], cid: 'crd_ABCDEFGH12', jti: 'crd_ABCDEFGH12.1', iat: NOW, nbf: NOW, exp: NOW + 86400, cnf: { jkt: dev.jkt }, grants: [{ actions: ['notjustme:approve'] }], status: { status_list: { idx: 5, uri: `${ISSUER}/status/v1/lists/0` } }, ver: 1 });
 const approval = { typ: 'notjustme-approval/1', request: 'q0R3x7', answer: 'approve', jti: 'r-1' };
 const code = promise => promise.then(() => 'ok', e => e.code);
 
 describe('device statements (spec/credential.md §10)', () => {
   it('signs a caller payload that verifies against the credential', async () => {
-    const dev = await device(); const credential = credentialFor(dev);
+    const dev = await deviceKey(); const credential = credentialFor(dev);
     const jws = await createStatement({ ...dev, credential, aud: 'notjustme.us', payload: approval, now: NOW });
     const { header, payload } = await verifyStatement(jws, { credential, audience: 'notjustme.us', now: NOW + 10 });
     expect(header).toMatchObject({ typ: STATEMENT_TYP, alg: 'ES256', cid: credential.cid });
     expect(payload).toEqual({ ...approval, aud: 'notjustme.us', iat: NOW });
   });
   it('refuses to sign for an audience the credential lacks, or a conflicting aud', async () => {
-    const dev = await device(); const credential = credentialFor(dev);
+    const dev = await deviceKey(); const credential = credentialFor(dev);
     expect(await code(createStatement({ ...dev, credential, aud: 'cronly.org', payload: approval }))).toBe('audience_not_granted');
     expect(await code(createStatement({ ...dev, credential, aud: 'notjustme.us', payload: { aud: 'hashbin.org' } }))).toBe('invalid_payload');
     expect(await code(createStatement({ ...dev, credential, aud: 'notjustme.us', payload: ['x'] }))).toBe('invalid_payload');
     expect(await code(createStatement({ ...dev, credential, aud: 'notjustme.us', payload: { big: 'x'.repeat(20000) } }))).toBe('invalid_payload');
   });
   it('fails closed on the wrong key, credential, audience, time and type', async () => {
-    const dev = await device(); const other = await device(); const credential = credentialFor(dev);
+    const dev = await deviceKey(); const other = await deviceKey(); const credential = credentialFor(dev);
     const jws = await createStatement({ ...dev, credential, aud: 'notjustme.us', payload: approval, now: NOW });
     const check = (statement, extra = {}) => code(verifyStatement(statement, { credential, audience: 'notjustme.us', now: NOW, ...extra }));
     expect(await check(jws)).toBe('ok');
@@ -54,7 +50,7 @@ describe('device statements (spec/credential.md §10)', () => {
     const pair = await generateKeyPair(true);
     const key = { kid: 'k1', jwk: await crypto.subtle.exportKey('jwk', pair.privateKey) };
     const signer = await issuerSigner(key);
-    const dev = await device();
+    const dev = await deviceKey();
     const credential = await signCredential(credentialFor(dev), signer);
     const uri = `${ISSUER}/status/v1/lists/0`;
     let bits = new Uint8Array(1);

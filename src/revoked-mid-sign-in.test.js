@@ -1,7 +1,7 @@
 // Several devices of one account at a site (^md-side-by-side): revoking one ends the sign-in it was
 // in the middle of, whose code a site could otherwise still redeem, and leaves the others' alone.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { testEnv, call, newDevice, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, newDevice, ORIGIN, requestToken } from '../test-utils/env.js';
 import { asDevice } from '../test-utils/signup.js';
 import { softAuthenticator } from '../test-utils/authenticator.js';
 import { answerChallenge } from './services/webauthn.js';
@@ -43,7 +43,7 @@ async function signsIn({ as }, asking) {
   const { status, body } = await as('POST', '/oauth/authorize', { body: { response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', approve: true, ...asking } });
   expect(status, JSON.stringify(body)).toBe(200);
   const code = new URL(body.redirect).searchParams.get('code');
-  return () => call(env, 'POST', '/oauth/token', { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: asking.redirect_uri, client_id: asking.client_id, code_verifier: verifier }).toString() });
+  return () => requestToken(env, { grant_type: 'authorization_code', code, redirect_uri: asking.redirect_uri, client_id: asking.client_id, code_verifier: verifier });
 }
 
 describe('revoking a device in the middle of a sign-in', () => {

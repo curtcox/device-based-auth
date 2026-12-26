@@ -1,5 +1,5 @@
 import { it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, meter, settleTally } from '../test-utils/env.js';
+import { testEnv, call, meter, settleTally, requestToken } from '../test-utils/env.js';
 import { sha256b64u, b64u } from '../packages/verify/src/index.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { passesFloor } from './utils/pricing.js';
@@ -37,8 +37,7 @@ it('login timed by a sign-in latency rule (done/signin_latency.md): one 401, one
     const first = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body });
     const next = await call(env, 'POST', '/api/v1/rtt', { body: { key: body.rtt_key, nonce: first.body.rtt_nonce } });
     const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { ...body, rtt_nonce: next.body.nonce } });
-    const form = new URLSearchParams({ grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
-    return call(env, 'POST', '/oauth/token', { body: form.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    return requestToken(env, { grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
   }), 1, 1);
 });
 

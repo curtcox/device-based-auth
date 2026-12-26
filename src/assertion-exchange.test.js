@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, meter, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, meter, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u, decodeJws } from '../packages/verify/src/index.js';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
@@ -33,15 +33,14 @@ beforeEach(async () => {
   for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
 });
 
-const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 async function connect(owner = 'alice', resource = 'https://hashbin.org/mcp') {
   const approved = await call(env, 'POST', '/oauth/authorize', { auth: owner, body: { client_id: CLIENT, redirect_uri: CALLBACK, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource, approve: true, scope: 'content:write' } });
   const code = new URL(approved.body.redirect).searchParams.get('code');
-  return form({ grant_type: 'authorization_code', code, client_id: CLIENT, redirect_uri: CALLBACK, code_verifier: verifier, resource });
+  return requestToken(env, { grant_type: 'authorization_code', code, client_id: CLIENT, redirect_uri: CALLBACK, code_verifier: verifier, resource });
 }
 const linkEntra = (owner = 'alice') => call(env, 'POST', '/api/v1/dev/identities', { auth: owner, body: { provider: 'microsoft', instance: TID, subject: OID } });
 const entraToken = (claims = {}) => entra.token({ aud: ENTRA_API, tid: TID, oid: OID, ...claims });
-const exchange = (subject_token, extra = {}) => form({ grant_type: EXCHANGE, subject_token, subject_token_type: 'urn:ietf:params:oauth:token-type:access_token', resource: 'https://hashbin.org/mcp', client_id: CLIENT, ...extra });
+const exchange = (subject_token, extra = {}) => requestToken(env, { grant_type: EXCHANGE, subject_token, subject_token_type: 'urn:ietf:params:oauth:token-type:access_token', resource: 'https://hashbin.org/mcp', client_id: CLIENT, ...extra });
 
 describe('inbound assertion exchange (VX6)', () => {
   it('an Entra SSO token for a linked identity with a connector record gets a 15-minute token', async () => {
@@ -116,7 +115,7 @@ describe('ID-JAG exchange (VX6, AN10)', () => {
     await storage.put('profile', { ...(await storage.get('profile')), email: 'Alice@Example.com', email_source: 'verified' });
   });
   const jag = (claims = {}, options = {}) => claude.token({ aud: ORIGIN, client_id: CLIENT, sub: 'u-1', email: 'alice@example.com', resource: 'https://hashbin.org/mcp', ...claims }, { typ: 'oauth-id-jag+jwt', ...options });
-  const bearer = (assertion, extra = {}) => form({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion, client_id: CLIENT, ...extra });
+  const bearer = (assertion, extra = {}) => requestToken(env, { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion, client_id: CLIENT, ...extra });
   const trust = (issuer = ISSUER, owner = 'alice') => call(env, 'POST', '/api/v1/assertion-issuers', { auth: owner, body: { issuer } });
 
   it('a registered issuer\'s assertion for the account\'s email connects an already-connected client once', async () => {

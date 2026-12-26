@@ -8,7 +8,8 @@ import { SafetyDO } from '../src/durable-objects/safety-do.js';
 import { RosterDO } from '../src/durable-objects/roster-do.js';
 import { ProviderDO } from '../src/durable-objects/provider-do.js';
 import worker from '../src/index.js';
-import { generateKeyPair, exportPublicJwk, jwkThumbprint, signJws, createProof } from '../packages/verify/src/index.js';
+import { generateKeyPair, signJws, createProof } from '../packages/verify/src/index.js';
+import { deviceKey } from './device-key.js';
 
 export const ORIGIN = 'http://localhost:8787';
 
@@ -86,13 +87,27 @@ export async function call(env, method, path, { auth, body, headers = {}, cf } =
   return { status: response.status, body: json, headers: response.headers };
 }
 
+/** Ask the token endpoint, as an OAuth client does: a form. */
+export const requestToken = (env, params, headers = {}) => call(env, 'POST', '/oauth/token', { headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers }, body: String(new URLSearchParams(params)) });
+
+/** The path and query of a URL the service gave out, to call() it. */
+export const pathOf = url => { const u = new URL(url); return `${u.pathname}${u.search}`; };
+
+/** The Authorization header of a Clerk session, for the stand-in that reads it as JSON; `fva` is how long ago each factor was checked. */
+export const clerkSession = (sub, fva) => `Bearer ${btoa(JSON.stringify({ sub, sid: 'sess_1', ...(fva ? { fva } : {}) }))}`;
+
+/** A fresh environment where each of `owners` has $5 of credit. */
+export async function fundedEnv(...owners) {
+  const env = await testEnv();
+  for (const auth of owners) await call(env, 'POST', '/api/v1/dev/deposit', { auth, body: { amount_microdollars: 5_000_000 } });
+  return env;
+}
+
 /** A device with a non-extractable key, able to sign enrollment requests and proofs. */
 export async function newDevice() {
-  const pair = await generateKeyPair(false);
-  const publicJwk = await exportPublicJwk(pair.publicKey);
-  const device = { privateKey: pair.privateKey, publicJwk, jkt: await jwkThumbprint(publicJwk) };
-  device.enrollRequest = (payload) => signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...payload }, pair.privateKey);
-  device.headers = async (method, path, credential, nonce) => ({ Authorization: `DBA ${credential}`, DPoP: await createProof({ privateKey: pair.privateKey, publicJwk, method, url: `${ORIGIN}${path}`, credential, nonce }) });
+  const device = await deviceKey(); const { privateKey, publicJwk } = device;
+  device.enrollRequest = (payload) => signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...payload }, privateKey);
+  device.headers = async (method, path, credential, nonce) => ({ Authorization: `DBA ${credential}`, DPoP: await createProof({ privateKey, publicJwk, method, url: `${ORIGIN}${path}`, credential, nonce }) });
   return device;
 }
 

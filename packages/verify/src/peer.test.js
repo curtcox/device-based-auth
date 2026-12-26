@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { decodeJws, exportPublicJwk, generateKeyPair, jwkThumbprint, signJws } from './jose.js';
 import { issuerSigner, jwksFor, signCredential, signStatusList } from './issuer.js';
@@ -8,11 +7,11 @@ import { createProof } from './credential.js';
 import { deviceKeyId } from './device-key.js';
 import { ROLE_TYP } from './roles.js';
 import { createPeer, createPeerProof, createServerProof, verifyPeerProof, verifyServerProof } from './peer.js';
+import { vectors } from '../../../test-utils/vectors.js';
 
-const read = name => JSON.parse(readFileSync(new URL(`../../../spec/vectors/${name}.json`, import.meta.url)));
 describe('peer proof vectors', () => {
-  const credential = decodeJws(read('credentials').credentials.find(c => c.name === 'valid credential').jws).payload;
-  it.each(read('peers').cases.map(c => [c.name, c]))('%s', async (_, { proof, expect: asked, now, expected }) => {
+  const credential = decodeJws(vectors('credentials').credentials.find(c => c.name === 'valid credential').jws).payload;
+  it.each(vectors('peers').cases.map(c => [c.name, c]))('%s', async (_, { proof, expect: asked, now, expected }) => {
     expect(await verifyPeerProof(proof, { credential, ...asked, now }).then(() => ({ valid: true }), e => ({ valid: false, code: e.code }))).toEqual(expected);
   });
 });

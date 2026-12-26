@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, worker, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { APPROVAL_STATUS_URI, BALANCE_CARD_URI, CRONLY_TIMELINE_URI, HASHBIN_PREVIEW_URI, MCP_APP_DOMAIN, MCP_APP_MIME, QUOTE_CARD_URI } from './services/mcp-apps.js';
@@ -24,8 +24,7 @@ beforeEach(async () => {
 async function connectGateway(scope) {
   const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CLIENT, redirect_uri: CALLBACK, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: GATEWAY, approve: true, ...(scope ? { scope } : {}) } });
   const code = new URL(approved.body.redirect).searchParams.get('code');
-  const r = await worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: CLIENT, redirect_uri: CALLBACK, code_verifier: verifier, resource: GATEWAY }) }), env);
-  return (await r.json()).access_token;
+  return (await requestToken(env, { grant_type: 'authorization_code', code, client_id: CLIENT, redirect_uri: CALLBACK, code_verifier: verifier, resource: GATEWAY })).body.access_token;
 }
 
 async function gwRpc(token, method, params) {

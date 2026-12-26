@@ -1,14 +1,13 @@
 // Help on the dashboard's Approvals, Gates, Address lists and Certificate authorities pages, and on
 // the page a session sees from outside the dashboard's network rule (frontend/js/help.js).
 import { test, expect } from './test.js';
-import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, ok } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { createProof, generateKeyPair, exportPublicJwk } from '../../packages/verify/src/index.js';
 import { makeRoot, signedChain } from '../../test-utils/ca.js';
 
 separateVisitors();
 
-const ok = async response => { expect(response.ok(), await response.text()).toBeTruthy(); return response.json(); };
 
 test('the Approvals page explains its buttons while a request waits', async ({ page, request }) => {
   const owner = uniqueName('help-approvals');

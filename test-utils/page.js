@@ -111,6 +111,9 @@ export function fakeDevice({ payload = null, actions = [], ...does } = {}) {
   return Object.defineProperties(device, Object.getOwnPropertyDescriptors(does));
 }
 
+/** The element a selector finds, or null. */
+export const shown = selector => document.querySelector(selector);
+
 /** The button or link with exactly this text. */
 export function named(text) {
   const found = [...document.querySelectorAll('button, a')].filter(el => el.textContent.trim() === text);
@@ -132,3 +135,6 @@ export function type(selector, value) {
   if (el.type === 'checkbox') el.checked = value; else el.value = value;
   el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
 }
+
+/** Wait until a selector finds an element. */
+export const appears = selector => vi.waitFor(() => { if (!shown(selector)) throw new Error(`Nothing on the page matches ${selector}`); });

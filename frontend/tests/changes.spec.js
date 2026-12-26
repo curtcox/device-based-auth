@@ -1,15 +1,11 @@
 // Account changes a device or key asks its owner to approve (src/api/change-requests.js): the
 // Approvals page shows each in full, with help, and makes exactly it or refuses it.
 import { test, expect } from './test.js';
-import { separateVisitors, signIn, fund, uniqueName, asLocal, passkeysIn } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, asLocal, passkeysIn, totpCode, ok } from './helpers.js';
 import { expectHelp } from './help-check.js';
-import { hotp } from '../../src/services/totp.js';
 
 separateVisitors();
 
-const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { bits -= 8; out.push((value >> bits) & 255); } } return new Uint8Array(out); };
-const code = (secret, offset = 0) => hotp(unbase32(secret), Math.floor(Date.now() / 30000) + offset);
-const ok = async response => { expect(response.ok(), await response.text()).toBeTruthy(); return response.json(); };
 
 /** An owner with an unfinished gate, and a key that asks for its removal. */
 async function setup(request) {
@@ -45,11 +41,11 @@ test('the Approvals page shows a change in full, denies one and makes the next',
 test('the approval link says what would change, and a code makes it', async ({ page, request }) => {
   const { headers, gate, ask, gates } = await setup(request);
   const app = await ok(await request.post('/api/v1/gates', { headers, data: { kind: 'totp', label: 'Phone' } }));
-  await ok(await request.post(`/api/v1/gates/${app.id}/activate`, { headers, data: { code: await code(app.setup.secret, -1) } }));
+  await ok(await request.post(`/api/v1/gates/${app.id}/activate`, { headers, data: { code: await totpCode(app.setup.secret, -1) } }));
   const made = await ask();
   await page.goto(made.gate_request.approve_url);
   await expect(page.locator('#gate-summary')).toContainText('Remove the gate “Old phone” (totp)');
-  await page.getByLabel('Code from Phone').fill(await code(app.setup.secret));
+  await page.getByLabel('Code from Phone').fill(await totpCode(app.setup.secret));
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(page.locator('#gate-root')).toContainText('Approved. Thank you.');
   expect(await gates()).not.toContain(gate.id);

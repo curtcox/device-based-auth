@@ -4,6 +4,7 @@ import { verifyAndroidAttestation, createChallenge, checkChallenge, androidRevok
 import { parseCertificate } from './services/x509-verify.js';
 import { exportPublicJwk } from '../packages/verify/src/jose.js';
 import { attestationAuthority, attestationChain, forgedChain, applicationId } from '../test-utils/android-attestation.js';
+import { outcomeOf } from '../test-utils/attestation.js';
 
 const NOW = Date.UTC(2026, 10, 18);
 const challenge = new TextEncoder().encode('test-challenge');
@@ -15,7 +16,6 @@ const REASONS = {
   'expired leaf': 'certificate 0 is outside its validity period', 'revoked leaf': 'certificate 0 is revoked by Google',
   'forged leaf signed by an attested key': 'certificate 1 is not a CA certificate', 'too short': 'x5c must list', garbage: 'unreadable certificate'
 };
-const code = promise => promise.then(() => 'ok', e => `${e.code}: ${e.message}`);
 
 describe('Android key attestation', () => {
   let authority; let device; let jwk; let verify;
@@ -76,7 +76,7 @@ describe('Android key attestation', () => {
       'garbage': [['AAAA', 'AAAA']]
     };
     for (const [label, [x5c, extra]] of Object.entries(cases)) {
-      const result = await code(verify(x5c?.map?.(c => typeof c === 'string' ? c : btoa(String.fromCharCode(...c))), extra));
+      const result = await outcomeOf(verify(x5c?.map?.(c => typeof c === 'string' ? c : btoa(String.fromCharCode(...c))), extra));
       expect(result, label).toMatch(/^invalid_attestation: /);
       expect(result, label).toContain(REASONS[label]);
     }
@@ -99,10 +99,10 @@ describe('attestation challenges', () => {
     const { challenge: c } = await createChallenge('k', NOW);
     expect(c).toMatch(/^[\w-]{43}$/);
     await expect(checkChallenge(c, 'k', NOW + 599_000)).resolves.toBeUndefined();
-    expect(await code(checkChallenge(c, 'k', NOW + 601_000))).toMatch(/expired/);
-    expect(await code(checkChallenge(c, 'other', NOW))).toMatch(/unknown challenge/);
-    expect(await code(checkChallenge(`${c.slice(0, 5)}${c[5] === 'A' ? 'B' : 'A'}${c.slice(6)}`, 'k', NOW))).toMatch(/unknown challenge/);
-    expect(await code(checkChallenge('short', 'k', NOW))).toMatch(/unknown challenge/);
+    expect(await outcomeOf(checkChallenge(c, 'k', NOW + 601_000))).toMatch(/expired/);
+    expect(await outcomeOf(checkChallenge(c, 'other', NOW))).toMatch(/unknown challenge/);
+    expect(await outcomeOf(checkChallenge(`${c.slice(0, 5)}${c[5] === 'A' ? 'B' : 'A'}${c.slice(6)}`, 'k', NOW))).toMatch(/unknown challenge/);
+    expect(await outcomeOf(checkChallenge('short', 'k', NOW))).toMatch(/unknown challenge/);
   });
 });
 

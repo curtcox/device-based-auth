@@ -2,7 +2,7 @@
 // signs in with Google or GitHub, and one that uses DBA alone. Approving and confirming are in
 // readiness.spec.js and reverify.spec.js; signing up and recovering with DBA alone in signup.spec.js.
 import { test, expect } from './test.js';
-import { becomeDashboardDevice, uniqueName, fund, separateVisitors, startEnrollment } from './helpers.js';
+import { becomeDashboardDevice, uniqueName, fund, separateVisitors, startEnrollment, signedOut } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
@@ -14,7 +14,6 @@ const GOOGLE = { name: 'Sign in with Google or GitHub' };
 const NOT_OFFERED = /(sign|log) ?in (with|using|by) (your |an? )?(e-?mail|password|phone|apple|microsoft|facebook|discord|magic)|password sign-?in|forgot (your )?password/i;
 const PAGES = ['/', '/signup.html', '/app.html', '/recover.html', '/approve.html', '/authorize.html', '/gate.html', '/docs/accounts.html'];
 
-const signedOut = page => page.addInitScript(() => { if (!localStorage.getItem('stub-session')) localStorage.setItem('stub-session', 'out'); });
 
 test('Google or GitHub: signs in on the dashboard, signs in again, and signs out', async ({ page, request }) => {
   const owner = uniqueName('google-dash');

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, meter, settle, runAlarms, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, worker, meter, settle, runAlarms, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u, decodeJws } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { price } from './utils/pricing.js';
@@ -35,7 +35,6 @@ beforeEach(async () => {
   for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
 });
 
-const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 
 async function connect(scope, owner = 'alice', clientId = CLIENT, callback = CALLBACK) {
   const approved = await call(env, 'POST', '/oauth/authorize', {
@@ -44,7 +43,7 @@ async function connect(scope, owner = 'alice', clientId = CLIENT, callback = CAL
   });
   expect(approved.status, JSON.stringify(approved.body)).toBe(200);
   const code = new URL(approved.body.redirect).searchParams.get('code');
-  const tokens = await form({ grant_type: 'authorization_code', code, client_id: clientId, redirect_uri: callback, code_verifier: verifier, resource: GATEWAY });
+  const tokens = await requestToken(env, { grant_type: 'authorization_code', code, client_id: clientId, redirect_uri: callback, code_verifier: verifier, resource: GATEWAY });
   expect(tokens.status, JSON.stringify(tokens.body)).toBe(200);
   return tokens.body;
 }

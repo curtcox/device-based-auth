@@ -1,7 +1,7 @@
 // An app connected over MCP OAuth changes only the sites its owner named at the consent, within a
 // monthly limit (^oauth-audience-grants). Without names it gets no audiences:write at all.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { testEnv, call, worker, newDevice, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, newDevice, requestToken } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
 
@@ -18,7 +18,7 @@ beforeEach(async () => {
   client_id = (await call(env, 'POST', '/oauth/register', { body: { client_name: 'Agent', redirect_uris: [REDIRECT] } })).body.client_id;
 });
 
-const form = async params => (await worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id, ...params }) }), env)).json();
+const form = async params => (await requestToken(env, { client_id, ...params })).body;
 const allow = async (scope, choice = {}) => call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri: REDIRECT, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', scope, approve: true, ...choice } });
 
 /** Connect the app; its tokens, and callers for the API and the MCP server that act with them. */

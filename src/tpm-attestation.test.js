@@ -7,11 +7,9 @@ import { certificate, ext, spkiOf } from '../test-utils/android-attestation.js';
 import { seq, set, oid, utf8, tlv, bool, bits } from './services/der.js';
 import { smallInt } from '../test-utils/der.js';
 import { b64u } from '../packages/verify/src/jose.js';
+import { fromBase64, outcomeOf, sha256Base64 } from '../test-utils/attestation.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('./services/testdata/tpm-windows-hello.json', import.meta.url)));
-const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
-const sha256b64 = async bytes => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))));
-const code = promise => promise.then(() => 'ok', e => `${e.code}: ${e.message}`);
 // The recorded attestations' AIK certificates were all valid in early 2025.
 const FIXTURE_TIME = Date.UTC(2025, 1, 1);
 
@@ -21,7 +19,7 @@ const fixtureInput = f => ({ alg: f.alg, x5c: f.x5c, sig: f.sig, certInfo: f.cer
 
 describe('TPM attestation with real Windows attestations', () => {
   it('pins the Microsoft TPM root by its public key', async () => {
-    expect(await sha256b64(microsoftTpmRootSpki())).toBe(MICROSOFT_TPM_ROOT_SPKI_SHA256);
+    expect(await sha256Base64(microsoftTpmRootSpki())).toBe(MICROSOFT_TPM_ROOT_SPKI_SHA256);
   });
 
   it('accepts a P-256 key certified by a Microsoft-issued AIK (RS1) and names the TPM maker', async () => {
@@ -44,7 +42,7 @@ describe('TPM attestation with real Windows attestations', () => {
       'garbage sig': [{ sig: '!!' }, 'must be base64']
     };
     for (const [label, [override, message]] of Object.entries(cases)) {
-      const result = await code(verifyTpmAttestation({ ...base, ...override }));
+      const result = await outcomeOf(verifyTpmAttestation({ ...base, ...override }));
       expect(result, label).toMatch(/^invalid_attestation: /);
       expect(result, label).toContain(message);
     }
@@ -52,7 +50,7 @@ describe('TPM attestation with real Windows attestations', () => {
 
   it('refuses an RSA device key, which a DBA credential cannot use', async () => {
     const f = fixtures.rsa;
-    const result = await code(verifyTpmAttestation({ ...fixtureInput(f), jwk: jwkOf(fixtures.ecc.pub_area) }));
+    const result = await outcomeOf(verifyTpmAttestation({ ...fixtureInput(f), jwk: jwkOf(fixtures.ecc.pub_area) }));
     expect(result).toContain('RSA key');
   });
 });
@@ -75,21 +73,21 @@ describe('TPM attestation, synthetic chains', () => {
   });
 
   it('refuses keys that could leave the TPM, were imported, or cannot sign', async () => {
-    expect(await code(verify({ attributes: 0x00040070 }))).toContain('fixedTPM');
-    expect(await code(verify({ attributes: 0x00040062 }))).toContain('fixedParent');
-    expect(await code(verify({ attributes: 0x00040052 }))).toContain('sensitiveDataOrigin');
-    expect(await code(verify({ attributes: 0x00020072 }))).toContain('sign');
-    expect(await code(verify({ curve: 0x0004 }))).toContain('not P-256');
+    expect(await outcomeOf(verify({ attributes: 0x00040070 }))).toContain('fixedTPM');
+    expect(await outcomeOf(verify({ attributes: 0x00040062 }))).toContain('fixedParent');
+    expect(await outcomeOf(verify({ attributes: 0x00040052 }))).toContain('sensitiveDataOrigin');
+    expect(await outcomeOf(verify({ attributes: 0x00020072 }))).toContain('sign');
+    expect(await outcomeOf(verify({ curve: 0x0004 }))).toContain('not P-256');
   });
 
   it('refuses certInfo for another key and AIK certificates without the TPM profile', async () => {
     const other = await tpmAttestation(authority, jwk, extraData);
     const otherPub = fromBase64(other.pub_area); otherPub[5] ^= 0x01; // another attribute set, so another name
-    expect(await code(verify({ certifiedPubArea: otherPub }))).toContain('does not name the key');
-    expect(await code(verify({ eku: '1.3.6.1.5.5.7.3.2' }))).toContain('EKU 2.23.133.8.3');
-    expect(await code(verify({ ca: true }))).toContain('basicConstraints with cA false');
-    expect(await code(verify({ manufacturer: null }))).toContain('no TPM manufacturer');
-    expect(await code(verify({ manufacturer: 'NTC' }))).toContain('malformed TPM manufacturer');
+    expect(await outcomeOf(verify({ certifiedPubArea: otherPub }))).toContain('does not name the key');
+    expect(await outcomeOf(verify({ eku: '1.3.6.1.5.5.7.3.2' }))).toContain('EKU 2.23.133.8.3');
+    expect(await outcomeOf(verify({ ca: true }))).toContain('basicConstraints with cA false');
+    expect(await outcomeOf(verify({ manufacturer: null }))).toContain('no TPM manufacturer');
+    expect(await outcomeOf(verify({ manufacturer: 'NTC' }))).toContain('malformed TPM manufacturer');
   });
 
   it('refuses a certificate issued by an attestation key (a TPM signs any TBS) for a software key', async () => {
@@ -109,10 +107,10 @@ describe('TPM attestation, synthetic chains', () => {
     const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', soft.privateKey, certInfo));
     const b64 = bytes => btoa(String.fromCharCode(...bytes));
     const input = x5c => verifyTpmAttestation({ alg: -257, x5c: x5c.map(b64), sig: b64(sig), certInfo: b64(certInfo), pubArea: b64(pubArea), jwk, extraData, roots: [authority.rootSpki] });
-    expect(await code(input([forged, aikCert, authority.interCert]))).toContain('certificate 1 is not a CA certificate');
+    expect(await outcomeOf(input([forged, aikCert, authority.interCert]))).toContain('certificate 1 is not a CA certificate');
     // The same check covers keyUsage and pathLenConstraint on real CAs.
     const caWith = async extensions => certificate({ serial: Uint8Array.of(0x32), issuer: 'Test AIK CA', subject: 'AIK', spki: await spkiOf(aik.publicKey), signer: authority.interSigner, notBefore: from, notAfter: to, extensions });
-    expect(await code(input([forged, await caWith([ext('2.5.29.19', seq(bool(true)), true), ext('2.5.29.15', bits(Uint8Array.of(0x80)), true)]), authority.interCert]))).toContain('may not sign certificates');
+    expect(await outcomeOf(input([forged, await caWith([ext('2.5.29.19', seq(bool(true)), true), ext('2.5.29.15', bits(Uint8Array.of(0x80)), true)]), authority.interCert]))).toContain('may not sign certificates');
   });
 
   it('enforces basicConstraints and pathLenConstraint on every certificate above the leaf', () => {
@@ -134,11 +132,11 @@ describe('TPM attestation, synthetic chains', () => {
     const leaf = await certificate({ serial: Uint8Array.of(0x33), issuer: 'Test AIK CA', subject: 'AIK', spki: await spkiOf(pair.publicKey), signer: authority.interSigner, notBefore: Date.UTC(2025, 0, 1), notAfter: Date.UTC(2045, 0, 1), extensions: [ext('2.5.29.37', seq(oid('2.23.133.8.3'))), san] });
     const a = await tpmAttestation(authority, jwk, extraData);
     const b64 = bytes => btoa(String.fromCharCode(...bytes));
-    expect(await code(verifyTpmAttestation({ alg: a.alg, x5c: [b64(leaf), ...a.x5c.slice(1)], sig: a.sig, certInfo: a.cert_info, pubArea: a.pub_area, jwk, extraData, roots: [authority.rootSpki] }))).toContain('basicConstraints with cA false');
+    expect(await outcomeOf(verifyTpmAttestation({ alg: a.alg, x5c: [b64(leaf), ...a.x5c.slice(1)], sig: a.sig, certInfo: a.cert_info, pubArea: a.pub_area, jwk, extraData, roots: [authority.rootSpki] }))).toContain('basicConstraints with cA false');
   });
 
   it('refuses a chain that does not reach the trusted root', async () => {
-    expect(await code(verify({}, { roots: [microsoftTpmRootSpki()] }))).toContain('Microsoft TPM Root');
+    expect(await outcomeOf(verify({}, { roots: [microsoftTpmRootSpki()] }))).toContain('Microsoft TPM Root');
   });
 });
 
@@ -165,10 +163,10 @@ describe('Microsoft TPM root CRL', () => {
   it('refuses an attestation whose AIK CA the root revoked, after the chain checks out', async () => {
     const f = fixtures.ecc;
     const aikCa = parseCertificate(fromBase64(f.x5c[1]));
-    const result = await code(verifyTpmAttestation({ ...fixtureInput(f), jwk: jwkOf(f.pub_area), revokedSerials: async () => new Set([aikCa.serial]) }));
+    const result = await outcomeOf(verifyTpmAttestation({ ...fixtureInput(f), jwk: jwkOf(f.pub_area), revokedSerials: async () => new Set([aikCa.serial]) }));
     expect(result).toContain('revoked by Microsoft');
     let asked = false;
-    await code(verifyTpmAttestation({ ...fixtureInput(f), jwk: jwkOf(f.pub_area), roots: [(await tpmAuthority()).rootSpki], revokedSerials: async () => { asked = true; return new Set(); } }));
+    await outcomeOf(verifyTpmAttestation({ ...fixtureInput(f), jwk: jwkOf(f.pub_area), roots: [(await tpmAuthority()).rootSpki], revokedSerials: async () => { asked = true; return new Set(); } }));
     expect(asked).toBe(false);
   });
 

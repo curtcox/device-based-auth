@@ -3,11 +3,9 @@ import { readFileSync } from 'node:fs';
 import { verifyAppleAttestation, appleRootSpki, APPLE_APP_ATTEST_ROOT, APPLE_ROOT_SPKI_SHA256, appleClientData } from './services/apple-attestation.js';
 import { decodeCbor } from './services/cbor.js';
 import { appleAuthority, appleAttestation, encodeCbor } from '../test-utils/apple-attestation.js';
+import { fromBase64, outcomeOf, sha256Base64 } from '../test-utils/attestation.js';
 
 const fixtures = JSON.parse(readFileSync(new URL('./services/testdata/apple-appattest.json', import.meta.url)));
-const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
-const sha256b64 = async bytes => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))));
-const code = promise => promise.then(() => 'ok', e => `${e.code}: ${e.message}`);
 // The real attestations' certificates were valid in early 2024.
 const FIXTURE_TIME = Date.UTC(2024, 2, 1);
 const APP = 'ABCDE12345.org.example.wallet';
@@ -34,7 +32,7 @@ describe('Apple App Attest with real attestations from Apple', () => {
       'garbage object': [{ object: 'AAAA' }, 'unreadable attestation object']
     };
     for (const [label, [override, message]] of Object.entries(cases)) {
-      const result = await code(verifyAppleAttestation({ ...base, ...override }));
+      const result = await outcomeOf(verifyAppleAttestation({ ...base, ...override }));
       expect(result, label).toMatch(/^invalid_attestation: /);
       expect(result, label).toContain(message);
     }
@@ -45,7 +43,7 @@ describe('Apple App Attest with real attestations from Apple', () => {
     // The certificate's SHA-256 fingerprint as Apple publishes it.
     const fingerprint = [...new Uint8Array(await crypto.subtle.digest('SHA-256', der))].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
     expect(fingerprint).toBe('1CB9823BA28BA6AD2D33A006941DE2AE4F513EF1D4E831B9F7E0FA7B6242C932');
-    expect(await sha256b64(appleRootSpki())).toBe(APPLE_ROOT_SPKI_SHA256);
+    expect(await sha256Base64(appleRootSpki())).toBe(APPLE_ROOT_SPKI_SHA256);
   });
 });
 
@@ -55,7 +53,7 @@ describe('Apple App Attest checks (synthetic chains)', () => {
   beforeAll(async () => { authority = await appleAuthority(); roots = [authority.rootSpki]; });
   const verify = async (options = {}, extra = {}) => {
     const { object, keyId } = await appleAttestation(authority, { appId: APP, clientData, ...options });
-    return code(verifyAppleAttestation({ object, keyId, appId: APP, clientData, now: Date.UTC(2026, 10, 18), roots, ...extra }));
+    return outcomeOf(verifyAppleAttestation({ object, keyId, appId: APP, clientData, now: Date.UTC(2026, 10, 18), roots, ...extra }));
   };
 
   it('accepts a well-formed attestation', async () => {
@@ -85,7 +83,7 @@ describe('Apple App Attest checks (synthetic chains)', () => {
   it('refuses a chain whose intermediate is not under the root', async () => {
     const other = await appleAuthority();
     const { object, keyId } = await appleAttestation(other, { appId: APP, clientData });
-    expect(await code(verifyAppleAttestation({ object, keyId, appId: APP, clientData, now: Date.UTC(2026, 10, 18), roots }))).toContain('Apple App Attestation Root CA');
+    expect(await outcomeOf(verifyAppleAttestation({ object, keyId, appId: APP, clientData, now: Date.UTC(2026, 10, 18), roots }))).toContain('Apple App Attestation Root CA');
   });
 });
 

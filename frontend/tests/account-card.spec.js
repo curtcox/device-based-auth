@@ -1,6 +1,6 @@
 // Which account a decision is for, shown where it is made, with a way to another one (^md-show-account).
 import { test, expect } from './test.js';
-import { asLocal, becomeDashboardDevice, fund, separateVisitors, signIn, startEnrollment, uniqueName } from './helpers.js';
+import { asLocal, becomeDashboardDevice, fund, separateVisitors, signIn, startEnrollment, uniqueName, useLocal } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
@@ -8,7 +8,6 @@ separateVisitors();
 
 const SITE = new URLSearchParams({ client_id: 'cronly.org', redirect_uri: 'https://cronly.org/auth/dba/callback', response_type: 'code', scope: 'openid', state: 'keep-me', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256' });
 const card = page => page.locator('#account-card');
-const useLocal = async (page, name) => { await page.getByLabel('Local account name').fill(name); await page.getByRole('button', { name: 'Use local account' }).click(); };
 const other = page => page.getByText('Use another account', { exact: true }).click();
 /** The account's age as an old one's: every account here was opened by its test. */
 const aged = page => page.route('**/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), created_at: Date.parse('2026-01-01') } }); });

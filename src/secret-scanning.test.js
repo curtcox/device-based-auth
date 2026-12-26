@@ -3,12 +3,12 @@ import { testEnv, call, ORIGIN, meter } from '../test-utils/env.js';
 import { FREE_PATHS } from './utils/free-paths.js';
 import { derToRaw, forgetScanningKeys, GITHUB_SCANNING_KEYS_URL } from './services/secret-scanning.js';
 import { verifyLeakedKeys } from '../packages/verify/src/leaked-keys.js';
+import { toBase64 } from '../test-utils/attestation.js';
 
 // task B12 GH8: GitHub secret scanning partner reports (todo/github_integration.md §12).
 
 let env; let github; let siteCalls; let siteAnswer; let keysFetched;
 
-const b64 = bytes => btoa(String.fromCharCode(...bytes));
 /** WebCrypto's r‖s as the DER GitHub sends. */
 function rawToDer(raw) {
   const int = bytes => { let i = 0; while (i < bytes.length - 1 && bytes[i] === 0) i++; let v = bytes.slice(i); if (v[0] & 0x80) v = Uint8Array.of(0, ...v); return Uint8Array.of(0x02, v.length, ...v); };
@@ -20,7 +20,7 @@ beforeEach(async () => {
   forgetScanningKeys();
   github = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const spki = new Uint8Array(await crypto.subtle.exportKey('spki', github.publicKey));
-  const pem = `-----BEGIN PUBLIC KEY-----\n${b64(spki).match(/.{1,64}/g).join('\n')}\n-----END PUBLIC KEY-----\n`;
+  const pem = `-----BEGIN PUBLIC KEY-----\n${toBase64(spki).match(/.{1,64}/g).join('\n')}\n-----END PUBLIC KEY-----\n`;
   siteCalls = []; keysFetched = 0;
   siteAnswer = body => Response.json({ results: body.keys.map(k => ({ label: k.token.endsWith('real') ? 'true_positive' : 'false_positive' })) });
   env = await testEnv({ PROVIDER_FLAGS: JSON.stringify({ github_secret_scanning: true }) });
@@ -41,7 +41,7 @@ beforeEach(async () => {
 async function report(secrets, { sign = true, id = 'gh-key-1' } = {}) {
   const body = JSON.stringify(secrets);
   const raw = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, github.privateKey, new TextEncoder().encode(body)));
-  const headers = { 'Github-Public-Key-Identifier': id, 'Github-Public-Key-Signature': sign ? b64(rawToDer(raw)) : b64(rawToDer(raw.map(b => b ^ 1))) };
+  const headers = { 'Github-Public-Key-Identifier': id, 'Github-Public-Key-Signature': sign ? toBase64(rawToDer(raw)) : toBase64(rawToDer(raw.map(b => b ^ 1))) };
   return call(env, 'POST', '/api/v1/github/secret-scanning', { headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.parse(body) });
 }
 const leak = (token, url = 'https://github.com/someone/repo/blob/main/.env') => ({ token, type: 'devicebasedauth_api_key', url, source: 'content' });

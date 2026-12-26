@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, meter, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, worker, meter, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u, decodeJws } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { price } from './utils/pricing.js';
@@ -26,12 +26,11 @@ beforeEach(async () => {
   for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
 });
 
-const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 async function connect(scope, owner = 'alice') {
   const approved = await call(env, 'POST', '/oauth/authorize', { auth: owner, body: { client_id: CLIENT, redirect_uri: CALLBACK, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: GATEWAY, approve: true, ...(scope ? { scope } : {}) } });
   expect(approved.status, JSON.stringify(approved.body)).toBe(200);
   const code = new URL(approved.body.redirect).searchParams.get('code');
-  const tokens = await form({ grant_type: 'authorization_code', code, client_id: CLIENT, redirect_uri: CALLBACK, code_verifier: verifier, resource: GATEWAY });
+  const tokens = await requestToken(env, { grant_type: 'authorization_code', code, client_id: CLIENT, redirect_uri: CALLBACK, code_verifier: verifier, resource: GATEWAY });
   expect(tokens.status, JSON.stringify(tokens.body)).toBe(200);
   return tokens.body;
 }
@@ -91,10 +90,10 @@ describe('gateway connector (VX8)', () => {
     expect(listed.some(n => n.startsWith('subetha_'))).toBe(false);
     expect((await rpc(tokens.access_token, 'tools/call', { name: 'subetha_list_topics', arguments: {} })).status).toBe(403);
     expect(siteCalls).toHaveLength(0);
-    const refreshed = await form({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLIENT, resource: GATEWAY });
+    const refreshed = await requestToken(env, { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLIENT, resource: GATEWAY });
     expect(refreshed.status).toBe(200);
     expect(decodeJws(refreshed.body.access_token).payload.aud).toBe(GATEWAY);
-    expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLIENT, resource: 'https://hashbin.org/mcp' })).status).toBe(400);
+    expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLIENT, resource: 'https://hashbin.org/mcp' })).status).toBe(400);
     const cid = decodeJws(tokens.access_token).payload.cid;
     expect((await call(env, 'DELETE', `/api/v1/credentials/${cid}`, { auth: 'alice' })).status).toBe(200);
     expect((await rpc(refreshed.body.access_token, 'tools/list')).status).toBe(401);

@@ -5,9 +5,8 @@ import { powershellEncoded } from './powershell.js';
 import { windowsTpmKeyFile, loadDeviceKey, forgetDeviceKey, enrollmentPayload, signEnrollmentRequest, rotationProof, createClient, pollEnrollment, credentialMatchesKey, UsageError } from './lib.js';
 import { verifyJws, verifyProof, createProof, inspectCredential, jwkThumbprint, exportPublicJwk } from '../verify/src/index.js';
 import { testEnv, call, worker, ORIGIN } from '../../test-utils/env.js';
+import { toBase64, fromBase64 } from '../../test-utils/attestation.js';
 
-const toBase64 = bytes => btoa(String.fromCharCode(...bytes));
-const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 /** -EncodedCommand back to the script. */
 const decodeScript = encoded => { const bytes = fromBase64(encoded); let s = ''; for (let i = 0; i < bytes.length; i += 2) s += String.fromCharCode(bytes[i] | (bytes[i + 1] << 8)); return s; };
 

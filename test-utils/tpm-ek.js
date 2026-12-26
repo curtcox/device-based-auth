@@ -7,12 +7,11 @@ import { seq, set, oid, utf8, bool, concat, tlv } from '../src/services/der.js';
 import { certificate, ext, spkiOf } from './android-attestation.js';
 import { eccPubArea, certInfoFor } from './tpm-attestation.js';
 import { kdfa } from '../src/services/tpm-activation.js';
+import { toBase64, sha256 } from './attestation.js';
 
-const b64 = bytes => btoa(String.fromCharCode(...bytes));
 const fromB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const u16 = n => Uint8Array.of(n >> 8, n & 255);
 const sized = bytes => concat(u16(bytes.length), bytes);
-const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 const rsaSign = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: Uint8Array.of(1, 0, 1), hash: 'SHA-256' };
 // fixedTPM | fixedParent | sensitiveDataOrigin | userWithAuth | restricted | sign
 export const AK_ATTRIBUTES = 0x00050072;
@@ -21,7 +20,7 @@ export const AK_ATTRIBUTES = 0x00050072;
 export async function ekAuthority({ name = 'Test TPM EK CA' } = {}) {
   const key = await crypto.subtle.generateKey(rsaSign, true, ['sign', 'verify']);
   const der = await certificate({ serial: Uint8Array.of(0x41), issuer: name, subject: name, spki: await spkiOf(key.publicKey), signer: { kind: 'rsa', privateKey: key.privateKey }, notBefore: Date.UTC(2025, 0, 1), notAfter: Date.UTC(2045, 0, 1), extensions: [ext('2.5.29.19', seq(bool(true)), true)] });
-  return { name, der, derB64: b64(der), signer: { kind: 'rsa', privateKey: key.privateKey } };
+  return { name, der, derB64: toBase64(der), signer: { kind: 'rsa', privateKey: key.privateKey } };
 }
 
 /** A TPM: an RSA-2048 EK (with a certificate from `authority`) and a restricted ECC attestation key. */
@@ -51,7 +50,7 @@ export async function activationRequest(tpm, jwk, { akAttributes = AK_ATTRIBUTES
   const raw = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, tpm.ak.privateKey, certInfo));
   const sig = concat(u16(0x0018), u16(0x000b), sized(raw.subarray(0, 32)), sized(raw.subarray(32)));
   if (tamper) certInfo[40] ^= 1;
-  return { ek_certificate: b64(tpm.ekCert), ak_pub_area: b64(sized(akPubArea)), pub_area: b64(pubArea), cert_info: b64(certInfo), sig: b64(sig), akName: concat(u16(0x000b), await sha256(akPubArea)) };
+  return { ek_certificate: toBase64(tpm.ekCert), ak_pub_area: toBase64(sized(akPubArea)), pub_area: toBase64(pubArea), cert_info: toBase64(certInfo), sig: toBase64(sig), akName: concat(u16(0x000b), await sha256(akPubArea)) };
 }
 
 /** TPM2_ActivateCredential in software: the secret, or an Error the TPM would also return. */

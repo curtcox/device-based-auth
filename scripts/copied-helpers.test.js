@@ -6,7 +6,7 @@ const CUT = "(value, len = 200) => typeof value === 'string' ? value.slice(0, le
 
 describe('copied helpers', () => {
   it('has one copy of each helper: import it, or move it to a module both can import', () => {
-    for (const dirs of SCOPES) expect(copies(helperSources(dirs)), dirs.join(', ')).toEqual([]);
+    for (const scope of SCOPES) expect(copies(helperSources(scope)), scope.name).toEqual([]);
   });
 
   it('finds the same function and the same pattern under another name', () => {

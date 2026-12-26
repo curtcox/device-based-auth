@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, worker, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { clearAssertionKeys, ASSERTION_TYPE } from './auth/client-assertion.js';
@@ -38,24 +38,23 @@ async function assertion(claims = {}, { key = keys.privateKey, kid = 'k1' } = {}
   const sig = await crypto.subtle.sign({ name: 'RSASSA-PKCS1-v1_5' }, key, new TextEncoder().encode(`${header}.${payload}`));
   return { client_assertion_type: ASSERTION_TYPE, client_assertion: `${header}.${payload}.${b64u(new Uint8Array(sig))}` };
 }
-const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 async function code(resource = SITE) {
   const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CHATGPT, redirect_uri: REDIRECT, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource, approve: true } });
   expect(approved.status, JSON.stringify(approved.body)).toBe(200);
   return new URL(approved.body.redirect).searchParams.get('code');
 }
-const exchange = async (extra = {}) => form({ grant_type: 'authorization_code', code: await code(), client_id: CHATGPT, redirect_uri: REDIRECT, code_verifier: verifier, resource: SITE, ...extra });
-const refresh = (token, extra = {}) => form({ grant_type: 'refresh_token', refresh_token: token, client_id: CHATGPT, resource: SITE, ...extra });
+const exchange = async (extra = {}) => requestToken(env, { grant_type: 'authorization_code', code: await code(), client_id: CHATGPT, redirect_uri: REDIRECT, code_verifier: verifier, resource: SITE, ...extra });
+const refresh = (token, extra = {}) => requestToken(env, { grant_type: 'refresh_token', refresh_token: token, client_id: CHATGPT, resource: SITE, ...extra });
 
 describe('private_key_jwt client assertions (VX6)', () => {
   it('keeps ChatGPT refresh stable and key-bound on DBA’s own MCP endpoint too', async () => {
     const resource = `${ORIGIN}/mcp`;
-    const tokens = await form({ grant_type: 'authorization_code', code: await code(resource), client_id: CHATGPT, redirect_uri: REDIRECT, code_verifier: verifier, resource, ...(await assertion()) });
+    const tokens = await requestToken(env, { grant_type: 'authorization_code', code: await code(resource), client_id: CHATGPT, redirect_uri: REDIRECT, code_verifier: verifier, resource, ...(await assertion()) });
     expect(tokens.status).toBe(200);
     const params = { grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CHATGPT, resource };
-    expect((await form(params)).body.error).toBe('invalid_grant');
+    expect((await requestToken(env, params)).body.error).toBe('invalid_grant');
     for (let i = 0; i < 2; i++) {
-      const renewed = await form({ ...params, ...(await assertion()) });
+      const renewed = await requestToken(env, { ...params, ...(await assertion()) });
       expect(renewed.status).toBe(200);
       expect(renewed.body.refresh_token).toBe(tokens.body.refresh_token);
       const response = await worker.fetch(new Request(resource, { method: 'POST', headers: { Authorization: `Bearer ${renewed.body.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }), env);
@@ -65,7 +64,7 @@ describe('private_key_jwt client assertions (VX6)', () => {
     const connected = await call(env, 'GET', '/api/v1/keys', { auth: 'alice' });
     const app = connected.body.items.find(k => k.kind === 'oauth');
     expect((await call(env, 'DELETE', `/api/v1/keys/${app.id}`, { auth: 'alice' })).status).toBe(200);
-    expect((await form({ ...params, ...(await assertion()) })).body.error).toBe('invalid_grant');
+    expect((await requestToken(env, { ...params, ...(await assertion()) })).body.error).toBe('invalid_grant');
   });
 
   it('a verified assertion binds the stable refresh token: later refreshes need one too', async () => {
@@ -102,18 +101,18 @@ describe('private_key_jwt client assertions (VX6)', () => {
       await assertion({}, { kid: 'unknown' }),
       { ...(await assertion()), client_assertion_type: 'urn:other' }
     ]) {
-      const refused = await form({ ...params, ...bad });
+      const refused = await requestToken(env, { ...params, ...bad });
       expect(refused.status, JSON.stringify(refused.body)).toBe(401);
       expect(refused.body.error).toBe('invalid_client');
     }
     // The issuer itself is also an acceptable audience; the code still works.
-    expect((await form({ ...params, ...(await assertion({ aud: ORIGIN })) })).status).toBe(200);
+    expect((await requestToken(env, { ...params, ...(await assertion({ aud: ORIGIN })) })).status).toBe(200);
   });
 
   it('only clients that publish a key set may use it, and never with a secret too', async () => {
     const dcr = await call(env, 'POST', '/oauth/register', { body: { client_name: 'x', redirect_uris: ['https://x.example/cb'] } });
-    const refused = await form({ grant_type: 'refresh_token', refresh_token: 'dbar_x', client_id: dcr.body.client_id, ...(await assertion()) });
+    const refused = await requestToken(env, { grant_type: 'refresh_token', refresh_token: 'dbar_x', client_id: dcr.body.client_id, ...(await assertion()) });
     expect(refused.body.error).toBe('invalid_client');
-    expect((await form({ grant_type: 'refresh_token', refresh_token: 'dbar_x', client_id: CHATGPT, client_secret: 's', ...(await assertion()) })).body.error).toBe('invalid_client');
+    expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: 'dbar_x', client_id: CHATGPT, client_secret: 's', ...(await assertion()) })).body.error).toBe('invalid_client');
   });
 });

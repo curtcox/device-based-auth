@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, runAlarms, meter, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, runAlarms, meter, ORIGIN, pathOf } from '../test-utils/env.js';
 import { createFakeGraph } from '../test-utils/fakes/graph.js';
 import { createFakeGoogle } from '../test-utils/fakes/google.js';
 import { verifySiteEvent } from '../packages/verify/src/index.js';
@@ -15,7 +15,6 @@ const GRAPH = 'https://graph.microsoft.com/v1.0';
 let env; let graph; let google; let t; const realNow = Date.now;
 const deliveries = [];
 
-const pathOf = url => { const u = new URL(url); return `${u.pathname}${u.search}`; };
 const balance = async () => (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
 const notify = (url, body, headers) => call(env, 'POST', pathOf(url), { body, headers });
 async function events() {

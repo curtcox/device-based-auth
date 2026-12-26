@@ -4,13 +4,13 @@ import { clerkFreeEnv, signUp, asDevice } from '../test-utils/signup.js';
 import { rpc } from './utils/rpc.js';
 import { inspectCredential } from '../packages/verify/src/index.js';
 import { hotp } from './services/totp.js';
+import { unbase32 } from '../test-utils/base32.js';
 
 // Paid accounts without Clerk, phase A6 (done/clerk_free_accounts.md §3.6, task B9): an account
 // made without Clerk adds a password (Clerk) sign-in and can drop it again; a Clerk account keeps
 // working with only its devices after its Clerk user is deleted.
 
 const MINUTE = 60000;
-const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); };
 const WEBHOOK_KEY = new Uint8Array(24).fill(9);
 const WEBHOOK_SECRET = `whsec_${btoa(String.fromCharCode(...WEBHOOK_KEY))}`;
 /** A stand-in Clerk session token (the test verifier decodes base64 JSON claims). */

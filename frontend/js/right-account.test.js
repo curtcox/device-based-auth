@@ -4,7 +4,7 @@
 // any other account's store. Ways in without a page of ours are tested where they are: the CLI
 // and SDK in enroll-account.test.js beside each, pairing in src/pairing.test.js.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { closePage, fakeDevice, named, openPage, press } from '../../test-utils/page.js';
+import { closePage, fakeDevice, named, openPage, press, shown } from '../../test-utils/page.js';
 import { call, enroll, newDevice, setFunds, testEnv } from '../../test-utils/env.js';
 
 const NEEDED = 'user_needed', OTHER = 'user_other', NEW = 'user_new';
@@ -66,7 +66,6 @@ const STARTS = {
   'a device of another account, with a sign-in that has no account': () => ({ device: deviceOfOther(), clerk: NEW })
 };
 
-const shown = selector => document.querySelector(selector);
 const usable = selector => !!shown(selector) && !shown(selector).closest('[hidden]') && !shown(selector).disabled;
 const request = async more => (await call(env, 'POST', '/api/v1/enrollments', { body: { request: await (await newDevice()).enrollRequest({ aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], device: { name: 'Build box', kind: 'server' }, ...more }) } })).body.request;
 const approval = {

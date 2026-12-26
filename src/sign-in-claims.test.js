@@ -1,7 +1,7 @@
 // A site may ask for a name, a verified email address and a GitHub login; it receives only the
 // values the person agreed to, and is told who verified them (^sign-in-claims-build).
 import { beforeEach, describe, expect, it } from 'vitest';
-import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, requestToken } from '../test-utils/env.js';
 import { rpc } from './utils/rpc.js';
 import { decodeJws, sha256b64u } from '../packages/verify/src/index.js';
 
@@ -24,9 +24,8 @@ async function signIn(scope, share, auth) {
   const approved = await approve(scope, share, auth);
   expect(approved.status, JSON.stringify(approved.body)).toBe(200);
   const code = new URL(approved.body.redirect).searchParams.get('code');
-  const response = await worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri, client_id: 'cronly.org', code_verifier: verifier }) }), env);
-  const tokens = await response.json();
-  expect(response.status, JSON.stringify(tokens)).toBe(200);
+  const { status, body: tokens } = await requestToken(env, { grant_type: 'authorization_code', code, redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
+  expect(status, JSON.stringify(tokens)).toBe(200);
   return { id: decodeJws(tokens.id_token).payload, info: (await call(env, 'GET', '/oauth/userinfo', { auth: `Bearer ${tokens.access_token}` })).body, scope: tokens.scope };
 }
 

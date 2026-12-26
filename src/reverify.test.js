@@ -1,11 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
+import { testEnv, call, newDevice, enroll, clerkSession } from '../test-utils/env.js';
 import { factorAgeMinutes, hasDbaAction } from './auth/reverify.js';
 
 // A stand-in for Clerk's verifier: the "session token" is base64 JSON claims.
-const session = (sub, fva) => `Bearer ${btoa(JSON.stringify({ sub, sid: 'sess_1', ...(fva ? { fva } : {}) }))}`;
-const fresh = sub => session(sub, [2, -1]);
-const stale = sub => session(sub, [45, -1]);
+const fresh = sub => clerkSession(sub, [2, -1]);
+const stale = sub => clerkSession(sub, [45, -1]);
 const DBA_GRANTS = [{ actions: ['dba:credentials:read'] }];
 
 let env;
@@ -29,7 +28,7 @@ describe('recent sign-in for account-control operations (S8)', () => {
     const refused = await call(env, 'POST', '/api/v1/keys', { auth: stale('alice'), body });
     expect(refused.status).toBe(403);
     expect(refused.body).toMatchObject({ code: 'reverification_required', max_age_minutes: 10, clerk_error: { reason: 'reverification-error' } });
-    expect((await call(env, 'POST', '/api/v1/keys', { auth: session('alice'), body })).body.code).toBe('reverification_required');
+    expect((await call(env, 'POST', '/api/v1/keys', { auth: clerkSession('alice'), body })).body.code).toBe('reverification_required');
     expect((await call(env, 'POST', '/api/v1/keys', { auth: fresh('alice'), body })).status).toBe(200);
     // Reading is fine with any session.
     expect((await call(env, 'GET', '/api/v1/keys', { auth: stale('alice') })).status).toBe(200);

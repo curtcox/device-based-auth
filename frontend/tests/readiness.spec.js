@@ -1,14 +1,13 @@
 // What a decision needs is said before it is asked for (^approve-readiness), for an account with a
 // Google or GitHub sign-in and for one that uses DBA alone.
 import { test, expect } from './test.js';
-import { uniqueName, fund, signIn, asLocal, becomeDashboardDevice, makeDevice, separateVisitors, startEnrollment } from './helpers.js';
+import { uniqueName, fund, signIn, asLocal, becomeDashboardDevice, makeDevice, separateVisitors, startEnrollment, approveButton } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
 separateVisitors();
 
 const ADMIN = { name: 'Admin box', aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:audiences:write'] }, { actions: ['dba:credentials:read'] }] };
-const approveButton = page => page.getByRole('button', { name: /^Approve for/ });
 
 test('Google or GitHub: approving asks to sign in again first, and keeps the request and its edits', async ({ page, request }) => {
   const owner = uniqueName('google');

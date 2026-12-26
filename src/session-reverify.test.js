@@ -5,13 +5,13 @@ import { clerkFreeEnv, signUp, asDevice } from '../test-utils/signup.js';
 import { inspectCredential } from '../packages/verify/src/index.js';
 import { hotp } from './services/totp.js';
 import { call } from '../test-utils/env.js';
+import { unbase32 } from '../test-utils/base32.js';
 
 // Paid accounts without Clerk, phase A2 (done/clerk_free_accounts.md §3.3, §3.4, task B9):
 // what a recent Clerk sign-in allows, a Clerk-free owner gets from paying for the sign-up (for
 // ten minutes) and afterwards from one of their own gates. Production, every CLERK_* unset.
 
 const MINUTE = 60000;
-const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); };
 
 let env; let tally; const realNow = Date.now; let t;
 let laptop; let as;

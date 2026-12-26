@@ -1,13 +1,10 @@
 // Help on the dashboard's credential, device, API access and account pages (frontend/js/help.js).
 import { test, expect } from './test.js';
-import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, totpCode } from './helpers.js';
 import { expectHelp } from './help-check.js';
-import { hotp } from '../../src/services/totp.js';
 
 separateVisitors();
 
-const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); };
-const totp = (secret, offset = 0) => hotp(secret, Math.floor(Date.now() / 30000) + offset);
 
 /** Open a page of the dashboard and check its help. */
 async function check(page, hash, options) {
@@ -77,8 +74,8 @@ test('the sign-in gate and "confirm it is you" explain every field and button', 
   const admin = { Authorization: `LocalDev ${owner} admin` };
   await fund(request, owner);
   const created = await (await request.post('/api/v1/gates', { headers: admin, data: { kind: 'totp', label: 'Phone app' } })).json();
-  const secret = unbase32(created.setup.secret);
-  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: admin, data: { code: await totp(secret) } })).ok()).toBeTruthy();
+  const secret = created.setup.secret;
+  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: admin, data: { code: await totpCode(secret) } })).ok()).toBeTruthy();
 
   // "Confirm it is you" (shown to a dashboard device asked for a recent sign-in). Making this
   // browser a device needs the approval popup on the configured origin, so the panel is opened

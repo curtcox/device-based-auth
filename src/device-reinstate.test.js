@@ -1,14 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
+import { testEnv, call, newDevice, enroll, clerkSession } from '../test-utils/env.js';
 import { inspectCredential, signJws } from '../packages/verify/src/index.js';
 
 // Master plan §10: removing a revocation needs a recent sign-in. Issuing to a revoked device's key
 // reinstates the device, so only a person who signed in recently may do it; a fleet enrollment
 // token or a delegating device never brings a revoked device back.
 
-const session = (sub, fva) => `Bearer ${btoa(JSON.stringify({ sub, sid: 'sess_1', fva }))}`;
-const fresh = sub => session(sub, [2, -1]);
-const stale = sub => session(sub, [45, -1]);
+const fresh = sub => clerkSession(sub, [2, -1]);
+const stale = sub => clerkSession(sub, [45, -1]);
 const GRANTS = [{ actions: ['hashbin:content:write'] }];
 
 let env;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The sign-in panel, and holding a page to one account: nothing opens, and nothing is created, in another.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, fakeDevice, openPage, press, refuse, type } from '../../test-utils/page.js';
+import { closePage, fakeDevice, openPage, press, refuse, type, shown } from '../../test-utils/page.js';
 import { DAY, MINUTE } from '../../src/utils/time.js';
 
 afterEach(closePage);
@@ -30,7 +30,6 @@ async function start({ device, devices, local, answers, begun, used, at = '/appr
   return { ...page, auth, ...signIn, main, onSignedIn: vi.fn() };
 }
 const useName = name => { type('#local-sign-in input', name); press('#local-sign-in button'); };
-const shown = selector => document.querySelector(selector);
 
 describe('holdTo', () => {
   it('asks the server nothing when the page is for any account', async () => {

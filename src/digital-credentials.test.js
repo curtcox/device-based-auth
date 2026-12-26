@@ -6,15 +6,14 @@ import { CborTag, encodeCbor } from './services/cbor.js';
 import { DEFAULT_DOCTYPE, DEFAULT_NAMESPACE, verifyDigitalCredential } from './services/digital-credentials.js';
 import { testEnv, call } from '../test-utils/env.js';
 import { gateHelpers } from '../test-utils/gates.js';
+import { toBase64, sha256 } from '../test-utils/attestation.js';
+import { derSignature } from '../test-utils/der.js';
 
 // task B7 / B16 GO11 §15.2: Digital credentials as a gate (ISO 18013-5 mdoc / OpenID4VP).
 
 const SIG_ALG = seq(oid('1.2.840.10045.4.3.2')); // ecdsa-with-SHA256
-const toBase64 = bytes => btoa(String.fromCharCode(...bytes));
-const derSig = raw => seq(integer(raw.slice(0, 32)), integer(raw.slice(32)));
 const dn = (cn, org) => seq(set(seq(oid('2.5.4.10'), utf8(org))), set(seq(oid('2.5.4.3'), utf8(cn))));
 const ext = (id, value) => seq(oid(id), octets(value));
-const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 
 async function makeIaca(id = 'us-ca-dmv', label = 'California DMV IACA') {
   const pair = await generateKeyPair(false);
@@ -34,7 +33,7 @@ async function makeIaca(id = 'us-ca-dmv', label = 'California DMV IACA') {
     explicit(3, seq(ext('2.5.29.19', seq())))
   );
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, tbs));
-  const leafDer = seq(tbs, SIG_ALG, bits(derSig(sig)));
+  const leafDer = seq(tbs, SIG_ALG, bits(derSignature(sig)));
   return { id, name: label, rootPair: pair, rootDer: der, leafPair, leafDer };
 }
 

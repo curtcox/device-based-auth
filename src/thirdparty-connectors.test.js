@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, meter, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, worker, meter, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u, createSiteAuth, decodeJws } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { clearConnectorSiteCache } from './services/audience-connectors.js';
@@ -26,11 +26,10 @@ beforeEach(async () => {
 });
 
 const register = (body, auth = 'bob') => call(env, 'POST', '/api/v1/audiences', { auth, body: { name: 'portal.example', namespace: 'portal', catalog: CATALOG, ...body } });
-const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 async function connect(resource, scope) {
   const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CLAUDE, redirect_uri: CLAUDE_CB, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource, approve: true, ...(scope ? { scope } : {}) } });
   if (approved.status !== 200) return approved;
-  return form({ grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), client_id: CLAUDE, redirect_uri: CLAUDE_CB, code_verifier: verifier, resource });
+  return requestToken(env, { grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), client_id: CLAUDE, redirect_uri: CLAUDE_CB, code_verifier: verifier, resource });
 }
 const portal = () => createSiteAuth({ issuer: ORIGIN, audience: 'portal.example', namespace: 'portal', scopes: ['reports:read', 'reports:submit'], linkedUser: async acct => `portal-${acct}`, fetch: fetcher, acceptConnectorTokens: true });
 const bearer = token => new Request(MCP, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
@@ -56,7 +55,7 @@ describe('connectors for registered audiences', () => {
     // Wider actions need a new consent; the refresh token keeps working for the site.
     const wider = await connect(MCP, 'reports:read reports:submit offline_access');
     expect(wider.body.scope).toBe('portal:reports:read portal:reports:submit');
-    const refreshed = await form({ grant_type: 'refresh_token', refresh_token: wider.body.refresh_token, client_id: CLAUDE, resource: MCP });
+    const refreshed = await requestToken(env, { grant_type: 'refresh_token', refresh_token: wider.body.refresh_token, client_id: CLAUDE, resource: MCP });
     expect(refreshed.status).toBe(200);
     expect(refreshed.body.scope).toBe('portal:reports:read portal:reports:submit');
 
@@ -69,7 +68,7 @@ describe('connectors for registered audiences', () => {
 
     // Revoking the record ends the portal's tokens too.
     await call(env, 'DELETE', `/api/v1/credentials/${credentials[0].cid}`, { auth: 'alice' });
-    expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLAUDE, resource: MCP })).status).toBe(400);
+    expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLAUDE, resource: MCP })).status).toBe(400);
   });
 
   it('checks the connector: its own host, catalog defaults, one audience per URL', async () => {
@@ -89,7 +88,7 @@ describe('connectors for registered audiences', () => {
     const tokens = await connect(MCP);
     clearConnectorSiteCache(env);
     const m = meter(env);
-    expect((await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE, resource: MCP })).status).toBe(200);
+    expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE, resource: MCP })).status).toBe(200);
     const got = m.read();
     expect(got.doRequests, got.ops.join(' ')).toBeLessThanOrEqual(OPERATIONS.token.doRequests);
     expect(got.rowWrites).toBeLessThanOrEqual(OPERATIONS.token.rowWrites);

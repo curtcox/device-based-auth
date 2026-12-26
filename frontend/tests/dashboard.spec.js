@@ -1,5 +1,5 @@
 import { test, expect } from './test.js';
-import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, ORIGIN } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
 import { makeRoot, signedChain } from '../../test-utils/ca.js';
 
@@ -130,7 +130,7 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   await page.getByLabel('Name shown on the consent screen').fill('Flows');
   await page.getByRole('button', { name: 'Register client' }).click();
   await expect(page.locator('#new-oauth-client')).toContainText('/mcp/all (the client');
-  await expect(page.locator('#view')).toContainText('for http://localhost:8787/mcp/all');
+  await expect(page.locator('#view')).toContainText(`for ${ORIGIN}/mcp/all`);
   await page.getByRole('button', { name: 'Forget' }).first().click();
   await page.getByRole('button', { name: 'Yes, forget' }).click();
   await expect(page.locator('#flash')).toContainText('Forgot Flows');

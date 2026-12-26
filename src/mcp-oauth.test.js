@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { REFRESH_REUSE_GRACE_MS } from './durable-objects/account/refresh-rotation.js';
-import { testEnv, call, worker, ORIGIN, meter, setFunds, funds } from '../test-utils/env.js';
+import { testEnv, call, worker, ORIGIN, meter, setFunds, funds, requestToken } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { sha256b64u, decodeJws } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
@@ -17,7 +17,6 @@ beforeEach(async () => {
   await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
 });
 
-const form = (params) => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 const rpcCall = (auth, name, args = {}) => call(env, 'POST', '/mcp', { auth, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } } });
 
 async function register(body = { client_name: 'Test Agent', redirect_uris: [REDIRECT] }) {
@@ -30,7 +29,7 @@ async function connect(owner = 'alice', scope) {
   const approved = await call(env, 'POST', '/oauth/authorize', { auth: owner, body: { client_id, redirect_uri: REDIRECT, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource: `${ORIGIN}/mcp`, ...(scope ? { scope } : {}), approve: true } });
   expect(approved.status).toBe(200);
   const code = new URL(approved.body.redirect).searchParams.get('code');
-  const tokens = await form({ grant_type: 'authorization_code', code, client_id, redirect_uri: REDIRECT, code_verifier: verifier, resource: `${ORIGIN}/mcp` });
+  const tokens = await requestToken(env, { grant_type: 'authorization_code', code, client_id, redirect_uri: REDIRECT, code_verifier: verifier, resource: `${ORIGIN}/mcp` });
   expect(tokens.status).toBe(200);
   return { client_id, ...tokens.body };
 }
@@ -116,21 +115,21 @@ describe('MCP OAuth authorization and tokens', () => {
 
   it('rotates refresh tokens, and a reused one revokes the connection', async () => {
     const first = await connect();
-    const second = await form({ grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
+    const second = await requestToken(env, { grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
     expect(second.status).toBe(200);
     expect(second.body.refresh_token).not.toBe(first.refresh_token);
     expect((await rpcCall(`Bearer ${second.body.access_token}`, 'balance')).body.result.isError).toBe(false);
     // Another client cannot use it.
     const other = (await register({ client_name: 'Other', redirect_uris: [REDIRECT] })).body.client_id;
-    expect((await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: other })).body.error).toBe('invalid_grant');
+    expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: other })).body.error).toBe('invalid_grant');
     // A retry inside the grace window gets the same successor; after it, the first token is a leaked copy.
-    const retried = await form({ grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
+    const retried = await requestToken(env, { grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
     expect(retried.status).toBe(200);
     expect(retried.body.refresh_token).toBe(second.body.refresh_token);
     const spy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + REFRESH_REUSE_GRACE_MS + 1000);
     try {
-      expect((await form({ grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id })).body.error).toBe('invalid_grant');
-      expect((await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id })).body.error).toBe('invalid_grant');
+      expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id })).body.error).toBe('invalid_grant');
+      expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id })).body.error).toBe('invalid_grant');
     } finally { spy.mockRestore(); }
     const cut = await call(env, 'POST', '/mcp', { auth: `Bearer ${second.body.access_token}`, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
     expect(cut.status).toBe(401);
@@ -142,7 +141,7 @@ describe('MCP OAuth authorization and tokens', () => {
   it('charges each refresh as a token, keeps the refresh token through an empty balance, and shows when it last refreshed', async () => {
     const first = await connect();
     const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
-    const second = await form({ grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
+    const second = await requestToken(env, { grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
     expect(second.status).toBe(200);
     const after = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body;
     expect(before - after.balance_microdollars).toBe(price('token'));
@@ -152,10 +151,10 @@ describe('MCP OAuth authorization and tokens', () => {
     // Empty balance: refused without rotating, so the same refresh token works after a deposit.
     const account = [...env.ACCOUNTS.objects.values()].find(o => o.storage.rows.has('profile') && o.storage.rows.get('profile').account === 'alice');
     const kept = await funds(env, 'alice'); await setFunds(env, 'alice', 0);
-    const empty = await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id });
+    const empty = await requestToken(env, { grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id });
     expect(empty).toMatchObject({ status: 503, body: { error: 'temporarily_unavailable' } });
     await setFunds(env, 'alice', kept);
-    expect((await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id })).status).toBe(200);
+    expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id })).status).toBe(200);
     // Revoking the connection drops its refresh state from the balance row.
     await call(env, 'DELETE', `/api/v1/keys/${keys[0].id}`, { auth: 'alice' });
     expect(account.storage.rows.get('balance').refresh).toEqual({});
@@ -163,11 +162,11 @@ describe('MCP OAuth authorization and tokens', () => {
 
   it('a refresh stays within what a token is priced on (cost policy)', async () => {
     const first = await connect();
-    const warm = await form({ grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
+    const warm = await requestToken(env, { grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
     const realNow = Date.now; const t = realNow() + 86400000; Date.now = () => t;
     try {
       const m = meter(env); m.reset();
-      expect((await form({ grant_type: 'refresh_token', refresh_token: warm.body.refresh_token, client_id: first.client_id })).status).toBe(200);
+      expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: warm.body.refresh_token, client_id: first.client_id })).status).toBe(200);
       const got = m.read();
       expect(got.doRequests).toBeLessThanOrEqual(OPERATIONS.token.doRequests);
       expect(got.rowWrites).toBeLessThanOrEqual(OPERATIONS.token.rowWrites);
@@ -179,7 +178,7 @@ describe('MCP OAuth authorization and tokens', () => {
     const [key] = (await call(env, 'GET', '/api/v1/keys', { auth: 'alice' })).body.items;
     expect((await call(env, 'DELETE', `/api/v1/keys/${key.id}`, { auth: 'alice' })).status).toBe(200);
     expect((await call(env, 'GET', '/api/v1/account', { auth: `Bearer ${tokens.access_token}` })).status).toBe(401);
-    expect((await form({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: tokens.client_id })).body.error).toBe('invalid_grant');
+    expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: tokens.client_id })).body.error).toBe('invalid_grant');
   });
 
   it('keeps refresh tokens out of the API-key path and access tokens for other audiences out of /mcp', async () => {

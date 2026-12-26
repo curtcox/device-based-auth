@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 
 // task B17 VX6: confidential clients from dynamic registration (Copilot declarative agents,
@@ -14,7 +14,6 @@ beforeEach(async () => {
   await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
 });
 
-const token = (params, headers = {}) => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, headers: r.headers, body: await r.json() }));
 const basic = (id, secret) => ({ Authorization: `Basic ${btoa(`${encodeURIComponent(id)}:${encodeURIComponent(secret)}`)}` });
 const register = (method = 'client_secret_post') => call(env, 'POST', '/oauth/register', { body: { client_name: 'Copilot agent', redirect_uris: [REDIRECT], token_endpoint_auth_method: method } });
 
@@ -46,37 +45,37 @@ describe('confidential clients (VX6)', () => {
     const params = c => ({ grant_type: 'authorization_code', code: c, redirect_uri: REDIRECT, code_verifier: verifier, resource: `${ORIGIN}/mcp` });
     // No secret, a wrong one, or both methods at once: invalid_client, and the code is not spent.
     const c1 = await code(client_id);
-    expect((await token({ ...params(c1), client_id })).body.error).toBe('invalid_client');
-    const wrong = await token({ ...params(c1), client_id, client_secret: 'dbacs_WRONG' });
+    expect((await requestToken(env, { ...params(c1), client_id })).body.error).toBe('invalid_client');
+    const wrong = await requestToken(env, { ...params(c1), client_id, client_secret: 'dbacs_WRONG' });
     expect(wrong.status).toBe(401);
-    expect((await token(params(c1), basic(client_id, 'nope'))).headers.get('WWW-Authenticate')).toMatch(/^Basic/);
-    expect((await token({ ...params(c1), client_secret }, basic(client_id, client_secret))).body.error).toBe('invalid_client');
-    expect((await token({ ...params(c1), client_id: 'dbamcp_other' }, basic(client_id, client_secret))).body.error).toBe('invalid_client');
+    expect((await requestToken(env, params(c1), basic(client_id, 'nope'))).headers.get('WWW-Authenticate')).toMatch(/^Basic/);
+    expect((await requestToken(env, { ...params(c1), client_secret }, basic(client_id, client_secret))).body.error).toBe('invalid_client');
+    expect((await requestToken(env, { ...params(c1), client_id: 'dbamcp_other' }, basic(client_id, client_secret))).body.error).toBe('invalid_client');
     // PKCE is still checked.
-    expect((await token({ ...params(c1), code_verifier: 'w'.repeat(50), client_id, client_secret })).body.error).toBe('invalid_grant');
+    expect((await requestToken(env, { ...params(c1), code_verifier: 'w'.repeat(50), client_id, client_secret })).body.error).toBe('invalid_grant');
     const c2 = await code(client_id);
-    const viaBody = await token({ ...params(c2), client_id, client_secret });
+    const viaBody = await requestToken(env, { ...params(c2), client_id, client_secret });
     expect(viaBody.status).toBe(200);
     // Refresh by Basic (either method is accepted whichever was registered).
-    const refreshed = await token({ grant_type: 'refresh_token', refresh_token: viaBody.body.refresh_token }, basic(client_id, client_secret));
+    const refreshed = await requestToken(env, { grant_type: 'refresh_token', refresh_token: viaBody.body.refresh_token }, basic(client_id, client_secret));
     expect(refreshed.status).toBe(200);
-    expect((await token({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id })).body.error).toBe('invalid_client');
+    expect((await requestToken(env, { grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id })).body.error).toBe('invalid_client');
   });
 
   it('connects a first-party site as a connector the same way', async () => {
     const { client_id, client_secret } = (await register()).body;
     const resource = 'https://hashbin.org/mcp';
-    const got = await token({ grant_type: 'authorization_code', code: await code(client_id, resource), client_id, client_secret, redirect_uri: REDIRECT, code_verifier: verifier, resource });
+    const got = await requestToken(env, { grant_type: 'authorization_code', code: await code(client_id, resource), client_id, client_secret, redirect_uri: REDIRECT, code_verifier: verifier, resource });
     expect(got.status).toBe(200);
     expect(got.body.access_token).toBeTruthy();
-    const refreshed = await token({ grant_type: 'refresh_token', refresh_token: got.body.refresh_token, client_id, client_secret });
+    const refreshed = await requestToken(env, { grant_type: 'refresh_token', refresh_token: got.body.refresh_token, client_id, client_secret });
     expect(refreshed.status).toBe(200);
   });
 
   it('leaves public clients as they were: a stray secret is ignored', async () => {
     const pub = (await call(env, 'POST', '/oauth/register', { body: { client_name: 'Public', redirect_uris: [REDIRECT] } })).body;
     expect(pub.client_secret).toBeUndefined();
-    const got = await token({ grant_type: 'authorization_code', code: await code(pub.client_id), client_id: pub.client_id, client_secret: 'anything', redirect_uri: REDIRECT, code_verifier: verifier, resource: `${ORIGIN}/mcp` });
+    const got = await requestToken(env, { grant_type: 'authorization_code', code: await code(pub.client_id), client_id: pub.client_id, client_secret: 'anything', redirect_uri: REDIRECT, code_verifier: verifier, resource: `${ORIGIN}/mcp` });
     expect(got.status).toBe(200);
   });
 });

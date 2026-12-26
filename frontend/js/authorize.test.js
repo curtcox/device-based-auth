@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The consent page: who may be answered, what the answer holds, and where the browser may go next.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, openPage, press, refuse, type } from '../../test-utils/page.js';
+import { closePage, openPage, press, refuse, type, shown } from '../../test-utils/page.js';
 
 afterEach(closePage);
 
@@ -26,7 +26,6 @@ async function start({ request = {}, answers, local = 'ann', until = '#allow' } 
   return page;
 }
 const asApp = (request = {}, answers = {}) => ({ request: { client_id: 'dbamcp_1', redirect_uri: 'https://helper.example/cb', scope: 'credentials:read', ...request }, answers: { [CLIENT]: app, ...answers } });
-const shown = selector => document.querySelector(selector);
 const allowed = () => vi.waitFor(() => expect(shown('#allow').hidden).toBe(false));
 const goes = (address, to) => vi.waitFor(() => expect(address.assign.mock.calls).toEqual([[to]]));
 

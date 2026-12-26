@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, ORIGIN, requestToken } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache, isCimdClientId } from './auth/cimd.js';
 import { redirectMatches } from './auth/known-clients.js';
@@ -21,7 +21,6 @@ beforeEach(async () => {
   await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
 });
 
-const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 const authorize = (client_id, redirect_uri, extra = {}) => call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource: `${ORIGIN}/mcp`, approve: true, ...extra } });
 
 describe('Client ID Metadata Documents', () => {
@@ -43,11 +42,11 @@ describe('Client ID Metadata Documents', () => {
     const redirect = new URL(approved.body.redirect);
     expect(redirect.searchParams.get('iss')).toBe(ORIGIN);
     const before = fetches.length;
-    const tokens = await form({ grant_type: 'authorization_code', code: redirect.searchParams.get('code'), client_id: CLAUDE, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_verifier: verifier, resource: `${ORIGIN}/mcp` });
+    const tokens = await requestToken(env, { grant_type: 'authorization_code', code: redirect.searchParams.get('code'), client_id: CLAUDE, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_verifier: verifier, resource: `${ORIGIN}/mcp` });
     expect(tokens.status).toBe(200);
     expect(tokens.body.scope).toBe('account:read');
     expect(tokens.body.refresh_token).toMatch(/^dbar_/);
-    const refreshed = await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE });
+    const refreshed = await requestToken(env, { grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE });
     expect(refreshed.status).toBe(200);
     expect(fetches.length).toBe(before);
   });
@@ -62,8 +61,8 @@ describe('Client ID Metadata Documents', () => {
     // and the code is not spent, so the same request without one goes through (PKCE binds the code).
     const assertion = { client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: 'e30.e30.sig' };
     const params = { grant_type: 'authorization_code', code, client_id: CHATGPT, redirect_uri: redirect, code_verifier: verifier, resource: `${ORIGIN}/mcp` };
-    expect((await form({ ...params, ...assertion })).body.error).toBe('invalid_client');
-    const tokens = await form(params);
+    expect((await requestToken(env, { ...params, ...assertion })).body.error).toBe('invalid_client');
+    const tokens = await requestToken(env, params);
     expect(tokens.status, JSON.stringify(tokens.body)).toBe(200);
 
     const claudeCode = 'https://claude.ai/oauth/claude-code-client-metadata';
@@ -130,11 +129,11 @@ describe('loopback redirects', () => {
     const approved = await authorize(client_id, 'http://127.0.0.1:53111/callback');
     expect(approved.status).toBe(200);
     const code = new URL(approved.body.redirect).searchParams.get('code');
-    const tokens = await form({ grant_type: 'authorization_code', code, client_id, redirect_uri: 'http://127.0.0.1:53111/callback', code_verifier: verifier });
+    const tokens = await requestToken(env, { grant_type: 'authorization_code', code, client_id, redirect_uri: 'http://127.0.0.1:53111/callback', code_verifier: verifier });
     expect(tokens.status).toBe(200);
     // The token request must name the redirect the code was sent to.
     const again = await authorize(client_id, 'http://127.0.0.1:53111/callback');
-    const other = await form({ grant_type: 'authorization_code', code: new URL(again.body.redirect).searchParams.get('code'), client_id, redirect_uri: 'http://127.0.0.1:1/callback', code_verifier: verifier });
+    const other = await requestToken(env, { grant_type: 'authorization_code', code: new URL(again.body.redirect).searchParams.get('code'), client_id, redirect_uri: 'http://127.0.0.1:1/callback', code_verifier: verifier });
     expect(other.body.error).toBe('invalid_grant');
   });
 });

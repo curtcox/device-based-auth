@@ -1,6 +1,6 @@
 // Circle cost-family regressions live in circle-gates.test.js and circle-changes.test.js.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { call, newDevice, enroll, settleTally } from '../test-utils/env.js';
+import { call, newDevice, enroll, settleTally, requestToken } from '../test-utils/env.js';
 import { inspectCredential, createProof, signJws, sha256b64u, b64u } from '../packages/verify/src/index.js';
 import { rpc } from './utils/rpc.js';
 import { DAY, costHarness, later, within, withinSum } from '../test-utils/cost-harness.js';
@@ -240,8 +240,7 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     await rpc(env.ACCOUNTS, 'alice', 'init', { account: 'alice', email: 'alice@example.org' });
     within('login', await measured(async () => {
       const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: 'cronly.org', redirect_uri, response_type: 'code', scope: 'openid profile email github', share: { name: 'Alice', email: 'alice@example.org', github: 'alice-20' }, code_challenge: challenge, code_challenge_method: 'S256', approve: true } });
-      const form = new URLSearchParams({ grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
-      return call(env, 'POST', '/oauth/token', { body: form.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      return requestToken(env, { grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
     }), later(1, 1));
   });
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The approval page: what it sends for the owner's decision, when it lets them decide, and who it tells.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, openPage, press, refuse, type } from '../../test-utils/page.js';
+import { closePage, openPage, press, refuse, type, shown, appears } from '../../test-utils/page.js';
 import { MINUTE } from '../../src/utils/time.js';
 
 afterEach(closePage);
@@ -32,9 +32,7 @@ async function start({ request = {}, answers, local = 'ann', opener, draft } = {
   await vi.waitFor(() => expect(page.text()).not.toContain('Loading the request'));
   return page;
 }
-const shown = selector => document.querySelector(selector);
 const mayApprove = () => vi.waitFor(() => expect(shown('#approve-button').hidden).toBe(false));
-const appears = selector => vi.waitFor(() => expect(shown(selector)).toBeTruthy());
 /** The body of the one request sent to `route`. */
 const only = async (server, route) => { await vi.waitFor(() => expect(server.sent(route)).toHaveLength(1)); return server.sent(route)[0].body; };
 

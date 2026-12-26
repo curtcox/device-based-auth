@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The pairing page, from both sides: opening a link moves nobody, and a device is added only by the owner's press.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, fakeDevice, named, openPage, press, refuse, type } from '../../test-utils/page.js';
+import { closePage, fakeDevice, named, openPage, press, refuse, type, shown, appears } from '../../test-utils/page.js';
 
 afterEach(closePage);
 
@@ -9,8 +9,6 @@ const AUDIENCE = 'devicebasedauth.org';
 const at = path => `POST /api/v1/pairings${path}`;
 const CODE = 'K7QM-2X9D';
 const NONE = { sign_ins: 0, dashboard_devices: 0, recovery_codes: 0, recovery_gates: 0, verified_email: false };
-const shown = selector => document.querySelector(selector);
-const appears = selector => vi.waitFor(() => expect(shown(selector)).toBeTruthy());
 
 /** The pairing page with an address fragment; `account`: signed in to it with its own device. */
 async function start(hash, { account, answers, waysIn = { ...NONE, recovery_codes: 3 }, navigator } = {}) {

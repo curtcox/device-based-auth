@@ -1,20 +1,15 @@
 // A page for one account ends signed in to that account, or to none (todo/right_account.md
 // `^ra-pages`): a sign-in that opens another is ended, and one that was there before is left alone.
 import { test, expect } from './test.js';
-import { uniqueName, fund, signIn, asLocal, becomeDashboardDevice, separateVisitors, startEnrollment } from './helpers.js';
+import { uniqueName, fund, signIn, asLocal, becomeDashboardDevice, separateVisitors, startEnrollment, useLocal, approveButton } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
 separateVisitors();
 
 const GOOGLE = { name: 'Sign in with Google or GitHub' };
-const approveButton = page => page.getByRole('button', { name: /^Approve for/ });
 const refused = page => page.locator('#sign-in-refused');
 const approved = page => expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
-async function useLocal(page, name) {
-  await page.getByLabel('Local account name').fill(name);
-  await page.getByRole('button', { name: 'Use local account' }).click();
-}
 /** Two funded accounts, and a request only the first may approve. */
 async function requestFor(request) {
   const [needed, other] = [uniqueName('needed'), uniqueName('other')];

@@ -8,6 +8,7 @@
  * (`assertion.sub == "…"` or `assertion.sub.startsWith("…")`), like the vendors' own rule forms.
  */
 import { verifyJwt } from '../../packages/verify/src/jwt.js';
+import { form } from './form.js';
 
 function matches(rule, sub) {
   if (rule.exact !== undefined) return sub === rule.exact;
@@ -20,7 +21,6 @@ function matches(rule, sub) {
   return true; // a rule with no subject condition accepts every subject
 }
 
-const form = body => Object.fromEntries(new URLSearchParams(body));
 
 /**
  * @param {{ jwks: () => Promise<object>, issuer: string }} dba DBA's workload JWKS and issuer

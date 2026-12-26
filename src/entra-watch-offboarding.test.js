@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, runAlarms, newDevice, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, runAlarms, newDevice, ORIGIN, pathOf } from '../test-utils/env.js';
 import { createFakeGraph } from '../test-utils/fakes/graph.js';
 import { verifySiteEvent, inspectCredential } from '../packages/verify/src/index.js';
 import { gateHelpers } from '../test-utils/gates.js';
@@ -14,7 +14,6 @@ const BOB_OID = '22222222-3333-4444-5555-666666666666';
 let env; let graph; let t; const realNow = Date.now;
 const deliveries = [];
 
-const pathOf = url => { const u = new URL(url); return `${u.pathname}${u.search}`; };
 const settle = async () => { t += 1000; await runAlarms(env); };
 
 async function deliveredEvents() {

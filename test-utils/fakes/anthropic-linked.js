@@ -7,8 +7,8 @@
 import { verifyJwt } from '../../packages/verify/src/jwt.js';
 import { b64u } from '../../packages/verify/src/jose.js';
 import { LINKED_BILLING_AUDIENCE, LINKED_BILLING_BETA, LINKED_BILLING_ISSUER } from '../../src/services/claude-linked-billing.js';
+import { form } from './form.js';
 
-const form = body => Object.fromEntries(new URLSearchParams(body));
 
 async function s256(verifier) {
   return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));

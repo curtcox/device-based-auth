@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 // Getting back into an account: what each way sends, what waits, and that a link in an email does nothing by itself.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, fakeDevice, named, openPage, press, refuse, type } from '../../test-utils/page.js';
+import { closePage, fakeDevice, named, openPage, press, refuse, type, shown } from '../../test-utils/page.js';
 import { DAY, HOUR } from '../../src/utils/time.js';
 
 afterEach(closePage);
 
-const shown = selector => document.querySelector(selector);
 
 /** The recovery page. `finish` is the waiting recovery's: call its `end` or `fail`, or `say` what the server answers meanwhile. */
 async function start({ device = {}, config = { audience: 'a' }, slot = 'joining', devices } = {}) {

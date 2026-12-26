@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 // Keeping "what is still missing" up to date before a decision, and the steps for confirming it is you.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, openPage, press } from '../../test-utils/page.js';
+import { closePage, openPage, press, shown } from '../../test-utils/page.js';
 import { DAY } from '../../src/utils/time.js';
 
 afterEach(closePage);
 
-const shown = selector => document.querySelector(selector);
 
 async function start({ answers, clerk } = {}) {
   const page = openPage({ at: '/approve.html', clerk, answers: { 'GET /api/public/config': clerk ? { audience: 'a', clerk_publishable_key: 'pk' } : { audience: 'a', local: true }, ...answers } });

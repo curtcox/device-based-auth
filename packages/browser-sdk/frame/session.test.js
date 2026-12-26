@@ -7,6 +7,7 @@ import { FrameDBA } from './store.js';
 import { LIMITS } from './policy.js';
 import { isSharedOrigin } from './origins.js';
 import { testEnv, call, worker, ORIGIN } from '../../../test-utils/env.js';
+import { waitFor } from '../../../test-utils/wait-for.js';
 
 let env; let audience; let counter = 0;
 const GRANTS = [{ audience: 'cronly.org', actions: ['cronly:read', 'cronly:run'], resources: ['job:pages--*'], limits: { spend_usd_per_month: 2 } }];
@@ -32,10 +33,6 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-const waitFor = async (check, what = 'condition') => {
-  for (let i = 0; i < 500; i++) { const value = check(); if (value) return value; await new Promise(resolve => setTimeout(resolve, 10)); }
-  throw new Error(`timed out waiting for ${what}`);
-};
 
 function frame({ origin = `https://app-${++counter}.example`, development = false } = {}) {
   const messages = []; const shows = []; const popups = []; const listeners = new Set();

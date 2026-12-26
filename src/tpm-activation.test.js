@@ -9,12 +9,11 @@ import { ekAuthority, softwareTpm, activationRequest, activateCredential, AK_ATT
 import { tpmCrl } from '../test-utils/tpm-attestation.js';
 import { newDevice } from '../test-utils/env.js';
 import { jwkThumbprint } from '../packages/verify/src/jose.js';
+import { fromBase64, outcomeOf } from '../test-utils/attestation.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./services/testdata/tpm-ek-swtpm.json', import.meta.url)));
-const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 const hex = text => Uint8Array.from(text.match(/../g), h => parseInt(h, 16));
 const toHex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
-const code = promise => promise.then(() => 'ok', e => `${e.code}: ${e.message}`);
 const anchorOf = der => ({ name: 'test', ...parseCertificate(der) });
 const fromFixture = f => ({ ekCertificate: f.ek_certificate, akPubArea: f.ak_pub_area, pubArea: f.pub_area, certInfo: f.cert_info, sig: f.sig, anchors: [anchorOf(fromBase64(f.ek_ca))] });
 
@@ -69,7 +68,7 @@ describe('EK credential activation with a recorded swtpm TPM', () => {
   });
 
   it('refuses the swtpm EK under the real manufacturers\' CAs', async () => {
-    expect(await code(startTpmActivation({ ...fromFixture(fixture), anchors: undefined }))).toContain('does not chain to a known TPM manufacturer CA');
+    expect(await outcomeOf(startTpmActivation({ ...fromFixture(fixture), anchors: undefined }))).toContain('does not chain to a known TPM manufacturer CA');
   });
 });
 
@@ -99,7 +98,7 @@ describe('EK credential activation, software TPM', () => {
     expect(fromBase64(response.credential_blob).length).toBe(8 + 2 + 68 + 2 + 256);
     const secretB64 = btoa(String.fromCharCode(...secret));
     expect(await finishTpmActivation({ payload: signed, challenge: 'c1', secret: secretB64, jkt: result.jkt })).toEqual({ format: 'tpm', security_level: 'tpm', tpm_manufacturer: 'IFX' });
-    const finish = overrides => code(finishTpmActivation({ payload: signed, challenge: 'c1', secret: secretB64, jkt: result.jkt, ...overrides }));
+    const finish = overrides => outcomeOf(finishTpmActivation({ payload: signed, challenge: 'c1', secret: secretB64, jkt: result.jkt, ...overrides }));
     expect(await finish({ secret: btoa('x'.repeat(32)) })).toContain('secret is wrong');
     expect(await finish({ jkt: 'other' })).toContain('another key');
     expect(await finish({ challenge: 'c2' })).toContain('another challenge');
@@ -123,17 +122,17 @@ describe('EK credential activation, software TPM', () => {
       'certify of another key': [{ certifiedPubArea: new Uint8Array(10) }, 'does not name the key']
     };
     for (const [label, [override, message]] of Object.entries(cases)) {
-      const result = await code((await start(override)).run());
+      const result = await outcomeOf((await start(override)).run());
       expect(result, label).toMatch(/^invalid_attestation: /);
       expect(result, label).toContain(message);
     }
   });
 
   it('refuses EK certificates from unknown CAs, without a manufacturer, or not RSA-2048', async () => {
-    expect(await code((await start({}, await softwareTpm(await ekAuthority()))).run())).toContain('does not chain');
-    expect(await code((await start({}, await softwareTpm(authority, { manufacturer: null }))).run())).toContain('names no TPM manufacturer');
-    expect(await code((await start({}, await softwareTpm(authority, { ekBits: 3072 }))).run())).toContain('RSA-2048');
-    expect(await code(verifyEkCertificate('!!', [], anchors))).toContain('must be base64');
+    expect(await outcomeOf((await start({}, await softwareTpm(await ekAuthority()))).run())).toContain('does not chain');
+    expect(await outcomeOf((await start({}, await softwareTpm(authority, { manufacturer: null }))).run())).toContain('names no TPM manufacturer');
+    expect(await outcomeOf((await start({}, await softwareTpm(authority, { ekBits: 3072 }))).run())).toContain('RSA-2048');
+    expect(await outcomeOf(verifyEkCertificate('!!', [], anchors))).toContain('must be base64');
   });
 
   it('follows CA certificates the device sends up to an anchor, but not non-CA ones', async () => {
@@ -142,13 +141,13 @@ describe('EK credential activation, software TPM', () => {
     const leafTpm = await softwareTpm({ name: 'Test EK Intermediate', signer: { kind: 'rsa', privateKey: inter.privateKey } });
     const ek = btoa(String.fromCharCode(...leafTpm.ekCert));
     const b64 = bytes => btoa(String.fromCharCode(...bytes));
-    expect(await code(verifyEkCertificate(ek, [], anchors))).toContain('does not chain');
+    expect(await outcomeOf(verifyEkCertificate(ek, [], anchors))).toContain('does not chain');
     expect((await verifyEkCertificate(ek, [b64(await build(true))], anchors)).manufacturer).toBe('IFX');
-    expect(await code(verifyEkCertificate(ek, [b64(await build(false))], anchors))).toContain('not a CA certificate');
-    expect(await code(verifyEkCertificate(ek, ['a', 'b', 'c', 'd'], anchors))).toContain('at most 3');
+    expect(await outcomeOf(verifyEkCertificate(ek, [b64(await build(false))], anchors))).toContain('not a CA certificate');
+    expect(await outcomeOf(verifyEkCertificate(ek, ['a', 'b', 'c', 'd'], anchors))).toContain('at most 3');
     // A basicConstraints that is not a SEQUENCE is "not a CA" (400), not a parse error (500).
     const malformed = await certificate({ serial: Uint8Array.of(0x43), issuer: authority.name, subject: 'Test EK Intermediate', spki: await spkiOf(inter.publicKey), signer: authority.signer, notBefore: Date.UTC(2025, 0, 1), notAfter: Date.UTC(2045, 0, 1), extensions: [ext('2.5.29.19', bool(true), true)] });
-    expect(await code(verifyEkCertificate(ek, [b64(malformed)], anchors))).toMatch(/^invalid_attestation: .*not a CA certificate/);
+    expect(await outcomeOf(verifyEkCertificate(ek, [b64(malformed)], anchors))).toMatch(/^invalid_attestation: .*not a CA certificate/);
   });
 });
 
@@ -182,17 +181,17 @@ describe('EK certificate revocation (CRL distribution points)', () => {
 
   it('refuses an EK certificate on its manufacturer\'s list', async () => {
     const { fetcher } = serving(() => crlOf(['5102']));
-    expect(await code(run(fetcher))).toBe('invalid_attestation: TPM attestation rejected: the TPM manufacturer has revoked this EK certificate');
+    expect(await outcomeOf(run(fetcher))).toBe('invalid_attestation: TPM attestation rejected: the TPM manufacturer has revoked this EK certificate');
   });
 
   it('fails closed (503) when the list is unreachable, forged or out of date', async () => {
-    expect(await code(run(serving(new Response('down', { status: 503 })).fetcher))).toMatch(/^attestation_unavailable: .*pki\.example-tpm\.test/);
-    expect(await code(run(async () => { throw new Error('network'); }))).toMatch(/^attestation_unavailable/);
+    expect(await outcomeOf(run(serving(new Response('down', { status: 503 })).fetcher))).toMatch(/^attestation_unavailable: .*pki\.example-tpm\.test/);
+    expect(await outcomeOf(run(async () => { throw new Error('network'); }))).toMatch(/^attestation_unavailable/);
     const other = await ekAuthority({ name: 'Someone else' });
-    expect(await code(run(serving(() => tpmCrl({ rootKey: other.signer.privateKey }, [])).fetcher))).toMatch(/^attestation_unavailable/);
-    expect(await code(run(serving(() => crlOf([], { thisUpdate: Date.UTC(2025, 0, 1), nextUpdate: Date.UTC(2025, 1, 1) })).fetcher))).toMatch(/^attestation_unavailable/);
+    expect(await outcomeOf(run(serving(() => tpmCrl({ rootKey: other.signer.privateKey }, [])).fetcher))).toMatch(/^attestation_unavailable/);
+    expect(await outcomeOf(run(serving(() => crlOf([], { thisUpdate: Date.UTC(2025, 0, 1), nextUpdate: Date.UTC(2025, 1, 1) })).fetcher))).toMatch(/^attestation_unavailable/);
     const huge = new Response(new Uint8Array(10), { headers: { 'content-length': String(2 << 20) } });
-    expect(await code(run(serving(huge).fetcher))).toMatch(/^attestation_unavailable/);
+    expect(await outcomeOf(run(serving(huge).fetcher))).toMatch(/^attestation_unavailable/);
   });
 
   it('skips the check once the issuing CA has expired (it no longer publishes lists)', async () => {
@@ -205,7 +204,7 @@ describe('EK certificate revocation (CRL distribution points)', () => {
     const { calls, fetcher } = serving(() => crlOf([]));
     resetEkCrlCache();
     const r = await activationRequest(tpm, device.publicJwk, { tamper: true });
-    expect(await code(startTpmActivation({ ekCertificate: r.ek_certificate, akPubArea: r.ak_pub_area, pubArea: r.pub_area, certInfo: r.cert_info, sig: r.sig, anchors, fetcher }))).toMatch(/^invalid_attestation/);
+    expect(await outcomeOf(startTpmActivation({ ekCertificate: r.ek_certificate, akPubArea: r.ak_pub_area, pubArea: r.pub_area, certInfo: r.cert_info, sig: r.sig, anchors, fetcher }))).toMatch(/^invalid_attestation/);
     expect(calls).toEqual([]);
   });
 });

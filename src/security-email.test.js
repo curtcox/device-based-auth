@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, newDevice, enroll, runAlarms } from '../test-utils/env.js';
+import { testEnv, call, newDevice, enroll, runAlarms, clerkSession } from '../test-utils/env.js';
 import { inspectCredential, signJws } from '../packages/verify/src/index.js';
 import { rpc } from './utils/rpc.js';
 import { price } from './utils/pricing.js';
@@ -11,7 +11,6 @@ import { EMAIL_RETRY_MS } from './durable-objects/account/email.js';
 // in a digest; each email is charged the notice price when queued.
 
 const SES = { EMAIL_PROVIDER: 'ses', SES_REGION: 'us-east-1', SES_ACCESS_KEY_ID: 'AKIDTEST', SES_SECRET_ACCESS_KEY: 'secret', EMAIL_FROM: 'devicebasedauth.org <security@devicebasedauth.org>' };
-const session = (sub, fva) => `Bearer ${btoa(JSON.stringify({ sub, sid: 'sess_1', ...(fva ? { fva } : {}) }))}`;
 
 let env; let sent; let answer; const realNow = Date.now; let t;
 beforeEach(async () => {
@@ -137,7 +136,7 @@ describe('security email', () => {
   });
 
   it('needs a recent sign-in to turn emails down, and sends a last one when it does', async () => {
-    const stale = session('alice', [45, -1]); const fresh = session('alice', [2, -1]);
+    const stale = clerkSession('alice', [45, -1]); const fresh = clerkSession('alice', [2, -1]);
     expect((await call(env, 'PATCH', '/api/v1/account/settings', { auth: stale, body: { security_email: 'off' } })).body.code).toBe('reverification_required');
     expect((await call(env, 'PATCH', '/api/v1/account/settings', { auth: stale, body: { security_email: 'bogus' } })).body.code).toBe('invalid_setting');
     const off = await call(env, 'PATCH', '/api/v1/account/settings', { auth: fresh, body: { security_email: 'off' } });

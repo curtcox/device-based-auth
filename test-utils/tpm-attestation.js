@@ -4,14 +4,13 @@
 // Real Windows attestations are tested in src/tpm-attestation.test.js.
 import { seq, set, oid, utf8, bool, concat, tlv, integer, time, bits } from '../src/services/der.js';
 import { certificate, ext, spkiOf } from './android-attestation.js';
+import { toBase64, sha256 } from './attestation.js';
 
 const rsaParams = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: Uint8Array.of(1, 0, 1), hash: 'SHA-256' };
-const b64 = bytes => btoa(String.fromCharCode(...bytes));
-const b64u = bytes => b64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64u = bytes => toBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const u16 = n => Uint8Array.of(n >> 8, n & 255);
 const u32 = n => Uint8Array.of(n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255);
 const sized = bytes => concat(u16(bytes.length), bytes);
-const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 const DEFAULT_ATTRIBUTES = 0x00040072; // fixedTPM | fixedParent | sensitiveDataOrigin | userWithAuth | sign
 
 /** A test TPM root and AIK CA. `rootSpkiB64u` goes in TPM_ATTESTATION_TEST_ROOT. */
@@ -49,7 +48,7 @@ export async function tpmAttestation(authority, jwk, extraData, { attributes, cu
   const aikCert = await certificate({ serial: Uint8Array.of(0x31, 0x07), issuer: 'Test AIK CA', subject: 'AIK', spki: await spkiOf(aik.publicKey), signer: authority.interSigner, notBefore: Date.UTC(2025, 0, 1), notAfter,
     extensions: [ext('2.5.29.19', seq(...(ca ? [bool(true)] : [])), true), ext('2.5.29.37', seq(oid(eku))), ...san] });
   const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', aik.privateKey, certInfo));
-  return { alg: -257, x5c: [b64(aikCert), b64(authority.interCert)], sig: b64(sig), cert_info: b64(certInfo), pub_area: b64(pubArea) };
+  return { alg: -257, x5c: [toBase64(aikCert), toBase64(authority.interCert)], sig: toBase64(sig), cert_info: toBase64(certInfo), pub_area: toBase64(pubArea) };
 }
 
 /** A CRL from the test root revoking `serials` (hex), as Microsoft publishes for its TPM root. */

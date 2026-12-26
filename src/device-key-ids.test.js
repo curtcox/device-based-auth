@@ -1,16 +1,11 @@
 // Device key ids (todo/device_principals.md DP1, spec/credential.md §3 `dk`): one id per device,
 // kept through rotation and across accounts, with no ownership claim.
 import { describe, expect, it } from 'vitest';
-import { testEnv, call, enroll, newDevice } from '../test-utils/env.js';
+import { call, enroll, newDevice, fundedEnv } from '../test-utils/env.js';
 import { inspectCredential } from '../packages/verify/src/credential.js';
 import { signJws } from '../packages/verify/src/jose.js';
 import { deviceKeyId, credentialDeviceKeyId } from '../packages/verify/src/device-key.js';
 
-async function setup() {
-  const env = await testEnv();
-  for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 5000000 } });
-  return env;
-}
 
 /** Rotate `holder`'s credential to a new key; returns the new device and credential. */
 async function rotate(env, holder, credential) {
@@ -32,7 +27,7 @@ async function enrollWith(env, owner, device, prior) {
 
 describe('device key ids', () => {
   it('names the first key, and survives renewal, rotation and access tokens', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const device = await newDevice();
     const first = (await enroll(env, 'bob', device)).approve.body.credential;
     const dk = inspectCredential(first).payload.dk;
@@ -50,7 +45,7 @@ describe('device key ids', () => {
   });
 
   it('keeps the id in another account when the device presents its current credential, owner or not', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const device = await newDevice();
     const first = (await enroll(env, 'bob', device)).approve.body.credential;
     const dk = inspectCredential(first).payload.dk;
@@ -65,7 +60,7 @@ describe('device key ids', () => {
   });
 
   it('refuses a prior credential for another key, a superseded one, or a revoked one', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const device = await newDevice();
     const first = (await enroll(env, 'bob', device)).approve.body.credential;
     const other = await newDevice();

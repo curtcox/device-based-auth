@@ -3,11 +3,11 @@
 // with a KeyDescription extension (ASN.1 per the Android Key Attestation schema).
 import { seq, set, octets, bits, utf8, bool, explicit, integer, oid, time } from '../src/services/der.js';
 import { contextTag, smallInt } from './der.js';
+import { toBase64 } from './attestation.js';
 
 const ENUM = 0x0a;
 const name = cn => seq(set(seq(oid('2.5.4.3'), utf8(cn))));
 export const ext = (id, value, critical = false) => seq(oid(id), ...(critical ? [bool(true)] : []), octets(value));
-const b64 = der => btoa(String.fromCharCode(...der));
 
 export async function spkiOf(publicKey) { return new Uint8Array(await crypto.subtle.exportKey('spki', publicKey)); }
 
@@ -63,7 +63,7 @@ export async function attestationAuthority() {
 /** x5c (base64 DER, leaf first) attesting `publicKey`, with optional description overrides. */
 export async function attestationChain(authority, publicKey, { challenge, description = {}, leafKey = publicKey, notAfter = Date.UTC(2045, 0, 1), leafSerial = Uint8Array.of(0x10, 0x01) }) {
   const leaf = await certificate({ serial: leafSerial, issuer: 'Test StrongBox', subject: 'Android Keystore Key', spki: await spkiOf(leafKey), signer: authority.interSigner, notBefore: Date.UTC(1970, 0, 1), notAfter, extensions: [ext('1.3.6.1.4.1.11129.2.1.17', keyDescription({ challenge, ...description }))] });
-  return [leaf, authority.interCert, authority.rootCert].map(b64);
+  return [leaf, authority.interCert, authority.rootCert].map(toBase64);
 }
 
 /**
@@ -73,5 +73,5 @@ export async function attestationChain(authority, publicKey, { challenge, descri
 export async function forgedChain(authority, attestedPair, forgedPublicKey, { challenge }) {
   const [realLeaf, inter, root] = await attestationChain(authority, attestedPair.publicKey, { challenge });
   const forged = await certificate({ serial: Uint8Array.of(0x66), issuer: 'Android Keystore Key', subject: 'Android Keystore Key', spki: await spkiOf(forgedPublicKey), signer: { kind: 'ec', hash: 'SHA-256', privateKey: attestedPair.privateKey }, notBefore: Date.UTC(1970, 0, 1), notAfter: Date.UTC(2045, 0, 1), extensions: [ext('1.3.6.1.4.1.11129.2.1.17', keyDescription({ challenge }))] });
-  return [b64(forged), realLeaf, inter, root];
+  return [toBase64(forged), realLeaf, inter, root];
 }

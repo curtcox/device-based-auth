@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 // Reading a pairing code by camera or by hand, the new key's request, and what a new device is called.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, fakeDevice, openPage, press } from '../../test-utils/page.js';
+import { closePage, fakeDevice, openPage, press, shown } from '../../test-utils/page.js';
 
 afterEach(closePage);
 
-const shown = selector => document.querySelector(selector);
 const link = kind => `https://devicebasedauth.org/pair.html#${kind}-K7QM-2X9D`;
 
 it.each([

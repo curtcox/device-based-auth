@@ -299,6 +299,7 @@ the detail.
   - [x] Share the CLI's copied helpers (clean, day, print) with its next release ^cli-copied-helpers who:claude needs:js,tests done:2026-12-25
   - [x] Claude sign-in and Linked billing look for the workload keys under a name the Worker never gets. List every setting the Worker reads, with a test ^worker-settings who:claude needs:js,docs,tests done:2026-12-25
   - [/] Make the checks finish sooner, and run side by side ^fast-checks who:claude needs:js,tests
+  - [/] One copy of each helper in the tests too, and hold them to the same check ^copied-test-helpers who:claude needs:js,tests
 
 - [ ] Work on these tasks from Claude Code cloud sessions ^cloud-sessions
   Owner request 2026-12-25. What cloud machines have, checked that day: https://code.claude.com/docs/en/cloud-environments.md (Ubuntu 24.04, 4 CPUs, 16 GB)

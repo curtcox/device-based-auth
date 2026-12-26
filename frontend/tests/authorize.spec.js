@@ -1,6 +1,6 @@
 import { test, expect } from './test.js';
 import { createHash } from 'node:crypto';
-import { separateVisitors, signIn, uniqueName, fund, asLocal } from './helpers.js';
+import { separateVisitors, signIn, uniqueName, fund, asLocal, ORIGIN } from './helpers.js';
 
 separateVisitors();
 
@@ -99,7 +99,7 @@ test('an MCP app registers, the owner sees its permissions and return address, a
   const redirect = 'https://agent.example/oauth/callback';
   const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Helpful <b>Agent</b>', redirect_uris: [redirect] } })).json();
   await page.route('https://agent.example/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at the agent' }));
-  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', scope: 'credentials:read credentials:revoke', state: 'st-9', code_challenge: challenge, code_challenge_method: 'S256', resource: 'http://localhost:8787/mcp' });
+  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', scope: 'credentials:read credentials:revoke', state: 'st-9', code_challenge: challenge, code_challenge_method: 'S256', resource: `${ORIGIN}/mcp` });
   await page.goto(`/oauth/authorize?${app}`);
   await page.getByLabel('Local account name').fill(owner);
   await page.getByRole('button', { name: 'Use local account' }).click();
@@ -124,7 +124,7 @@ test('an app that may change sites changes only those its owner names (^oauth-au
   const redirect = 'https://agent.example/oauth/callback';
   const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Site Agent', redirect_uris: [redirect] } })).json();
   await page.route('https://agent.example/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at the agent' }));
-  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', scope: 'audiences:write', code_challenge: challenge, code_challenge_method: 'S256', resource: 'http://localhost:8787/mcp' });
+  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', scope: 'audiences:write', code_challenge: challenge, code_challenge_method: 'S256', resource: `${ORIGIN}/mcp` });
   await page.goto(`/oauth/authorize?${app}`);
   await page.getByLabel('Local account name').fill(owner);
   await page.getByRole('button', { name: 'Use local account' }).click();
@@ -149,7 +149,7 @@ test('a local MCP client registered on one loopback port returns on another, aft
   const owner = uniqueName('loop');
   const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Claude Code', redirect_uris: ['http://localhost:7777/callback'] } })).json();
   await page.route('http://127.0.0.1:53111/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back in the CLI' }));
-  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: 'http://127.0.0.1:53111/callback', response_type: 'code', state: 'st-l', code_challenge: challenge, code_challenge_method: 'S256', resource: 'http://localhost:8787/mcp' });
+  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: 'http://127.0.0.1:53111/callback', response_type: 'code', state: 'st-l', code_challenge: challenge, code_challenge_method: 'S256', resource: `${ORIGIN}/mcp` });
   await page.goto(`/oauth/authorize?${app}`);
   await page.getByLabel('Local account name').fill(owner);
   await page.getByRole('button', { name: 'Use local account' }).click();

@@ -1,7 +1,7 @@
 // A site can name the one account a sign-in must be (OpenID Connect `claims`, `id_token_hint`), and
 // ask for an answer without a screen (`prompt=none`) (todo/right_account.md ^ra-site).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { testEnv, call, worker, setFunds, newDevice, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, worker, setFunds, newDevice, ORIGIN, requestToken } from '../test-utils/env.js';
 import { asDevice, clerkFreeEnv, signUp } from '../test-utils/signup.js';
 import { rpc } from './utils/rpc.js';
 import { MINUTE } from './utils/time.js';
@@ -31,7 +31,7 @@ const answer = async (params, auth) => { const { status, body } = await approve(
 /** An ID token cronly.org got for this account. */
 async function idToken(auth = 'alice') {
   const { code } = await answer({}, auth);
-  const { body } = await call(env, 'POST', '/oauth/token', { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri, client_id: 'cronly.org', code_verifier: verifier }).toString() });
+  const { body } = await requestToken(env, { grant_type: 'authorization_code', code, redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
   return body;
 }
 
@@ -110,7 +110,7 @@ describe('a site that asks the person to confirm', () => {
   const post = (params, age) => call(env, 'POST', '/oauth/authorize', { headers: { Authorization: session(age) }, body: { ...base, approve: true, ...params } });
   const claimsOf = async made => {
     const code = new URL(made.body.redirect).searchParams.get('code');
-    const { body } = await call(env, 'POST', '/oauth/token', { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri, client_id: 'cronly.org', code_verifier: verifier }).toString() });
+    const { body } = await requestToken(env, { grant_type: 'authorization_code', code, redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
     expect(body, JSON.stringify(body)).toHaveProperty('id_token');
     return decodeJws(body.id_token).payload;
   };

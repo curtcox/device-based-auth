@@ -1,15 +1,12 @@
 import { test, expect } from './test.js';
-import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, passkeysIn } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, passkeysIn, ORIGIN, totpCode } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
-import { hotp } from '../../src/services/totp.js';
 
 // task B7, phase G4: TOTP and security-key gates, set up in the dashboard and answered on the
 // approval page (/gate.html) with a TOTP code and a virtual authenticator.
 
 separateVisitors();
 
-const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); };
-const code = (secret, offset = 0) => hotp(secret, Math.floor(Date.now() / 30000) + offset);
 
 /** A device of `owner` whose grant needs `gate`, and a way to ask hashbin.org's online check. */
 async function gated(request, owner, gate, action = 'hashbin:content:delete', entry = {}) {
@@ -57,9 +54,9 @@ test('an authenticator app gate: set up in the dashboard, approved with a code, 
   await page.getByRole('button', { name: 'Add authenticator app' }).click();
   // Shown once, above the form that asked for it: it must come into view.
   await expect(page.locator('#gate-setup')).toBeInViewport();
-  const secret = unbase32(await page.locator('#totp-secret').textContent());
+  const secret = await page.locator('#totp-secret').textContent();
   await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
-  await page.locator('#gate-totp-confirm').getByLabel('Code from the app').fill(await code(secret));
+  await page.locator('#gate-totp-confirm').getByLabel('Code from the app').fill(await totpCode(secret));
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.locator('#flash')).toContainText('is set up');
   await expect(page.locator('#gate-list')).toContainText('Pixel authenticator');
@@ -77,7 +74,7 @@ test('an authenticator app gate: set up in the dashboard, approved with a code, 
   await expect(page.locator('#gate-summary')).toContainText('Release bot');
   await expect(page.locator('#gate-summary')).toContainText('hashbin:content:delete');
   // The activation spent this step's code; the next step's is accepted (one step of clock drift).
-  const fresh = await code(secret, 1);
+  const fresh = await totpCode(secret, 1);
   await page.getByLabel('Code from Pixel authenticator').fill(fresh);
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(page.locator('#gate-root')).toContainText('Approved. Thank you.');
@@ -85,7 +82,7 @@ test('an authenticator app gate: set up in the dashboard, approved with a code, 
 
   // The same code on another request is refused.
   const other = await ask('hashbin:content:write');
-  await page.goto(other.gate_request.approve_url.replace('http://localhost:8787', ''));
+  await page.goto(other.gate_request.approve_url.replace(ORIGIN, ''));
   await page.getByLabel('Code from Pixel authenticator').fill(fresh);
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(page.locator('#gate-root')).toContainText('not right, or was already used');
@@ -104,7 +101,7 @@ test('a security key gate: registered and approved with a virtual authenticator'
 
   const ask = await gated(request, owner, gate);
   const pending = await ask();
-  await page.goto(pending.gate_request.approve_url.replace('http://localhost:8787', ''));
+  await page.goto(pending.gate_request.approve_url.replace(ORIGIN, ''));
   await expect(page.locator('#gate-summary')).toContainText('Release bot');
   await page.getByRole('button', { name: 'Approve with security key' }).click();
   await expect(page.locator('#gate-root')).toContainText('Approved. Thank you.');
@@ -117,8 +114,8 @@ test('a sign-in waits for its gate: inline with an authenticator code, and throu
   // Two authenticator app gates, set up through the API (the dashboard flow is tested above).
   const totpGate = async label => {
     const made = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label } })).json();
-    const key = unbase32(made.setup.secret);
-    expect((await request.post(`/api/v1/gates/${made.id}/activate`, { headers: asLocal(owner), data: { code: await code(key) } })).ok()).toBeTruthy();
+    const key = made.setup.secret;
+    expect((await request.post(`/api/v1/gates/${made.id}/activate`, { headers: asLocal(owner), data: { code: await totpCode(key) } })).ok()).toBeTruthy();
     return { id: made.id, secret: key };
   };
   const phone = await totpGate('Phone app');
@@ -148,7 +145,7 @@ test('a sign-in waits for its gate: inline with an authenticator code, and throu
   await expect(approver.locator('#gate-number')).toHaveCount(0);
   await expect(approver.locator('#gate-root').getByText(number, { exact: true })).toHaveCount(0);
   await approver.getByLabel('Number shown on the sign-in page').fill(number);
-  await approver.getByLabel('Code from Tablet app').fill(await code(tablet.secret, 1));
+  await approver.getByLabel('Code from Tablet app').fill(await totpCode(tablet.secret, 1));
   await approver.locator('form.gate-totp', { has: approver.getByLabel('Code from Tablet app') }).getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(approver.locator('#gate-root')).toContainText('Approved. Thank you.');
   await page.waitForURL(url => url.hostname === 'cronly.org');
@@ -160,7 +157,7 @@ test('a sign-in waits for its gate: inline with an authenticator code, and throu
   await page.getByRole('button', { name: 'Sign in to cronly.org' }).click();
   await expect(page.locator('#sign-in-gate')).toContainText('Waiting for approval');
   await expect(page.locator('#gate-number')).toHaveText(/^\d\d$/);
-  await page.getByLabel('Code from Phone app').fill(await code(phone.secret, 1));
+  await page.getByLabel('Code from Phone app').fill(await totpCode(phone.secret, 1));
   await page.getByRole('button', { name: 'Approve with code' }).click();
   await page.waitForURL(url => url.hostname === 'cronly.org');
   expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
@@ -171,8 +168,8 @@ test('the dashboard waits for its sign-in gate, and a recovery code opens it onc
   const admin = { Authorization: `LocalDev ${owner} admin` };
   await fund(request, owner);
   const created = await (await request.post('/api/v1/gates', { headers: admin, data: { kind: 'totp', label: 'Phone app' } })).json();
-  const secret = unbase32(created.setup.secret);
-  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: admin, data: { code: await code(secret) } })).ok()).toBeTruthy();
+  const secret = created.setup.secret;
+  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: admin, data: { code: await totpCode(secret) } })).ok()).toBeTruthy();
   const codes = (await (await request.post('/api/v1/settings/recovery-codes', { headers: admin, data: {} })).json()).codes;
   expect((await request.put('/api/v1/settings/sign-in-gates', { headers: admin, data: { dashboard: [{ any: [created.id], timeout_s: 300 }] } })).ok()).toBeTruthy();
 
@@ -182,7 +179,7 @@ test('the dashboard waits for its sign-in gate, and a recovery code opens it onc
   await page.getByRole('button', { name: 'Use local account' }).click();
   await expect(page.getByRole('heading', { name: 'Confirm this sign-in' })).toBeVisible();
   await expect(page.locator('#lock-number')).toHaveText(/^\d\d$/);
-  await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
+  await page.getByLabel('Code from Phone app').fill(await totpCode(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();
   await expect(page.getByRole('heading', { name: 'Credentials', exact: true })).toBeVisible();
 

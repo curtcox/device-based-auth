@@ -1,6 +1,6 @@
 import { API_ROUTES } from './index.js';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, newDevice, enroll, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, newDevice, enroll, ORIGIN, requestToken } from '../test-utils/env.js';
 import { inspectCredential, sha256b64u, b64u } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
 import { fund } from '../test-utils/integration.js';
@@ -86,12 +86,12 @@ describe('OpenID Connect', () => {
     const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: 'cronly.org', redirect_uri, response_type: 'code', scope: 'openid profile', state: 's1', nonce: 'n1', code_challenge: challenge, code_challenge_method: 'S256', approve: true } });
     const back = new URL(approved.body.redirect);
     expect(back.searchParams.get('state')).toBe('s1');
-    const form = new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
-    const token = await call(env, 'POST', '/oauth/token', { body: form.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    const form = { grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier };
+    const token = await requestToken(env, form);
     expect(token.status).toBe(200);
     const id = inspectCredential(token.body.id_token).payload;
     expect(id).toMatchObject({ iss: ORIGIN, sub: 'alice', aud: 'cronly.org', nonce: 'n1', acct: 'alice' });
-    const again = await call(env, 'POST', '/oauth/token', { body: form.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    const again = await requestToken(env, form);
     expect(again.body.error).toBe('invalid_grant');
     const info = await call(env, 'GET', '/oauth/userinfo', { headers: { Authorization: `Bearer ${token.body.access_token}` } });
     expect(info.body).toMatchObject({ sub: 'alice', acct: 'alice' });

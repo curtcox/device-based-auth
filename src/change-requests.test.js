@@ -5,11 +5,10 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { hotp, stepAt } from './services/totp.js';
 import { generateKeyPair, exportPublicJwk } from '../packages/verify/src/index.js';
+import { unbase32 } from '../test-utils/base32.js';
 
 const PATH = '/api/v1/change-requests';
 const SITE = 'staging.localhost';
-const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const unbase32 = text => Uint8Array.from([...text].map(c => B32.indexOf(c).toString(2).padStart(5, '0')).join('').match(/.{8}/g), bits => parseInt(bits, 2));
 const realNow = Date.now; let t; let env;
 beforeEach(async () => { t = Date.UTC(2026, 11, 20, 12); Date.now = () => t; env = await testEnv(); await setFunds(env, 'alice', 5_000_000); });
 afterEach(() => { Date.now = realNow; });

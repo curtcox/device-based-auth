@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, ORIGIN, requestToken } from '../test-utils/env.js';
 import { price } from './utils/pricing.js';
 import { sha256b64u, decodeJws, verifyJws } from '../packages/verify/src/index.js';
 import { CLIENT_PRESETS, clientPreset, presetAllows } from './auth/client-presets.js';
@@ -17,7 +17,6 @@ beforeEach(async () => {
 });
 
 const register = (body, auth = 'alice') => call(env, 'POST', '/api/v1/oauth-clients', { auth, body });
-const token = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
 
 describe('client presets', () => {
   it('match each product\'s redirect shape and nothing around it', () => {
@@ -69,8 +68,8 @@ describe('registered clients (VX6)', () => {
     expect(approved.status).toBe(200);
     const code = new URL(approved.body.redirect).searchParams.get('code');
     const params = { grant_type: 'authorization_code', code, redirect_uri: TEAMS, code_verifier: verifier, resource: 'https://hashbin.org/mcp', client_id };
-    expect((await token(params)).body.error).toBe('invalid_client');
-    const ok = await token({ ...params, client_secret });
+    expect((await requestToken(env, params)).body.error).toBe('invalid_client');
+    const ok = await requestToken(env, { ...params, client_secret });
     expect(ok.status).toBe(200);
     list = await call(env, 'GET', '/api/v1/oauth-clients', { auth: 'alice' });
     expect(list.body.items[0].connection).toMatchObject({ sites: ['hashbin.org'] });
@@ -113,7 +112,7 @@ describe('registered clients (VX6)', () => {
     const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri: PP, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', approve: true } });
     expect(approved.status).toBe(200);
     const code = new URL(approved.body.redirect).searchParams.get('code');
-    const issued = await token({ grant_type: 'authorization_code', code, redirect_uri: PP, code_verifier: verifier, client_id, client_secret });
+    const issued = await requestToken(env, { grant_type: 'authorization_code', code, redirect_uri: PP, code_verifier: verifier, client_id, client_secret });
     expect(issued.status).toBe(200);
     const list = await call(env, 'GET', '/api/v1/oauth-clients', { auth: 'alice' });
     expect(list.body.items[0].connection.sites.length).toBeGreaterThan(1);
@@ -139,11 +138,11 @@ describe('registered clients (VX6)', () => {
     expect(code).toMatch(/^dbac_/);
 
     // Wrong or missing client_secret is refused with 401 invalid_client.
-    expect((await token({ grant_type: 'authorization_code', code, redirect_uri: FB, client_id, client_secret: 'dbacs_wrong' })).status).toBe(401);
-    expect((await token({ grant_type: 'authorization_code', code, redirect_uri: FB, client_id })).status).toBe(401);
+    expect((await requestToken(env, { grant_type: 'authorization_code', code, redirect_uri: FB, client_id, client_secret: 'dbacs_wrong' })).status).toBe(401);
+    expect((await requestToken(env, { grant_type: 'authorization_code', code, redirect_uri: FB, client_id })).status).toBe(401);
 
     // Valid secret exchanges for a signed OIDC id_token + access_token; login is billed to client owner (alice), not bob.
-    const issued = await token({ grant_type: 'authorization_code', code, redirect_uri: FB, client_id, client_secret });
+    const issued = await requestToken(env, { grant_type: 'authorization_code', code, redirect_uri: FB, client_id, client_secret });
     expect(issued.status).toBe(200);
     expect(issued.body.id_token).toBeTruthy();
     expect(issued.body.access_token).toBeTruthy();
@@ -164,11 +163,11 @@ describe('registered clients (VX6)', () => {
     // When PKCE S256 is also sent, it is enforced at /oauth/token.
     const pkceApproved = await call(env, 'POST', '/oauth/authorize', { auth: 'bob', body: { client_id, redirect_uri: FB, response_type: 'code', scope: 'openid', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', approve: true } });
     const pkceCode = new URL(pkceApproved.body.redirect).searchParams.get('code');
-    expect((await token({ grant_type: 'authorization_code', code: pkceCode, redirect_uri: FB, client_id, client_secret })).body.error).toBe('invalid_grant');
+    expect((await requestToken(env, { grant_type: 'authorization_code', code: pkceCode, redirect_uri: FB, client_id, client_secret })).body.error).toBe('invalid_grant');
     // Code was consumed on first attempt; fresh code with matching verifier succeeds.
     const pkceApproved2 = await call(env, 'POST', '/oauth/authorize', { auth: 'bob', body: { client_id, redirect_uri: FB, response_type: 'code', scope: 'openid', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', approve: true } });
     const pkceCode2 = new URL(pkceApproved2.body.redirect).searchParams.get('code');
-    const pkceOk = await token({ grant_type: 'authorization_code', code: pkceCode2, redirect_uri: FB, client_id, client_secret, code_verifier: verifier });
+    const pkceOk = await requestToken(env, { grant_type: 'authorization_code', code: pkceCode2, redirect_uri: FB, client_id, client_secret, code_verifier: verifier });
     expect(pkceOk.status).toBe(200);
     expect(pkceOk.body.id_token).toBeTruthy();
 

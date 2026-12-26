@@ -5,11 +5,11 @@ import { defineConfig, devices } from '@playwright/test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inspectorPort } from './scripts/local-worker.mjs';
+import { workerCommand } from './scripts/local-worker.mjs';
 
-// DBA_E2E_PORT lets two runs share a machine, but some tests need the local server's own origin
-// (APP_ORIGIN in wrangler.local.toml), port 8787. When only the fake tally's port is taken (a
-// sibling's test stack listens on 8790-8793), set DBA_E2E_TALLY_PORT and keep 8787.
+// DBA_E2E_PORT lets several runs share a machine, each with its own Worker (which is its own origin).
+// When only the fake tally's port is taken (a sibling's test stack listens on 8790-8793), set
+// DBA_E2E_TALLY_PORT.
 const PORT = Number(process.env.DBA_E2E_PORT || 8787);
 const TALLY_PORT = Number(process.env.DBA_E2E_TALLY_PORT || PORT + 5);
 // Workers re-load this file; reuse the directory the main process made (inherited env).
@@ -41,7 +41,7 @@ export default defineConfig({
     stdout: 'ignore',
     stderr: 'pipe'
   }, {
-    command: `npx wrangler dev --config wrangler.local.toml --local --port ${PORT} --inspector-port ${inspectorPort(PORT)} --persist-to ${process.env.DBA_E2E_STATE} --var TALLY_ORIGIN:http://127.0.0.1:${TALLY_PORT} --var TALLY_KEY:tly_dba_test`,
+    command: ['npx', ...workerCommand({ port: PORT, persistDir: process.env.DBA_E2E_STATE, tallyPort: TALLY_PORT })].join(' '),
     url: `http://localhost:${PORT}/health`,
     reuseExistingServer: false,
     timeout: 120000,

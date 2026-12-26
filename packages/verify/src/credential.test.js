@@ -1,20 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { generateKeyPair, exportPublicJwk, jwkThumbprint, b64u, unb64u, decodeJws, signJws } from './jose.js';
+import { generateKeyPair, jwkThumbprint, b64u, unb64u, decodeJws, signJws } from './jose.js';
 import { verifyCredential, createProof, verifyProof, ReplayCache, inspectCredential, CONFIRMATION_TYP } from './credential.js';
 import { issuerSigner, jwksFor, signCredential, signStatusList, signAccessToken } from './issuer.js';
 import { getBit, setBit, encodeStatusList, decodeStatusList } from './status-list.js';
 import { createVerifier } from './verifier.js';
+import { deviceKey } from '../../../test-utils/device-key.js';
 
 const ISSUER = 'https://devicebasedauth.org';
 const NOW = 1795017600;
 async function issuerKey(kid = 'test-1') {
   const pair = await generateKeyPair(true);
   return { kid, jwk: await crypto.subtle.exportKey('jwk', pair.privateKey) };
-}
-async function device() {
-  const pair = await generateKeyPair(false);
-  const jwk = await exportPublicJwk(pair.publicKey);
-  return { privateKey: pair.privateKey, publicJwk: jwk, jkt: await jwkThumbprint(jwk) };
 }
 function payload(dev, extra = {}) {
   return { iss: ISSUER, sub: 'dev_ABCDEFGH12', acct: 'acct_1', aud: ['hashbin.org'], cid: 'crd_ABCDEFGH12', jti: 'crd_ABCDEFGH12.1', iat: NOW, nbf: NOW, exp: NOW + 86400, cnf: { jkt: dev.jkt }, grants: [{ actions: ['hashbin:content:write'] }], status: { status_list: { idx: 5, uri: `${ISSUER}/status/v1/lists/0` } }, ver: 1, ...extra };
@@ -28,7 +24,7 @@ describe('jose', () => {
     expect(await jwkThumbprint(jwk)).toBe('0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I');
   });
   it('signs with an external signer (a key in a TPM or HSM) as with a CryptoKey', async () => {
-    const dev = await device();
+    const dev = await deviceKey();
     let signed = null;
     const signer = { async sign(bytes) { signed = bytes; return new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, dev.privateKey, bytes)); } };
     const proof = await createProof({ privateKey: signer, publicJwk: dev.publicJwk, method: 'GET', url: 'https://hashbin.org/x', now: NOW });
@@ -40,7 +36,7 @@ describe('jose', () => {
 
 describe('credentials', () => {
   it('signs, verifies and rejects tampering, expiry and wrong audience', async () => {
-    const key = await issuerKey(); const signer = await issuerSigner(key); const jwks = jwksFor([key]); const dev = await device();
+    const key = await issuerKey(); const signer = await issuerSigner(key); const jwks = jwksFor([key]); const dev = await deviceKey();
     const jws = await signCredential(payload(dev), signer);
     expect((await verifyCredential(jws, { jwks, audience: 'hashbin.org', now: NOW + 10 })).payload.sub).toBe('dev_ABCDEFGH12');
     expect(inspectCredential(jws).header).toMatchObject({ typ: 'dba-device+jwt', alg: 'ES256', kid: 'test-1' });
@@ -53,14 +49,14 @@ describe('credentials', () => {
     await expect(verifyCredential(jws, { jwks, now: NOW, typ: 'access' })).rejects.toMatchObject({ code: 'wrong_type' });
   });
   it('refuses to sign invalid payloads', async () => {
-    const signer = await issuerSigner(await issuerKey()); const dev = await device();
+    const signer = await issuerSigner(await issuerKey()); const dev = await deviceKey();
     await expect(signCredential(payload(dev, { grants: [{ actions: ['bad'] }] }), signer)).rejects.toThrow(/namespace/);
   });
 });
 
 describe('proofs', () => {
   it('binds a request to the device key and the credential', async () => {
-    const dev = await device(); const other = await device(); const credential = 'a.b.c';
+    const dev = await deviceKey(); const other = await deviceKey(); const credential = 'a.b.c';
     const proof = await createProof({ ...dev, method: 'post', url: 'https://hashbin.org/api/upload?x=1', credential, now: NOW, location: { lat: 1, lon: 2, acc_m: 10, t: NOW } });
     const replay = new ReplayCache();
     const verified = await verifyProof(proof, { method: 'POST', url: 'https://hashbin.org/api/upload', credential, jkt: dev.jkt, now: NOW + 5, replay });
@@ -72,7 +68,7 @@ describe('proofs', () => {
     await expect(verifyProof(proof, { method: 'POST', url: 'https://hashbin.org/api/upload', credential, jkt: dev.jkt, now: NOW + 200 })).rejects.toMatchObject({ code: 'stale_proof' });
   });
   it('refuses a proof whose jwk is not a point on the curve as invalid_proof, not a crash', async () => {
-    const dev = await device(); const credential = 'a.b.c';
+    const dev = await deviceKey(); const credential = 'a.b.c';
     const proof = await createProof({ ...dev, method: 'GET', url: 'https://hashbin.org/x', credential, now: NOW });
     const [h, p, sig] = proof.split('.');
     const header = JSON.parse(new TextDecoder().decode(unb64u(h)));
@@ -111,7 +107,7 @@ describe('status lists', () => {
 
 describe('verifier', () => {
   async function setup({ revoked = false, grants, catalog } = {}) {
-    const key = await issuerKey(); const signer = await issuerSigner(key); const dev = await device();
+    const key = await issuerKey(); const signer = await issuerSigner(key); const dev = await deviceKey();
     const credential = await signCredential(payload(dev, grants ? { grants } : {}), signer);
     const uri = `${ISSUER}/status/v1/lists/0`;
     const list = await signStatusList({ uri, bytes: revoked ? setBit(new Uint8Array(1), 5) : new Uint8Array(1), issuer: ISSUER, now: NOW }, signer);
@@ -132,7 +128,7 @@ describe('verifier', () => {
     expect(await verifier.verifyRequest(await request('POST', undefined, { 'DBA-Confirmation': await confirm({ cid: 'crd_OTHER00001' }) }), check)).toMatchObject({ allow: false, status: 401, code: 'confirmation_wrong_credential' });
   });
   it('fetches the audience catalog when asked, and fails closed without it', async () => {
-    const key = await issuerKey(); const signer = await issuerSigner(key); const dev = await device();
+    const key = await issuerKey(); const signer = await issuerSigner(key); const dev = await deviceKey();
     const credential = await signCredential(payload(dev), signer);
     const uri = `${ISSUER}/status/v1/lists/0`;
     const list = await signStatusList({ uri, bytes: new Uint8Array(1), issuer: ISSUER, now: NOW }, signer);
@@ -185,7 +181,7 @@ describe('verifier', () => {
     expect(calls).toBe(1);
   });
   it('keeps a revocation it has seen when a stale copy of the list comes back, and refuses lists without exp', async () => {
-    const key = await issuerKey(); const signer = await issuerSigner(key); const dev = await device();
+    const key = await issuerKey(); const signer = await issuerSigner(key); const dev = await deviceKey();
     const credential = await signCredential(payload(dev), signer);
     const uri = `${ISSUER}/status/v1/lists/0`;
     const fresh = await signStatusList({ uri, bytes: setBit(new Uint8Array(1), 5), issuer: ISSUER, now: NOW }, signer);
@@ -203,7 +199,7 @@ describe('verifier', () => {
     await expect(other.verify(credential)).rejects.toMatchObject({ code: 'status_unavailable' });
   });
   it('refetches the JWKS for an unknown kid at most once per cooldown', async () => {
-    const key = await issuerKey(); const newKey = await issuerKey('k2'); const dev = await device();
+    const key = await issuerKey(); const newKey = await issuerKey('k2'); const dev = await deviceKey();
     let published = [key]; let fetches = 0; let now = NOW + 1;
     const fetch = async url => { if (url.endsWith('/.well-known/jwks.json')) fetches++; return Response.json(jwksFor(published)); };
     const verifier = createVerifier({ audience: 'hashbin.org', fetch, now: () => now });

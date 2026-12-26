@@ -1,22 +1,19 @@
 // A dashboard signed in with this browser's own device confirms it is the owner through a gate
 // before an operation that needs a recent sign-in (task B9, done/clerk_free_accounts.md §3.4).
 import { test, expect } from './test.js';
-import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment, passkeysIn } from './helpers.js';
+import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment, passkeysIn, totpCode } from './helpers.js';
 import { expectHelp } from './help-check.js';
-import { hotp } from '../../src/services/totp.js';
 
 separateVisitors();
 
-const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); };
-const code = (secret, offset = 0) => hotp(secret, Math.floor(Date.now() / 30000) + offset);
 
 test('a dashboard device confirms it is you with an authenticator code, then creates an API key', async ({ page, request }) => {
   const owner = uniqueName('reverify');
   await fund(request, owner);
   // An authenticator app gate, set up through the API as the owner.
   const created = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label: 'Phone app' } })).json();
-  const secret = unbase32(created.setup.secret);
-  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await code(secret) } })).ok()).toBeTruthy();
+  const secret = created.setup.secret;
+  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await totpCode(secret) } })).ok()).toBeTruthy();
 
   // This browser becomes the dashboard's device, and the local sign-in is forgotten.
   await signIn(page, owner);
@@ -35,7 +32,7 @@ test('a dashboard device confirms it is you with an authenticator code, then cre
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
   await expect(page.locator('#reverify-number')).toHaveText(/^\d\d$/);
   // The activation spent this step's code; the next step's is accepted (one step of clock drift).
-  await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
+  await page.getByLabel('Code from Phone app').fill(await totpCode(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();
   await expect(page.locator('#reverify-panel')).toContainText('Confirmed.');
 
@@ -60,8 +57,8 @@ test('registering a security key asks to confirm it is you, then retries the reg
   const owner = uniqueName('reverify-key');
   await fund(request, owner);
   const created = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label: 'Phone app' } })).json();
-  const secret = unbase32(created.setup.secret);
-  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await code(secret) } })).ok()).toBeTruthy();
+  const secret = created.setup.secret;
+  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await totpCode(secret) } })).ok()).toBeTruthy();
   await passkeysIn(page);
   await becomeDashboardDevice(page, owner, '#gates');
 
@@ -75,7 +72,7 @@ test('registering a security key asks to confirm it is you, then retries the reg
   await expect(page.locator('#gate-setup')).toContainText('Please confirm it is you');
   await expect(page.getByRole('button', { name: 'Confirm it is you' })).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
-  await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
+  await page.getByLabel('Code from Phone app').fill(await totpCode(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();
   await expect(page.locator('#reverify-panel')).toContainText('Confirmed.');
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -107,8 +104,8 @@ async function ownerWithPhone(page, request, prefix) {
   const owner = uniqueName(prefix);
   await fund(request, owner);
   const created = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label: 'Phone app' } })).json();
-  const secret = unbase32(created.setup.secret);
-  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await code(secret) } })).ok()).toBeTruthy();
+  const secret = created.setup.secret;
+  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await totpCode(secret) } })).ok()).toBeTruthy();
   await becomeDashboardDevice(page, owner, '#gates');
   return { owner, secret };
 }
@@ -124,7 +121,7 @@ test('approving a device with dba:* permissions asks to confirm it is you on the
   await expect(page.getByRole('button', { name: /^Approve for/ })).toBeHidden();
   await expectHelp(page);
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
-  await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
+  await page.getByLabel('Code from Phone app').fill(await totpCode(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();
   await expect(page.locator('#readiness-done')).toContainText('You confirmed it is you; that lasts until');
   await page.getByRole('button', { name: /^Approve for/ }).click();
@@ -144,7 +141,7 @@ test('connecting an app from a dashboard device asks to confirm it is you, then 
   await expect(page.locator('#readiness')).toContainText('An app you allow can act on your account');
   await expect(page.getByRole('button', { name: /^Allow / })).toBeHidden();
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
-  await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
+  await page.getByLabel('Code from Phone app').fill(await totpCode(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();
   await page.getByRole('button', { name: /^Allow / }).click();
   await page.waitForURL(url => url.hostname === 'agent.example');
@@ -163,10 +160,10 @@ test('with nothing to confirm it is you, the steps name the recovery codes, and 
 
   // Another browser, signed in recently, adds an authenticator app.
   const created = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label: 'Phone app' } })).json();
-  const secret = unbase32(created.setup.secret);
-  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await code(secret) } })).ok()).toBeTruthy();
+  const secret = created.setup.secret;
+  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await totpCode(secret) } })).ok()).toBeTruthy();
   await page.getByRole('button', { name: 'Check again' }).click();
-  await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
+  await page.getByLabel('Code from Phone app').fill(await totpCode(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();
   await expect(page.locator('#reverify-panel')).toContainText('Confirmed.');
 });

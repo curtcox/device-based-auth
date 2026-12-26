@@ -1,7 +1,7 @@
 // With no account named, a page expects the one this browser used before, and another takes a
 // deliberate choice (todo/right_account.md `^ra-remember`).
 import { test, expect } from './test.js';
-import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment } from './helpers.js';
+import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment, useLocal } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
@@ -11,10 +11,6 @@ const SITE = new URLSearchParams({ client_id: 'cronly.org', redirect_uri: 'https
 const remembered = page => page.locator('#remembered-account');
 const here = page => page.evaluate(() => JSON.parse(localStorage.getItem('dba-accounts-here') ?? '[]').map(a => a.account));
 const signOut = page => page.getByRole('button', { name: 'Sign out' }).click();
-async function useLocal(page, name) {
-  await page.getByLabel('Local account name').fill(name);
-  await page.getByRole('button', { name: 'Use local account' }).click();
-}
 
 test('signing in expects the account used here before; another one takes a choice', async ({ page, request }) => {
   const [mine, other] = [uniqueName('mine'), uniqueName('other')];

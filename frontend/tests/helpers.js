@@ -2,6 +2,8 @@
 // as everything else, so a test can create real credentials without a browser when it only needs one.
 import { test, expect } from './test.js';
 import { generateKeyPair, exportPublicJwk, signJws, createProof } from '../../packages/verify/src/index.js';
+import { hotp } from '../../src/services/totp.js';
+import { unbase32 } from '../../test-utils/base32.js';
 
 /** A fresh local account name per test, so tests never share balances or credentials. */
 export const uniqueName = (prefix = 'user') => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
@@ -38,8 +40,7 @@ async function anyAccount(page) {
 export async function signIn(page, name) {
   await page.goto('/app.html');
   await anyAccount(page);
-  await page.getByLabel('Local account name').fill(name);
-  await page.getByRole('button', { name: 'Use local account' }).click();
+  await useLocal(page, name);
   await expect(page.getByRole('heading', { name: 'Credentials', exact: true })).toBeVisible();
 }
 
@@ -53,7 +54,7 @@ export async function makeDevice(page) {
   const popupEvent = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Use this browser as a device for the dashboard' }).click();
   const popup = await popupEvent;
-  await popup.getByRole('button', { name: /^Approve for/ }).click();
+  await approveButton(popup).click();
   await expect(popup.getByText('You can close this window')).toBeVisible();
   await page.evaluate(() => localStorage.removeItem('dba-local-user'));
 }
@@ -123,3 +124,27 @@ export async function sendSigned(request, { privateKey, publicJwk, credential, m
   const body = await first.json().catch(() => ({}));
   return body.code === 'use_dpop_nonce' && body.dpop_nonce ? send(body.dpop_nonce) : first;
 }
+
+/** Where the site is served: the origin its credentials, links and frames name. */
+export const ORIGIN = `http://localhost:${process.env.DBA_E2E_PORT || 8787}`;
+
+/** The button that approves a request, on the approval page or in its window. */
+export const approveButton = page => page.getByRole('button', { name: /^Approve for/ });
+
+/** Type a local account's name on the sign-in panel that is shown. */
+export async function useLocal(page, name) {
+  await page.getByLabel('Local account name').fill(name);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+}
+
+/** With the stub of Clerk (google.js): start signed out. */
+export const signedOut = page => page.addInitScript(() => { if (!localStorage.getItem('stub-session')) localStorage.setItem('stub-session', 'out'); });
+
+/** The JSON of an answer that has to be a success. */
+export async function ok(response) {
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return response.json();
+}
+
+/** What an authenticator app shows for a base32 secret now, or `offset` half minutes from now. */
+export const totpCode = (secret, offset = 0) => hotp(unbase32(secret), Math.floor(Date.now() / 30000) + offset);

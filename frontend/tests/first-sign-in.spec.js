@@ -1,13 +1,12 @@
 // A Google or GitHub sign-in without an account is asked about before one is created (^md-ask-first).
 import { test, expect } from './test.js';
-import { becomeDashboardDevice, fund, separateVisitors, startEnrollment, uniqueName } from './helpers.js';
+import { becomeDashboardDevice, fund, separateVisitors, startEnrollment, uniqueName, signedOut } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
 separateVisitors();
 
 const SITE = new URLSearchParams({ client_id: 'cronly.org', redirect_uri: 'https://cronly.org/auth/dba/callback', response_type: 'code', scope: 'openid', state: 'keep-me', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256' });
-const signedOut = page => page.addInitScript(() => { if (!localStorage.getItem('stub-session')) localStorage.setItem('stub-session', 'out'); });
 const google = page => page.getByRole('button', { name: 'Sign in with Google or GitHub' });
 const asked = page => page.locator('#first-sign-in');
 

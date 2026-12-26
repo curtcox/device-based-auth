@@ -3,7 +3,7 @@
 // dba-run.dev is on production. The docs page's CSP allows exactly that frame origin.
 import { test, expect } from './test.js';
 import { serveRunner } from '../../scripts/serve-runner.mjs';
-import { fund, signIn, uniqueName, asLocal } from './helpers.js';
+import { fund, signIn, uniqueName, asLocal, ORIGIN } from './helpers.js';
 
 const RUNNER = 'http://127.0.0.1:8789';
 const page_ = slug => `/docs/examples/${slug}.html?runner=${encodeURIComponent(RUNNER)}`;
@@ -11,7 +11,7 @@ let runner;
 
 // One runner server for the file, so its tests stay in one worker.
 test.describe.configure({ mode: 'serial' });
-test.beforeAll(async () => { runner = await serveRunner({ port: 8789 }); });
+test.beforeAll(async () => { runner = await serveRunner({ port: 8789, dba: ORIGIN, docs: [ORIGIN] }); });
 test.afterAll(async () => { await runner?.close(); });
 // No separateVisitors(): its CF-Connecting-IP header would go on the runner's cross-origin API
 // calls too, and a custom header there needs a CORS preflight the API does not allow.
@@ -43,7 +43,7 @@ test('the code frame has no network, storage or access to its parent', async ({ 
     localStorage: await tryIt(() => localStorage.length), indexedDB: await tryIt(() => indexedDB.open('x')),
     cookie: await tryIt(() => { document.cookie = 'a=b'; return document.cookie || undefined; }),
     parent: await tryIt(() => parent.document.title), top: await tryIt(() => top.location.href),
-    script: await tryIt(() => import('${'http://localhost:8787'}/docs-kit/escape.js'))
+    script: await tryIt(() => import('${ORIGIN}/docs-kit/escape.js'))
   };
   ctx.log('probe ' + JSON.stringify(seen));
 }`);

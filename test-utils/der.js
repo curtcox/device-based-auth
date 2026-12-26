@@ -1,5 +1,5 @@
 // DER encodings only tests need, to build what devices and certificate authorities send.
-import { concat, tlv } from '../src/services/der.js';
+import { concat, integer, seq, tlv } from '../src/services/der.js';
 
 /** A context-specific EXPLICIT tag of any number (multi-byte for numbers ≥ 31, as Android uses). */
 export function contextTag(number, ...content) {
@@ -16,3 +16,6 @@ export function smallInt(n, tag = 0x02) {
   if (bytes[0] & 0x80) bytes.unshift(0);
   return tlv(tag, Uint8Array.from(bytes));
 }
+
+/** A raw P-256 signature (r then s, 64 bytes) as the SEQUENCE of two integers certificates carry. */
+export const derSignature = raw => seq(integer(raw.slice(0, 32)), integer(raw.slice(32)));

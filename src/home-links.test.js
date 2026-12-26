@@ -2,14 +2,9 @@
 // credential from another account to its home account, which then sees it, can make the device
 // give it up, and can say which of its devices may accept which sites from others.
 import { describe, expect, it } from 'vitest';
-import { testEnv, call, newDevice } from '../test-utils/env.js';
+import { call, newDevice, fundedEnv } from '../test-utils/env.js';
 import { inspectCredential } from '../packages/verify/src/credential.js';
 
-async function setup() {
-  const env = await testEnv();
-  for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 5000000 } });
-  return env;
-}
 
 /** Bob's device, enrolled in Bob's account and named there. */
 async function bobsDevice(env, name) {
@@ -32,7 +27,7 @@ const held = async (env, who = 'bob') => (await call(env, 'GET', '/api/v1/held',
 
 describe('home links', () => {
   it('are optional: without link_home nothing names an owner', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const laptop = await bobsDevice(env, 'Bob\'s laptop');
     const result = await askAlice(env, laptop, { link: false });
     expect(result.described.home).toBe(null);
@@ -41,7 +36,7 @@ describe('home links', () => {
   });
 
   it('name the home account to the approver and in the credential, and list it there', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const laptop = await bobsDevice(env, 'Bob\'s laptop');
     const result = await askAlice(env, laptop);
     expect(result.described.home).toEqual({ acct: 'bob', name: 'Bob\'s laptop' });
@@ -56,7 +51,7 @@ describe('home links', () => {
   });
 
   it('let the home account make the device give a credential up, and only that account', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const laptop = await bobsDevice(env, 'Bob\'s laptop');
     const { cid } = inspectCredential((await askAlice(env, laptop)).body.credential).payload;
     // Alice's own unlinked credential cannot be revoked by Bob, nor the linked one by a stranger.
@@ -69,7 +64,7 @@ describe('home links', () => {
   });
 
   it('leave the list when the issuer revokes', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const laptop = await bobsDevice(env, 'Bob\'s laptop');
     const { cid } = inspectCredential((await askAlice(env, laptop)).body.credential).payload;
     expect((await call(env, 'DELETE', `/api/v1/credentials/${cid}`, { auth: 'alice' })).status).toBe(200);
@@ -77,7 +72,7 @@ describe('home links', () => {
   });
 
   it('follow home rules: only listed devices accept, tightening revokes, renewal is refused', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const laptop = await bobsDevice(env, 'Bob\'s laptop');
     const phone = await bobsDevice(env, 'Bob\'s phone');
     const fromPhone = inspectCredential((await askAlice(env, phone)).body.credential).payload;
@@ -107,7 +102,7 @@ describe('home links', () => {
   });
 
   it('refuse bad requests', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const laptop = await bobsDevice(env, 'Bob\'s laptop');
     const start = await call(env, 'POST', '/api/v1/enrollments', { body: { request: await laptop.device.enrollRequest({ aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:delete'] }], link_home: true }) } });
     expect(start.body.code).toBe('invalid_request');
@@ -119,7 +114,7 @@ describe('home links', () => {
   });
 
   it('invitations pin the inviting account and what it offers', async () => {
-    const env = await setup();
+    const env = await fundedEnv('alice', 'bob');
     const offer = { aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] };
     const made = await call(env, 'POST', '/api/v1/invitations', { auth: 'alice', body: { ...offer, expires_in_seconds: 3600 } });
     expect(made.status).toBe(200);

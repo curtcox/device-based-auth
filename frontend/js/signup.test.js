@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 // Making an account with only a browser and a card: what is agreed to and paid, and the ways back in offered after it.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, fakeDevice, named, openPage, press, refuse, type } from '../../test-utils/page.js';
+import { closePage, fakeDevice, named, openPage, press, refuse, type, shown } from '../../test-utils/page.js';
 import { MINUTE } from '../../src/utils/time.js';
 
 afterEach(closePage);
 
-const shown = selector => document.querySelector(selector);
 const QUOTE = 'POST /api/v1/signup';
 const quote = ({ body }) => ({ credit_cents: body.credit_cents, card_cost_cents: 45, topup_fee_cents: 0, total_cents: body.credit_cents + 45 });
 const PAYMENT = { url: 'https://checkout.stripe.example/pay' };

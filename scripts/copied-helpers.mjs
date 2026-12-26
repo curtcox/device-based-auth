@@ -15,8 +15,13 @@ const require = createRequire(import.meta.url);
 const espree = require('espree');
 const estraverse = require('estraverse');
 
-/** What can share a module: the Worker with the pages and scripts, and the CLI, which is published by itself. */
-export const SCOPES = [['src', 'frontend/js', 'scripts'], ['packages/cli']];
+/** What can share a module: the Worker with the pages and scripts, the CLI, which is published by itself, and all tests with their helpers. */
+export const SCOPES = [
+  { name: 'the service', dirs: ['src', 'frontend/js', 'scripts'], tests: false },
+  { name: 'the CLI', dirs: ['packages/cli'], tests: false },
+  { name: 'the tests', dirs: ['src', 'frontend', 'packages', 'scripts', 'spec', 'test-utils'], tests: true }
+];
+const TEST_CODE = /\.(test|spec)\.m?js$|^(test-utils|frontend\/tests)\//;
 /** Shorter than this, sharing costs more to read than it saves. */
 const MIN_FUNCTION = 40;
 const MIN_PATTERN = 16;
@@ -77,13 +82,13 @@ export function copies(sources) {
   return [...groups.values()].filter(group => group.length > 1);
 }
 
-export function helperSources(dirs) {
+export function helperSources({ dirs, tests }) {
   return execFileSync('git', ['ls-files', '--', ...dirs.flatMap(d => [`${d}/*.js`, `${d}/*.mjs`])], { encoding: 'utf8' }).trim().split('\n')
-    .filter(f => !/\.test\.m?js$|^(src|packages\/cli)\/vendor\//.test(f)).map(f => [f, readFileSync(f, 'utf8')]);
+    .filter(f => TEST_CODE.test(f) === tests && !/^(src|packages\/cli)\/vendor\//.test(f)).map(f => [f, readFileSync(f, 'utf8')]);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const found = SCOPES.flatMap(dirs => copies(helperSources(dirs)));
+  const found = SCOPES.flatMap(scope => copies(helperSources(scope)));
   for (const group of found) console.log(group.join('\n  = '));
   process.exitCode = found.length ? 1 : 0;
 }
