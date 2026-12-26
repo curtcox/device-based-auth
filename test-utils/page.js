@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { vi } from 'vitest';
+import { DBA } from '../packages/browser-sdk/dba.js';
 
 const ORIGIN = 'https://devicebasedauth.org';
 const read = path => readFileSync(join(import.meta.dirname, '../frontend', path), 'utf8');
@@ -46,11 +47,12 @@ function trackListeners() {
 
 /**
  * Open a page of the site. Timers are the test's (vi.advanceTimersByTimeAsync; vi.waitFor moves them on).
- * @param {{ at?: string, answers?: object, devices?: object, clerk?: object }} page at: its address,
+ * @param {{ at?: string, answers?: object, devices?: object, clerk?: object, navigator?: object }} page at: its address,
  *   whose HTML is put in the document; answers: the server’s (serve); devices: what the SDK holds for
- *   each slot, by name; clerk: Clerk's object, already loaded
+ *   each slot, by name; clerk: Clerk's object, already loaded; navigator: what the browser offers
+ *   beside its name (credentials, mediaDevices)
  */
-export function openPage({ at = '/app.html', answers = {}, devices = {}, clerk } = {}) {
+export function openPage({ at = '/app.html', answers = {}, devices = {}, clerk, navigator = {} } = {}) {
   closePage();
   vi.resetModules();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'], now: Date.now() });
@@ -59,7 +61,11 @@ export function openPage({ at = '/app.html', answers = {}, devices = {}, clerk }
   const dropListeners = trackListeners();
   const address = { href: url.href, origin: url.origin, pathname: url.pathname, search: url.search, hash: url.hash, reload: vi.fn(), assign: vi.fn() };
   vi.stubGlobal('location', address);
+  vi.spyOn(history, 'replaceState').mockImplementation((state, title, to) => { const { href, pathname, search, hash } = new URL(to, address.href); Object.assign(address, { href, pathname, search, hash }); });
   vi.stubGlobal('fetch', server.fetch);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh) Chrome/140', maxTouchPoints: 0, ...navigator });
+  if (navigator.credentials) vi.stubGlobal('PublicKeyCredential', class {});
   if (clerk) { vi.stubGlobal('Clerk', { load: async () => {}, ...clerk }); vi.stubGlobal('__internal_ClerkUICtor', class {}); }
   vi.doMock('/sdk/dba.js', () => ({ DBA: function ({ name }) { return devices[name] ?? fakeDevice(); } }));
   document.documentElement.innerHTML = read(url.pathname.slice(1)).replace(/^[\s\S]*?<html[^>]*>|<\/html>\s*$/g, '');
@@ -77,10 +83,13 @@ export function closePage() {
   if (server.unexpected.length) throw new Error(`The page called what this test does not answer: ${[...new Set(server.unexpected)].join(', ')}`);
 }
 
-/** The SDK's object for one slot. Holds no credential unless `payload` is given; `does` replaces its methods. */
+/** The SDK's object for one slot. Holds no credential unless `payload` is given; `does` replaces or adds members the SDK has. */
 export function fakeDevice({ payload = null, actions = [], ...does } = {}) {
+  for (const name of Object.keys(does)) if (!(name in DBA.prototype)) throw new Error(`The SDK has no ${name} (packages/browser-sdk/dba.js)`);
   const device = {
-    payload, state: { credential: payload && 'held' },
+    payload, pending: null, state: { credential: payload && 'held' },
+    get credential() { return device.payload && 'held'; },
+    expiresIn: () => (device.payload ? 3600 : 0),
     ready: async () => !!device.payload,
     allows: action => actions.includes(action),
     headers: async (method, url) => ({ Authorization: 'DPoP held', DPoP: `${method} ${url}` }),
@@ -91,11 +100,18 @@ export function fakeDevice({ payload = null, actions = [], ...does } = {}) {
   return device;
 }
 
-/** Press what is found, as a person would: not when it is hidden or disabled. */
-export function press(selector) {
-  const el = document.querySelector(selector);
-  if (!el) throw new Error(`Nothing to press at ${selector}`);
-  if (el.disabled || el.closest('[hidden]')) throw new Error(`${selector} cannot be pressed`);
+/** The button or link with exactly this text. */
+export function named(text) {
+  const found = [...document.querySelectorAll('button, a')].filter(el => el.textContent.trim() === text);
+  if (found.length !== 1) throw new Error(`${found.length} buttons or links say “${text}”`);
+  return found[0];
+}
+
+/** Press a button (a selector, or what named() found) as a person would: not when it is hidden or disabled. */
+export function press(target) {
+  const el = typeof target === 'string' ? document.querySelector(target) : target;
+  if (!el) throw new Error(`Nothing to press at ${target}`);
+  if (el.disabled || el.closest('[hidden]')) throw new Error(`${el.id || el.textContent} cannot be pressed`);
   el.click();
 }
 

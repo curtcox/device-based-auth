@@ -28,7 +28,8 @@ function method({ id, title, intro, fields, label, help, run }) {
   return h('section', { class: 'panel' }, h('h2', {}, title), h('p', { class: 'muted' }, intro), form);
 }
 
-const accountField = () => labeled('Account id', h('input', { name: 'account', required: true, autocomplete: 'username', placeholder: 'acct_… (on your recovery sheet and the Account page)', pattern: '[A-Za-z0-9_\\-]{1,128}' }),
+/** Spaces around a pasted id are allowed here, and trimmed before it is sent. */
+const accountField = () => labeled('Account id', h('input', { name: 'account', required: true, autocomplete: 'username', placeholder: 'acct_… (on your recovery sheet and the Account page)', pattern: '\\s*[A-Za-z0-9_\\-]{1,128}\\s*' }),
   'Your account\'s id, starting acct_. It is printed on your recovery sheet and shown on the dashboard\'s Account page.');
 /** Nobody names it on the way in, so it says how and when it came. */
 const device = () => ({ name: `${deviceName()}, recovered ${new Date().toISOString().slice(0, 10)}` });
