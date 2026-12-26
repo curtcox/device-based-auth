@@ -15,8 +15,8 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
   vendor terms D23–D35). P2PMFA circles (B19) and frame 1.3–1.6 are deployed; Fragment Kit Slice C
   (B20) waits on notjustme.us.
 
-Longer notes of finished tasks are under the same `^id` in [done/tasks_notes.md](done/tasks_notes.md) and
-[done/tasks_notes_2.md](done/tasks_notes_2.md), not linked from each task.
+Longer notes of finished tasks are under the same `^id` in [done/tasks_notes.md](done/tasks_notes.md),
+[done/tasks_notes_2.md](done/tasks_notes_2.md) and [done/tasks_notes_3.md](done/tasks_notes_3.md), not linked from each task.
 
 Tasks keep the IDs the status files gave them: `L…` launch blockers, `S…` soon after launch,
 `D…` decisions, `B…` backlog. Each plan linked here has its own "where it stands" section with
@@ -88,13 +88,7 @@ the detail.
   Owner 2026-12-16 (asked in session): form the LLC first, then fill in the legal pages in its name
 - [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
 - [-] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
-  Owner wants them
-  Same DBA account only; refundability travels with the credit; 7-day hold on new deposits; $1 minimum, $500/day proposed.
-  Needs legal/accounting review; not built.
-  [Plan](todo/joined_accounts.md) §7.
-  Owner 2026-12-16 (asked in session): build now with the proposed rules, switched off; legal and accounting review still decides turning it on (^own-transfers)
   - [-] Build transfers between one person's own site balances (joined_accounts.md §7) in DBA and tally, switched off until D19's legal review ^own-transfers who:claude needs:js
-    Not built: tally already moves one person's money between site allowances (POST /v1/allowances/move, hold_move) on one ledger, and tally DECISIONS T13 says it supersedes D19; the question put to the owner on 2026-12-16 left that out
   2026-12-16: tally already does this (allowance moves; tally DECISIONS T13 supersedes D5 and D19), so joined_accounts.md §7 is not needed; proposed: cancel D19, J4 and D20's transfer price
   the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
 - [ ] GitHub App registration, partner programme, terms ^D23 needs:ops,legal,decide who:curt #external
@@ -288,49 +282,35 @@ the detail.
   - [ ] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt
     Clerk needs Pro for it ($25/mo, $20 yearly) and production is in single-session mode; devices need nothing from Clerk. Yours to decide: stay free (recommended) or pay. todo/right_account.md has the steps
   - [x] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several done:2026-12-25
-    Drafted 2026-12-25 in the plan; waits for the owner's two answers at the end of its section, then settle and start ^ra-several
-    Settled 2026-12-25: owner chose Clerk's free plan, and the second account stays signed in; design in todo/right_account.md
   - [x] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember done:2026-12-25
-    Built 2026-12-25: a device of A approves as B and stays A's device (frontend/tests/right-account.spec.js). SDK 1.15.0 adds DBA.slots(). npm test 3291, Chromium 233 and iPhone 21 passed. Not pushed or deployed
   - [x] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several done:2026-12-25
-    frontend/js/right-account.test.js: 7 ways in x 5 starts against the real Worker, stores compared; breaking either check on purpose fails all 35. named-account.test.js read a field that does not exist, so its store checks were empty: fixed, and they hold. Real devices: ^ra-real
   - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
   - [ ] Two accounts in one browser on a real Mac and iPhone ^ra-real who:curt after:ra-several
     After ^ra-several is deployed. Steps: [device-checks.md](docs/ops/device-checks.md), check 10
 - [ ] Declared but not wired: remove what nothing uses, and flag the next one ^unwired
   - [x] Withdraw MCP event subscriptions from the gateway: charged for, never delivered ^mcp-events-withdraw who:claude needs:js,tests,docs done:2026-12-25
-    Owner 2026-12-25 in session: withdraw rather than build the delivery; git keeps the code
-    events/* and server/discover answer method not found and cost nothing; plan OA4 corrected
   - [x] Remove the unused Copilot payload builders and the two flags no code reads ^dead-vendor-code who:claude needs:js,tests,docs done:2026-12-25
-    Owner 2026-12-25 in session: remove all three (copilot-connector.js, entra_flexible_fic, google_workspace_scaled_tier)
-    vendor catalog and docs example re-recorded; plans say what is not built
   - [x] Fail on src/ code that only tests use, and on a flag nothing reads ^test-only-code who:claude needs:js,tests after:mcp-events-withdraw,dead-vendor-code done:2026-12-25
-    in scripts/unused-exports.mjs; it would have flagged deliverMcpEvent
   - [x] Hold scripts, pages and test helpers to the unused-exports check ^unused-exports-wide who:claude needs:js,tests done:2026-12-25
-    50 exports lost their export; escapeHtml was dead
   - [x] Fix the broken links between Markdown files, and test them ^markdown-links who:claude needs:docs,tests done:2026-12-25
-    scripts/markdown-links.test.js checks files and headings; the three old status rows are one file in done/
   Found 2026-12-25 by comparing exports, flags, prices and environment variables with what reads them
   - [ ] Stop pruning mcpsub: rows in account-do.js: the last ones ended by 2027-01-02 ^mcpsub-prune who:claude needs:js start:2027-01-04
   - [x] One copy of each small helper in src/ and the pages, and a check that finds the next copy ^copied-helpers who:claude needs:js,tests done:2026-12-25
-    33 helpers shared; scripts/copied-helpers.mjs and its test find the next copy
   - [x] Share the CLI's copied helpers (clean, day, print) with its next release ^cli-copied-helpers who:claude needs:js,tests done:2026-12-25
-    packages/cli/text.js, printResult, one base64; the check covers the CLI, and a test that npm packs every module. Goes out with cli 0.3.1
   - [x] Claude sign-in and Linked billing look for the workload keys under a name the Worker never gets. List every setting the Worker reads, with a test ^worker-settings who:claude needs:js,docs,tests done:2026-12-25
-    Read as WORKLOAD_KEYS now; docs/ops/vendor-settings.md; scripts/worker-settings.test.js holds code, deploy and docs together
+  - [/] Make the checks finish sooner, and run side by side ^fast-checks who:claude needs:js,tests
 
 - [ ] Work on these tasks from Claude Code cloud sessions ^cloud-sessions
   Owner request 2026-12-25. What cloud machines have, checked that day: https://code.claude.com/docs/en/cloud-environments.md (Ubuntu 24.04, 4 CPUs, 16 GB)
   - [x] Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup who:claude needs:js,tests done:2026-12-25
-    Cloud has Node 22 and 24; package.json wants 26. Node 26 must also be first on PATH for later commands and hooks. Install what ci.yml does, within about 5 minutes so that it is cached; run the script in a CI job on ubuntu-24.04 so it cannot rot
-    scripts/cloud-setup.sh, cloud-session.sh, check-cloud-setup.mjs; how to: docs/ops/cloud-sessions.md. Tried in a bare Ubuntu 24.04 behind a proxy with the cloud's documented limits: 77 s, all six checks pass. Not yet tried in a real cloud session (^cloud-try)
   - [ ] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup
     At claude.ai/code: use the script of ^cloud-setup, and add Playwright's download host (cdn.playwright.dev) to the allowed domains, which the default list lacks. No production secrets: the tests need none
     Steps, ready to paste: [cloud-sessions.md](docs/ops/cloud-sessions.md). Push ^cloud-setup's commit first
   - [ ] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide
     AGENTS.md says push to main; main has no protection and the cloud does not limit branches. Recommended: a branch and a pull request, except changes to TASKS.md alone, which do not deploy. A GitHub ruleset would enforce it, but for local pushes too
-  - [ ] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env
+  - [/] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env
     lint, file sizes, npm test, test:conformance, test:e2e (Chromium and WebKit), test:samples, Python and Go. Record times and what cannot run. Watch: package-lock.json resolves todo over git+ssh; commands stop after 10 minutes in the foreground
+    Started before ^cloud-env was ticked (hence --force): the owner opened a session on an existing environment, allowed cdn.playwright.dev and approved the setup script on 2026-12-26
   - [ ] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try
     Changed responses need the joined examples recorded, and that needs hashbin, cronly and subetha. All are public, so cloning should work; test whether scripts/sibling.mjs push can write to them. With several repositories in a session its SessionStart hooks do not run
   - [ ] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push
@@ -346,9 +326,6 @@ policy is met by one gate entry (evaluation.md §3.8), so a site cannot ask for 
 
 - [ ] Several named approvers, and identity confirmed by more than one party ^multi-party
   - [x] Write the plan: rules, formats, prices and failure cases, in todo/multi_party.md ^mp-plan needs:docs who:claude done:2026-12-25
-    The owner wants all three rules as options: k of n others AND the owner; the same with a veto; and k of n where the owner is one of the n. Example: 3 of 4 named approvers plus the owner's passkey for `example:records:delete`.
-    Settle how old verifiers refuse what they do not know (a vocabulary version), and what happens when an approver is unreachable. Everything denies on timeout. Nothing here may let a requester approve itself.
-    todo/multi_party.md; §11 has six questions, each with the answer it assumes
   - [/] More than one circle per account ^mp-circles needs:js,tests,docs after:mp-plan who:claude
     createGate refuses a second circle. The people who approve an action and the people who confirm an identity are different lists with different thresholds. Keep the announced 24-hour weakening per circle, and make sure a new, weaker circle cannot stand in for the one a grant or a site names.
   - [ ] Let a circle count votes instead of giving each member a veto ^mp-votes needs:js,tests,docs after:mp-plan

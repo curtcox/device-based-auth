@@ -102,3 +102,73 @@ and [tasks_notes_2.md](tasks_notes_2.md).
 ## Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login
 
 - prompt=login needs a confirmation from the last 10 minutes; the ID token says when in dba_confirmed_at, and createOidcClient checks it; login_required when the person goes back unconfirmed
+
+## Transfers between one person's own site balances ^D19
+
+- Owner wants them
+- Same DBA account only; refundability travels with the credit; 7-day hold on new deposits; $1 minimum, $500/day proposed.
+- Needs legal/accounting review; not built.
+- [Plan](../todo/joined_accounts.md) §7.
+- Owner 2026-12-16 (asked in session): build now with the proposed rules, switched off; legal and accounting review still decides turning it on (^own-transfers)
+
+## Build transfers between one person's own site balances (joined_accounts.md §7) in DBA and tally, switched off until D19's legal review ^own-transfers
+
+- Not built: tally already moves one person's money between site allowances (POST /v1/allowances/move, hold_move) on one ledger, and tally DECISIONS T13 says it supersedes D19; the question put to the owner on 2026-12-16 left that out
+
+## Design several accounts in one browser ^ra-several-design
+
+- Drafted 2026-12-25 in the plan; waits for the owner's two answers at the end of its section, then settle and start ^ra-several
+- Settled 2026-12-25: owner chose Clerk's free plan, and the second account stays signed in; design in todo/right_account.md
+
+## Several accounts in one browser ^ra-several
+
+- Built 2026-12-25: a device of A approves as B and stays A's device (frontend/tests/right-account.spec.js). SDK 1.15.0 adds DBA.slots(). npm test 3291, Chromium 233 and iPhone 21 passed. Not pushed or deployed
+
+## Test every way in with the wrong account ^ra-tests
+
+- frontend/js/right-account.test.js: 7 ways in x 5 starts against the real Worker, stores compared; breaking either check on purpose fails all 35. named-account.test.js read a field that does not exist, so its store checks were empty: fixed, and they hold. Real devices: ^ra-real
+
+## Withdraw MCP event subscriptions from the gateway: charged for, never delivered ^mcp-events-withdraw
+
+- Owner 2026-12-25 in session: withdraw rather than build the delivery; git keeps the code
+- events/* and server/discover answer method not found and cost nothing; plan OA4 corrected
+
+## Remove the unused Copilot payload builders and the two flags no code reads ^dead-vendor-code
+
+- Owner 2026-12-25 in session: remove all three (copilot-connector.js, entra_flexible_fic, google_workspace_scaled_tier)
+- vendor catalog and docs example re-recorded; plans say what is not built
+
+## Fail on src/ code that only tests use, and on a flag nothing reads ^test-only-code
+
+- in scripts/unused-exports.mjs; it would have flagged deliverMcpEvent
+
+## Hold scripts, pages and test helpers to the unused-exports check ^unused-exports-wide
+
+- 50 exports lost their export; escapeHtml was dead
+
+## Fix the broken links between Markdown files, and test them ^markdown-links
+
+- scripts/markdown-links.test.js checks files and headings; the three old status rows are one file in done/
+
+## One copy of each small helper in src/ and the pages, and a check that finds the next copy ^copied-helpers
+
+- 33 helpers shared; scripts/copied-helpers.mjs and its test find the next copy
+
+## Share the CLI's copied helpers (clean, day, print) with its next release ^cli-copied-helpers
+
+- packages/cli/text.js, printResult, one base64; the check covers the CLI, and a test that npm packs every module. Goes out with cli 0.3.1
+
+## Claude sign-in and Linked billing look for the workload keys under a name the Worker never gets. List every setting the Worker reads, with a test ^worker-settings
+
+- Read as WORKLOAD_KEYS now; docs/ops/vendor-settings.md; scripts/worker-settings.test.js holds code, deploy and docs together
+
+## Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup
+
+- Cloud has Node 22 and 24; package.json wants 26. Node 26 must also be first on PATH for later commands and hooks. Install what ci.yml does, within about 5 minutes so that it is cached; run the script in a CI job on ubuntu-24.04 so it cannot rot
+- scripts/cloud-setup.sh, cloud-session.sh, check-cloud-setup.mjs; how to: docs/ops/cloud-sessions.md. Tried in a bare Ubuntu 24.04 behind a proxy with the cloud's documented limits: 77 s, all six checks pass. Not yet tried in a real cloud session (^cloud-try)
+
+## Write the plan: rules, formats, prices and failure cases, in todo/multi_party.md ^mp-plan
+
+- The owner wants all three rules as options: k of n others AND the owner; the same with a veto; and k of n where the owner is one of the n. Example: 3 of 4 named approvers plus the owner's passkey for `example:records:delete`.
+- Settle how old verifiers refuse what they do not know (a vocabulary version), and what happens when an approver is unreachable. Everything denies on timeout. Nothing here may let a requester approve itself.
+- todo/multi_party.md; §11 has six questions, each with the answer it assumes
