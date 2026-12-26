@@ -63,6 +63,7 @@ test('reports a problem signed out, and only what the person saw', async ({ page
   await reportButton(page).click();
   const dialog = dialogOf(page);
   await expect(dialog).toContainText('Nothing has been sent yet');
+  await expect(dialog).toContainText(/Only the people who run \S+, and the software and AI agents they authorize, can read a report/);
   await expect(dialog).toContainText('deleted after 14 days');
   await dialog.getByLabel('What went wrong? (optional)').fill('The sign-in button does nothing');
   const shown = await dialog.getByLabel('What will be sent', { exact: true }).textContent();
