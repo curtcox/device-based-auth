@@ -6,8 +6,7 @@
 import { h, $, replace, notice } from './html.js';
 import { withHelp } from './help.js';
 import { errorNotice } from './errors.js';
-import { initAuth } from './auth.js';
-import { leavingHere } from './move-account.js';
+import { actingAccount, initAuth } from './auth.js';
 import { holdTo, renderSignIn } from './sign-in.js';
 import { addDevice } from './pair-add.js';
 import { joinAccount } from './pair-new.js';
@@ -15,23 +14,23 @@ import { readPairing } from './pair-scan.js';
 
 const root = $('#pair-root');
 
-const joined = ({ left, signIn }) => replace(root, notice('success', h('span', { id: 'pair-joined' }, 'This browser is on your account now.', signIn ? ` ${signIn} opens this account too, in every browser.` : null)),
+const joined = ({ left, stays, signIn }) => replace(root, notice('success', h('span', { id: 'pair-joined' }, 'This browser is on your account now.', signIn ? ` ${signIn} opens this account too, in every browser.` : null)),
   left?.account ? h('p', { id: 'pair-left' }, 'It has left ', h('span', { class: 'mono' }, left.account), ', which keeps its balance and data.', left.opens.length ? ` That account opens with: ${left.opens.join(', ')}.` : null) : null,
+  stays ? h('p', { id: 'pair-stays' }, 'It is still signed in to ', h('span', { class: 'mono' }, stays), ' as well. The dashboard shows both, and signs out of either.') : null,
   h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard')));
 
-/** A link must not move this browser to another account by being opened: a press does that. */
-async function askToJoin(code) {
+/** A link must not put this browser on another account by being opened: a press does that. */
+function askToJoin(code) {
   const box = h('div', { class: 'stack' });
-  const leaving = await leavingHere();
-  if (leaving?.only) { replace(root, leaving.said); return; }
+  const now = actingAccount();
   replace(box, h('p', {}, 'The code came from a device that is signed in. ', h('strong', {}, 'Continue only if that device is yours and in front of you.')),
-    leaving?.said,
-    h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', id: 'pair-join', onclick: () => joinAccount(box, { code, leaving, onSignedIn: joined }) }, 'Add this browser to that account'), 'Asks the other device to approve this browser. Nothing changes here until it does.')));
+    now ? h('p', { id: 'pair-adds' }, 'This browser stays signed in to ', h('span', { class: 'mono' }, now), ' too.') : null,
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', id: 'pair-join', onclick: () => joinAccount(box, { code, onSignedIn: joined }) }, 'Add this browser to that account'), 'Asks the other device to approve this browser. Nothing changes here until it does.')));
   replace(root, box);
 }
 
 /** This browser is the one in the wrong account: it shows its code, or reads one, to join another. */
-const move = () => { const box = h('div', { class: 'stack', id: 'pair-move' }); replace(root, h('h2', {}, 'Move this browser to another account'), box); return joinAccount(box, { onSignedIn: joined }); };
+const move = () => { const box = h('div', { class: 'stack', id: 'pair-move' }); replace(root, h('h2', {}, 'Move this browser to another account'), box); return joinAccount(box, { moving: true, onSignedIn: joined }); };
 const offerMove = () => h('section', { class: 'stack' }, h('h2', {}, 'Is this browser in the wrong account?'),
   h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', id: 'pair-start-move', onclick: move }, 'Move this browser instead'), 'For when the account you want is on another device: that one approves, and this browser joins its account. You first see what stays in the account it is in now.')));
 

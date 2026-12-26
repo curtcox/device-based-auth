@@ -14,7 +14,7 @@ const appears = selector => vi.waitFor(() => expect(shown(selector)).toBeTruthy(
 
 /** The pairing page with an address fragment; `account`: signed in to it with its own device. */
 async function start(hash, { account, answers, waysIn = { ...NONE, recovery_codes: 3 }, navigator } = {}) {
-  const dashboard = fakeDevice(account ? { payload: { aud: [AUDIENCE], device: { name: 'Laptop' } }, actions: ['dba:session'] } : {});
+  const dashboard = fakeDevice(account ? { payload: { acct: account, aud: [AUDIENCE], device: { name: 'Laptop' } }, actions: ['dba:session'] } : {});
   const pairing = fakeDevice({ enrollmentRequest: vi.fn(async () => 'signed-request') });
   const page = openPage({ at: `/pair.html${hash}`, devices: { dashboard, pairing }, navigator, answers: {
     'GET /api/public/config': { audience: AUDIENCE, local: true }, 'GET /api/v1/whoami': { account }, 'GET /api/v1/devices': { items: [] },
@@ -43,11 +43,11 @@ describe('a new device reads a signed-in one', () => {
     expect(pairing.forget).toHaveBeenCalledBefore(pairing.enrollmentRequest);
   });
 
-  it('keeps its present account until the other device approves', async () => {
+  it('adds the new account beside its present one, once the other device approves', async () => {
     const answer = {};
     const { dashboard, pairing, server, text } = await start(`#join-${CODE}`, { account: 'acct_old', answers: waits(answer) });
     await appears('#pair-join');
-    expect(shown('#pair-moves').textContent).toContain('still opens with: 3 recovery codes');
+    expect(shown('#pair-adds').textContent).toBe('This browser stays signed in to acct_old too.');
     press('#pair-join');
     await appears('#pair-number');
     // The new key asks; the account this browser is in has no part in it.
@@ -58,18 +58,26 @@ describe('a new device reads a signed-in one', () => {
     await vi.advanceTimersByTimeAsync(2000);
     await appears('#pair-joined');
     expect(pairing.keep).toHaveBeenCalledWith('new-credential', null);
+    expect(dashboard.revoke).not.toHaveBeenCalled();
+    expect(text()).toContain('It is still signed in to acct_old as well.');
+    expect(sessionStorage.getItem('dba-tab-account')).toBe('acct_new');
+  });
+
+  it('leaves its present account when it asked to move, and only once approved', async () => {
+    const answer = {};
+    const { dashboard, text } = await start('#move', { account: 'acct_old', answers: { ...waits(answer), 'POST /api/v1/pairings': { code: 'AAAA-1111', url: 'https://devicebasedauth.org/pair.html#add-AAAA-1111', ticket: 't0', interval: 2 } } });
+    await appears('#pair-code');
+    expect(shown('#pair-moves').textContent).toContain('still opens with: 3 recovery codes');
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(dashboard.revoke).not.toHaveBeenCalled();
+    answer.now = { status: 'approved', credential: 'new-credential' };
+    await vi.advanceTimersByTimeAsync(4000);
+    await appears('#pair-joined');
     expect(dashboard.revoke).toHaveBeenCalledOnce();
     expect(text()).toContain('It has left acct_old, which keeps its balance and data. That account opens with: 3 recovery codes.');
   });
 
-  it('does not let the only way into an account leave it', async () => {
-    const { server } = await start(`#join-${CODE}`, { account: 'acct_old', waysIn: NONE });
-    await appears('#pair-only-way');
-    expect(shown('#pair-join')).toBeNull();
-    expect(server.sent(at('/join'))).toEqual([]);
-  });
-
-  it('stops it also when it asked to move', async () => {
+  it('does not move the only way out of an account', async () => {
     const { server } = await start('#move', { account: 'acct_old', waysIn: NONE });
     await appears('#pair-only-way');
     expect(server.sent('POST /api/v1/pairings')).toEqual([]);

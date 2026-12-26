@@ -1,13 +1,14 @@
 /**
  * The new device's side of pairing (spec/pairing.md): get onto the account of a device you already
  * have, without its id, an email address or a Google or GitHub sign-in. The new key waits in a slot
- * of its own, so this browser stays in its present account until the other device approves.
+ * of its own, and is then one more account this browser is signed in to: it leaves the one it is in only
+ * when it was asked to move (pair.html#move).
  */
 import { api } from './api.js';
 import { h, replace, notice } from './html.js';
 import { withHelp } from './help.js';
 import { errorNotice } from './errors.js';
-import { dashboardDevice, adoptDevice, expectedAccount } from './auth.js';
+import { actingAccount, deviceSlot, adoptDevice, expectedAccount, leaveAccount } from './auth.js';
 import { codeView, repeat } from './pair-code.js';
 import { deviceName } from './device-name.js';
 import { leavingHere, settleSignIn } from './move-account.js';
@@ -16,7 +17,7 @@ const call = (path, body) => api(`/api/v1/pairings${path}`, { method: 'POST', bo
 
 /** A fresh key, and its signed request. It names the account when the page is for one, so no other device can add it. */
 async function newKey() {
-  const slot = await dashboardDevice('pairing');
+  const slot = await deviceSlot('pairing');
   await slot.forget();
   const account = expectedAccount();
   return { slot, request: await slot.enrollmentRequest({ device: { name: deviceName() }, ...(account ? { account } : {}) }) };
@@ -24,14 +25,16 @@ async function newKey() {
 
 /**
  * @param {HTMLElement} outer drawn into
- * @param {{ onSignedIn: (moved: { left?: any, signIn?: string|null }) => void, code?: string, leaving?: any }} options
- *   code: a signed-in device's, already read; leaving: leavingHere()'s answer, when the caller has
- *   it; onSignedIn hears the account this browser left and the sign-in it brought along
+ * @param {{ onSignedIn: (joined: { left?: any, stays?: string|null, signIn?: string|null }) => void, code?: string, moving?: boolean, bring?: boolean }} options
+ *   code: a signed-in device's, already read; moving: this browser leaves the account this tab acts
+ *   as; bring: it has a Google or GitHub sign-in without an account, to offer the new one; onSignedIn
+ *   hears the account it left, or the one that stays beside the new one, and the sign-in it brought along
  */
-export async function joinAccount(outer, { onSignedIn, code, leaving }) {
+export async function joinAccount(outer, { onSignedIn, code, moving = false, bring = moving }) {
   const box = h('div', { class: 'stack' });
   let key = null;
-  const left = leaving ?? await leavingHere();
+  const left = moving ? await leavingHere() : null;
+  const before = actingAccount();
   if (left?.only) { replace(outer, left.said); return; }
   const start = () => codeView(box, {
     open: async () => { key = await newKey(); return call('', { request: key.request }); },
@@ -52,6 +55,16 @@ export async function joinAccount(outer, { onSignedIn, code, leaving }) {
   }
   const over = text => replace(box, notice('warn', text), h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', onclick: start }, 'Start again'), 'Shows a new code. This browser has not been added to anything.')));
 
+  async function joined(credential) {
+    await adoptDevice(key.slot, credential);
+    replace(outer, box);
+    // It was in the other device's account already: there is nothing to leave.
+    const same = actingAccount() === before;
+    const signIn = bring && !same ? await settleSignIn(box) : null;
+    if (moving && before && !same) await leaveAccount(before);
+    onSignedIn({ left: same ? null : left, stays: moving || same ? null : before, signIn });
+  }
+
   function waiting(ticket, first) {
     const status = h('div', { class: 'stack', id: 'pair-waiting', role: 'status' },
       h('p', {}, h('strong', {}, 'Now approve it on the other device. '), 'It should show this number:'),
@@ -59,7 +72,7 @@ export async function joinAccount(outer, { onSignedIn, code, leaving }) {
       h('p', { class: 'muted small' }, first.by ? `“${first.by}” is adding this device` : 'A signed-in browser is adding this device', ` to the account whose id ends in ${first.account_ending}. If your other device shows no such number, someone else read the code: close this page and start again.`));
     replace(box, status);
     const settle = async state => {
-      if (state.status === 'approved') { await adoptDevice(key.slot, state.credential); replace(outer, box); onSignedIn({ left, signIn: await settleSignIn(box) }); return true; }
+      if (state.status === 'approved') { await joined(state.credential); return true; }
       if (state.status === 'denied') { over('The other device refused. This browser was not added.'); return true; }
       if (state.status === 'expired') { over('Nobody approved it within 10 minutes. This browser was not added.'); return true; }
       return false;
@@ -72,10 +85,10 @@ export async function joinAccount(outer, { onSignedIn, code, leaving }) {
   else start();
 }
 
-/** The first choice on a sign-in panel: a button, and the code once it is pressed. */
-export function useAnotherDevice({ onSignedIn }) {
+/** The first choice on a sign-in panel: a button, and the code once it is pressed. `bring`: see joinAccount. */
+export function useAnotherDevice({ onSignedIn, bring }) {
   const box = h('div', { class: 'stack' });
-  replace(box, h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', id: 'use-another-device', onclick: () => joinAccount(box, { onSignedIn }) }, 'Use a device you already have'),
+  replace(box, h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', id: 'use-another-device', onclick: () => joinAccount(box, { onSignedIn, bring }) }, 'Use a device you already have'),
     'For a phone or computer you want on the same account as one that is signed in. Point one at the other\'s screen, approve, and you are in. Free; no password or email.')));
   return h('div', { id: 'pair-new', class: 'stack' }, box);
 }

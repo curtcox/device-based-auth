@@ -40,7 +40,7 @@ test('signing in to another account is refused and leaves nothing behind, also a
   await approved(page);
 });
 
-test('an account signed in before stays signed in until the person switches', async ({ page, request }) => {
+test('the named account signs in beside the one that was here', async ({ page, request }) => {
   const { needed, other, start } = await requestFor(request);
   await signIn(page, other);
   await page.goto(`/approve.html#${start.request}`);
@@ -51,7 +51,8 @@ test('an account signed in before stays signed in until the person switches', as
   await page.reload();
   await expect(page.locator('#other-account-signed-in')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('dba-local-user'))).toBe(other);
-  await page.getByRole('button', { name: 'Switch account' }).click();
+  // This is the local stand-in for Google and GitHub, of which a browser holds one: it says what that costs.
+  await expect(page.getByRole('button', { name: 'Use local account' })).toHaveAccessibleDescription(new RegExp(`signs you out of ${other} here`));
   await useLocal(page, needed);
   await approveButton(page).click();
   await approved(page);
@@ -71,14 +72,69 @@ test('Google or GitHub: a page left open goes no further when another tab change
   await expect(approveButton(page)).toHaveCount(0);
 });
 
-test('a browser that is a device of another account is not signed out, which would revoke it', async ({ page, request }) => {
-  const { other, start } = await requestFor(request);
+test('a browser that is a device of another account approves as the named one, and is still that device', async ({ page, request }) => {
+  const { needed, other, start } = await requestFor(request);
   await becomeDashboardDevice(page, other);
   await page.goto(`/approve.html#${start.request}`);
-  await expect(page.locator('#other-account-signed-in')).toContainText('signing out here would revoke it');
-  await expect(page.getByRole('button', { name: 'Copy this page’s link' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Switch account' })).toHaveCount(0);
+  await expect(page.locator('#other-account-signed-in')).toContainText(`${other} stays signed in.`);
+  await expect(page.locator('main')).not.toContainText('private window');
   await expectHelp(page);
+  await useLocal(page, needed);
+  await approveButton(page).click();
+  await approved(page);
+  const [device] = (await (await request.get('/api/v1/credentials', { headers: asLocal(other) })).json()).items;
+  expect(device.state).toBe('active');
+  // The next request for it needs no signing in, and a new tab still opens the dashboard of either.
+  const next = await startEnrollment(request, { account: needed, name: 'Second box' });
+  await page.goto('about:blank'); await page.goto(`/approve.html#${next.request}`);
+  await expect(page.locator('#acting-account')).toHaveText(needed);
+  await approveButton(page).click();
+  await approved(page);
+  await page.goto('/app.html');
+  await expect(page.locator('#strip-account')).toHaveText(needed);
+  await page.getByText('2 accounts are signed in here').click();
+  await expectHelp(page);
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await page.setViewportSize(size);
+  await page.getByRole('button', { name: `Use ${other}` }).click();
+  await expect(page.locator('#strip-account')).toHaveText(other);
+  await expect(page.locator('#signed-in-as')).toContainText('This browser');
+  // Signing out of one leaves the other.
+  await page.getByText('2 accounts are signed in here').click();
+  const row = page.locator(`#signed-in-here [data-account="${needed}"]`);
+  await row.getByRole('button', { name: 'Sign out' }).click();
+  await row.getByRole('button', { name: 'Yes, sign out' }).click();
+  await expect(page.locator('#accounts-signed-in')).toHaveCount(0);
+  await expect(page.locator('#strip-account')).toHaveText(other);
+});
+
+test('two tabs act as two accounts, each on its own', async ({ page, context, request }) => {
+  const [first, second] = [uniqueName('first'), uniqueName('second')];
+  await fund(request, first); await fund(request, second);
+  await becomeDashboardDevice(page, first);
+  const tab = await context.newPage();
+  await tab.goto('/app.html');
+  await expect(tab.locator('#strip-account')).toHaveText(first);
+  await tab.evaluate(() => sessionStorage.setItem('dba-tab-account', ''));
+  await tab.reload();
+  await expect(tab.locator('#signed-in-here')).toContainText(first);
+  await tab.getByRole('button', { name: 'Use another account' }).click();
+  await useLocal(tab, second);
+  await expect(tab.locator('#strip-account')).toHaveText(second);
+  await page.reload();
+  await expect(page.locator('#strip-account')).toHaveText(first);
+  // Its account signed out in the other tab, this one does not go on as the first.
+  await page.getByText('2 accounts are signed in here').click();
+  const row = page.locator(`#signed-in-here [data-account="${second}"]`);
+  await row.getByRole('button', { name: 'Sign out' }).click();
+  await row.getByRole('button', { name: 'Yes, sign out' }).click();
+  await expect(page.locator('#accounts-signed-in')).toHaveCount(0);
+  await tab.reload();
+  await expect(tab.locator('#app-layout')).toBeHidden();
+  await expect(tab.locator('#remembered-account')).toContainText(second);
 });
 
 for (const redirects of [false, true]) test(`Google or GitHub: the wrong one is ended and the right one works${redirects ? ', when signing in leaves the page' : ''}`, async ({ page, request }) => {
@@ -154,7 +210,7 @@ test('a site that does not accept this account says so in place of Approve, and 
   await expect(approveButton(page)).toBeHidden();
   await expectHelp(page);
   await page.getByLabel('Device name').fill('Renamed box');
-  await page.locator('#readiness').getByRole('button', { name: 'Switch account' }).click();
+  await page.locator('#readiness').getByRole('button', { name: 'Sign in to another account' }).click();
   await useLocal(page, second);
   await expect(page.getByLabel('Device name')).toHaveValue('Renamed box');
   await approveButton(page).click();

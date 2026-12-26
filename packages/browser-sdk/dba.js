@@ -22,7 +22,7 @@ import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '.
 import { approvalSeconds, checkEnrollment, signEnrollmentRequest } from './enrollment-request.js';
 import { DBAError } from './error.js';
 
-export const VERSION = '1.14.0';
+export const VERSION = '1.15.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
@@ -60,6 +60,17 @@ export class DBA {
     this.origin = origin.replace(/\/$/, ''); this.name = `${this.origin}#${name}`; this.state = null; this.renewTimer = null;
     // DPoP nonces servers handed out (RFC 9449 §8), by origin: put in every later proof there.
     this.nonces = new Map();
+  }
+
+  /**
+   * The names of the slots kept here for one devicebasedauth.org origin: each can be loaded with
+   * new DBA({ origin, name }) and ready(). A slot may hold only a key, or an expired credential.
+   * @param {{ origin?: string }} [options]
+   * @returns {Promise<string[]>}
+   */
+  static async slots({ origin } = {}) {
+    const prefix = new DBA({ origin, name: '' }).name;
+    return (await idb('readonly', store => store.getAllKeys())).filter(key => String(key).startsWith(prefix)).map(key => key.slice(prefix.length));
   }
 
   /**

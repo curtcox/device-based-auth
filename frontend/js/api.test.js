@@ -10,8 +10,8 @@ const WHOAMI = 'GET /api/v1/whoami';
 const signedInDevice = does => fakeDevice({ payload: { aud: ['devicebasedauth.org'] }, actions: ['dba:session'], ...does });
 
 /** A signed-in page: with a device unless `dashboard` is null, in which case as a local account. */
-async function start(answers, { dashboard = signedInDevice(), local } = {}) {
-  const { server } = openPage({ answers: { 'GET /api/public/config': CONFIG, ...answers }, devices: dashboard ? { dashboard } : {} });
+async function start(answers, { dashboard = signedInDevice(), local, more } = {}) {
+  const { server } = openPage({ answers: { 'GET /api/public/config': CONFIG, ...answers }, devices: { ...(dashboard ? { dashboard } : {}), ...more } });
   if (local) localStorage.setItem('dba-local-user', local);
   const auth = await import('./auth.js');
   await auth.initAuth();
@@ -63,11 +63,20 @@ it('forgets a revoked device, and says that the sign-in ended', async () => {
   expect(server.sent(WHOAMI)).toHaveLength(1);
 });
 
-it('falls back to another sign-in once a device is revoked', async () => {
-  const { api, server, auth } = await start({ [WHOAMI]: ({ headers }) => (headers.DPoP ? refuse(401, 'credential_revoked') : { account: 'dev' }) }, { local: 'dev' });
+it('falls back to another sign-in of the same account once a device is revoked', async () => {
+  const { api, server, auth } = await start({ [WHOAMI]: ({ headers }) => (headers.DPoP ? refuse(401, 'credential_revoked') : { account: 'dev' }) }, { local: 'dev', dashboard: signedInDevice({ payload: { acct: 'dev', aud: ['devicebasedauth.org'] } }) });
   await expect(api('/api/v1/whoami')).resolves.toEqual({ account: 'dev' });
   expect(auth.authMode()).toBe('local');
   expect(server.sent(WHOAMI)[1].headers.Authorization).toMatch(/^LocalDev dev /);
+});
+
+it('never goes on as another account when the device of this one is revoked', async () => {
+  const other = signedInDevice({ payload: { acct: 'acct_other', aud: ['devicebasedauth.org'] } });
+  const { api, server, auth } = await start({ [WHOAMI]: refuse(401, 'credential_revoked') }, { local: 'dev', more: { 'dashboard:acct_other': other } });
+  await expect(api('/api/v1/whoami')).rejects.toMatchObject({ code: 'credential_revoked', signInEnded: true });
+  expect(server.sent(WHOAMI)).toHaveLength(1);
+  expect(auth.authMode()).toBeNull();
+  expect(other.forget).not.toHaveBeenCalled();
 });
 
 it('turns every refusal into an error a page can show', async () => {

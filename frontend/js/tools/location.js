@@ -9,7 +9,7 @@
  * Samples and checks may come from imported files, so everything is rendered as text through h().
  */
 import { h, $, replace, notice, table, dl, pretty } from '../html.js';
-import { getConfig, dashboardDevice, enrollDashboardDevice } from '../auth.js';
+import { currentDevice, enrollDashboardDevice, getConfig, initAuth } from '../auth.js';
 import { explainReason } from './common.js';
 import { withHelp } from '../help.js';
 import { locationSample, parseSamples, samplesText, reliabilityReport, reliabilityCheckErrors, suggestChecks, SAMPLE_NAME, grantAddressLists, grantNamedLists, createAddressListResolver, createAreaListResolver, createHoursListResolver, sealTo } from '/lib/verify/index.js';
@@ -55,7 +55,7 @@ function reading() {
 
 /** This browser's device credential (the dashboard's), or null. */
 async function findDevice() {
-  try { const dba = await dashboardDevice(); return await dba.ready() ? dba : null; } catch { return null; }
+  try { await initAuth(); return currentDevice(); } catch { return null; }
 }
 
 function renderDevice() {

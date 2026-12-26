@@ -44,7 +44,7 @@ function adding(out) {
   // The button stays usable: closing the sign-in window is not reported, so it may be pressed again.
   add.addEventListener('click', () => { trip.begin(); run(true); });
   if (trip.returning()) run(false);
-  return h('div', { class: 'actions' }, withHelp(add, 'Opens the sign-in window. The Google or GitHub account you choose there then opens this account too; this browser stays signed in as it is. If it already opens another account, you are asked first. A security notice announces it.'));
+  return h('div', { class: 'actions' }, withHelp(add, 'Opens the sign-in window. The Google or GitHub account you choose there then opens this account too; this browser stays signed in to this account as it is, and a Google or GitHub sign-in open here for another one is ended. If it already opens another account, you are asked first. A security notice announces it.'));
 }
 
 /** On the account that a sign-in left. */

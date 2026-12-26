@@ -92,13 +92,14 @@ test('without a camera, the code is typed; a wrong or refused one changes nothin
   await context.close();
 });
 
-test('the phone\'s own camera app opens a link, which waits for a press, and moves it out of another account', async ({ page, browser, request }) => {
+test('the phone\'s own camera app opens a link, which waits for a press, and adds the account to the one it is in', async ({ page, browser, request }) => {
   const { account, phone, context } = await twoDevices({ page, browser, request }, 'pair-link');
-  await signIn(phone, uniqueName('stray'));
+  const stray = uniqueName('stray');
+  await signIn(phone, stray);
   await page.getByRole('button', { name: 'Add a device', exact: true }).click();
   const code = await codeOn(page);
   await phone.goto(`/pair.html#join-${code}`);
-  await expect(phone.locator('#pair-moves')).toContainText('leaves that account');
+  await expect(phone.locator('#pair-adds')).toContainText(`stays signed in to ${stray} too`);
   await expectHelp(phone);
   expect(phone.url()).not.toContain(code);
   // Opening it did nothing: the computer still waits.
@@ -106,7 +107,9 @@ test('the phone\'s own camera app opens a link, which waits for a press, and mov
   await phone.getByRole('button', { name: 'Add this browser to that account' }).click();
   await approve(page, phone);
   await expect(phone.locator('#pair-joined')).toBeVisible();
+  await expect(phone.locator('#pair-stays')).toContainText(stray);
   await onAccount(phone, account);
+  await expect(phone.locator('#accounts-signed-in')).toContainText('2 accounts are signed in here');
   await context.close();
 });
 
@@ -123,10 +126,8 @@ test('a signed-in device moved to another account gives up its old credential', 
   const context = await browser.newContext(); const other = await context.newPage();
   const owner = uniqueName('pair-next');
   await signIn(other, owner);
-  await other.goto('/app.html#devices');
-  await other.getByRole('button', { name: 'Add a device', exact: true }).click();
-  await first.phone.goto(`/pair.html#join-${await codeOn(other)}`);
-  await first.phone.getByRole('button', { name: 'Add this browser to that account' }).click();
+  await first.phone.goto('about:blank'); await first.phone.goto('/pair.html#move');
+  await readCode(other, first.phone);
   await approve(other, first.phone);
   await expect(first.phone.locator('#pair-joined')).toBeVisible();
   const items = (await (await request.get('/api/v1/credentials', { headers: { Authorization: `LocalDev ${first.owner}` } })).json()).items;

@@ -5,14 +5,16 @@
  * without an import cycle.
  */
 import { api } from './api.js';
-import { signOut, reauthenticate, authMode, signedInLabel, enrollDashboardDevice, currentDevice } from './auth.js';
+import { actingAccount, signOut, reauthenticate, authMode, signedInAccounts, signedInLabel, enrollDashboardDevice, currentDevice } from './auth.js';
 import { h, $, replace, usd, money, num, badge, date, notice } from './html.js';
 import { splitAccount } from './link-account.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
-import { hint, describe, buttonHelp, helpId, withHelp } from './help.js';
+import { hint, describe, buttonHelp, withHelp } from './help.js';
 import { firstPasskeyWarning } from './first-passkey.js';
 import { errorNotice, errorDocsLink, signInAgain } from './errors.js';
 import { deviceName } from './device-name.js';
+import { askingButton } from './confirm-button.js';
+import { signedInHere } from './signed-in-here.js';
 
 /**
  * State shared across pages. One object rather than exported `let`s, because a module cannot
@@ -73,38 +75,17 @@ export function errorBox(error, { retry } = {}) {
       h('br'), why);
     return box;
   }
+  if (error.code === 'account_mismatch' && error.details?.expected_account === actingAccount()) {
+    return notice('warn', h('strong', {}, 'This browser’s sign-in was changed in another tab. '), 'This tab was using ', h('span', { class: 'mono' }, actingAccount()), ', and nothing was done as the other account. ', h('a', { href: '#', onclick: event => { event.preventDefault(); location.reload(); } }, 'Load this page again'), ' to choose.');
+  }
   if (error.status === 401) {
     return notice('error', `${error.message}. `, signInAgain());
   }
   return errorNotice(error);
 }
 
-/**
- * Two-step confirmation: the first click reveals a confirm button. The consequence is stated
- * before the first click too: pass `help` (shown under the button: what it does, when to use it,
- * and what cannot be undone), or `describedBy` (a hint shared by a table's per-row buttons).
- */
-export function confirmButton(label, question, onConfirm, { confirmLabel = `Yes, ${label.toLowerCase()}`, help, describedBy } = {}) {
-  const wrap = h('span', { class: 'confirm' });
-  const start = h('button', { type: 'button', class: 'danger small' }, label);
-  if (describedBy) describe(start, describedBy);
-  const reset = () => replace(wrap, start);
-  start.addEventListener('click', () => {
-    const asked = h('span', { class: 'small', id: helpId() }, question, ' ');
-    const yes = describe(h('button', { type: 'button', class: 'danger small' }, confirmLabel), asked);
-    yes.addEventListener('click', async () => {
-      yes.disabled = true;
-      try { await onConfirm(); } catch (error) { flashError(error, () => onConfirm().catch(e => flashError(e))); reset(); }
-    });
-    const cancel = describe(h('button', { type: 'button', class: 'secondary small', onclick: reset }, 'Cancel'), asked);
-    replace(wrap, asked, yes, ' ', cancel);
-  });
-  replace(wrap, start);
-  if (!help) return wrap;
-  const line = hint(help);
-  describe(start, line);
-  return h('span', { class: 'with-help' }, wrap, line);
-}
+/** A button that asks again (confirm-button.js); a failure shows above the current section, and can be tried again. */
+export const confirmButton = (label, question, onConfirm, options) => askingButton(label, question, onConfirm, { ...options, onError: error => flashError(error, () => onConfirm().catch(e => flashError(e))) });
 
 /** Disable a form's buttons while an async submit runs. */
 export async function busy(form, fn) {
@@ -155,7 +136,7 @@ export async function refreshStrip() {
   replace(strip,
     h('strong', { id: 'balance' }, `Balance ${usd(state.accountInfo.balance_microdollars)}`),
     h('span', { class: 'muted small' }, `${num(state.accountInfo.balance_microdollars)} µ$`),
-    h('span', { class: 'small', id: 'signed-in-as' }, signedInLabel()),
+    h('span', { class: 'small', id: 'signed-in-as' }, signedInLabel()), h('span', { class: 'small mono', id: 'strip-account' }, state.accountInfo.account),
     h('span', { class: 'spacer' }),
     device ? badge('active', 'Signed in with this device') : useDevice,
     h('a', { href: '#account', class: 'small' }, 'Add credit'),
@@ -168,6 +149,8 @@ export async function refreshStrip() {
           ? 'Ends this session and revokes this browser\'s device credential, so this browser can no longer act for you. You need another device, a passkey or a recovery code to sign in again.'
           : 'Ends this session in this browser. Nothing on your account changes.']
       ])));
+  const accounts = signedInAccounts();
+  if (accounts.length > 1) strip.append(h('details', { class: 'strip-help small', id: 'accounts-signed-in' }, h('summary', {}, `${accounts.length} accounts are signed in here`), signedInHere()));
   const wait = state.accountInfo.first_passkey;
   if (wait) strip.append(h('div', { class: 'strip-help' }, firstPasskeyWarning(wait, { confirmButton, onCancelled: async () => { flash('success', 'Cancelled: that passkey will not start.'); await refreshStrip(); await render(); } })));
   for (const takeover of state.accountInfo.audience_takeovers ?? []) strip.append(h('div', { class: 'strip-help' }, takeoverWarning(takeover)));

@@ -9,7 +9,7 @@ import { appApproval, readAppApproval } from './approve-app.js';
 import { confirmSection, readConfirm } from './approve-confirm.js';
 import { accountCard } from './account-card.js';
 import { initAuth } from './auth.js';
-import { holdTo, otherAccountPanel, rememberUse, renderSignIn, switchAccount } from './sign-in.js';
+import { holdTo, rememberUse, renderSignIn, switchAccount } from './sign-in.js';
 import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
@@ -81,7 +81,7 @@ const onlyAccepted = () => info.accepted_accounts?.length === 1;
 /** The sites this account may not issue credentials for, and which accounts may. */
 function refusedBySites({ sites, accounts }, current, form) {
   return [h('p', { id: 'grantor-refused' }, `${sites.join(' and ')} accept${sites.length > 1 ? '' : 's'} credentials only from accounts ${sites.length > 1 ? 'their owners' : 'its owner'} chose, and `, h('span', { class: 'mono' }, current), ' is not one of them. Nothing was charged.'),
-    accounts.length ? [h('p', {}, 'These accounts can approve it:'), h('ul', {}, accounts.map(id => h('li', { class: 'mono' }, id))), switchAccount(() => saveDraft(form))]
+    accounts.length ? [h('p', {}, 'These accounts can approve it:'), h('ul', {}, accounts.map(id => h('li', { class: 'mono' }, id))), switchAccount(() => saveDraft(form), { among: accounts })]
       : h('p', {}, 'No account can approve this request: the sites it names accept different ones. Deny it, and ask the device to request one site at a time.')];
 }
 
@@ -336,11 +336,10 @@ async function boot() {
   const intro = $('#approve-intro');
   const showForm = () => { replace(signInArea); intro.hidden = false; replace(root, readyBox, summary, approvalForm()); markOwnGithubPages(); };
   if (mode) showForm();
-  else if (other) replace(root, otherAccountPanel(other), summary);
   else {
     intro.hidden = true;
     replace(root, summary);
-    await renderSignIn(signInArea, { title: 'Sign in to approve', among: info.accepted_accounts, intro: `A device is asking for the credential described above. ${needed ? `Only account ${needed} can approve it: sign in to that one` : 'Sign in to the account that should own it and pay for it'}, then approve or deny it. This request stays open while you do.`, onSignedIn: showForm });
+    await renderSignIn(signInArea, { title: other ? 'Use the account this request names' : 'Sign in to approve', other, among: info.accepted_accounts, intro: `A device is asking for the credential described above. ${needed ? `Only account ${needed} can approve it: sign in to that one` : 'Sign in to the account that should own it and pay for it'}, then approve or deny it. This request stays open while you do.`, onSignedIn: showForm });
   }
 }
 

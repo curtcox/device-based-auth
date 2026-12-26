@@ -86,11 +86,15 @@ of a network is kept under a keyed hash of its address and erased 15 minutes aft
 
 ## 4. A device that is in another account
 
-The new key is made beside the old one and replaces it only when the pairing is approved. Until then,
-and after a refusal, the browser stays signed in as before. Afterwards the old account keeps its
-data, and its credential for this browser is revoked with the old key before that is forgotten.
+A browser can be a device of several accounts, with a key of its own for each. Pairing adds the new account and
+leaves the others signed in; the new key is kept only when the pairing is approved. If the browser was already
+a device of that same account, the older key is revoked and replaced.
 
-`/pair.html#move` starts this from a browser that is signed in; the Devices page links to it. Before any
+Moving is adding, and then leaving the account the browser was acting as: only once the pairing is approved is
+that account's credential for this browser revoked and its key forgotten. Until then, and after a refusal, the
+browser stays signed in as before. The old account keeps its data.
+
+`/pair.html#move` starts a move from a browser that is signed in; the Devices page links to it. Before any
 code is shown or read, the page says which account the browser leaves, its balance and what else opens it
 (`other_ways_in` of `GET /api/v1/account/recovery`, which leaves out the device asking). A browser that is
 a device and the only way into its account is not moved until that account has another way in, or its owner

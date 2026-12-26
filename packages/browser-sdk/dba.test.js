@@ -294,3 +294,17 @@ describe('browser SDK device statements (^g6-statements)', () => {
     expect(() => new DBA().peer({ verifier, expect: { action: 'a:b' } })).toThrow(/No credential/);
   });
 });
+
+describe('the slots a site keeps', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lists the names of one service only, as new DBA({ name }) takes them', async () => {
+    const keys = ['https://devicebasedauth.org#default', 'https://devicebasedauth.org#dashboard:acct_b#2', 'http://localhost:8787#dashboard'];
+    /** An answer as IndexedDB gives one: the handler is set after the call returns. */
+    const soon = (target, event) => { queueMicrotask(() => target[event]?.()); return target; };
+    const database = { close() {}, transaction: () => soon({ objectStore: () => ({ getAllKeys: () => ({ result: keys }) }) }, 'oncomplete') };
+    vi.stubGlobal('indexedDB', { open: () => soon({ result: database }, 'onsuccess') });
+    expect(await DBA.slots()).toEqual(['default', 'dashboard:acct_b#2']);
+    expect(await DBA.slots({ origin: 'http://localhost:8787/' })).toEqual(['dashboard']);
+  });
+});

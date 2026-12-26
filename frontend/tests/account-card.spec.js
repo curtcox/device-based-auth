@@ -31,11 +31,10 @@ for (const [kind, [enter, says]] of Object.entries(KINDS)) test(`both pages show
     await expect(card(page)).toContainText(acts);
     await expect(page.locator('#stray-account')).toContainText('This account was opened');
     await other(page);
-    // Signing out would revoke a device, so there it is another window instead.
-    await expect(page.getByRole('button', { name: 'Switch account' })).toHaveCount(kind === 'a device of the account' ? 0 : 1);
+    await expect(page.locator('#signed-in-here')).toContainText(owner);
+    await expect(page.getByRole('button', { name: 'Sign in to another account' })).toHaveCount(1);
     await expectHelp(page, { intro: address.startsWith('/approve') });
   }
-  if (kind === 'a device of the account') await expect(card(page)).toContainText('Open cronly.org in a private window');
 });
 
 test('an empty account says so, and one with a past and a balance has no warning', async ({ page, request }) => {
@@ -50,7 +49,7 @@ test('an empty account says so, and one with a past and a balance has no warning
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await other(page);
   await page.getByLabel('Device name').fill('Renamed box');
-  await page.getByRole('button', { name: 'Switch account' }).click();
+  await page.getByRole('button', { name: 'Sign in to another account' }).click();
   await useLocal(page, used);
   // The same request, with what was typed.
   await expect(page.locator('#acting-account')).toHaveText(used);
@@ -69,7 +68,7 @@ test('switching on the sign-in page keeps the site’s request', async ({ page, 
   await signIn(page, first);
   await page.goto(`/authorize.html?${SITE}`);
   await other(page);
-  await page.getByRole('button', { name: 'Switch account' }).click();
+  await page.getByRole('button', { name: 'Sign in to another account' }).click();
   await useLocal(page, second);
   await expect(page.locator('#acting-account')).toHaveText(second);
   await page.getByRole('button', { name: 'Sign in to cronly.org' }).click();

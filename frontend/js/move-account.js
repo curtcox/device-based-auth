@@ -1,5 +1,5 @@
 /**
- * A browser that is in one account and joins another by pairing (spec/pairing.md §4): what it
+ * A browser that moves from one account to another by pairing (spec/pairing.md §4): what it
  * leaves behind, said before the move, and its Google or GitHub sign-in, offered to the new
  * account after it. Someone whose phone opened a second account by mistake ends in one.
  */

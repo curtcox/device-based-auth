@@ -26,7 +26,7 @@ export function firstSignIn({ onSignedIn, another, known }) {
     h('p', {}, 'You signed in with ', h('strong', {}, signedInHow().provider), '. That sign-in has no account here, and none has been created.'),
     known ? h('p', { id: 'known-account' }, 'This browser has used account ', h('strong', { class: 'mono' }, known.account), waysIn(known) ? ` before (${waysIn(known)}).` : ' before.') : null,
     h('h3', {}, 'Yes, I have one'),
-    useAnotherDevice({ onSignedIn }),
+    useAnotherDevice({ onSignedIn, bring: true }),
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', id: 'another-sign-in', onclick: another }, 'Use a different sign-in'),
       'Signs this one out again and goes back to the sign-in choices. Use it if your account has another Google or GitHub sign-in. Nothing is created.')),
     h('p', {}, 'Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'),

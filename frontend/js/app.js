@@ -7,9 +7,8 @@
  * shell (state, flash messages, the account strip and the router) is dashboard.js.
  */
 import { initAuth, preloadSdk } from './auth.js';
-import { holdTo, otherAccountPanel, rememberUse, renderSignIn } from './sign-in.js';
+import { holdTo, rememberUse, renderSignIn } from './sign-in.js';
 import { splitAccount } from './link-account.js';
-import { pageIntro } from './help.js';
 import { $, h, replace } from './html.js';
 import { state, setViews, render, refreshStrip, clearFlash, errorBox, flash, flashError } from './dashboard.js';
 import { resumeSignIn, CONFIRMED_EVENT } from './confirm-sign-in.js';
@@ -63,13 +62,8 @@ async function boot() {
     clearFlash(); render();
   });
   if (mode) return signedIn();
-  if (other) {
-    replace($('#sign-in-area'), pageIntro({ what: 'The link you opened leads to a page of one account’s dashboard.', why: 'It opens as that account only, so you never read or change the wrong one by mistake.' }),
-      otherAccountPanel(other, { title: 'This link is for another account', only: 'can open it' }),
-      h('p', {}, 'Or ', h('a', { href: '/app.html' }, 'open the dashboard of the account you are signed in to'), ', without this link.'));
-    return;
-  }
-  await renderSignIn($('#sign-in-area'), { title: 'Sign in to your dashboard', intro: account ? `This link is for account ${account}, and only that one can open it. Sign in to it here.` : 'See every device and credential you issued, approve requests, and revoke anything.', onSignedIn: signedIn });
+  await renderSignIn($('#sign-in-area'), { title: other ? 'This link is for another account' : 'Sign in to your dashboard', other, only: 'can open it', intro: account ? `This link is for account ${account}, and only that one can open it. Sign in to it here.` : 'See every device and credential you issued, approve requests, and revoke anything.', onSignedIn: signedIn });
+  if (other) $('#sign-in-area').append(h('p', {}, 'Or ', h('a', { href: '/app.html' }, 'open the dashboard of the account you are signed in to'), ', without this link.'));
 }
 
 boot().catch(error => replace($('#sign-in-area'), errorBox(error)));

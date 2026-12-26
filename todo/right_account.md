@@ -1,7 +1,7 @@
 # Sign in to the account asked for, or to none
 
 Status: **in progress since 2026-12-24; `^ra-cli`, `^ra-server`, `^ra-sdk`, `^ra-pages`,
-`^ra-grantors`, `^ra-links`, `^ra-site` and `^ra-remember` are built; `^ra-several-design` is settled
+`^ra-grantors`, `^ra-links`, `^ra-site`, `^ra-remember` and `^ra-several` are built
 (2026-12-25).** Written to be picked up cold. Tasks: `^right-account` and its
 parts in [TASKS.md](../TASKS.md). It builds on `^multi-device` (one person, one account, several ways in);
 this is about the person who has two accounts anyway.
@@ -48,7 +48,7 @@ offers another; and an account a site has refused is not remembered for that sit
 |---|---|---|
 | Enrollment that names an account (`requested_account`; `dba enroll --account`, `--site`) | Approving as another is refused, 409 `account_mismatch`; the page offers to switch | Built 2026-12-23, but npm's CLI is 0.2.0, without the options. Optional, so forgetting it changes nothing |
 | The same from a web page | `enroll({ account })` or `enroll({ owner_of })`, and an option the SDK does not know is refused | Built 2026-12-24, SDK v1.14.0 |
-| Switching on the approval page (`otherAccountPanel` in `frontend/js/sign-in.js`) | Signs the whole browser out. A browser that is one of the account's devices is told to use a private window | Against decision 2 |
+| Another account on the approval page (`holdTo` in `frontend/js/sign-in.js`) | Opens as the named account when it is signed in here, else shows its sign-in panel. The account that was here stays signed in | Built 2026-12-25 |
 | Any sign-in on a page (`renderSignIn` in `frontend/js/sign-in.js`) | On a page held to one account, another one is ended at once; with none named, the account used here before is expected | Built 2026-12-24 |
 | The server (`authenticate` in `src/auth/middleware.js`) | Compares `DBA-Account` with the account the caller opens before that account is asked anything | Built 2026-12-24 |
 | A site's sign-in (`/authorize.html`, `src/api/oidc.js`) | `claims`, `id_token_hint`: that account or an error; `prompt=select_account` lets the person choose | Built 2026-12-24 |
@@ -193,15 +193,15 @@ time. If it is not, the page says so and shows the sign-in panel held to it, wit
 | Google or GitHub | B's sign-in stands beside A's device | It replaces A's sign-in. The button says so, and offers to make this browser a device of A first. With Clerk Pro both stay |
 
 - After a request, B stays signed in until its owner signs out or Clerk's session ends (7 days at most). Every page
-  shows the accounts signed in here, and one press signs out of just one.
+  shows the accounts signed in here, with a sign-out for just one.
 - `pair.html` adds. "Move this browser" stays for a browser that is in the wrong account: it adds, then signs
   out of the old one, with everything `^pair-switch` says and checks before that.
 - "Confirm with Google or GitHub" for a device of A needs a fresh Clerk session, so without Pro it ends B's Google or
   GitHub sign-in. The button says so when there is one.
 
 **Signing out.** "Sign out of this account" ends the tab's account only: its device is revoked, or its Google or
-GitHub sign-in ended. "Sign out of all accounts here" lists them and asks again. Another account's device is never
-revoked by either.
+GitHub sign-in ended. The list signs out of any one of them, or of all, and asks again first. Another account's device
+is never revoked by signing out of one.
 
 **What could go wrong, and what stops it**
 
@@ -212,7 +212,7 @@ revoked by either.
 | A's device is revoked, and the page goes on as B | `handleUnauthorized` falls back only to another sign-in of the *same* account. Today it falls back to any |
 | Someone approves with the wrong one of two accounts | The header and the account card name it. With no account named, the card offers the others signed in here |
 | A site learns that one person has both accounts | A site is told of one account and never how many there are; `prompt=none` still answers without looking |
-| Whoever picks up the browser reaches more accounts | True, and the same as several sign-ins anywhere. The list is on the Account page, with sign out of all. Changes that need a confirmation still need it for each account |
+| Whoever picks up the browser reaches more accounts | True, and the same as several sign-ins anywhere. The list is at the top of the dashboard, with sign out of each and of all. Changes that need a confirmation still need it for each account |
 
 **What replaces what.** `switchAccount` and its private-window advice become a list of the accounts signed in here
 and "Sign in to another one"; `otherAccountPanel` becomes the sign-in panel for the named account. This goes for the
@@ -226,21 +226,22 @@ any number of devices. Keep the second account signed in until its owner signs o
 can then use both accounts, so it must be easy to see which are signed in and to sign out of just one. Turning on
 Clerk Pro later adds sessions and redoes nothing.
 
-### `^ra-several`: build it
+### `^ra-several`: build it (built 2026-12-25)
 
-In this order, each step working on its own: slots and the tab's account in `auth.js` (and the SDK's list); the
+In `frontend/js/`: `auth.js` holds the sign-ins, `tab-account.js` which one a tab acts as, `signed-in-here.js` the
+list. SDK v1.15.0 adds `DBA.slots()`. It was built in this order, each step working on its own: slots and the tab's account in `auth.js` (and the SDK's list); the
 approval page, which serves the first case; the sign-in page and dashboard links; pairing, sign-up and
-recovery; the header, signing out and the Account page; docs, `spec/pairing.md` and the security log.
+recovery; the header and signing out; docs, `spec/pairing.md` and the security log.
 
-### `^ra-tests`: every way in, with the wrong account
+### `^ra-tests`: every way in, with the wrong account (built 2026-12-25)
 
-A table of tests, each way in (§4) × each start (signed out; signed in to the other account; a device of the
+`frontend/js/right-account.test.js` runs the site's own pages against the real Worker, in memory: a table of tests, each way in (§4) × each start (signed out; signed in to the other account; a device of the
 other account; a Google or GitHub sign-in that has no account yet) × named or remembered. Each ends as the
-expected account or as nothing, and "nothing" is checked in the server's stores as well as on the page. Then
-add the real-device steps to `docs/ops/live-checks.md`.
+expected account or as nothing, and "nothing" is checked in the server's stores as well as on the page. The CLI,
+the SDK and pairing have the same checks beside their code. The steps on real devices are check 10 of
+[docs/ops/device-checks.md](../docs/ops/device-checks.md) (`^ra-real`).
 
 ## 6. Order
 
 `^ra-release` and `^ra-cli` first: they stop the failure in §1 on their own. Then `^ra-server`, on which the
-pages, links and sites depend. The design for several accounts can go on beside them; until it is built,
-switching works as it does today.
+pages, links and sites depend. `^ra-tests` comes last.

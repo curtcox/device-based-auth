@@ -1,11 +1,11 @@
 /**
  * Create an account with this browser and a card (task B9, done/clerk_free_accounts.md §3.2):
- * the SDK makes a non-extractable key in the dashboard's device slot, the person pays the first
+ * the SDK makes a non-extractable key in a slot of its own, the person pays the first
  * deposit through tally (the shared ledger, which takes the card on Stripe Checkout), and the
  * account is created bound to that key once the payment reaches its DBA allowance. The
  * page then offers a way back in while the payment still counts as a recent sign-in (ten minutes).
  */
-import { DBA } from '/sdk/dba.js';
+import { deviceAccounts, joiningSlot, settleDevice } from './auth.js';
 import { api, ApiError } from './api.js';
 import { registerPasskey } from './register-passkey.js';
 import { h, $, replace, notice, usd } from './html.js';
@@ -14,7 +14,8 @@ import { errorNotice } from './errors.js';
 import { deviceName } from './device-name.js';
 
 const root = $('#signup-root');
-const dba = new DBA({ origin: location.origin, name: 'dashboard' });
+/** The slot this sign-up waits in, then the browser's device for the new account. */
+let dba = null;
 const DEPOSITS = [500, 1000, 2000];
 
 /** The form: deposit, device name, terms, then Checkout. */
@@ -60,6 +61,7 @@ async function paying() {
     h('p', { class: 'muted small' }, 'Cancelled the payment, or nothing happens? ', withHelp(again, 'Only if you did not pay: this browser forgets its new key and this sign-up, and shows the form again. A payment that did go through stays tied to the forgotten key, and this browser can no longer finish that sign-up.')));
   try {
     await dba.finish({ timeoutMs: 30 * 60000 });
+    dba = await settleDevice(dba);
     ready();
   } catch (error) { replace(status, errorNotice(error)); }
 }
@@ -139,10 +141,14 @@ function ready() {
 
 async function start() {
   try {
+    dba = await joiningSlot();
     await dba.ready();
     if (dba.pending?.kind === 'signup') return paying();
-    if (dba.credential && dba.expiresIn() > 0) {
-      return replace(root, notice('info', 'This browser is already signed in to an account. '), h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard')));
+    const [account] = await deviceAccounts();
+    if (account) {
+      const another = h('button', { type: 'button', class: 'secondary', id: 'sign-up-another', onclick: () => form().catch(error => replace(root, errorNotice(error))) }, 'Create another account');
+      return replace(root, notice('info', 'This browser is already signed in to an account, ', h('span', { class: 'mono' }, account), '. '), h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard'),
+        withHelp(another, 'Only if you want a second account, with its own balance, devices and sites: accounts cannot be merged later. This browser stays signed in to the first one too.')));
     }
     await form();
   } catch (error) { replace(root, errorNotice(error)); }

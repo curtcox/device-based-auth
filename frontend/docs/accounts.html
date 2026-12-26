@@ -78,7 +78,7 @@
 <p>It is free, and the new device is signed in at once, also at the site that asked you to sign in. An app on an iPhone's Home Screen is signed in separately from Safari: open the app and use the code or the camera button inside it.</p>
 <p>A code works once, for 2 minutes, and reading it gives nobody access. <strong>Add only a device in front of you.</strong> Someone who sends you a link or a code to approve is asking for your account.</p>
 <h3 id="move-device">When a device is in the wrong account</h3>
-<p>If a phone opened a second account by mistake, open <a href="/pair.html#move">Move this browser</a> on the phone (there is a link on its Devices page), and approve it from a device in the account you want. The phone leaves its old account, which keeps its balance and data; accounts are not merged.</p>
+<p>Adding a device that is in another account <a href="#several">keeps it in both</a>. To take it out of the other one, for instance because a phone opened a second account by mistake, open <a href="/pair.html#move">Move this browser</a> on the phone (there is a link on its Devices page), and approve it from a device in the account you want. The phone leaves its old account, which keeps its balance and data; accounts are not merged.</p>
 <ul>
 <li>You first see which account it leaves, its balance and what else opens it. If this device is the only way in, it is not moved until that account has recovery codes or a passkey, or you have accepted on its Account page that you could lose it.</li>
 <li>If the phone was signed in with Google or GitHub, you can let that sign-in open the account you want in the same step. That needs the account's passkey on the phone; without one, the page sends you to the Account page. <a href="#move-sign-in">The same rules</a> apply as when you add it there.</li>
@@ -177,7 +177,16 @@
 <li>Both accounts get a security notice. To undo it, unlink the sign-in, and it opens its own account again.</li>
 </ul>
 <p>In the API, <code>POST /api/v1/account/clerk-link</code> answers <code>clerk_user_has_account</code> with <code>other_account</code>; send it again with <code>leave: true</code>.</p>
-<h3 id="remembered">When you have more than one account</h3>
+<h3 id="several">When you have more than one account</h3>
+<p>One browser can be signed in to several accounts. When a link or a site needs an account this browser is not signed in to, the page says which, and you sign in to it there: the account you were in stays signed in. The next time, the page opens as the right account by itself.</p>
+<ul>
+<li><strong>Which one is in use:</strong> each tab acts as one account, named at the top of the dashboard and on every page where you approve something. To change it, open <strong>accounts are signed in here</strong> at the top of the dashboard and press <strong>Use</strong>. Other tabs stay as they are.</li>
+<li><strong>Signing out of one:</strong> press <strong>Sign out</strong> beside it in the same list. The others stay signed in. Where the browser is a device of that account, signing out revokes it. <strong>Sign out of all of them</strong> does so for each.</li>
+<li><strong>One Google or GitHub sign-in at a time:</strong> a browser can be a device of any number of accounts, and be signed in to one more with Google or GitHub. A second Google or GitHub sign-in replaces the first, and the button says so. To keep both, first <a href="#add-device">make the browser a device</a> of one of them.</li>
+<li><strong>Confirming it is you</strong> with Google or GitHub needs that one sign-in too, so it ends the one of another account.</li>
+</ul>
+<p>An account stays signed in until you sign out of it; a Google or GitHub sign-in also ends by itself after some days. <strong>Anyone who uses the browser can use every account in the list</strong>, so on a shared computer sign out of each when you are done. Accounts are never merged, and a site you sign in to is told of one account, not that there are others.</p>
+<h3 id="remembered">The accounts a browser remembers</h3>
 <p>Each browser remembers the accounts used in it, so that you do not open or approve something with the wrong one. A sign-in page expects the account this browser used last, or used last at the site you are signing in to, and says how it signed in, such as “GitHub, @name”. Signing in to a different one is ended at once; choose <strong>Use another account</strong> first if you mean it. A link or a site that names an account goes before what the browser remembers.</p>
 <p>The list stays in that browser and is sent to no one, but anyone who uses the browser can read it. On a shared computer, turn it off under “Accounts this browser remembers” on the <a href="/app.html#account">Account page</a>.</p>
 </section>

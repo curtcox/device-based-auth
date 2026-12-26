@@ -5,10 +5,11 @@
  * client_id dbamcp_…) asking to use the account through the MCP server like an API key.
  */
 import { api } from './api.js';
-import { initAuth, signedInLabel, authMode } from './auth.js';
+import { initAuth, signedInAccounts, signedInLabel, authMode } from './auth.js';
+import { signedInHere } from './signed-in-here.js';
 import { holdTo, renderSignIn, switchAccount } from './sign-in.js';
 import { accountCard } from './account-card.js';
-import { accountAsked, goBack, noteAnswer, otherAccountAsked, suggestionNote } from './authorize-account.js';
+import { accountAsked, goBack, noteAnswer, suggestionNote } from './authorize-account.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
@@ -366,6 +367,7 @@ function chooseAccount() {
   const ask = () => consent().catch(error => replace(root, errorNotice(error)));
   const box = h('div', { class: 'stack' });
   replace(root, h('div', { class: 'panel', id: 'choose-account' }, h('h2', {}, 'Use the account on your other device'), box,
+    signedInAccounts().length > 1 ? signedInHere() : null,
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', id: 'keep-account', onclick: ask }, 'Keep the account this browser has'), `Goes on as ${signedInLabel()}.`))));
   joinAccount(box, { onSignedIn: ask });
 }
@@ -382,7 +384,7 @@ async function signInConsent(client, me, scopes) {
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.name, client.first_party ? [' ', badge('active', 'first party')] : null),
       client.description ? h('p', { id: 'client-description' }, client.description) : null,
-      accountCard(`${client.name} will know you as this account.`, () => [switchAccount(undefined, client.name), notThisAccount()]),
+      accountCard(`${client.name} will know you as this account.`, () => [switchAccount(), notThisAccount()]),
       request.sub ? null : suggestionNote(client, me.account, query.get('login_hint')),
       h('p', {}, `${client.name} wants to sign you in with your devicebasedauth.org account.`),
       h('h3', {}, 'It will receive'),
@@ -428,13 +430,12 @@ async function boot() {
   const site = await askingSite();
   // A site that signs devices in needs no account here: the browser itself asks.
   if (site?.sign_in_subject === 'device') return deviceConsent(site, { request, root, follow });
-  await initAuth();
+  await initAuth({ site: site?.name });
   const { mode, other } = await holdTo(request.sub ?? null);
   if (mode) return choosesAccount() && !request.sub ? chooseAccount() : consent();
   const leave = request.sub && site ? goBack(site, request, follow) : null;
-  if (other) { replace(root, otherAccountAsked(request, other), leave); return; }
   replace(root, h('p', {}, request.client_id.startsWith(MCP_PREFIX) ? 'An app wants to use your devicebasedauth.org account.' : `${request.client_id} wants you to sign in with devicebasedauth.org.`), accountAsked(request, query.get('login_hint')), leave);
-  await renderSignIn($('#authorize-sign-in'), { title: 'Sign in first', site: site?.name, hint: query.get('login_hint'), onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, errorNotice(error))); } });
+  await renderSignIn($('#authorize-sign-in'), { title: other ? `${request.client_id} asks for one account` : 'Sign in first', other, only: 'can sign in there from here', site: site?.name, hint: query.get('login_hint'), onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, errorNotice(error))); } });
 }
 
 boot().catch(error => replace(root, errorNotice(error)));

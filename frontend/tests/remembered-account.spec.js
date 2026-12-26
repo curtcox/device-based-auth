@@ -70,7 +70,7 @@ test('at a site it expects the account last used there, and says so when another
   await page.goto(`/oauth/authorize?${SITE}`);
   await expect(page.locator('#suggested-account')).toContainText(`Last time, this browser signed in to cronly.org as account ${there}. Now you are signed in as ${latest}.`);
   await expectHelp(page, { intro: false });
-  await page.locator('#suggested-account').getByRole('button', { name: 'Switch account' }).click();
+  await page.locator('#suggested-account').getByRole('button', { name: 'Sign in to another account' }).click();
   await expect(remembered(page)).toContainText(`Last time, this browser signed in to cronly.org as account ${there}`);
   await useLocal(page, latest);
   await expect(page.locator('#sign-in-refused')).toContainText(latest);

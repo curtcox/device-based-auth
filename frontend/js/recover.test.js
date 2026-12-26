@@ -9,7 +9,7 @@ afterEach(closePage);
 const shown = selector => document.querySelector(selector);
 
 /** The recovery page. `finish` is the waiting recovery's: call its `end` or `fail`, or `say` what the server answers meanwhile. */
-async function start({ device = {}, config = { audience: 'a' } } = {}) {
+async function start({ device = {}, config = { audience: 'a' }, slot = 'joining', devices } = {}) {
   const wait = {};
   const dashboard = fakeDevice({
     recover: vi.fn(async ({ via }) => { dashboard.pending = { kind: `recover-${via ?? 'code'}`, number: 42 }; }),
@@ -17,7 +17,7 @@ async function start({ device = {}, config = { audience: 'a' } } = {}) {
     ...device
   });
   dashboard.forget = vi.fn(async () => { dashboard.payload = null; dashboard.pending = null; });
-  const page = openPage({ at: '/recover.html', devices: { dashboard }, answers: { 'GET /api/public/config': config } });
+  const page = openPage({ at: '/recover.html', devices: { [slot]: dashboard, ...devices }, answers: { 'GET /api/public/config': config } });
   await import('./recover.js');
   await vi.waitFor(() => expect(shown('#recover-root .panel, #recover-root .notice, #recover-status')).toBeTruthy());
   return { ...page, dashboard, wait };
@@ -96,10 +96,23 @@ describe('coming back to the page', () => {
     expect(dashboard.forget).toHaveBeenCalledOnce();
   });
 
-  it('does not offer to replace a device that works', async () => {
-    const { text } = await start({ device: { payload: { acct: 'acct_me' } } });
-    expect(text()).toContain('already signed in to an account');
-    expect(shown('form')).toBeNull();
+  it('goes on with one that began before a browser could hold several accounts', async () => {
+    const { wait } = await start({ slot: 'dashboard', device: { pending: { kind: 'recover-gate', number: 7 } } });
+    expect(shown('#recover-number').textContent).toBe('7');
+    wait.end();
+    await isBack();
+  });
+
+  it('adds the account beside one this browser is a device of', async () => {
+    const here = fakeDevice({ payload: { acct: 'acct_first', aud: ['a'] }, actions: ['dba:session'] });
+    const { dashboard } = await start({ devices: { dashboard: here }, device: { recover: vi.fn(async () => { dashboard.payload = { acct: 'acct_me' }; }) } });
+    expect(shown('#recover-beside').textContent).toContain('acct_first');
+    type('#recover-code [name=account]', 'acct_me'); type('#recover-code [name=code]', 'AAAA');
+    press('#recover-code button');
+    await isBack();
+    expect(here.revoke).not.toHaveBeenCalled();
+    expect(here.payload.acct).toBe('acct_first');
+    expect(sessionStorage.getItem('dba-tab-account')).toBe('acct_me');
   });
 });
 

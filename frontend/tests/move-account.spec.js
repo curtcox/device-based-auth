@@ -70,15 +70,15 @@ test('the only way into an account is not moved out of it until there is another
   await phone.getByRole('button', { name: 'Pay (local development: no card)' }).click();
   await expect(phone.locator('#signup-account')).toHaveText(/^acct_/);
   const paid = await phone.locator('#signup-account').textContent();
-  // Neither way round: showing a code, or following a link from a signed-in device's screen.
   await page.goto('/pair.html');
   const offered = await page.locator('#pair-code').textContent();
-  for (const path of ['/pair.html#move', `/pair.html#join-${offered}`]) {
-    await phone.goto('about:blank'); await phone.goto(path);
-    await expect(phone.locator('#pair-only-way')).toContainText(`lock you out of ${paid}`);
-    await expect(phone.locator('#pair-code')).toHaveCount(0);
-    await expect(phone.locator('#pair-join')).toHaveCount(0);
-  }
+  await phone.goto('/pair.html#move');
+  await expect(phone.locator('#pair-only-way')).toContainText(`lock you out of ${paid}`);
+  await expect(phone.locator('#pair-code')).toHaveCount(0);
+  // Being added to another account leaves nothing, so a link from its screen is offered.
+  await phone.goto('about:blank'); await phone.goto(`/pair.html#join-${offered}`);
+  await expect(phone.locator('#pair-adds')).toContainText(`stays signed in to ${paid} too`);
+  await expect(phone.locator('#pair-join')).toBeVisible();
   await expect(page.locator('#pair-code')).toHaveText(offered);
   expect(await fits(phone)).toBe(true);
   await phone.evaluate(async () => { const { api } = await import('/js/api.js'); await api('/api/v1/settings/recovery-codes', { method: 'POST' }); });

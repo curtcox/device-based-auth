@@ -1,19 +1,19 @@
 /**
  * Get back into an account after losing every device (task B9, done/clerk_free_accounts.md
- * §3.5): this browser gets a new key in the dashboard's device slot, and a recovery code, a
+ * §3.5): this browser gets a new key in a slot of its own, and a recovery code, a
  * passkey or another of the owner's devices, or the verified email address lets it in. A waiting
  * recovery (a gate's answer, or the email's wait) is kept with the key, so this page picks it up
  * again on the next visit.
  */
-import { DBA } from '/sdk/dba.js';
 import { h, $, replace, notice } from './html.js';
 import { labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
-import { getConfig } from './auth.js';
+import { deviceAccounts, getConfig, joiningSlot, settleDevice } from './auth.js';
 import { deviceName } from './device-name.js';
 
 const root = $('#recover-root');
-const dba = new DBA({ origin: location.origin, name: 'dashboard' });
+/** The slot this recovery waits in, then the browser's device for the account. */
+let dba = null;
 const when = at => new Date(at).toLocaleString();
 
 /** One way in: a titled form that starts a recovery with `fields`; submitting it calls `run(form)`. */
@@ -38,14 +38,16 @@ async function choose() {
   // Someone who signs in with Google or GitHub has lost nothing with their devices. Offered only
   // where the server has that sign-in; a configuration that cannot be read hides no other way.
   const { clerk_publishable_key: signIn } = await getConfig().catch(() => ({}));
+  const [here] = await deviceAccounts();
   replace(root,
+    here ? notice('info', h('span', { id: 'recover-beside' }, 'This browser is already signed in to account ', h('span', { class: 'mono' }, here), '. Recovering another one here adds it; you stay signed in to this one too.')) : null,
     signIn ? h('section', { class: 'panel', id: 'recover-sign-in' }, h('h2', {}, 'With Google or GitHub'),
       h('p', { class: 'muted' }, 'If you sign in to your account with Google or GitHub, or linked one of them to it, you need nothing from this page: sign in on the dashboard, then revoke the devices you lost.'),
       h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard to sign in'))) : null,
     method({ id: 'recover-code', title: 'With a recovery code', intro: 'Each code on your recovery sheet works once.',
       fields: [accountField(), labeled('Recovery code', h('input', { name: 'code', required: true, autocomplete: 'off', placeholder: 'XXXX-XXXX-XXXX' }), 'One code from your recovery sheet that you have not used yet. After 5 wrong codes the account refuses codes for up to 15 minutes.')], label: 'Recover',
       help: 'Uses up this code for good and makes this browser a device on the account at once, free. Your account is told. It does not revoke your lost devices: do that once you are in.',
-      run: async form => { await dba.recover({ account: form.elements.account.value.trim(), code: form.elements.code.value.trim(), device: device(), replace: true }); done(); } }),
+      run: async form => { await dba.recover({ account: form.elements.account.value.trim(), code: form.elements.code.value.trim(), device: device(), replace: true }); await done(); } }),
     method({ id: 'recover-gate', title: 'With a passkey or another device', intro: 'A passkey, security key or another of your devices you added as a gate approves this browser, typing the number shown here.',
       fields: [accountField()], label: 'Ask for approval',
       help: 'Asks every passkey, security key and device gate on the account to let this browser in. One of them must approve within 10 minutes, typing the number this page then shows. At most 3 such requests an hour per account.',
@@ -73,11 +75,12 @@ async function waiting() {
       'Stops waiting: this browser forgets the new key this recovery is for, so an approval or emailed link given for it will no longer let this browser in. Then pick a way again.')));
   const onPending = answer => replace(status, answer.stage === 'waiting' ? `The link was used. This browser gets in at ${when(answer.ready_at)}.` : byEmail ? 'Waiting for the emailed link to be used…' : 'Waiting for approval…');
   onPending({});
-  try { await dba.finish({ timeoutMs: byEmail ? 12 * 3600000 : 15 * 60000, onPending }); done(); }
+  try { await dba.finish({ timeoutMs: byEmail ? 12 * 3600000 : 15 * 60000, onPending }); await done(); }
   catch (error) { replace(status, errorNotice(error)); }
 }
 
-function done() {
+async function done() {
+  dba = await settleDevice(dba);
   replace(root,
     notice('success', h('strong', {}, 'You are back in. '), 'This browser is now a device on account ', h('span', { class: 'mono', id: 'recovered-account' }, dba.payload.acct), '.'),
     h('p', {}, 'During the next ten minutes, you can register a passkey and save new recovery codes on the Gates page. Revoke any devices you lost.'),
@@ -86,9 +89,9 @@ function done() {
 
 async function start() {
   try {
+    dba = await joiningSlot();
     await dba.ready();
     if (dba.pending?.kind?.startsWith('recover-')) return waiting();
-    if (dba.credential && dba.expiresIn() > 0) return replace(root, notice('info', 'This browser is already signed in to an account. '), h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard')));
     await choose();
   } catch (error) { replace(root, errorNotice(error)); }
 }

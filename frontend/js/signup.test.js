@@ -15,20 +15,20 @@ const GATE = { id: 'gate_1', setup: { public_key: { challenge: 'YWJj', user: { i
 const PASSKEY = { response: { clientDataJSON: bytes('client'), attestationObject: bytes('made') } };
 
 /** The sign-up page. `requests` answers what the new device asks after it: "POST /path" → a value or refuse(…). */
-async function start({ device = {}, requests = {}, credentials, answers } = {}) {
+async function start({ devices, device = {}, requests = {}, credentials, answers } = {}) {
   const wait = {}; const sent = [];
+  const ask = async (path, { method, body }) => {
+    sent.push({ route: `${method} ${path}`, body: body && JSON.parse(body) });
+    const answer = requests[`${method} ${path}`];
+    return Response.json(answer.refusal?.body ?? answer, { status: answer.refusal?.status ?? 200 });
+  };
   const dashboard = fakeDevice({
     signUp: vi.fn(async () => PAYMENT),
     finish: vi.fn(() => new Promise((end, fail) => { Object.assign(wait, { fail, end: () => { dashboard.payload = { acct: 'acct_new' }; end(); } }); })),
-    fetch: async (path, { method, body }) => {
-      sent.push({ route: `${method} ${path}`, body: body && JSON.parse(body) });
-      const answer = requests[`${method} ${path}`];
-      return Response.json(answer.refusal?.body ?? answer, { status: answer.refusal?.status ?? 200 });
-    },
     ...device
   });
   dashboard.forget = vi.fn(async () => { dashboard.payload = null; dashboard.pending = null; });
-  const page = openPage({ at: '/signup.html', devices: { dashboard }, navigator: credentials ? { credentials } : {}, answers: { 'GET /api/public/config': { prices: { issue: 2000 } }, [QUOTE]: quote, ...answers } });
+  const page = openPage({ at: '/signup.html', devices: { joining: dashboard, 'dashboard:acct_new': fakeDevice({ fetch: ask }), ...devices }, navigator: credentials ? { credentials } : {}, answers: { 'GET /api/public/config': { prices: { issue: 2000 } }, [QUOTE]: quote, ...answers } });
   await import('./signup.js');
   await vi.waitFor(() => expect(shown('#signup-form, #signup-status, #signup-root .notice')).toBeTruthy());
   return { ...page, dashboard, wait, sent };
@@ -80,10 +80,14 @@ describe('the form', () => {
     expect(address.assign).not.toHaveBeenCalled();
   });
 
-  it('is not shown to a browser that has an account', async () => {
-    const { text } = await start({ device: { payload: { acct: 'acct_me' } } });
-    expect(text()).toContain('already signed in to an account');
+  it('is shown to a browser that has an account only when asked for a second one', async () => {
+    const here = fakeDevice({ payload: { acct: 'acct_me', aud: ['a'] }, actions: ['dba:session'] });
+    const { text } = await start({ devices: { dashboard: here }, answers: { 'GET /api/public/config': { audience: 'a', prices: { issue: 2000 } } } });
+    expect(text()).toContain('already signed in to an account, acct_me');
     expect(shown('#signup-form')).toBeNull();
+    press('#sign-up-another');
+    await vi.waitFor(() => expect(shown('#signup-form')).toBeTruthy());
+    expect(here.revoke).not.toHaveBeenCalled();
   });
 });
 

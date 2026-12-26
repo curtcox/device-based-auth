@@ -129,6 +129,13 @@ detail. Add new findings to the end of "Found and fixed", and keep "Known limits
   passkey that starts after 72 hours (`src/durable-objects/account/first-passkey.js`). A thief who
   holds the session unnoticed for that long gets lasting control. The owner's notices are Web Push
   and the warning on every dashboard page, since such an account has no verified email address.
+- **A browser signed in to several accounts gives whoever uses it all of them** (`^ra-several`, the owner's
+  decision of 2026-12-25: a second account stays signed in until its owner signs out of it). It is the same
+  as several sign-ins in any browser. What limits it: the accounts signed in are listed at the top of the
+  dashboard and on sign-in and approval pages, with a sign-out for each and for all; changes that need a
+  recent confirmation need it for each account; a tab acts as one account and names it in `DBA-Account`
+  on every request, which the server compares before it opens either; and a tab whose sign-in ends
+  is signed out, never moved to another account. Each account has its own key, so the keys do not link them.
 - **Some limits are in memory on purpose.** The per-account request rate limit, new gate requests
   per device and gate, and wrong TOTP or security-key answers per gate are kept in the account
   object's memory and reset when it starts: their callers are the owner's own devices, or the

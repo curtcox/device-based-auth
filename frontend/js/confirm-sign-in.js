@@ -3,6 +3,7 @@
  * GitHub (^confirm-by-sign-in). The sign-in is only sent as proof, then ended (sign-in-trip.js).
  */
 import { api } from './api.js';
+import { actingAccount, replacedAccount } from './auth.js';
 import { h, replace } from './html.js';
 import { hint, describe } from './help.js';
 import { errorNotice } from './errors.js';
@@ -30,7 +31,9 @@ export function resumeSignIn() {
  */
 export function signInToConfirm({ onDone, beforeLeaving }) {
   const out = h('div', {});
-  const why = hint('Opens the sign-in window. Use the Google or GitHub account that opens this account. This browser stays signed in as your device, and you come back to this page.');
+  const ends = replacedAccount();
+  const why = hint('Opens the sign-in window. Use the Google or GitHub account that opens this account. This browser stays signed in as your device, and you come back to this page.',
+    ends && ends.account !== actingAccount() ? ` It holds one Google or GitHub sign-in at a time, so it signs you out of ${ends.account} here.` : null);
   const button = h('button', { type: 'button', id: 'confirm-by-sign-in' }, 'Confirm with Google or GitHub');
   button.addEventListener('click', async () => {
     replace(out); beforeLeaving?.(); trip.begin();
