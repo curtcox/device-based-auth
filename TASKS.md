@@ -319,6 +319,20 @@ the detail.
   - [x] Claude sign-in and Linked billing look for the workload keys under a name the Worker never gets. List every setting the Worker reads, with a test ^worker-settings who:claude needs:js,docs,tests done:2026-12-25
     Read as WORKLOAD_KEYS now; docs/ops/vendor-settings.md; scripts/worker-settings.test.js holds code, deploy and docs together
 
+- [ ] Work on these tasks from Claude Code cloud sessions ^cloud-sessions
+  Owner request 2026-12-25. What cloud machines have, checked that day: https://code.claude.com/docs/en/cloud-environments.md (Ubuntu 24.04, 4 CPUs, 16 GB)
+  - [ ] Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup who:claude needs:js,tests
+    Cloud has Node 22 and 24; package.json wants 26. Node 26 must also be first on PATH for later commands and hooks. Install what ci.yml does, within about 5 minutes so that it is cached; run the script in a CI job on ubuntu-24.04 so it cannot rot
+  - [ ] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup
+    At claude.ai/code: use the script of ^cloud-setup, and add Playwright's download host (cdn.playwright.dev) to the allowed domains, which the default list lacks. No production secrets: the tests need none
+  - [ ] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide
+    AGENTS.md says push to main; main has no protection and the cloud does not limit branches. Recommended: a branch and a pull request, except changes to TASKS.md alone, which do not deploy. A GitHub ruleset would enforce it, but for local pushes too
+  - [ ] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env
+    lint, file sizes, npm test, test:conformance, test:e2e (Chromium and WebKit), test:samples, Python and Go. Record times and what cannot run. Watch: package-lock.json resolves todo over git+ssh; commands stop after 10 minutes in the foreground
+  - [ ] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try
+    Changed responses need the joined examples recorded, and that needs hashbin, cronly and subetha. All are public, so cloning should work; test whether scripts/sibling.mjs push can write to them. With several repositories in a session its SessionStart hooks do not run
+  - [ ] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push
+    Push the claim at once, so that two sessions do not take one task. gh pr and gh issue fail there (no GraphQL); gh api works. Push before stopping: an idle machine can be reclaimed. Mark tasks needing a Mac, a phone, Bluetooth or secrets
 
 ## Several approvers and stronger proof of the person
 
