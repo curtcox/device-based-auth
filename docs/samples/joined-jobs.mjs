@@ -79,7 +79,10 @@ export async function verifyJoinedJobs(context) {
   const hashBefore = await api('hashbin', '/api/balance');
   const uploaded = await execute(approved.credential); assert.equal(uploaded.http_status, 201);
   const content = JSON.parse(uploaded.output.text); assert(content.cid); assert(content.cost_cents > 0);
-  const hashAfter = await api('hashbin', '/api/balance'); assert.equal(hashBefore.balance_cents - hashAfter.balance_cents, content.cost_cents);
+  const hashAfter = await api('hashbin', '/api/balance');
+  // Hashbin charges parts of a cent and rounds cost_cents up, so the charge is checked in µ$ (whole cents from a Hashbin without it).
+  const unit = content.cost_microdollars === undefined ? 'cents' : 'microdollars';
+  assert.equal(hashBefore[`balance_${unit}`] - hashAfter[`balance_${unit}`], content[`cost_${unit}`], `Hashbin's charge in ${unit}`);
   await api('cronly', actionPath, 'PUT', { type: 'http', url: `https://subetha.us/${topic}`, method: 'POST', headers: { Authorization: '{{dba.subetha.us}}', 'Content-Type': 'text/plain' }, body: message });
   const sent = await execute(approved.credential); assert.equal(sent.http_status, 200);
   const inboxResponse = await fetch(`${context.subetha}/${topic}/json?poll=1`, { headers: { Authorization: `Bearer ${context.subetha_token}` }, signal: AbortSignal.timeout(10000) });

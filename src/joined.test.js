@@ -143,6 +143,25 @@ describe('joined balances (B11 J2/J3)', () => {
     expect(summaryFetch).not.toHaveBeenCalled();
   });
 
+  it('accepts a sibling that advertises the origin this instance is configured to call, and no other', async () => {
+    env.JOINED_STUBS = 'false'; delete env.JOINED_FETCH;
+    const advertise = origin => { env.JOINED_DISCOVERY_FETCH = async () => Response.json({ name: 'cronly.org', summary_url: `${origin}/api/dba/summary`, service_tokens: ['joined-view'] }); };
+    const code = async () => (await enable(['cronly.org'])).body.code;
+    advertise('https://jobs.example');
+    expect(await code()).toBe('service_not_enabled');
+    env.SIBLING_ORIGINS = JSON.stringify({ 'cronly.org': 'https://jobs.example' });
+    expect((await enable(['cronly.org'])).status).toBe(200);
+    advertise('https://cronly.org');
+    expect((await enable(['cronly.org'])).status).toBe(200);
+    advertise('https://other.example');
+    expect(await code()).toBe('service_not_enabled');
+    env.LOCAL_JOINED_ORIGINS = JSON.stringify({ 'hashbin.org': 'http://localhost:18871', 'cronly.org': 'http://localhost:18872', 'subetha.us': 'http://localhost:18873' });
+    advertise('http://localhost:18872');
+    expect((await enable(['cronly.org'])).status).toBe(200);
+    advertise('http://localhost:18871');
+    expect(await code()).toBe('service_not_enabled');
+  });
+
   it('rejects discovery and summary redirects without forwarding bearer tokens', async () => {
     env.JOINED_STUBS = 'false'; delete env.JOINED_FETCH;
     env.JOINED_DISCOVERY_FETCH = vi.fn(async () => Response.redirect('https://other.example/discovery', 302));

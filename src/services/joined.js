@@ -87,9 +87,14 @@ export async function boundedJson(response, limit) {
   return JSON.parse(text);
 }
 
-/** Does the site's discovery document opt in to this service, and to spend reporting when asked? */
-function assertServiceMetadata(metadata, site, { credentialSpend, service }) {
-  assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes(service), 'service_not_enabled', 'Service opt-in missing', 409);
+/**
+ * Does the site's discovery document opt in to this service, and to spend reporting when asked?
+ * A site may advertise its canonical summary address or the one this instance is configured to
+ * call (joinedEndpoint): a sibling on another origin names itself there. Any other is refused.
+ */
+function assertServiceMetadata(env, metadata, site, { credentialSpend, service }) {
+  const addresses = [site.summary_url, joinedEndpoint(env, site, site.summary_url)];
+  assert(metadata.name === site.name && addresses.includes(metadata.summary_url) && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes(service), 'service_not_enabled', 'Service opt-in missing', 409);
   assert(!credentialSpend || (metadata.credential_spend_version === 1 && metadata.credential_spend_covers_recurring === true), 'service_not_enabled', 'Complete credential spend reporting is not deployed', 409);
 }
 
@@ -104,7 +109,7 @@ export async function requireServiceOptIn(env, site, signal, { credentialSpend =
   try {
     if (!response.ok) { await response.body?.cancel(); assert(false, 'service_not_enabled', 'Discovery unavailable', 409); }
     const metadata = await boundedJson(response, 8192);
-    assertServiceMetadata(metadata, site, { credentialSpend, service });
+    assertServiceMetadata(env, metadata, site, { credentialSpend, service });
   } catch (error) {
     const localDetail = env.ENVIRONMENT === 'local' && env.LOCAL_JOINED_ORIGINS ? ` (${error.code || error.name})` : '';
     assert(false, 'service_not_enabled', `${site.name} has not deployed ${service} service support or its discovery is unavailable${localDetail}`, 409);
