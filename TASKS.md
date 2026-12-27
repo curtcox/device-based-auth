@@ -128,7 +128,7 @@ the detail.
   - [x] Offer the nearby device without scanning ^pair-nearby needs:js,tests who:claude after:pair-pages done:2026-12-25
   - [x] Move a device that is in a stray account ^pair-switch needs:js,tests who:claude after:pair-pages done:2026-12-25
   - [x] Return to the site that asked ^pair-return needs:js,tests who:claude after:pair-pages done:2026-12-22
-  - [ ] Try it on a real iPhone and Mac ^pair-real needs:ops who:curt after:pair-pages,pair-switch,pair-return
+  - [ ] Try it on a real iPhone and Mac ^pair-real needs:ops who:curt after:pair-pages,pair-switch,pair-return #local
     Safari and the Home Screen app, each direction, and with the Mac's camera covered. Steps: [device-checks.md](docs/ops/device-checks.md), checks 1-6.
 - [ ] One account on every device: DBA alone, Google, GitHub ^multi-device
   Owner request 2026-12-22. A person's phone signed in with Google or GitHub and opened a second account instead of the one their computer uses; site sign-ins from it then went to the wrong account. The pages name the account only in small print.
@@ -139,7 +139,7 @@ the detail.
   - [x] Test every way to add a device to an existing account ^md-join-tests needs:js,tests who:claude done:2026-12-24
   - [x] Test several devices living side by side ^md-side-by-side needs:js,tests who:claude after:md-join-tests done:2026-12-25
   - [x] Run those tests in WebKit at phone size ^md-webkit needs:js,tests who:claude after:md-join-tests done:2026-12-25
-  - [ ] Check on a real iPhone or iPad and a Mac ^md-real-devices needs:ops who:curt after:md-show-account,md-join-tests
+  - [ ] Check on a real iPhone or iPad and a Mac ^md-real-devices needs:ops who:curt after:md-show-account,md-join-tests #local
     Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Steps: [device-checks.md](docs/ops/device-checks.md), checks 5-9.
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
   - [x] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests done:2026-12-25
@@ -267,10 +267,10 @@ the detail.
   - [x] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude done:2026-12-20
   - [x] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt done:2026-12-20
   - [x] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude done:2026-12-20
-  - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt
+  - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt #local
 - [ ] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons
   Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
-  - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt
+  - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt #local
 - [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
@@ -292,7 +292,7 @@ the detail.
   - [x] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember done:2026-12-25
   - [x] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several done:2026-12-25
   - [x] Honour prompt=login: make the person confirm it is them, or answer login_required ^ra-prompt-login who:claude needs:js,tests done:2026-12-24
-  - [ ] Two accounts in one browser on a real Mac and iPhone ^ra-real who:curt after:ra-several
+  - [ ] Two accounts in one browser on a real Mac and iPhone ^ra-real who:curt after:ra-several #local
     After ^ra-several is deployed. Steps: [device-checks.md](docs/ops/device-checks.md), check 10
 - [ ] Declared but not wired: remove what nothing uses, and flag the next one ^unwired
   - [x] Withdraw MCP event subscriptions from the gateway: charged for, never delivered ^mcp-events-withdraw who:claude needs:js,tests,docs done:2026-12-25
@@ -326,8 +326,9 @@ the detail.
   - [x] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try done:2026-12-27
     Changed responses need the joined examples recorded, and that needs hashbin, cronly and subetha. All are public, so cloning should work; test whether scripts/sibling.mjs push can write to them. With several repositories in a session its SessionStart hooks do not run
     test:joined --strict passes here in 7 minutes with clones made by sibling.mjs, once the port check stopped calling a missing ::1 occupied (scripts/unused-port.mjs); pushing works after add_repo with push access (dry run on cronly). docs/ops/cloud-sessions.md
-  - [/] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push
+  - [x] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push done:2026-12-27
     Push the claim at once, so that two sessions do not take one task. gh pr and gh issue fail there (no GraphQL); gh api works. Push before stopping: an idle machine can be reclaimed. Mark tasks needing a Mac, a phone, Bluetooth or secrets
+    AGENTS.md "Working from a Claude Code cloud session"; tasks that need hardware or the owner's checkouts carry #local
 - [ ] Make the Link buttons on the Account page work ^link-buttons needs:js,tests,docs
   Owner request 2026-12-27, in this order: Google, GitHub, Claude, ChatGPT. The first two are built (^link-by-sign-in).
   - [ ] Try both on production ^link-live who:curt needs:ops
