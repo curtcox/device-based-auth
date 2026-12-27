@@ -1,6 +1,7 @@
 import { test, expect } from './test.js';
 import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, ORIGIN, sendsEmail } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
+import { expectHelp } from './help-check.js';
 import { makeRoot, signedChain } from '../../test-utils/ca.js';
 
 separateVisitors();
@@ -181,6 +182,18 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   const audience = await (await request.get(`/api/v1/audiences/${owner}.localhost`)).json();
   expect(audience.catalog[0].gates).toEqual({ require: true, kinds: ['totp', 'webauthn'] });
   expect(audience.sign_in_gates).toEqual({ fail_open: false });
+  // What the site is: another action, which leaves the gates of the first alone.
+  await page.getByText('Description, actions and redirect URIs').click();
+  const record = page.locator('.site-record-form');
+  await record.getByLabel('Action catalog').fill(`${owner}:notes:read Read notes\n${owner}:notes:write Write notes`);
+  await record.getByRole('button', { name: /^Save for/ }).click();
+  await expect(page.locator('#flash')).toContainText(`Saved the details of ${owner}.localhost.`);
+  await expect(page.locator('#view')).toContainText('Write notes');
+  expect((await (await request.get(`/api/v1/audiences/${owner}.localhost`)).json()).catalog.map(entry => entry.gates)).toEqual([{ require: true, kinds: ['totp', 'webauthn'] }, undefined]);
+  // Two separate approvals of one action, with help on every field.
+  await page.getByText('Gate policies').click();
+  await page.getByRole('button', { name: `Several approvals: ${owner}:notes:write` }).click();
+  await expectHelp(page);
 
   await page.getByRole('link', { name: 'Revoke everything' }).click();
   const button = page.locator('#panic-button');

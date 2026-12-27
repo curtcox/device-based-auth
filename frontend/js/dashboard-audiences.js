@@ -1,14 +1,16 @@
 /**
- * The dashboard's Audiences page: sites the account owns, their usage, revocation webhook and gate
- * policies.
+ * The dashboard's Audiences page: registering sites, and the sites the account owns with their usage,
+ * revocation webhook and who may use them. What a site is (dashboard-site-record.js) and the approvals
+ * its actions need (dashboard-site-policies.js) have their own forms.
  */
 import { api } from './api.js';
 import { h, usd, num, badge, notice, table, field, splitList } from './html.js';
-import { GATE_KINDS as POLICY_GATE_KINDS, describeGateRequirement, policyRequirements } from '/lib/verify/index.js';
 import { state, enc, flash, errorBox, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { takeoverOffer, ownTakeovers } from './dashboard-takeover.js';
 import { siteDelegate, delegatedSites } from './dashboard-delegate.js';
-import { pageIntro, labeled, checkLabel, withHelp, describe, helpId } from './help.js';
+import { describeGatePolicy, sitePolicies } from './dashboard-site-policies.js';
+import { readRecord, recordFields, siteRecord } from './dashboard-site-record.js';
+import { pageIntro, labeled, checkLabel, withHelp } from './help.js';
 
 async function myAudiences(all) {
   // GET /api/v1/audiences?mine=1 needs the caller's account; fall back to reading each audience.
@@ -131,59 +133,6 @@ function audienceGrantors(audience) {
   return [form, out];
 }
 
-/** A catalog gate policy in words (spec/evaluation.md §3.8). */
-function describeGatePolicy(policy) {
-  if (!policy?.require && policy?.fail_open !== false) return '—';
-  const kinds = policy.all ? `: ${policyRequirements(policy).map(describeGateRequirement).join('; and separately ')}` : policy.kinds ? ` (${policy.kinds.join(', ')})` : '';
-  return [policy.require ? `gates required${kinds}` : null, policy.fail_open === false ? 'no allow by timeout' : null].filter(Boolean).join('; ');
-}
-
-/**
- * Gate policies for an audience the owner registered: per catalog action, and for signing in.
- * Each row: require gates, optionally of some kinds, and refuse approvals that passed by timeout.
- * They apply at once, also to credentials issued before (task B7 G3).
- */
-function audienceGatePolicies(audience) {
-  const out = h('div', {});
-  const kindsText = policy => (policy?.kinds || []).join(', ');
-  // One hint per column, shared by every row's control in it.
-  const column = (name, text) => h('li', { id: helpId() }, h('strong', {}, name), ': ', text);
-  const help = {
-    require: column('Require gates', 'tick to accept a grant for this action only if it names gates, so someone or something must approve each use. Credentials already issued without such gates are refused for it.'),
-    kinds: column('Of kinds', ['optional, with Require gates: the gate kinds that count, comma-separated (', POLICY_GATE_KINDS.join(', '), '). Empty accepts any kind. A row that asks for several separate approvals shows them instead: change those in your setup file, with the command line or through the API; unticking Require gates removes them.']),
-    strict: column('No allow by timeout', 'tick to refuse a use that was approved only because nobody answered in time.')
-  };
-  const row = (key, label, policy) => h('tr', { dataset: { key } },
-    h('td', {}, key ? h('code', {}, key) : label),
-    h('td', {}, describe(h('input', { type: 'checkbox', class: 'policy-require', checked: !!policy?.require, 'aria-label': `Require gates for ${label}` }), help.require)),
-    h('td', {}, policy?.all ? h('span', { class: 'policy-all small', dataset: { all: JSON.stringify(policy.all) } }, describeGatePolicy({ ...policy, fail_open: true })) : describe(h('input', { class: 'policy-kinds', value: kindsText(policy), placeholder: 'any kind', spellcheck: 'false', 'aria-label': `Gate kinds for ${label}` }), help.kinds)),
-    h('td', {}, describe(h('input', { type: 'checkbox', class: 'policy-strict', checked: policy?.fail_open === false, 'aria-label': `Refuse allow by timeout for ${label}` }), help.strict)));
-  const rows = [...(audience.catalog || []).map(c => row(c.action, c.action, c.gates)), row('', 'Signing in (OpenID Connect)', audience.sign_in_gates)];
-  const form = h('details', { class: 'gate-policies' }, h('summary', {}, 'Gate policies'),
-    h('p', { class: 'hint' }, 'Require that grants for an action name gates (an approval from the owner, a phone, a security key…), optionally of certain kinds, and refuse approvals that passed only because nobody answered. Kinds: ', POLICY_GATE_KINDS.join(', '), '. Policies apply at once, also to credentials already issued; offline verifiers that load your catalog deny those actions with online_required.'),
-    h('ul', { class: 'button-help' }, help.require, help.kinds, help.strict),
-    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Require gates'), h('th', {}, 'Of kinds'), h('th', {}, 'No allow by timeout'))), h('tbody', {}, rows)),
-    h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'save-policies' }, `Save for ${usd(state.config.prices.audience)}`),
-      `Saves every row at once. Takes effect immediately for all credentials, including ones already issued: uses that no longer meet a policy are refused. Charges ${usd(state.config.prices.audience)}.`)), out);
-  const read = tr => {
-    const require = tr.querySelector('.policy-require').checked;
-    const all = tr.querySelector('.policy-all')?.dataset.all;
-    const kinds = all ? [] : splitList(tr.querySelector('.policy-kinds').value);
-    const strict = tr.querySelector('.policy-strict').checked;
-    const policy = { ...(require ? { require: true } : {}), ...(require && kinds.length ? { kinds } : {}), ...(require && all ? { all: JSON.parse(all) } : {}), ...(strict ? { fail_open: false } : {}) };
-    return Object.keys(policy).length ? policy : null;
-  };
-  form.querySelector('.save-policies').addEventListener('click', () => busy(form, async () => {
-    const policies = new Map([...form.querySelectorAll('tbody tr')].map(tr => [tr.dataset.key, read(tr)]));
-    const catalog = (audience.catalog || []).map(c => ({ action: c.action, description: c.description, ...(policies.get(c.action) ? { gates: policies.get(c.action) } : {}) }));
-    try {
-      await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: { catalog, sign_in_gates: policies.get('') } });
-      flash('success', `Gate policies for ${audience.name} saved.`); await refreshStrip(); await render();
-    } catch (error) { reveal(out, errorBox(error)); }
-  }));
-  return form;
-}
-
 const SETUP_PROBLEMS = {
   missing: 'This site does not publish a setup file yet.',
   unreachable: 'The site did not answer.',
@@ -263,12 +212,7 @@ export async function audiences() {
         'Your site’s domain, in lower case. Credentials name it as the site they are for, and it is your OpenID Connect client id. It cannot be changed later.'),
       labeled('Action namespace', h('input', { name: 'namespace', required: true, placeholder: 'example', pattern: '[a-z0-9\\-]{1,32}' }),
         'A short prefix, 1–32 lower-case letters, digits or dashes, that every action of your site starts with. First come, first served; it cannot be changed later.')),
-    labeled('Description', h('input', { name: 'description', maxlength: 300, placeholder: 'What your site does, shown on approval pages' }),
-      'Optional, up to 300 characters. People see it when they approve a device for your site, and anyone can read it in the list below.'),
-    labeled('Action catalog', h('textarea', { name: 'catalog', rows: 5, required: true, spellcheck: 'false', placeholder: 'example:session Sign in to example.com\nexample:notes:read Read notes\nexample:notes:write Write notes' }),
-      'One per line: the action (namespace, a colon, then a verb), a space, then what it allows in plain words. Up to 200. Grants name these actions, and people read your words when approving.'),
-    labeled('OpenID Connect redirect URIs', h('textarea', { name: 'redirect_uris', rows: 2, spellcheck: 'false', placeholder: 'https://example.com/auth/dba/callback' }),
-      'Optional, one per line, up to 10: where people are sent back after signing in to your site with devicebasedauth.org. https, or http on a loopback address such as localhost. Leave empty if your site does not use sign-in.'),
+    recordFields(),
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, `Register for ${usd(state.config.prices.audience)}`),
       `Claims the domain and namespace for this account and charges ${usd(state.config.prices.audience)}. The record (domain, namespace, description, actions, redirect URIs and your account id) becomes public, and there is no way here to delete it. You pay for each online decision and sign-in your site asks for.`)));
   const out = h('div', {});
@@ -291,9 +235,8 @@ export async function audiences() {
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
-      const catalog = field(form, 'catalog').split('\n').map(line => line.trim()).filter(Boolean).map(line => { const [action, ...rest] = line.split(/\s+/); return { action, description: rest.join(' ') }; });
       try {
-        const registered = await api('/api/v1/audiences', { method: 'POST', body: { name: field(form, 'name'), namespace: field(form, 'namespace'), description: field(form, 'description'), catalog, redirect_uris: splitList(field(form, 'redirect_uris')) } });
+        const registered = await api('/api/v1/audiences', { method: 'POST', body: { name: field(form, 'name'), namespace: field(form, 'namespace'), ...readRecord(form) } });
         flash('success', `Registered ${registered.name}.`); await refreshStrip(); await render();
       } catch (error) { reveal(out, errorBox(error)); }
     });
@@ -313,7 +256,7 @@ export async function audiences() {
       table(['Action', 'Allows', 'Gates'], (a.catalog || []).map(c => [h('code', {}, c.action), c.description, describeGatePolicy(c.gates)])),
       a.sign_in_gates ? h('p', { class: 'small' }, 'Signing in: ', describeGatePolicy(a.sign_in_gates)) : null,
       a.redirect_uris?.length ? h('p', { class: 'small' }, 'Redirect URIs: ', a.redirect_uris.join(', ')) : null,
-      audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGrantors(a), siteDelegate(a.name, delegates), a.redirect_uris?.length ? audienceSignInSubject(a) : null, audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
+      audienceUpdate(a), siteRecord(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGrantors(a), siteDelegate(a.name, delegates), a.redirect_uris?.length ? audienceSignInSubject(a) : null, sitePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
     delegatedSites(delegates), ownTakeovers(takeovers),
     h('h2', {}, 'Register an audience'),
     h('p', {}, 'Enter the domain of a site that supports devicebasedauth.org. The site supplies the rest. ', h('a', { href: '/docs/site-setup.html' }, 'How a site adds support')),

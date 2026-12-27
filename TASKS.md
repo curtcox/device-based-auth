@@ -364,10 +364,12 @@ the detail.
   - [x] Offer no choice that this server refuses ^ui-off-choices who:claude needs:js,tests done:2026-12-27
     GitHub, Microsoft and Google site events, gate kinds in a site's policy, the Gmail topic of a Google link, Require ZDR/HIPAA and the grant builder's linked payer
     publicConfig says model_payers, gmail_routes and gate_kinds; events come from availableEvents. Gate kinds in a site's policy follow with ui-multi-approval
-  - [/] Edit a registered site on the dashboard ^ui-site-edit who:claude needs:js,tests
+  - [x] Edit a registered site on the dashboard ^ui-site-edit who:claude needs:js,tests done:2026-12-27
     PATCH /api/v1/audiences/:name takes the description, catalog and redirect addresses; the page only shows them
-  - [/] Ask for several approvals in a site's policy from the dashboard ^ui-multi-approval who:claude needs:js,tests
+    dashboard-site-record.js: sends only what differs, keeps each action's gates, charges nothing when nothing changed. dashboard-audiences.test.js, dashboard.spec.js
+  - [x] Ask for several approvals in a site's policy from the dashboard ^ui-multi-approval who:claude needs:js,tests done:2026-12-27
     gates.all, up to three; the page sends owners to the command line
+    dashboard-site-policies.js: up to three separate approvals per action, naming only the gate kinds this server has
 
 ## Several approvers and stronger proof of the person
 
