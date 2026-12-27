@@ -32,6 +32,7 @@ describe('reportProblem', () => {
     expect(JSON.parse(t.said[0])).toMatchObject({ app: 'dba', version: '1.2.3', note: expect.stringContaining('It hangs.') });
     expect(t.said[0]).not.toContain('7KQ2');
     expect(t.said.join('\n')).toContain('deleted after 14 days');
+    expect(t.said.join('\n')).toContain('Only the people who run dba.example, and the software and AI agents they authorize, can read it');
   });
   it('sends nothing on a no, to the offer or to the report itself', async () => {
     const offered = await session(['n']);

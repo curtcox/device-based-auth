@@ -32,7 +32,7 @@ window.addEventListener('hashchange', rememberAddress);
 
 const send = globalThis.fetch.bind(globalThis);
 const recorder = createRecorder({ Reporter, app: 'devicebasedauth.org', page: () => PAGE, secrets: () => [...seen, localUser()], fetch: send });
-const dialog = { readers: `the people who run ${location.host}`, days: 30 };
+const dialog = { readers: `the people who run ${location.host}, and the software and AI agents they authorize,`, days: 30 };
 // What fails before the page knows where reports go is offered once it does.
 let ready = false;
 let waiting = false;

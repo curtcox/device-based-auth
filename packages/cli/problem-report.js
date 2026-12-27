@@ -29,7 +29,7 @@ async function serverSettings(origin, fetch) {
 async function showAndSend({ recorder, io, host, days }) {
   const built = recorder.reporter.build(await io.ask('What went wrong? (optional) '));
   io.say(built.text);
-  io.say(`\nNothing has been sent yet. This is exactly what would be sent. Only the people who run ${host} can read it, and it is deleted after ${days} days.`);
+  io.say(`\nNothing has been sent yet. This is exactly what would be sent. Only the people who run ${host}, and the software and AI agents they authorize, can read it, and it is deleted after ${days} days.`);
   if (!yes(await io.ask('Send it? [y/N] '))) { io.say('Not sent.'); return null; }
   const { id } = await recorder.reporter.send(built);
   io.say(`Sent. The report number is ${id}. Quote it if you ask about this, or to have it deleted.`);
