@@ -362,7 +362,7 @@ action policy is met by one gate entry (evaluation.md §3.8), so it cannot ask f
   - [ ] A gate that another person answers with "I checked, it is them" ^mp-identity-gate needs:js,tests,docs after:mp-plan,mp-circles
     Confirming who someone is differs from approving what they do, so it is its own gate and its own question. The answer says how it was checked (in person, a call back with word codes) and when, covers one exact request, and expires in minutes. "Not them" and "something is wrong" both refuse. Someone who only approves cannot be counted as having checked.
     The signed receipt comes from P2PMFA (`^identity-receipt` there); its spec says today's signed yes is not a gate answer, so this needs the new format.
-  - [ ] Signed evidence in a webhook gate's answer, for proof of place ^mp-gate-evidence needs:js,tests,docs after:mp-plan
+  - [/] Signed evidence in a webhook gate's answer, for proof of place ^mp-gate-evidence needs:js,tests,docs after:mp-plan who:claude
     A webhook gate answers only allow or deny. Let it attach a small signed statement (kind, subject, method, time, strength) that reaches the site in the decision. First user: a witness device at a known place (notjustme.us `^place-proof`). No raw audio, pictures or coordinates.
   - [ ] Let a site ask for more proof on one request ^mp-extra-gates needs:js,tests,docs after:mp-plan,mp-policy-all
     A site that finds a request unusual should be able to name extra entries for that one decision at `POST /api/v1/authorize`. It can only add to the credential's and the policy's gates, never replace them; a wait or approval already under way is not reset or shortened. A gate the account lacks refuses with a code that says which.
