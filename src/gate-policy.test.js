@@ -50,7 +50,7 @@ describe('the policy a site sends', () => {
     ['no kinds', { all: [{ approvals: 2 }] }, 'all[0].kinds'], ['an unknown kind', { all: [{ kinds: ['sms'] }] }, 'all[0].kinds'],
     ['an unknown member', { all: [PHONE, { ...PHONE, place: 'office' }] }, 'all[1].place'], ['a requirement that is not an object', { all: ['circle'] }, 'must be an object'],
     ['too many approvals', { all: [{ kinds: ['circle'], approvals: 6 }] }, '1–5'], ['a wait over a day', { all: [{ kinds: ['circle'], min_wait_s: 86401 }] }, '0–86400'],
-    ['approvals no gate of the kind counts', { all: [{ kinds: ['webauthn'], approvals: 2 }] }, 'needs circle or group'], ['people without a circle', { all: [{ kinds: ['group'], people: 1 }] }, 'needs circle'],
+    ['approvals no gate of the kind counts', { all: [{ kinds: ['webauthn'], approvals: 2 }] }, 'needs circle, group or identity'], ['people without a circle', { all: [{ kinds: ['group'], people: 1 }] }, 'needs circle'],
     ['others only, with a gate that may be the owner\'s', { all: [{ kinds: ['circle', 'webauthn'], others_only: true }] }, 'others_only'], ['an empty list of kinds alone', { require: true, kinds: [] }, 'different gate kinds']
   ])('refuses %s', async (_name, gates, message) => {
     const refused = await send(gates);

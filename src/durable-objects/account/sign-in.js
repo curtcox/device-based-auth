@@ -11,7 +11,7 @@ import { charge } from '../ledger.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { ACR, FACTOR_KINDS, gateActive, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims, signInGateLists } from '../gates.js';
 import { canMeet } from '../circle-people.js';
-import { answerRequest, findRequest, gateSignature, requestKey } from '../gate-requests.js';
+import { answerRequest, findRequest, gateSignature, refusalCode, requestKey } from '../gate-requests.js';
 import { howPassed } from '../how-passed.js';
 import { askGates, newAsking, openAsk, sendAsked, waitingFor } from './gate-asking.js';
 import { dashboardState } from './shared.js';
@@ -36,9 +36,13 @@ function latencyAnswer(latency, rtt, client_id) {
 }
 
 /** The answer to a sign-in whose gates refused it. */
-const gatesRefused = (req, client_id) => req.entries.some(e => e.by === 'by_timeout_refused')
-  ? signInDenied('by_timeout_refused', `Nobody answered in time, and ${client_id} does not accept sign-ins allowed by silence`)
-  : signInDenied('gate_denied', 'The sign-in was not approved');
+const gatesRefused = (req, client_id) => {
+  const code = refusalCode(req);
+  return signInDenied(code, {
+    by_timeout_refused: `Nobody answered in time, and ${client_id} does not accept sign-ins allowed by silence`,
+    identity_check_expired: 'By the time everyone had answered, the check that it is you was over ten minutes old. Sign in again to have it repeated'
+  }[code] ?? 'The sign-in was not approved');
+};
 
 /** Why a sign-in with no gate cannot finish now (refused, or to be timed first), or a falsy value. */
 function ungatedRefusal(policy, wanted, client_id, timing) {
@@ -100,7 +104,7 @@ export class AccountSignIn {
     const subject = { purpose: 'settings', action: 'sign_in_gates', audience: 'devicebasedauth.org', requester: `settings:${change}`, signature: gateSignature(candidate) };
     const req = await askGates(this, tx, { cred: { device_id: null, device: { name: 'Change to sign-in gates' } }, subject, candidate, rateKey: 'settings' }, asking, now);
     if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-    if (req.outcome === 'deny') return { status: 'denied', code: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : 'gate_denied' };
+    if (req.outcome === 'deny') return { status: 'denied', code: refusalCode(req) };
     if (req.outcome !== 'allow') return waitingFor(this.env, account, tx, req, now);
     await tx.delete(requestKey(req.id));
     return null;
@@ -222,7 +226,7 @@ export class AccountSignIn {
       const subject = { purpose: 'confirm', action: 'confirm', audience: 'devicebasedauth.org', cid, requester: cid, signature: gateSignature(candidate) };
       const req = await askGates(this, tx, { cred, subject, candidate }, asking, now);
       if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-      if (req.outcome === 'deny') return { status: 'denied', code: 'gate_denied' };
+      if (req.outcome === 'deny') return { status: 'denied', code: refusalCode(req) };
       if (req.outcome === 'allow') {
         await charge(tx, { kind: 'confirm', amount: isLedgerOnly(cred.aud) ? 0 : price('confirm'), aggregate: true }, now);
         await tx.delete(requestKey(req.id));
@@ -285,7 +289,7 @@ export class AccountSignIn {
         await answerRequest(tx, req, { entry: answer.entry, gate: answer.gate, decision: 'allow', answerer: { kind: 'owner', device_id }, proof: answer.proof }, now, { env: this.env, account, failures: this.factorFailures });
         await this.audit(tx, now, 'gate.approved', { id: req.id, gate: answer.gate, purpose: 'dashboard' });
       }
-      if (req.outcome === 'deny') return { status: 'denied', code: 'gate_denied' };
+      if (req.outcome === 'deny') return { status: 'denied', code: refusalCode(req) };
       if (req.outcome === 'allow') {
         await tx.delete(requestKey(req.id));
         await tx.put(`dashsess:${session}`, { confirmed_at: now, until: now + CONFIRMED_SESSION_MS, by: howPassed(req) });

@@ -8,8 +8,9 @@ import { GATE_KINDS, POLICY_REQUIREMENTS } from '../../packages/verify/src/grant
 
 const MEMBERS = ['require', 'kinds', 'fail_open', 'all'];
 const REQUIREMENT_MEMBERS = ['kinds', 'approvals', 'people', 'min_wait_s', 'others_only'];
-/** The kinds that count approvals, and the one that counts people. */
-const COUNTING = ['circle', 'group'];
+/** The kinds that count approvals, and the ones that count people. */
+const COUNTING = ['circle', 'group', 'identity'];
+const COUNTING_PEOPLE = ['circle', 'identity'];
 const MAX_APPROVALS = 5;
 
 const invalid = code => (condition, message) => assert(condition, code, message);
@@ -34,9 +35,9 @@ function checkRequirement(wanted, path, refuse) {
   refuse(whole(people, 0, MAX_APPROVALS), `${path}.people must be 0–${MAX_APPROVALS}`);
   refuse(whole(min_wait_s, 0, DAY_SECONDS), `${path}.min_wait_s must be 0–${DAY_SECONDS} seconds`);
   refuse(others_only === undefined || typeof others_only === 'boolean', `${path}.others_only must be true or false`);
-  refuse(!(approvals > 1) || kinds.some(k => COUNTING.includes(k)), `${path}.approvals above 1 needs circle or group among its kinds: no other gate counts approvals`);
-  refuse(!people || kinds.includes('circle'), `${path}.people needs circle among its kinds: no other gate counts people`);
-  refuse(!others_only || kinds.every(k => COUNTING.includes(k)), `${path}.others_only is for the kinds circle and group: any other gate may be the account owner's own`);
+  refuse(!(approvals > 1) || kinds.some(k => COUNTING.includes(k)), `${path}.approvals above 1 needs circle, group or identity among its kinds: no other gate counts approvals`);
+  refuse(!people || kinds.some(k => COUNTING_PEOPLE.includes(k)), `${path}.people needs circle or identity among its kinds: no other gate counts people`);
+  refuse(!others_only || kinds.every(k => COUNTING.includes(k)), `${path}.others_only is for the kinds circle, group and identity: any other gate may be the account owner's own`);
 }
 
 /**

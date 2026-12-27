@@ -5,6 +5,7 @@ import { rpc } from '../../utils/rpc.js';
 import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
 import { signInGateLists } from '../gates.js';
+import { hasChosenMembers } from '../circle-people.js';
 import { circleConsentKey, circleSettings, CIRCLE_LIMITS } from '../circle-gates.js';
 import { applyDueCircleChange, cleanCircleChange, circleChangeKey, circleNoticeKey, circleRecipients, visibleCircleChange, NOTICE_ATTEMPTS, NOTICE_RETRY_MS } from '../circle-policy.js';
 import { DAY, DAY_SECONDS } from '../../utils/time.js';
@@ -28,7 +29,7 @@ export class AccountCircleChanges {
 
   async circleForChange(tx, id, now) {
     const gate = await applyDueCircleChange(tx, await tx.get(key(id)), now);
-    assert(gate?.kind === 'circle' && gate.state === 'active', 'not_found', 'Active circle not found', 404);
+    assert(hasChosenMembers(gate) && gate.state === 'active', 'not_found', 'Active circle not found', 404);
     return gate;
   }
 
@@ -103,7 +104,7 @@ export class AccountCircleChanges {
     return this.tx(async tx => {
       const gate = await applyDueCircleChange(tx, await tx.get(key(id)), now);
       const row = await tx.get(circleChangeKey(change));
-      assert(gate?.kind === 'circle' && row?.gate === id, 'not_found', 'Circle change not found', 404);
+      assert(hasChosenMembers(gate) && row?.gate === id, 'not_found', 'Circle change not found', 404);
       // Former recipients may read the outcome of the notice they already received, without roster or action details.
       if (member) assert(row.targets.some(t => t.account === member), 'not_found', 'Notice not found', 404);
       return visibleCircleChange(row, !!member);
@@ -172,7 +173,7 @@ export class AccountCircleChanges {
           if (!circleRecipients(gate).includes(target.account)) return { account: target.account, state: 'stopped' };
           try {
             const r = await rpc(this.env.ACCOUNTS, target.account, 'circle-notice', { owner, gate: row.gate, change: row.id,
-              summary: { ...circleSettings(row.change, gate), removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? DAY_SECONDS : 0,
+              summary: { kind: gate.kind, ...circleSettings(row.change, gate), removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? DAY_SECONDS : 0,
                 ...(row.change.detach_service ? { detach_service: row.change.detach_service } : {}) } });
             return { account: target.account, state: r.stored ? 'stored' : r.stopped ? 'stopped' : 'pending' };
           } catch { return target; }

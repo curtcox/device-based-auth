@@ -1,4 +1,5 @@
 import { gateKey, gateActive, loadGates, meetsPolicy, OWNER_GATE } from '../gates.js';
+import { checksHoldUntil } from '../identity-checks.js';
 import { extraSignature, findRequest, lastDeadline, liveExtras, requestKey, APPROVED_TTL_MS } from '../gate-requests.js';
 import { gateFact, gateMeetsRequirement } from '../../../packages/verify/src/gate-policy.js';
 import { GATE_LIMITS } from '../../../packages/verify/src/grants.js';
@@ -54,8 +55,9 @@ export async function extraProof(account, { tx, cred, request, subject, after, n
 export async function keepApprovals(tx, requests) {
   const until = Math.max(...requests.filter(r => !r.outcome).map(lastDeadline)) + APPROVED_TTL_MS;
   for (const req of requests) {
-    if (req.outcome !== 'allow' || req.reuse_s || req.approved_until >= until) continue;
-    req.approved_until = until;
+    const kept = checksHoldUntil(req, until);
+    if (req.outcome !== 'allow' || req.reuse_s || req.approved_until >= kept) continue;
+    req.approved_until = kept;
     await tx.put(requestKey(req.id), req);
   }
 }

@@ -19,16 +19,16 @@ import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify
 import { flagEnabled } from '../providers/registry.js';
 import { cleanDigitalCredentialGate } from '../services/digital-credentials.js';
 import { applyDueCircleChange } from './circle-policy.js';
-import { canMeet } from './circle-people.js';
+import { canMeet, hasChosenMembers } from './circle-people.js';
 import { checkEvidence } from './gate-evidence.js';
 import { GATE_ANSWER_MAX } from '../utils/limits.js';
-import { cleanCircleInput, visibleCircle, newCircle } from './circle-gates.js';
+import { cleanCircleInput, cleanIdentityInput, visibleCircle, newCircle } from './circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
 const MAX_GATES = 20;
-/** Kinds an account can register (`group`: behind group_gates; `digital_credential`: behind google_digital_credentials). */
-const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle']);
+/** Kinds an account can register (`group`: behind group_gates; `digital_credential`: behind google_digital_credentials; `identity`: behind identity_gates). */
+const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle', 'identity']);
 /**
  * Group gates (task B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
  * through their own accounts. Providers with groups and rosters; at most this many approvers.
@@ -88,7 +88,7 @@ export function visibleGate(gate) {
     ...(gate.kind === 'okta-verify' ? { org_url: gate.org_url, user_id: gate.user_id, factor_id: gate.factor_id } : {}),
     ...(gate.kind === 'group' ? { provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, exclude_owner: gate.exclude_owner } : {}),
     ...(gate.kind === 'digital_credential' ? { doctype: gate.doctype, namespace: gate.namespace, claims: gate.claims, ...(gate.issuers ? { issuers: gate.issuers } : {}) } : {}),
-    ...(gate.kind === 'circle' ? visibleCircle(gate) : {}),
+    ...(hasChosenMembers(gate) ? visibleCircle(gate) : {}),
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {}),
     // A first passkey added without a confirmation: when it starts to count.
     ...(gate.state === 'waiting' ? { active_at: gate.active_at } : {})
@@ -126,6 +126,7 @@ export function cleanGateInput(body, env = {}) {
   if (body.kind === 'group') return { kind: body.kind, label, ...cleanGroupGate(body, env) };
   if (body.kind === 'digital_credential') return { kind: body.kind, label, ...cleanDigitalCredentialGate(body, env) };
   if (body.kind === 'circle') return { kind: body.kind, label, ...cleanCircleInput(body, env) };
+  if (body.kind === 'identity') return { kind: body.kind, label, ...cleanIdentityInput(body, env) };
   if (body.kind === 'webhook') {
     let key;
     // Dropping the private part quietly would leave its owner thinking it is still a secret.
@@ -175,7 +176,7 @@ export async function createGate(tx, input, now, { env, account }) {
     gate.device_id = input.device_id; gate.state = 'active';
   } else if (input.kind === 'webhook') {
     gate.url = input.url; gate.public_jwk = input.public_jwk; gate.purpose = input.purpose ?? 'approval'; gate.state = 'active';
-  } else if (input.kind === 'circle') {
+  } else if (hasChosenMembers(input)) {
     Object.assign(gate, await newCircle(tx, input, existing, now));
   } else if (input.kind === 'group') {
     // Only a member may point a gate at an organisation's people (todo/group_gate.md decision 4):
@@ -211,7 +212,7 @@ export async function activateGate(tx, id, body, now, { env, account }) {
   const gate = await tx.get(gateKey(id));
   assert(gate, 'not_found', 'Gate not found', 404);
   assert(gate.state === 'pending', 'gate_active', 'This gate is already set up', 409);
-  if (gate.kind === 'circle') {
+  if (hasChosenMembers(gate)) {
     assert(canMeet(gate, gate.members.filter(m => m.sharing && m.approve_after <= now)), 'circle_not_ready', 'Enough chosen people must accept before activation', 409);
     gate.state = 'active'; gate.activated_at = now;
     await tx.put(gateKey(id), gate); return gate;

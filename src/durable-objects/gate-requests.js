@@ -16,13 +16,15 @@ import { matchStep } from '../services/totp.js';
 import { verifyAssertion, answerChallenge, rpIdFor, WebAuthnError } from '../services/webauthn.js';
 import { verifyDigitalCredential, digitalCredentialRequest, DigitalCredentialError } from '../services/digital-credentials.js';
 import { mayApprove } from './circle-gates.js';
-import { approvalsMeet, kindOf } from './circle-people.js';
+import { approvalsMeet, hasChosenMembers, kindOf } from './circle-people.js';
+import { acceptCheck, checksExpired, expireChecks, liveChecks, staleEntries } from './identity-checks.js';
 import { ownerMayVote, votingPasskey } from './circle-owner-vote.js';
 import { castVote, countsVotes, countVotes } from './circle-votes.js';
 import { openingRule } from './how-passed.js';
 import { OWNER_GATE, VENDOR_KINDS, FACTOR_KINDS, gateKey, gateActive, loadGates } from './gates.js';
 import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { MINUTE } from '../utils/time.js';
+import { drawWords } from '../utils/word-code.js';
 
 /** Wrong codes or assertions per gate per 15 minutes before it refuses for a while (guessing). */
 const FACTOR_FAILURES = 5;
@@ -89,6 +91,9 @@ function entryOutcome(entry, now, failOpen = true) {
   return { outcome: 'deny', by: 'timeout' };
 }
 
+/** The code of a refused request: `otherwise`, unless it was refused for a reason of its own. */
+export const refusalCode = (req, otherwise = 'gate_denied') => req.entries.find(e => e.by === 'by_timeout_refused' || e.by === 'identity_check_expired')?.by ?? otherwise;
+
 /**
  * When a request row stops mattering: an unused approval's end; a denial's last deadline (a
  * denial stands that long); and for one still unsettled, a while after its last deadline, so the
@@ -117,7 +122,7 @@ export async function refreshRequest(tx, req, now) {
   if (req.outcome === 'deny') return { changed: false, settled: false };
   let changed = false;
   const gates = await loadGates(tx, req.entries.flatMap(e => e.gates.map(g => g.id)));
-  if (req.entries.some(e => e.gates.some(g => g.kind === 'circle' && (!gateActive(gates.get(g.id)) || g.policy_version !== (gates.get(g.id).policy_version ?? 1))))) {
+  if (req.entries.some(e => e.gates.some(g => hasChosenMembers(g) && (!gateActive(gates.get(g.id)) || g.policy_version !== (gates.get(g.id).policy_version ?? 1))))) {
     req.outcome = 'deny'; req.settled_at = now; req.by_timeout = false;
     for (const e of req.entries) { e.outcome = 'deny'; e.by = 'circle_changed'; }
     return { changed: true, settled: true };
@@ -129,6 +134,8 @@ export async function refreshRequest(tx, req, now) {
   const denied = outcomes.some(o => o?.outcome === 'deny');
   const allowed = outcomes.every(o => o?.outcome === 'allow');
   if (!denied && !allowed) return { changed, settled: false };
+  const stale = allowed ? staleEntries(req, now) : [];
+  if (stale.length) { expireChecks(req, stale, now); return { changed: true, settled: true }; }
   req.outcome = denied ? 'deny' : 'allow';
   req.settled_at = now;
   req.by_timeout = req.entries.some(e => e.by === 'timeout');
@@ -164,7 +171,7 @@ export async function liveRequest(tx, id, now) {
 export async function findRequest(tx, subject, now) {
   const key = requestKeyFor(subject);
   for (const req of (await tx.list({ prefix: 'gatereq:' })).values()) {
-    if (req.key === key && requestUntil(req) > now) return req;
+    if (req.key === key && requestUntil(req) > now && !checksExpired(req)) return req;
   }
   return null;
 }
@@ -185,8 +192,8 @@ export async function liveExtras(tx, subject, now) {
 export function newRequest({ cred, purpose = 'authorize', cid, action, resource, audience, requester, http = null, change = null, extra = null, payer = null, candidate, gates, now, delivery }) {
   const signature = extra ? extraSignature(extra) : gateSignature(candidate);
   const entries = candidate.gates.map(original => {
-    const minWait = Math.max(original.min_wait_s || 0, ...original.any.map(id => gates.get(id)?.kind === 'circle' ? gates.get(id).min_wait_s : 0));
-    const circle = original.any.some(id => gates.get(id)?.kind === 'circle');
+    const minWait = Math.max(original.min_wait_s || 0, ...original.any.map(id => hasChosenMembers(gates.get(id)) ? gates.get(id).min_wait_s : 0));
+    const circle = original.any.some(id => hasChosenMembers(gates.get(id)));
     // A grant's wait over a day is for webhook gates only (checked at issuance); one whose gates
     // changed kind since still waits at most a day. (Confirmations and enrollments have their own
     // approval windows, up to 96 hours.)
@@ -200,7 +207,7 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
       const gate = gates.get(id);
       if (!gateActive(gate)) return { id, kind: gate?.kind ?? null, state: 'deleted' };
       if (gate.kind === 'dba-device' && gate.device_id === cred.device_id) return { id, kind: gate.kind, state: 'self' };
-      return { id, kind: gate.kind, state: delivery(gate), rule: openingRule(gate), ...(gate.kind === 'circle' ? { policy_version: gate.policy_version ?? 1, ...(gate.on_deny === 'vote' ? { on_deny: 'vote' } : {}), ...(ownerMayVote(gate, purpose) ? { owner_votes: true, approvals: [], ...(gate.on_deny === 'vote' ? { refusals: [] } : {}) } : {}) } : {}) };
+      return { id, kind: gate.kind, state: delivery(gate), rule: openingRule(gate), ...(hasChosenMembers(gate) ? { policy_version: gate.policy_version ?? 1, ...(gate.on_deny === 'vote' ? { on_deny: 'vote' } : {}), ...(ownerMayVote(gate, purpose) ? { owner_votes: true, approvals: [], ...(gate.on_deny === 'vote' ? { refusals: [] } : {}) } : {}) } : {}) };
     }),
     answer: null, outcome: null
     });
@@ -210,7 +217,9 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
     action, resource: resource ?? null, audience, signature, fail_open: candidate.fail_open !== false,
     key: requestKeyFor({ purpose, cid, action, resource, audience, requester, http, signature }),
     ...(http ? { http } : {}), ...(change ? { change } : {}), ...(extra ? { extra, payer } : {}),
-    reuse_s: entries.some(e => e.gates.some(g => g.kind === 'circle')) ? 0 : candidate.gates_reuse_s || 0, entries, number: String(10 + Math.floor(Math.random() * 90)), created_at: now, outcome: null,
+    // What the one who asks and an identity gate's members compare out loud (identity-checks.js).
+    ...(entries.some(e => e.gates.some(g => g.kind === 'identity')) ? { words: drawWords() } : {}),
+    reuse_s: entries.some(e => e.gates.some(hasChosenMembers)) ? 0 : candidate.gates_reuse_s || 0, entries, number: String(10 + Math.floor(Math.random() * 90)), created_at: now, outcome: null,
     // Security-key answers sign a challenge made from the request, entry, decision and this salt.
     salt: b64u(crypto.getRandomValues(new Uint8Array(16)))
   };
@@ -225,7 +234,7 @@ export function contactedGates(req) {
 export function visibleRequest(req, now) {
   return {
     id: req.id, purpose: req.purpose, cid: req.cid, device_id: req.device_id, device_name: req.device_name,
-    audience: req.audience, action: req.action, resource: req.resource, created_at: req.created_at, ...(req.http ? { http: req.http } : {}), ...(req.change ? { change: req.change } : {}), ...(req.extra ? { extra: true } : {}),
+    audience: req.audience, action: req.action, resource: req.resource, created_at: req.created_at, ...(req.http ? { http: req.http } : {}), ...(req.change ? { change: req.change } : {}), ...(req.extra ? { extra: true } : {}), ...(req.words ? { words: req.words } : {}),
     // A sign-in's number is shown only where the sign-in waits; approvers type it (number matching).
     ...(SIGN_IN_LIKE.has(req.purpose) ? {} : { number: req.number }),
     status: req.outcome === 'allow' ? 'allowed' : req.outcome === 'deny' ? 'denied' : 'pending',
@@ -234,7 +243,7 @@ export function visibleRequest(req, now) {
       any: e.any, timeout_s: e.timeout_s, on_timeout: e.on_timeout, deadline: e.deadline, expires_in: Math.max(0, Math.ceil((e.deadline - now) / 1000)),
       ...(e.not_before ? { min_wait_s: e.min_wait_s, not_before: e.not_before, wait_remaining_s: Math.max(0, Math.ceil((e.not_before - now) / 1000)) } : {}),
       gates: e.gates.map(g => ({ id: g.id, kind: g.kind, delivery: g.state, ...(g.owner_votes ? { owner_votes: true } : {}), ...(g.approvals ? { approvals: g.approvals.map(publicMember) } : {}), ...(countsVotes(g) ? { on_deny: 'vote', refusals: (g.refusals ?? []).map(publicMember) } : {}) })), outcome: e.outcome, by: e.by ?? null,
-      answer: e.answer ? { gate: e.answer.gate, decision: e.answer.decision, at: e.answer.at, ...(e.answer.member ? { member: e.answer.member } : {}), ...(e.answer.approvers ? { approvers: e.answer.approvers } : {}), ...(e.answer.refusals ? { refusals: e.answer.refusals } : {}), ...(e.answer.issuer ? { issuer: e.answer.issuer, doctype: e.answer.doctype } : {}) } : null
+      answer: e.answer ? { gate: e.answer.gate, decision: e.answer.decision, at: e.answer.at, ...(e.answer.member ? { member: e.answer.member } : {}), ...(e.answer.approvers ? { approvers: e.answer.approvers } : {}), ...(e.answer.refusals ? { refusals: e.answer.refusals } : {}), ...(e.answer.reason ? { reason: e.answer.reason } : {}), ...(e.answer.issuer ? { issuer: e.answer.issuer, doctype: e.answer.doctype } : {}) } : null
     }))
   };
 }
@@ -254,7 +263,9 @@ function answerableEntry(req, { entryIndex, gateId, decision }, now) {
   assert(named.length, 'not_a_gate', `Gate ${gateId} cannot answer ${entryIndex === undefined ? 'this request' : `entry ${entryIndex}`}`, 403);
   // While an approved entry waits out its time, a refusal still counts, and so does every vote.
   const reopens = x => x.answer.decision === 'allow' && now < (x.not_before || 0) && (decision === 'deny' || countsVotes(x.gates.find(g => g.id === gateId)));
-  const e = named.find(x => (!x.answer || reopens(x)) && !x.outcome && now < x.deadline);
+  // "It is not them" counts until the whole request settles, also after enough others said it is.
+  const disputed = x => decision === 'deny' && x.outcome === 'allow' && x.gates.some(g => g.id === gateId && g.kind === 'identity');
+  const e = named.find(x => (disputed(x) || ((!x.answer || reopens(x)) && !x.outcome)) && now < x.deadline);
   assert(e || !named.some(x => !x.answer && now >= x.deadline), 'expired', 'This request is no longer waiting for an answer', 410);
   assert(e && !req.outcome, 'request_settled', req.outcome ? `This request has already been ${req.outcome === 'allow' ? 'allowed' : 'denied'}` : 'This request has the approvals it needs and waits out its time', 409);
   return req.entries.indexOf(e);
@@ -286,9 +297,9 @@ function requireAnswerer(gate, answerer, decision, now) {
   } else if (gate.kind === 'webhook') {
     assert(answerer.kind === 'webhook' && answerer.gate === gate.id, 'not_the_gate', `Only the service behind gate ${gate.id} answers for it`, 403);
   } else {
-    assert(gate.kind === 'group' || gate.kind === 'circle', 'not_the_gate', `Gate ${gate.id} (${gate.kind}) cannot be answered this way`, 403);
+    assert(gate.kind === 'group' || hasChosenMembers(gate), 'not_the_gate', `Gate ${gate.id} (${gate.kind}) cannot be answered this way`, 403);
     assert(answerer.kind === 'member', 'not_the_gate', gate.owner_votes && answerer.kind === 'owner' ? 'Your own vote does not count for this request: it asks who you are, so only the others in your circle answer it' : `Gate ${gate.id} is answered by members of its group, from their own accounts`, 403);
-    if (gate.kind === 'circle') requireCircleMember(gate, answerer.account, decision, now);
+    if (hasChosenMembers(gate)) requireCircleMember(gate, answerer.account, decision, now);
   }
 }
 
@@ -321,7 +332,7 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
   // digital credential answers, signed in or not (plan §4.3). Each wrong try counts against the gate.
   const factorResult = FACTOR_KINDS.includes(gate.kind) ? await checkFactor(tx, gate, { req, index, decision, proof }, now, factors) : null;
   if (SIGN_IN_LIKE.has(req.purpose)) checkSignInAnswer(req, e, decision, answerer, proof);
-  if (gate.kind === 'group' || gate.kind === 'circle') return answerAsMember(tx, req, { e, gate, decision, answerer }, now);
+  if (gate.kind === 'group' || hasChosenMembers(gate)) return answerAsMember(tx, req, { e, index, gate, decision, answerer, proof }, now);
   // A device that asked may refuse its own request but never approve it.
   assert(decision === 'deny' || !answerer.device_id || answerer.device_id !== req.device_id, 'self_approval', 'A device cannot approve its own request; approve it from another device or a signed-in browser', 403);
   e.answer = { gate: gateId, decision, at: now, by: answerer.device_id ?? 'session', ...(factorResult?.issuer ? { issuer: factorResult.issuer, doctype: factorResult.doctype } : {}), ...(evidence ? { evidence } : {}) };
@@ -337,12 +348,16 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
  * Any deny settles the entry (a veto), unless the gate counts votes (circle-votes.js); n distinct
  * approvals allow it.
  */
-async function answerAsMember(tx, req, { e, gate, decision, answerer }, now) {
+async function answerAsMember(tx, req, { e, index, gate, decision, answerer, proof }, now) {
   const slot = e.gates.find(g => g.id === gate.id);
   assert(slot?.invites?.invitees.some(i => i.account === answerer.account && i.identity === answerer.identity), 'not_invited', 'You were not asked to approve this request', 403);
   assert(!gate.exclude_owner || !answerer.owner, 'not_the_gate', 'The account that asks cannot approve its own group gate', 403);
-  const member = { identity: answerer.identity, provider: answerer.provider, subject: answerer.subject, display: answerer.display ?? {}, ...(gate.kind === 'circle' ? { as: kindOf(gate.members.find(m => m.account === answerer.account)) } : {}), at: now };
-  return recordMember(tx, req, { e, slot, gate, decision, member }, now);
+  const member = { identity: answerer.identity, provider: answerer.provider, subject: answerer.subject, display: answerer.display ?? {}, ...(hasChosenMembers(gate) ? { as: kindOf(gate.members.find(m => m.account === answerer.account)) } : {}), at: now };
+  if (gate.kind === 'identity') {
+    if (decision === 'allow') member.checked = await acceptCheck(req, { entry: index, gate, answerer, check: proof?.check }, now);
+    slot.approvals = liveChecks(slot.approvals, now);
+  }
+  return recordMember(tx, req, { e, slot, gate, decision, member, reason: proof?.reason }, now);
 }
 
 /** The owner's own vote (circle-owner-vote.js): signed by a passkey, and never from the device that asks. */
@@ -354,9 +369,9 @@ async function answerAsOwner(tx, req, { index, slot, gate, decision, answerer, p
 }
 
 /** Count one person's answer to a group gate, and settle the entry when it decides it. */
-async function recordMember(tx, req, { e, slot, gate, decision, member }, now) {
+async function recordMember(tx, req, { e, slot, gate, decision, member, reason }, now) {
   if (countsVotes(slot)) castVote(slot, member, decision);
-  else if (decision === 'deny') e.answer = { gate: gate.id, decision, at: now, by: 'member', member: publicMember(member) };
+  else if (decision === 'deny') Object.assign(e, { outcome: null, answer: { gate: gate.id, decision, at: now, by: 'member', member: publicMember(member), ...(reason ? { reason } : {}) } });
   else {
     assert(!slot.approvals.some(a => a.identity === member.identity), 'already_answered', 'You have already approved this request', 409);
     slot.approvals.push(member);
@@ -368,7 +383,7 @@ async function recordMember(tx, req, { e, slot, gate, decision, member }, now) {
 }
 
 /** A member as the asking account and audiences see them: the vendor identity, never an account id. */
-const publicMember = m => ({ provider: m.provider, subject: m.subject, ...(m.display && Object.keys(m.display).length ? { display: m.display } : {}), ...(m.owner ? { owner: true } : {}), ...(m.as ? { as: m.as } : {}), at: m.at });
+const publicMember = m => ({ provider: m.provider, subject: m.subject, ...(m.display && Object.keys(m.display).length ? { display: m.display } : {}), ...(m.owner ? { owner: true } : {}), ...(m.as ? { as: m.as } : {}), ...(m.checked ? { checked: m.checked } : {}), at: m.at });
 
 /** Check a TOTP code, security-key assertion, or digital-credential presentation for one answer. */
 async function checkFactor(tx, gate, { req, index, decision, proof, requireUV = gate.user_verification === 'required' }, now, { env, account, failures }) {

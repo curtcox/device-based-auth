@@ -4,6 +4,8 @@ import { price } from '../../utils/pricing.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { noticeText } from '../../services/push.js';
 import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateKey, loadGates, signInGateLists, visibleGate } from '../gates.js';
+import { hasChosenMembers } from '../circle-people.js';
+import { checksExpired } from '../identity-checks.js';
 import { ownerVoteView } from '../circle-owner-vote.js';
 import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, liveRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
@@ -56,7 +58,7 @@ export class AccountGates {
     // to the approval page); a dba-device gate polls, so it is reached unless revoked; a webhook
     // gate is posted to after the decision answers ("sent" until that POST fails); a group gate's
     // members are invited after it too ("failed" when nobody could be).
-    const delivery = gate => gate.kind === 'webhook' || gate.kind === 'group' || gate.kind === 'circle' || VENDOR_KINDS.includes(gate.kind) ? 'sent' : gate.kind === 'dba-device' ? (devices.get(gate.device_id) && !devices.get(gate.device_id).revoked_at ? 'sent' : 'failed') : (subscribed ? 'sent' : 'failed');
+    const delivery = gate => gate.kind === 'webhook' || gate.kind === 'group' || hasChosenMembers(gate) || VENDOR_KINDS.includes(gate.kind) ? 'sent' : gate.kind === 'dba-device' ? (devices.get(gate.device_id) && !devices.get(gate.device_id).revoked_at ? 'sent' : 'failed') : (subscribed ? 'sent' : 'failed');
     const req = newRequest({ cred, ...subject, candidate, gates, now, delivery });
     const contacted = contactedGates(req);
     if (contacted.length) {
@@ -82,10 +84,15 @@ export class AccountGates {
     if (req.outcome === 'allow' && req.by_timeout) {
       await this.audit(tx, now, 'gate.allowed_by_timeout', { id: req.id, cid: req.cid, action: req.action, audience: req.audience });
       byTimeout.push(req);
-    } else if (req.entries.every(e => e.by !== 'answer')) {
+    } else if (req.entries.every(e => e.by !== 'answer') || checksExpired(req)) {
       // Answers are audited when given; a request that settled without one (timeout, deleted gate) here.
       await this.audit(tx, now, req.outcome === 'allow' ? 'gate.allowed' : 'gate.denied', { id: req.id, cid: req.cid, action: req.action, audience: req.audience, by: req.entries.map(e => e.by) });
     }
+  }
+
+  /** After an answer, which is audited itself: audit too what silence or an old check decided with it. */
+  async auditUnanswered(tx, req, now, byTimeout) {
+    if ((req.outcome === 'allow' && req.by_timeout) || checksExpired(req)) await this.auditSettled(tx, req, now, byTimeout);
   }
 
   /**
@@ -222,7 +229,7 @@ export class AccountGates {
       // Cancelling a passkey that has not started only protects, so any dashboard sign-in may.
       assert(!stale || found.state === 'waiting', 'needs_recent_sign_in', 'Deleting this gate needs a recent sign-in', 403);
       await this.forgetFirstPasskey(tx, id);
-      assert(found.kind !== 'circle' || found.state !== 'active', 'circle_change_required', 'An active circle can only be removed through its announced weakening delay', 409);
+      assert(!hasChosenMembers(found) || found.state !== 'active', 'circle_change_required', 'An active circle can only be removed through its announced weakening delay', 409);
       // A gate that sign-in gates name stays until they stop naming it: removing it from them is a
       // loosening its own approval guards, and deleting it first would leave entries nothing can
       // ever approve (^deleted-gate-lockout).
@@ -313,7 +320,7 @@ export class AccountGates {
       await this.audit(tx, now, decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate, cid: found.cid, action: found.action, audience: found.audience, by: answerer.device_id ?? 'session' });
       if (found.change && found.outcome) await this.changeAnswered(tx, found, now);
       // This answer may finish a request whose other entries passed by timeout.
-      if (found.outcome === 'allow' && found.by_timeout) await this.auditSettled(tx, found, now, byTimeout);
+      await this.auditUnanswered(tx, found, now, byTimeout);
       return found;
     });
     this.announceTimeouts(byTimeout, now);

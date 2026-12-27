@@ -9,6 +9,8 @@ import { DAY, DAY_SECONDS } from '../utils/time.js';
 export const CIRCLE_LIMITS = Object.freeze({ circles: 8, members: 25, invitations: 25, threshold: 5, invitationMs: 2 * DAY, weakeningMs: DAY });
 export const circleConsentKey = (owner, gate) => `circle-consent:${owner}:${gate}`;
 export const circleGatesAvailable = env => flagEnabled(env, 'circles');
+/** Identity gates are circles in all but the question, so they need both flags. */
+export const identityGatesAvailable = env => circleGatesAvailable(env) && flagEnabled(env, 'identity_gates');
 
 const isWhole = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
@@ -25,13 +27,17 @@ const CIRCLE_SETTINGS = Object.freeze({
   min_people: { initial: 0, allows: v => isWhole(v, 0, CIRCLE_LIMITS.threshold), says: `min_people must be 0–${CIRCLE_LIMITS.threshold}`, weakens: (from, to) => to < from }
 });
 
+/** What an identity gate cannot choose: any "no" stops the request at once, and the owner cannot say who the owner is. */
+const IDENTITY_FIXED = Object.freeze({ min_wait_s: 0, on_deny: 'veto', owner_votes: false });
+
 export const isCircleSetting = name => Object.hasOwn(CIRCLE_SETTINGS, name);
 
 /** The settings of a circle or of a change to one: `source`'s own, else `before`'s, else the initial ones. */
 export const circleSettings = (source, before = {}) => Object.fromEntries(Object.entries(CIRCLE_SETTINGS).map(([name, { initial }]) => [name, source[name] ?? before[name] ?? initial]));
 
 /** The settings a request asks for, on top of those in force; refuses a value that is not allowed with `code`. */
-export function cleanCircleSettings(body, before, code) {
+export function cleanCircleSettings(body, before, code, kind = 'circle') {
+  if (kind === 'identity') for (const [name, value] of Object.entries(IDENTITY_FIXED)) assert(body[name] === undefined || body[name] === value, code, `An identity gate has no ${name} to set: one refusal always stops a request, and your own word does not count`);
   const settings = circleSettings(body, before);
   for (const [name, { allows, says }] of Object.entries(CIRCLE_SETTINGS)) assert(allows(settings[name]), code, says);
   assert(!settings.owner_votes || settings.n >= 2, code, 'With owner_votes at least 2 must approve, so that someone else always does');
@@ -55,6 +61,12 @@ export function cleanCircleInput(body, env) {
   return cleanCircleSettings(body, {}, 'invalid_gate');
 }
 
+/** An identity gate asks for people unless its owner lets software agents confirm. */
+export function cleanIdentityInput(body, env) {
+  assert(identityGatesAvailable(env), 'gate_kind_not_available', 'Identity gates are not available on this server', 400);
+  return cleanCircleSettings(body, { ...IDENTITY_FIXED, min_people: body.n ?? 1 }, 'invalid_gate', 'identity');
+}
+
 /** How long a removed circle is kept, as long as the notices of its removal, which read its outcome. */
 const REMOVED_KEPT_MS = 30 * DAY;
 
@@ -64,8 +76,8 @@ const REMOVED_KEPT_MS = 30 * DAY;
  * (it is how the service learns that it was released).
  */
 export async function newCircle(tx, input, existing, now) {
-  const circles = existing.filter(g => g.kind === 'circle');
-  assert(circles.filter(g => g.state !== 'deleted').length < CIRCLE_LIMITS.circles, 'circle_limit', `An account can have at most ${CIRCLE_LIMITS.circles} circles`, 409);
+  const circles = existing.filter(g => g.kind === input.kind);
+  assert(circles.filter(g => g.state !== 'deleted').length < CIRCLE_LIMITS.circles, 'circle_limit', `An account can have at most ${CIRCLE_LIMITS.circles} ${input.kind === 'identity' ? 'identity gates' : 'circles'}`, 409);
   const old = circles.filter(g => g.state === 'deleted' && g.deleted_at <= now - REMOVED_KEPT_MS);
   if (old.length) {
     const attached = new Set([...(await tx.list({ prefix: 'service-circle:' })).values()].map(row => row.gate));
@@ -76,7 +88,7 @@ export async function newCircle(tx, input, existing, now) {
 
 export function visibleCircle(gate, owner = true) {
   return {
-    id: gate.id, policy_version: gate.policy_version ?? 1, pending_change: gate.pending_change ?? null, pending_notice: gate.pending_notice ?? null, last_change: gate.last_change ?? null, label: gate.label, state: gate.state, ...circleSettings(gate),
+    id: gate.id, kind: gate.kind, policy_version: gate.policy_version ?? 1, pending_change: gate.pending_change ?? null, pending_notice: gate.pending_notice ?? null, last_change: gate.last_change ?? null, label: gate.label, state: gate.state, ...circleSettings(gate),
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {}),
     ...(owner ? { members: gate.members.map(m => ({ account: m.account, label: m.label, as: kindOf(m), stated: m.stated ?? {}, joined_at: m.joined_at, approve_after: m.approve_after, approval_announced: m.approval_announced !== false, sharing: m.sharing, receiving: m.receiving !== false })),
       invitations: (gate.invitations || []).map(i => ({ id: i.id, account: i.account, label: i.label, as: i.as ?? null, expires_at: i.expires_at })) } : {}),

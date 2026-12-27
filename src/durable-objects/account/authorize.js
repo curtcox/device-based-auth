@@ -3,7 +3,7 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { MESSAGE_REPLAY_TTL } from '../../../packages/verify/src/message.js';
 import { periodSeconds, actionNamespace } from '../../../packages/verify/src/grants.js';
 import { ACR, loadGates, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
-import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, lastDeadline } from '../gate-requests.js';
+import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, lastDeadline, refusalCode } from '../gate-requests.js';
 import { dropRequests, extraProof, keepApprovals, openExtras, payForExtras } from './extra-gates.js';
 import { decisionGates, howPassed } from '../how-passed.js';
 import { PAGE } from './shared.js';
@@ -169,7 +169,7 @@ export class AccountAuthorize {
     let decision;
     if (chosen) decision = allow(chosen);
     else if (needed) decision = await this.askForGates(attempt, needed, reasons, account);
-    else if (denied) decision = { ...deny(reasons.includes('by_timeout_refused') ? 'by_timeout_refused' : gateCode(denied.candidate, 'denied'), reasons), gate_request: { id: denied.req.id } };
+    else if (denied) decision = { ...deny(refusalCode(denied.req, gateCode(denied.candidate, 'denied')), reasons), gate_request: { id: denied.req.id } };
     else if (missing) decision = { ...deny('extra_gate_missing', reasons), missing };
     else decision = { ...deny('forbidden', reasons.length ? reasons : ['no_grant_matched']), ...(gate_requirement === undefined ? {} : { gate_requirement }) };
 
@@ -227,10 +227,10 @@ export class AccountAuthorize {
     const { tx, subject, after, now } = attempt;
     const req = candidate.gates ? await findRequest(tx, { purpose: 'authorize', ...subject, signature: gateSignature(candidate) }, now) : undefined;
     if (req) await this.refreshed(tx, req, now, after.byTimeout);
-    if (req?.outcome === 'deny') return { reason: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : gateCode(candidate, 'denied'), denied: true, candidate, req };
+    if (req?.outcome === 'deny') return { reason: refusalCode(req, gateCode(candidate, 'denied')), denied: true, candidate, req };
     const { extras, held, missing } = await extraProof(this, attempt, candidate);
     const refused = extras.find(e => e.req?.outcome === 'deny');
-    if (refused) return { reason: 'gate_denied', denied: true, candidate: { ...candidate, step_up: false }, req: refused.req };
+    if (refused) return { reason: refusalCode(refused.req), denied: true, candidate: { ...candidate, step_up: false }, req: refused.req };
     if (missing.length) return { reason: 'extra_gate_missing', missing };
     const own = !!candidate.gates && req?.outcome !== 'allow';
     if (own) return { reason: gateCode(candidate, 'pending'), waiting: true, candidate, req, extras };
@@ -270,7 +270,7 @@ export class AccountAuthorize {
 
   /** What the caller needs to wait for a gate request. */
   async pendingRequest(req, account) {
-    return { id: req.id, retry_after: RETRY_AFTER_S, deadline: Math.ceil(lastDeadline(req) / 1000), ...(account && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) };
+    return { id: req.id, ...(req.words ? { words: req.words } : {}), retry_after: RETRY_AFTER_S, deadline: Math.ceil(lastDeadline(req) / 1000), ...(account && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) };
   }
 
   async op_decisions({ cid, limit = PAGE }) {

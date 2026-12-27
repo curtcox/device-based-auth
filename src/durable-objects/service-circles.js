@@ -2,6 +2,7 @@
 import { assert } from '../utils/errors.js';
 import { circlePolicySnapshot } from './circle-policy-snapshot.js';
 import { applyDueCircleChange, circleChangeKey } from './circle-policy.js';
+import { hasChosenMembers } from './circle-people.js';
 import { DAY } from '../utils/time.js';
 
 export const serviceCircleKey = binding => `service-circle:${binding}`;
@@ -80,7 +81,7 @@ export class AccountServiceCircles {
     return this.tx(async tx => {
       await applyDueCircleChange(tx, await tx.get(`gate:${id}`), now);
       const gate = await tx.get(`gate:${id}`);
-      assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       const rows = [...(await tx.list({ prefix: 'service-circle:', limit: 32 })).values()];
       return { bindings: rows.filter(row => row.gate === id).map(row => visibleServiceCircle(gate.state === 'deleted' && Number.isSafeInteger(gate.deleted_at)
         ? { ...row, state: 'released', released_at: row.released_at ?? gate.deleted_at } : row)) };

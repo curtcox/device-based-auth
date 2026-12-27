@@ -2,11 +2,12 @@
 import { t } from './time.mjs';
 
 const ACTION = 'example:records:delete';
-const KEY = 'gate_YUBIKEY01'; const PHONE = 'gate_PHONE0001'; const CIRCLE = 'gate_CIRCLE001'; const LOOSE = 'gate_CIRCLE002'; const GROUP = 'gate_RELEASE01';
+const KEY = 'gate_YUBIKEY01'; const PHONE = 'gate_PHONE0001'; const CIRCLE = 'gate_CIRCLE001'; const LOOSE = 'gate_CIRCLE002'; const GROUP = 'gate_RELEASE01'; const KNOWN = 'gate_WHOASKS01';
 const GATES = {
   [KEY]: { kind: 'webauthn' }, [PHONE]: { kind: 'dba-device' }, [GROUP]: { kind: 'group', approvals: 2 },
   [CIRCLE]: { kind: 'circle', approvals: 3, people: 2, min_wait_s: 300, owner_votes: false },
-  [LOOSE]: { kind: 'circle', approvals: 2, people: 0, min_wait_s: 0, owner_votes: true }
+  [LOOSE]: { kind: 'circle', approvals: 2, people: 0, min_wait_s: 0, owner_votes: true },
+  [KNOWN]: { kind: 'identity', approvals: 2, people: 1, min_wait_s: 0, owner_votes: false }
 };
 const HELPERS = { kinds: ['circle'], approvals: 3, people: 2, min_wait_s: 300, others_only: true };
 const BOTH = [{ kinds: ['webauthn'] }, HELPERS];
@@ -41,6 +42,11 @@ export const gatePolicyCases = [
   unmet('others_only refuses a circle whose owner votes', [one(LOOSE)], ctx([{ kinds: ['circle'], others_only: true }])),
   unmet('others_only refuses a gate that does not say whether the owner votes', [one(GROUP)], ctx([{ kinds: ['group'], others_only: true }])),
   met('others_only: false asks for nothing', [one(LOOSE)], ctx([{ kinds: ['circle'], others_only: false }])),
+  met('an identity gate meets a requirement for its kind and numbers', [one(KNOWN)], ctx([{ kinds: ['identity'], approvals: 2, people: 1, others_only: true }])),
+  unmet('an identity gate that asks for fewer people does not', [one(KNOWN)], ctx([{ kinds: ['identity'], people: 2 }])),
+  unmet('saying who asks is not approving: an identity gate is no circle', [one(KNOWN)], ctx([{ kinds: ['circle'] }])),
+  unmet('approving is not saying who asks: a circle is no identity gate', [one(CIRCLE)], ctx([{ kinds: ['identity'] }])),
+  met('a policy may ask for both', [one(CIRCLE), one(KNOWN)], ctx([{ kinds: ['circle'], approvals: 3 }, { kinds: ['identity'], approvals: 1 }])),
   unmet('a requirement without kinds is met by nothing', [one(KEY)], ctx([{ approvals: 1 }])),
   unmet('a requirement with a member this version does not know is met by nothing', [one(KEY)], ctx([{ kinds: ['webauthn'], place: 'office' }])),
   unmet('a requirement whose number is not one is met by nothing', [one(CIRCLE)], ctx([{ kinds: ['circle'], approvals: '1' }])),

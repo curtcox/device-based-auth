@@ -5,6 +5,7 @@
  * or who voted against.
  */
 import { countsVotes } from './circle-votes.js';
+import { hasChosenMembers } from './circle-people.js';
 
 /** Who approved a circle or group, by immutable id, so that a site can audit it (additional gates, decision 9). */
 const approver = (a, evidence) => ({ provider: a.provider, subject: a.subject, ...(a.owner ? { owner: true } : {}), ...(evidence && a.as ? { as: a.as } : {}) });
@@ -28,7 +29,7 @@ export const howPassed = req => req.entries.map(e => entryPassed(e, false));
  * decision ends the request, so this is also the rule the request is settled under.
  */
 export function openingRule(gate) {
-  if (gate.kind === 'circle') return { approvals: gate.n, on_deny: gate.on_deny ?? 'veto', people: gate.min_people ?? 0, owner_votes: gate.owner_votes === true, version: gate.policy_version ?? 1 };
+  if (hasChosenMembers(gate)) return { approvals: gate.n, on_deny: gate.on_deny ?? 'veto', people: gate.min_people ?? 0, owner_votes: gate.owner_votes === true, version: gate.policy_version ?? 1 };
   return { approvals: gate.kind === 'group' ? gate.n : 1 };
 }
 
@@ -38,6 +39,12 @@ const seconds = ms => Math.floor(ms / 1000);
 function ruleOf(entry, slot) {
   const asked = slot.invites ? { of: slot.invites.invitees.length + (slot.owner_votes ? 1 : 0) } : {};
   return { ...slot.rule, ...asked, min_wait_s: entry.min_wait_s ?? 0 };
+}
+
+/** How the confirmers of an identity gate checked, and when (seconds): a check, not an approval. */
+function checksOf(entry) {
+  const checked = (entry.answer?.approvers ?? []).flatMap(a => a.checked ? [{ method: a.checked.method, at: a.checked.at }] : []);
+  return checked.length ? { checked } : {};
 }
 
 /**
@@ -52,7 +59,7 @@ export function decisionGates(req, met = []) {
       ...entryPassed(entry, true), ...(slot ? { gate: slot.id } : {}),
       // A request from before rules were kept has none.
       ...(slot?.rule ? { rule: ruleOf(entry, slot) } : {}), ...(countsVotes(slot) ? { against: slot.refusals?.length ?? 0 } : {}),
-      ...(entry.answer?.evidence ? { evidence: entry.answer.evidence } : {}),
+      ...checksOf(entry), ...(entry.answer?.evidence ? { evidence: entry.answer.evidence } : {}),
       opened_at: seconds(req.created_at), settled_at: seconds(req.settled_at), ...(policy >= 0 ? { requirement: { policy } } : {})
     };
   });

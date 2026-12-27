@@ -36,7 +36,7 @@ USES_KEYS = {"count", "per"}
 REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", "subject", "chatgpt_workspace", *ORG_REQUIRE_KEYS}
 GATE_ENTRY_KEYS = {"any", "timeout_s", "on_timeout", "min_wait_s"}
 #: The gate kinds an audience policy can name; ``owner`` is the built-in step-up approver.
-GATE_KINDS = ["owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential", "circle"]
+GATE_KINDS = ["owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential", "circle", "identity"]
 #: ``require.step_up: true`` is exactly this gate list.
 STEP_UP_GATES = [{"any": ["owner"], "timeout_s": 600, "on_timeout": "deny"}]
 CONFIRMATION_SKEW = 60

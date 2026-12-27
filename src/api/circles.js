@@ -83,21 +83,23 @@ async function changeCircle({ params: { id } }, request, env, auth) {
   return rpc(env.ACCOUNTS, auth.account, 'circle-change', { id, body, operation: request.headers.get('Idempotency-Key') });
 }
 
-/** The invitation a link's token names, for this account: { link, args, as (what its body accepts to be), info }. */
+/** The invitation a link's token names, for this account: { link, args, as and kind (what its body accepts), info }. */
 async function openInvitation(request, env, auth) {
   requireRecentSignIn(auth, 'change your circle');
-  const { token, as } = await readJson(request, 4096);
+  const { token, as, kind } = await readJson(request, 4096);
   const link = await verifyToken(token, 'dbac_', env.TOKEN_SIGNING_KEY, 2048);
   assert(link && link.b === auth.account && [link.a, link.g, link.i].every(v => typeof v === 'string'), 'invalid_invitation', 'Invitation is invalid, expired, or for another account', 403);
   const args = { id: link.g, invitation: link.i, member: auth.account, token };
-  return { link, args, as, info: await rpc(env.ACCOUNTS, link.a, 'circle-invitation', args) };
+  return { link, args, as, kind, info: await rpc(env.ACCOUNTS, link.a, 'circle-invitation', args) };
 }
 
 async function acceptInvitation(route, request, env, auth) {
-  const { link, args, as, info } = await openInvitation(request, env, auth);
+  const { link, args, as, kind, info } = await openInvitation(request, env, auth);
   // Whoever accepts says what they accept to be, so a page that does not show it cannot accept for them.
   assert(info.joined || !info.as || as === info.as, 'member_kind_mismatch', `This invitation is for ${info.as === 'agent' ? 'a software agent' : 'a person'}; accept it as that (as: "${info.as}")`, 409);
-  await rpc(env.ACCOUNTS, auth.account, 'circle-consent', { owner: link.a, gate: link.g, label: info.circle.label, as: info.as ?? undefined });
+  // Confirming who someone is is another promise than approving what they do.
+  assert(info.joined || info.circle.kind !== 'identity' || kind === 'identity', 'invitation_kind_mismatch', 'This invitation asks you to confirm who someone is, not to approve what they do; accept it as that (kind: "identity")', 409);
+  await rpc(env.ACCOUNTS, auth.account, 'circle-consent', { owner: link.a, gate: link.g, label: info.circle.label, as: info.as ?? undefined, kind: info.circle.kind });
   return rpc(env.ACCOUNTS, link.a, 'circle-join', args);
 }
 

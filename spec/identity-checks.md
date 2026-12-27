@@ -119,7 +119,7 @@ In this order; `invalid_receipt` carries the reason in `detail`.
 | `receipt_needs_device` | The answer is not signed by a device (a browser signed in without one). |
 | `invalid_receipt` | `detail` is a code of a statement ([credential.md §10](credential.md#10-device-statements)) checked against the credential that sends it, for the audience `devicebasedauth.org`; or `wrong_type` (another payload `typ`), `invalid_receipt` (a member missing, wrong or extra), `identity_check_expired` (`at` is ten minutes ago or more), `wrong_request` (another request or digest than the one being answered). |
 | `agent_not_in_person` | The confirmer is a software agent ([circles.md](circles.md#people-and-agents)) and says `in_person`. |
-| `identity_check_too_early` | The request has to wait longer than ten more minutes before it can pass (`not_before` says until when), so the check would be too old by then. |
+| `identity_check_too_early` | The request has to wait longer than ten more minutes before it can pass so the check would be too old by then. `confirm_from` says from when it can be checked, in milliseconds. |
 
 Then the general rules of members apply: they were asked, they still share with the owner, their
 role is in force, and they have not answered yet.

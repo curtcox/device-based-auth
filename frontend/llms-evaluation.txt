@@ -309,6 +309,10 @@ read, and only these members:
   (no list of `kinds`, a number that is not a whole number, a member not in this table) is met by
   nothing, and so is an `all` that is not a list of one to three.
 
+An `identity` gate ([identity-checks.md](https://github.com/curtcox/device-based-auth/blob/main/spec/identity-checks.md)) has the same numbers as a circle and answers
+another question, so neither meets a requirement that names only the other. A site that wants both
+asks for both: `[{ "kinds": ["circle"], … }, { "kinds": ["identity"], … }]`.
+
 A policy with `all` always carries `require: true` and `kinds: []`. An evaluator from before `all`
 then finds no accepted kind and refuses, instead of asking for less than the site wants;
 devicebasedauth.org adds both itself. The numbers are those in force when the decision is made: a

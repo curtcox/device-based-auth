@@ -6,6 +6,8 @@ import { price } from '../../utils/pricing.js';
 import { charge, readBalance } from '../ledger.js';
 import { gateKey } from '../gates.js';
 import { circleConsentKey, mayApprove } from '../circle-gates.js';
+import { hasChosenMembers } from '../circle-people.js';
+import { identityCheckOf, refusalNotice } from '../identity-checks.js';
 import { countsVotes } from '../circle-votes.js';
 import { answerRequest, liveRequest, requestKey, visibleRequest } from '../gate-requests.js';
 import { chargePayer } from './extra-gates.js';
@@ -36,7 +38,7 @@ const inviteKey = id => `ginv:${id}`;
 const muteKey = account => `gmute:${account}`;
 
 /** Group gates of a request still to be fanned out. */
-export const groupTargets = req => req.entries.flatMap((e, i) => e.gates.filter(g => (g.kind === 'group' || g.kind === 'circle') && g.state === 'sent' && !g.invites).map(g => ({ entry: i, gate: g.id })));
+export const groupTargets = req => req.entries.flatMap((e, i) => e.gates.filter(g => (g.kind === 'group' || hasChosenMembers(g)) && g.state === 'sent' && !g.invites).map(g => ({ entry: i, gate: g.id })));
 
 export class AccountGroupInvites {
   // ---- The asking account ------------------------------------------------------
@@ -59,12 +61,7 @@ export class AccountGroupInvites {
       const paid = eligible.length ? await this.chargeInvites(eligible.length, gate.id, req, account) : 0;
       if (eligible.length && !paid) { results.push({ entry, gate: gateId, invitees: [], reason: 'unpaid' }); continue; }
       const chosen = eligible.slice(0, paid);
-      const e = req.entries[entry];
-      const ownerVotes = e.gates.some(g => g.id === gateId && g.owner_votes);
-      const invite = {
-        from_account: account, request: req.id, entry, gate: gateId, asker, label: gate.label, provider: gate.kind === 'circle' ? 'dba' : gate.provider, org: gate.kind === 'circle' ? account : gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, of: chosen.length + (ownerVotes ? 1 : 0), on_deny: gate.on_deny ?? 'veto', ...(ownerVotes ? { owner_votes: true } : {}), ...(gate.min_people ? { min_people: gate.min_people } : {}),
-        purpose: req.purpose, action: req.action, resource: req.resource, audience: req.audience, device_name: req.device_name, deadline: e.deadline, ...(e.not_before ? { not_before: e.not_before } : {})
-      };
+      const invite = await inviteFor(req, { entry, gate, asker, account, asked: chosen.length });
       const sent = await Promise.all(chosen.map(c => rpc(this.env.ACCOUNTS, c.account, 'group-invite', { ...invite, identity: c.identity }).then(r => r.invite ? { account: c.account, identity: c.identity, invite: r.invite } : null, () => null)));
       const invitees = sent.filter(Boolean);
       results.push({ entry, gate: gateId, invitees, dropped: chosen.length - invitees.length, reason: chosen.length ? (invitees.length ? null : 'nobody_reachable') : 'no_eligible_members' });
@@ -110,7 +107,7 @@ export class AccountGroupInvites {
    * of its organisation ({ provider, subject, display }), or null when A has none any more.
    */
   async groupAsker(gate, now) {
-    if (gate.kind === 'circle') return { provider: 'dba', subject: (await this.storage.get('profile')).account, display: { name: gate.label } };
+    if (hasChosenMembers(gate)) return { provider: 'dba', subject: (await this.storage.get('profile')).account, display: { name: gate.label } };
     const records = [...(await this.storage.list({ prefix: 'mbr:' })).values()].filter(r => r.provider === gate.provider && r.org === gate.org && r.group === undefined && r.member && r.expires_at > now);
     for (const identity of (await this.storage.list({ prefix: 'idn:' })).values()) {
       if (records.some(r => r.identity === identity.id)) return { provider: identity.provider, subject: identity.subject, display: identity.display ?? {} };
@@ -121,7 +118,7 @@ export class AccountGroupInvites {
   /** The accounts that may approve for a group gate: [{ account, identity }], one per account. */
   async groupEligible(gate, account, now) {
     // Where refusals are votes, a member without a vote yet is not asked (nor paid for).
-    if (gate.kind === 'circle') return gate.members.filter(m => m.account !== account && (gate.on_deny === 'vote' ? mayApprove(m, now) : m.sharing && m.receiving !== false)).map(m => ({ account: m.account, identity: `dba:${m.account}` }));
+    if (hasChosenMembers(gate)) return gate.members.filter(m => m.account !== account && (gate.on_deny === 'vote' ? mayApprove(m, now) : m.sharing && m.receiving !== false)).map(m => ({ account: m.account, identity: `dba:${m.account}` }));
     const { members } = await rpc(this.env.ROSTERS, `${gate.provider}|${gate.org}`, 'roster-members', { group: gate.group ?? '' });
     if (!members.length) return [];
     const { accounts } = await rpc(this.env.REGISTRY, 'global', 'identity-accounts', { keys: members.map(m => m.identity) });
@@ -144,12 +141,13 @@ export class AccountGroupInvites {
     const req = await this.tx(async tx => {
       byTimeout.length = 0;
       const found = await liveRequest(tx, id, now);
-      await answerRequest(tx, found, { entry, gate, decision, proof, answerer: { ...answerer, owner: answerer.account === account } }, now);
-      await this.audit(tx, now, decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate, cid: found.cid, action: found.action, audience: found.audience, by: 'member', member: { provider: answerer.provider, subject: answerer.subject } });
-      if (found.outcome === 'allow' && found.by_timeout) await this.auditSettled(tx, found, now, byTimeout);
+      await answerRequest(tx, found, { entry, gate, decision, proof, answerer: { ...answerer, owner: answerer.account === account, asker: account } }, now);
+      await this.audit(tx, now, decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate, cid: found.cid, action: found.action, audience: found.audience, by: 'member', member: { provider: answerer.provider, subject: answerer.subject }, ...(proof?.reason ? { reason: proof.reason } : {}), ...(proof?.check ? { method: proof.check.method, receipt_sha256: proof.check.receipt_sha256 } : {}) });
+      await this.auditUnanswered(tx, found, now, byTimeout);
       return found;
     });
     this.announceTimeouts(byTimeout, now);
+    if (proof?.reason) await this.alert(refusalNotice(req, proof.reason), now);
     if (req.outcome) this.background(this.settleGroupInvites(req, account));
     const visible = visibleRequest(req, now);
     return { status: visible.status, entry: visible.entries[entry ?? 0] ? { outcome: visible.entries[entry ?? 0].outcome } : null };
@@ -222,7 +220,8 @@ export class AccountGroupInvites {
     if (result.row) {
       const r = result.row;
       const who = `${providerName(r.asker.provider)} ${noticeText(r.asker.display?.login ?? r.asker.display?.upn ?? r.asker.display?.email ?? r.asker.subject, 80)}`;
-      this.notify({ title: `Approval asked of “${noticeText(r.label, 80)}”`, body: `${who} asks ${r.n > 1 ? `${r.n} members` : 'a member'} of “${noticeText(r.label, 80)}” to approve ${noticeText(r.action, 120)}${r.resource ? ` on ${noticeText(r.resource, 120)}` : ''} at ${noticeText(r.audience)}.`, path: '#approvals', tag: `ginv-${r.id}` }, now);
+      if (r.identity_check) this.notify({ title: `Is it really them? “${noticeText(r.label, 80)}”`, body: `Someone using the account ${noticeText(r.identity_check.question.person, 80)} wants to ${noticeText(r.action, 120)} at ${noticeText(r.audience)}. Meet them, or call them on a number you already have, before you answer.`, path: '#approvals', tag: `ginv-${r.id}` }, now);
+      else this.notify({ title: `Approval asked of “${noticeText(r.label, 80)}”`, body: `${who} asks ${r.n > 1 ? `${r.n} members` : 'a member'} of “${noticeText(r.label, 80)}” to approve ${noticeText(r.action, 120)}${r.resource ? ` on ${noticeText(r.resource, 120)}` : ''} at ${noticeText(r.audience)}.`, path: '#approvals', tag: `ginv-${r.id}` }, now);
     }
     return result.invite ? { invite: result.invite } : { dropped: result.dropped };
   }
@@ -279,18 +278,32 @@ export class AccountGroupInvites {
   }
 }
 
+/** What each of the `asked` members of a gate is told about a request of `account`. */
+async function inviteFor(req, { entry, gate, asker, account, asked }) {
+  const e = req.entries[entry];
+  const ownerVotes = e.gates.some(g => g.id === gate.id && g.owner_votes);
+  const chosen = hasChosenMembers(gate);
+  return {
+    from_account: account, request: req.id, entry, gate: gate.id, asker, label: gate.label, provider: chosen ? 'dba' : gate.provider, org: chosen ? account : gate.org, ...(gate.group ? { group: gate.group } : {}),
+    n: gate.n, of: asked + (ownerVotes ? 1 : 0), on_deny: gate.on_deny ?? 'veto', ...(ownerVotes ? { owner_votes: true } : {}), ...(gate.min_people ? { min_people: gate.min_people } : {}),
+    purpose: req.purpose, action: req.action, resource: req.resource, audience: req.audience, device_name: req.device_name, deadline: e.deadline, ...(e.not_before ? { not_before: e.not_before } : {}),
+    ...(gate.kind === 'identity' ? { identity_check: await identityCheckOf(req, entry, gate.id, account) } : {})
+  };
+}
+
 /** The invite as B stores it (what A sent, bounded): never A's account id beyond from_account. */
 function cleanInvite(i) {
   return {
     from_account: i.from_account, request: i.request, entry: i.entry, gate: i.gate, identity: i.identity, asker: i.asker,
     label: i.label, provider: i.provider, org: i.org, ...(i.group ? { group: i.group } : {}), n: i.n, of: i.of, on_deny: i.on_deny, ...(i.owner_votes ? { owner_votes: true } : {}), ...(i.min_people ? { min_people: i.min_people } : {}), purpose: i.purpose,
-    action: i.action, resource: i.resource ?? null, audience: i.audience, device_name: i.device_name ?? null, deadline: i.deadline, ...(i.not_before ? { not_before: i.not_before } : {})
+    action: i.action, resource: i.resource ?? null, audience: i.audience, device_name: i.device_name ?? null, deadline: i.deadline, ...(i.not_before ? { not_before: i.not_before } : {}),
+    ...(i.identity_check ? { identity_check: i.identity_check } : {})
   };
 }
 
 /** What B sees: who asks (their vendor identity), for what, until when. Not A's account id. */
 const visibleInvite = r => ({
-  id: r.id, asker: r.asker, label: r.label, provider: r.provider, org: r.org, ...(r.group ? { group: r.group } : {}), n: r.n, ...(r.of ? { of: r.of } : {}), on_deny: r.on_deny ?? 'veto', ...(r.owner_votes ? { owner_votes: true } : {}), ...(r.min_people ? { min_people: r.min_people } : {}),
+  id: r.id, ...(r.identity_check ? { kind: 'identity', identity_check: r.identity_check } : {}), asker: r.asker, label: r.label, provider: r.provider, org: r.org, ...(r.group ? { group: r.group } : {}), n: r.n, ...(r.of ? { of: r.of } : {}), on_deny: r.on_deny ?? 'veto', ...(r.owner_votes ? { owner_votes: true } : {}), ...(r.min_people ? { min_people: r.min_people } : {}),
   purpose: r.purpose, action: r.action, resource: r.resource, audience: r.audience, device_name: r.device_name, created_at: r.created_at, deadline: r.deadline,
   ...(r.not_before ? { not_before: r.not_before } : {}),
   ...(r.answered ? { answered: r.answered } : {})

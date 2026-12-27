@@ -263,6 +263,13 @@
        "fallback": "Creating a circle gate answers gate_kind_not_available; the circle and service-circle routes answer 404."
       },
       {
+       "id": "identity_gates",
+       "provider": null,
+       "enabled": true,
+       "description": "Identity gates (^mp-identity-gate, spec/identity-checks.md): people the owner chose say whether it is really the owner who asks, with a receipt their device signs. Off until P2PMFA makes receipts. Needs circles.",
+       "fallback": "Creating an identity gate answers gate_kind_not_available."
+      },
+      {
        "id": "group_gates",
        "provider": null,
        "enabled": true,

@@ -7,7 +7,7 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { charge } from '../ledger.js';
 import { gateKey } from '../gates.js';
 import { applyDueCircleChange } from '../circle-policy.js';
-import { isMemberKind, kindOf } from '../circle-people.js';
+import { hasChosenMembers, isMemberKind, kindOf } from '../circle-people.js';
 import { CIRCLE_LIMITS, circleConsentKey, mayApprove, visibleCircle } from '../circle-gates.js';
 
 const accountId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -17,9 +17,9 @@ export class AccountCircles {
   async op_circles(_args, now) {
     return this.tx(async tx => {
       const items = [];
-      for (const gate of (await tx.list({ prefix: 'gate:' })).values()) if (gate.kind === 'circle') {
+      for (const gate of (await tx.list({ prefix: 'gate:' })).values()) if (hasChosenMembers(gate)) {
         const current = await applyDueCircleChange(tx, gate, now);
-        if (current.state !== 'deleted') items.push({ kind: 'circle', ...visibleCircle(current) });
+        if (current.state !== 'deleted') items.push(visibleCircle(current));
       }
       return { items: items.sort((a, b) => a.created_at - b.created_at) };
     });
@@ -28,7 +28,7 @@ export class AccountCircles {
   async op_circle({ id }, now) {
     return this.tx(async tx => {
       const gate = await applyDueCircleChange(tx, await tx.get(gateKey(id)), now);
-      assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       return visibleCircle(gate);
     });
   }
@@ -43,8 +43,9 @@ export class AccountCircles {
     const chargeId = await derivedId('circle-invite', id, operation);
     const intent = await sha256b64u(JSON.stringify({ member, label: cleanLabel(label), as }));
     const result = await this.tx(async tx => {
-      const gate = await tx.get(gateKey(id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      const gate = await tx.get(gateKey(id)); assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       assert(['pending', 'active'].includes(gate.state), 'circle_deleted', 'This circle was removed', 409);
+      assert(as || gate.kind !== 'identity', 'invalid_member', 'Say whether a person or a software agent will confirm who you are (as)');
       const prior = await tx.get(`receipt:${chargeId}`);
       if (prior) {
         assert(prior.circle_intent === intent, 'idempotency_conflict', 'Invitation key reused with different settings', 409);
@@ -71,7 +72,7 @@ export class AccountCircles {
   }
 
   async op_circle_invitation({ id, invitation, member, token }, now) {
-    const gate = await this.storage.get(gateKey(id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+    const gate = await this.storage.get(gateKey(id)); assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
     const joined = gate.members.find(m => m.account === member && m.invitation === invitation);
     if (joined) {
       assert(joined.invitation_hash === await sha256b64u(token), 'invalid_invitation', 'Invalid invitation', 403);
@@ -85,7 +86,7 @@ export class AccountCircles {
   /** Called only after a signed-in recipient explicitly accepts their target-bound link. */
   async op_circle_join(args, now) {
     return this.tx(async tx => {
-      const gate = await tx.get(gateKey(args.id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      const gate = await tx.get(gateKey(args.id)); assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       assert(['pending', 'active'].includes(gate.state), 'circle_deleted', 'This circle was removed', 409);
       const joined = gate.members.find(m => m.account === args.member && m.invitation === args.invitation);
       if (joined) {
@@ -106,7 +107,7 @@ export class AccountCircles {
   }
 
   /** Local consent prevents unsolicited gate invites even if someone guesses this account id. */
-  async op_circle_consent({ owner, gate, label, as }, now) {
+  async op_circle_consent({ owner, gate, label, as, kind }, now) {
     assert(accountId(owner) && typeof gate === 'string' && /^gate_[A-Za-z0-9]{8,64}$/.test(gate), 'invalid_invitation', 'Invalid circle');
     return this.tx(async tx => {
       const key = circleConsentKey(owner, gate);
@@ -114,7 +115,7 @@ export class AccountCircles {
       if (known) { if (as && known.as !== as) await tx.put(key, { ...known, as }); }
       else {
         assert((await tx.list({ prefix: 'circle-consent:' })).size < 100, 'circle_limit', 'At most 100 circle memberships', 409);
-        await tx.put(key, { owner, gate, label: cleanLabel(label), ...(as ? { as } : {}), sharing: true, accepted_at: now });
+        await tx.put(key, { owner, gate, label: cleanLabel(label), ...(as ? { as } : {}), ...(kind === 'identity' ? { kind } : {}), sharing: true, accepted_at: now });
       }
       return { ok: true };
     });
@@ -126,7 +127,7 @@ export class AccountCircles {
 
   async op_circle_cancel_invitation({ id, invitation }, now) {
     return this.tx(async tx => {
-      const gate = await tx.get(gateKey(id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      const gate = await tx.get(gateKey(id)); assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       const before = gate.invitations.length;
       gate.invitations = gate.invitations.filter(i => i.id !== invitation);
       if (gate.invitations.length !== before) {
@@ -153,7 +154,7 @@ export class AccountCircles {
 
   async op_circle_recipient_sharing({ id, member, enabled }) {
     return this.tx(async tx => {
-      const gate = await tx.get(gateKey(id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      const gate = await tx.get(gateKey(id)); assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       const found = gate.members.find(m => m.account === member); assert(found, 'not_a_member', 'Member not found', 404);
       found.receiving = enabled; await tx.put(gateKey(id), gate); return { ok: true };
     });
@@ -168,7 +169,7 @@ export class AccountCircles {
     assert(isMemberKind(as), 'invalid_member', 'as must be "person" or "agent"');
     return this.tx(async tx => {
       const gate = await applyDueCircleChange(tx, await tx.get(gateKey(id)), now);
-      assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       const found = gate.members.find(m => m.account === member); assert(found, 'not_a_member', 'Circle member not found', 404);
       assert(as === 'agent' || kindOf(found) !== 'agent', 'circle_invitation_needed', 'An agent counts as a person only after it is removed and invited again as one', 409);
       found.stated = { ...found.stated, [by]: as };
@@ -191,7 +192,7 @@ export class AccountCircles {
   /** Re-check membership and delayed approval power on the authoritative asking account. */
   async op_circle_answerer({ id, member, decision }, now) {
     const gate = await this.tx(async tx => applyDueCircleChange(tx, await tx.get(gateKey(id)), now));
-    const found = gate?.kind === 'circle' && gate.state === 'active' && gate.members.find(m => m.account === member && m.sharing && m.receiving !== false);
+    const found = hasChosenMembers(gate) && gate.state === 'active' && gate.members.find(m => m.account === member && m.sharing && m.receiving !== false);
     assert(found, 'not_a_member', 'This circle no longer shares requests with this account', 403);
     assert((decision === 'deny' && gate.on_deny !== 'vote') || mayApprove(found, now), 'approval_not_active', 'This new approval role is still in its announced waiting period', 403);
     return { member: found.account, label: found.label };
@@ -201,7 +202,7 @@ export class AccountCircles {
     assert(typeof enabled === 'boolean', 'invalid_sharing', 'enabled must be true or false');
     const owner = (await this.storage.get('profile')).account;
     await this.tx(async tx => {
-      const gate = await tx.get(gateKey(id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      const gate = await tx.get(gateKey(id)); assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       const found = gate.members.find(m => m.account === member); assert(found, 'not_a_member', 'Circle member not found', 404);
       found.sharing = enabled; await tx.put(gateKey(id), gate);
       await this.audit(tx, now, enabled ? 'circle.sharing_on' : 'circle.sharing_off', { gate: id, member });

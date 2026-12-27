@@ -424,6 +424,7 @@
      "push_public_key": "<secret>",
      "security_email": false,
      "circles": true,
+     "identity_gates": true,
      "link_identities": {},
      "link_providers": [
       "google",

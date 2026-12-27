@@ -3,6 +3,12 @@
  * the owner in the invitation or on the member, the member by accepting it. DBA checks neither.
  */
 
+/**
+ * Gates whose members are people the owner chose: a circle, which approves, and an identity gate
+ * (identity-checks.js), which says who asks. They share members, invitations and announced changes.
+ */
+export const hasChosenMembers = gate => gate?.kind === 'circle' || gate?.kind === 'identity';
+
 /** What may be stated about a member. */
 export const isMemberKind = value => value === 'person' || value === 'agent';
 

@@ -18,7 +18,50 @@
 <h1>Discovery, keys and status (3 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <strong>3</strong> <a href="discovery-4.html">4</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_net_test"><code>GET /api/v1/net-test</code></a></li><li><a href="#post_api_v1_rtt"><code>POST /api/v1/rtt</code></a></li><li><a href="#get_api_v1_prices"><code>GET /api/v1/prices</code></a></li><li><a href="#get_api_v1_books"><code>GET /api/v1/books</code></a></li><li><a href="#get_api_v1_export"><code>GET /api/v1/export</code></a></li><li><a href="#get_api_v1_area_lists"><code>GET /api/v1/area-lists</code></a></li><li><a href="#post_api_v1_area_lists"><code>POST /api/v1/area-lists</code></a></li><li><a href="#get_api_v1_area_lists_id"><code>GET /api/v1/area-lists/{id}</code></a></li><li><a href="#put_api_v1_area_lists_id"><code>PUT /api/v1/area-lists/{id}</code></a></li><li><a href="#delete_api_v1_area_lists_id"><code>DELETE /api/v1/area-lists/{id}</code></a></li><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_api_v1_net_test"><code>GET /api/v1/net-test</code></a></li><li><a href="#post_api_v1_rtt"><code>POST /api/v1/rtt</code></a></li><li><a href="#get_api_v1_prices"><code>GET /api/v1/prices</code></a></li><li><a href="#get_api_v1_books"><code>GET /api/v1/books</code></a></li><li><a href="#get_api_v1_export"><code>GET /api/v1/export</code></a></li><li><a href="#get_api_v1_area_lists"><code>GET /api/v1/area-lists</code></a></li><li><a href="#post_api_v1_area_lists"><code>POST /api/v1/area-lists</code></a></li><li><a href="#get_api_v1_area_lists_id"><code>GET /api/v1/area-lists/{id}</code></a></li><li><a href="#put_api_v1_area_lists_id"><code>PUT /api/v1/area-lists/{id}</code></a></li><li><a href="#delete_api_v1_area_lists_id"><code>DELETE /api/v1/area-lists/{id}</code></a></li><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_api_v1_roles"><code>GET /api/v1/roles</code></a></li><li><a href="#post_api_v1_roles"><code>POST /api/v1/roles</code></a></li><li><a href="#get_api_v1_roles_id"><code>GET /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id"><code>PUT /api/v1/roles/{id}</code></a></li><li><a href="#delete_api_v1_roles_id"><code>DELETE /api/v1/roles/{id}</code></a></li><li><a href="#put_api_v1_roles_id_members_device"><code>PUT /api/v1/roles/{id}/members/{device}</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_quote" data-op="dba:op/get_api_v1_quote">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/quote</code></h2>
+<p>Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, account_event, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_quote</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>op</code></td><td>query</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/address-lists.html" data-ref="dba:example/address-lists">Named address lists: what you have and what one costs</a> — List the account&#39;s named address lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 1,000 ranges plus a day of published life for each day a change extends it.</li><li><a href="/docs/examples/balance.html" data-ref="dba:example/balance">Read your balance and what it pays for</a> — Read the account&#39;s prepaid balance and this month&#39;s spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.</li><li><a href="/docs/examples/certificate-authorities.html" data-ref="dba:example/certificate-authorities">Your own certificate authorities: what you have and what they cost</a> — List the account&#39;s certificate authorities (for device client certificates that chain to your own root) with a device that holds dba:certificates:read, then price a CA&#39;s first year and its device certificates from the public quotes.</li><li><a href="/docs/examples/named-lists.html" data-ref="dba:example/named-lists">Named area and hours lists: what you have and what one costs</a> — List the account&#39;s named area and hours lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 16 KiB of body plus a day of published life for each day a change extends it.</li><li><a href="/docs/examples/quote-and-token.html" data-ref="dba:example/quote-and-token">Price a call first, then make it</a> — Quote an operation with the public quote endpoint, then exchange the credential for a 10-minute access token: the runner prices it with ?dry_run=1 and waits for your confirmation.</li><li><a href="/docs/examples/quote-table.html" data-ref="dba:example/quote-table">Price operations before you call them</a> — Ask the public quote endpoint for several operations and show the prices in micro-dollars and per thousand calls. Every billable route also takes ?dry_run=1, which the runner uses before each charge.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/quote">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_docs_feedback" data-op="dba:op/get_api_v1_docs_feedback">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/docs/feedback</code></h2>
+<p>Docs problem reports, newest first, 100 a page (?cursor= the next_cursor). Operator account only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_docs_feedback</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/docs/feedback">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_docs_feedback" data-op="dba:op/post_api_v1_docs_feedback">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/docs/feedback</code></h2>
+<p>An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_docs_feedback</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/docs/feedback">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_dpop_nonce" data-op="dba:op/post_api_v1_dpop_nonce">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dpop-nonce</code></h2>
+<p>The DPoP nonce of the presented credential&#39;s account, for clients that cannot send a request twice (dba curl, dba headers). Free. An account object that started less than a minute ago asks every proof for its nonce (401 use_dpop_nonce, with the nonce in the DPoP-Nonce header and dpop_nonce); this answers the same nonce either way.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>A device credential with a DPoP proof.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dpop_nonce</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dpop-nonce">Try it</a></p>
+</section>
 <section class="docs-op" id="get_api_v1_net_test" data-op="dba:op/get_api_v1_net_test">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/net-test</code></h2>
 <p>What devicebasedauth.org sees of this device&#39;s network (B10 N9, `dba net test`): its address, where the network places it (network: { country, region, lat, lon }, or null) and a timed round trip, and each grant&#39;s net.client checked against them (lists and DNS names looked up; webhooks and relays not asked). The first call answers 401 use_dpop_nonce with rtt.samples_left; answer it at once with a proof carrying that nonce (?samples=1–5 asks for more). Answers { address, rtt_ms, samples, grants: [{ index, actions, net, ok, reasons }] }.</p>
@@ -291,72 +334,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/roles/{id}/members/{device}">Try it</a></p>
-</section>
-<section class="docs-op" id="delete_api_v1_roles_id_members_device" data-op="dba:op/delete_api_v1_roles_id_members_device">
-<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/roles/{id}/members/{device}</code></h2>
-<p>Remove a device from a role, at once and without approval. Charges the address_list price.</p>
-<p>Requires scope <code>roles:write</code> (API key), a signed-in session, or a device credential with <code>dba:roles:write</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope roles:write (API key), a session, or a device credential with dba:roles:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#address_list">245 µ$</a> (<code>address_list</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_roles_id_members_device</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-<tr><td><code>device</code></td><td>path</td><td>yes</td><td>string</td></tr>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/roles/{id}/members/{device}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_authorizations" data-op="dba:op/get_api_v1_authorizations">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/authorizations</code></h2>
-<p>Who can do what: for each action, the devices whose live credentials from this account grant it, with their resources and the kinds of condition on the grant; and each role with its members. ?action= and ?device=dk_… narrow it.</p>
-<p>Requires scope <code>credentials:read</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:read</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:read (API key), a session, or a device credential with dba:credentials:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_authorizations</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/authorizations">Try it</a></p>
-</section>
-<section class="docs-op" id="get_status_v1_areas_id" data-op="dba:op/get_status_v1_areas_id">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/status/v1/areas/{id}</code></h2>
-<p>A published named area or hours list or role: a signed dba-areas+jwt, dba-hours+jwt (spec/lists.md §2) or dba-role+jwt (spec/roles.md), the same object status.devicebasedauth.org serves.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_status_v1_areas_id</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/areas/{id}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_status_v1_hours_id" data-op="dba:op/get_status_v1_hours_id">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/status/v1/hours/{id}</code></h2>
-<p>A published named area or hours list or role: a signed dba-areas+jwt, dba-hours+jwt (spec/lists.md §2) or dba-role+jwt (spec/roles.md), the same object status.devicebasedauth.org serves.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_status_v1_hours_id</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/hours/{id}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_status_v1_roles_id" data-op="dba:op/get_status_v1_roles_id">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/status/v1/roles/{id}</code></h2>
-<p>A published named area or hours list or role: a signed dba-areas+jwt, dba-hours+jwt (spec/lists.md §2) or dba-role+jwt (spec/roles.md), the same object status.devicebasedauth.org serves.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_status_v1_roles_id</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/roles/{id}">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

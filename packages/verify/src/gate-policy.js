@@ -67,7 +67,7 @@ export function holdToGatePolicy(entries, policy, gateOf) {
 export function gateFact(gate) {
   if (!gate) return undefined;
   const { kind, n, min_people, min_wait_s, owner_votes, exclude_owner } = gate;
-  if (kind === 'circle') return { kind, approvals: n, people: min_people ?? 0, min_wait_s: min_wait_s ?? 0, owner_votes: owner_votes === true };
+  if (kind === 'circle' || kind === 'identity') return { kind, approvals: n, people: min_people ?? 0, min_wait_s: min_wait_s ?? 0, owner_votes: owner_votes === true };
   return kind === 'group' ? { kind, approvals: n, owner_votes: exclude_owner !== true } : { kind };
 }
 

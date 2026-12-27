@@ -13,8 +13,8 @@ export function circleHelpers(getEnv) {
     const made = ok(await as('alice', 'POST', `/api/v1/circles/${gate}/invitations`, { account: member, label: member, as: kind }, { 'Idempotency-Key': operation }));
     return { ...made, token: decodeURIComponent(new URL(made.join_url).hash.slice('#circle-join/'.length)) };
   }
-  const accept = (token, auth, kind) => as(auth, 'POST', '/api/v1/circle-invitations/accept', { token, as: kind });
-  const join = async (gate, member, kind) => ok(await accept((await invite(gate, member, kind)).token, member, kind));
+  const accept = (token, auth, kind, gateKind) => as(auth, 'POST', '/api/v1/circle-invitations/accept', { token, as: kind, kind: gateKind });
+  const join = async (gate, member, kind, gateKind) => ok(await accept((await invite(gate, member, kind)).token, member, kind, gateKind));
   const activate = async gate => ok(await as('alice', 'POST', `/api/v1/gates/${gate}/activate`, {}));
 
   /** A circle of `members`, turned on. */

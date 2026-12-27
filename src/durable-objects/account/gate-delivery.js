@@ -103,7 +103,7 @@ export class AccountGateDelivery {
         try {
           await answerRequest(tx, req, { entry: a.entry, gate: a.gate, decision: a.decision, answerer: { kind: 'vendor', gate: a.gate } }, now);
           await this.audit(tx, now, a.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id: a.id, gate: a.gate, cid: req.cid, action: req.action, audience: req.audience, by: 'vendor' });
-          if (req.outcome === 'allow' && req.by_timeout) await this.auditSettled(tx, req, now, byTimeout);
+          await this.auditUnanswered(tx, req, now, byTimeout);
         } catch { /* settled meanwhile */ }
       }
     });
@@ -158,7 +158,7 @@ export class AccountGateDelivery {
       const answer = await verifyGateAnswer(tx, jws, id, now);
       await answerRequest(tx, found, { ...answer, answerer: { kind: 'webhook', gate: answer.gate } }, now);
       await this.audit(tx, now, answer.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate: answer.gate, cid: found.cid, action: found.action, audience: found.audience, by: 'webhook', ...await evidenceDigests(answer.evidence) });
-      if (found.outcome === 'allow' && found.by_timeout) await this.auditSettled(tx, found, now, byTimeout);
+      await this.auditUnanswered(tx, found, now, byTimeout);
       return found;
     });
     this.announceTimeouts(byTimeout, now);
