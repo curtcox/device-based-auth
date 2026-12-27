@@ -28,7 +28,7 @@ import { MINUTE } from '../utils/time.js';
 const FACTOR_FAILURES = 5;
 const LINK_PREFIX = 'dbag_';
 /** An approval for a grant with gates_reuse_s 0 must be used within this long. */
-const APPROVED_TTL_MS = 5 * MINUTE;
+export const APPROVED_TTL_MS = 5 * MINUTE;
 /** New gate requests per (requesting device, gate) per hour (push-fatigue guard, plan §8). */
 export const GATE_REQUESTS_PER_HOUR = 10;
 /** Seconds a caller should wait before asking again about a pending request. */
@@ -39,13 +39,16 @@ const ANSWERABLE = new Set(['sent', 'failed', 'unpaid']);
 
 export const requestKey = id => `gatereq:${id}`;
 
+/** When the last entry of a request runs out. */
+export const lastDeadline = req => Math.max(...req.entries.map(e => e.deadline));
+
 // Requests where a person waits to be let in (a sign-in, the dashboard gate, re-verifying a
 // dashboard device): the number is shown only where they wait, and approvers elsewhere type it.
 const SIGN_IN_LIKE = new Set(['sign_in', 'dashboard', 'reverify', 'recover']);
 
 /** The signed link token for one request (HMAC; it routes itself to the account). */
 async function linkToken(env, account, req) {
-  const exp = Math.ceil(Math.max(...req.entries.map(e => e.deadline)) / 1000) + 60;
+  const exp = Math.ceil(lastDeadline(req) / 1000) + 60;
   return signToken(LINK_PREFIX, { a: account, r: req.id, exp }, env.TOKEN_SIGNING_KEY);
 }
 
@@ -93,7 +96,7 @@ function entryOutcome(entry, now, failOpen = true) {
  */
 export function requestUntil(req) {
   if (req.outcome === 'allow') return req.approved_until;
-  const last = Math.max(...req.entries.map(e => e.deadline));
+  const last = lastDeadline(req);
   return req.outcome ? last : last + APPROVED_TTL_MS;
 }
 
@@ -166,12 +169,21 @@ export async function findRequest(tx, subject, now) {
   return null;
 }
 
+/** What tells an extra requirement's request (extra-gates.js) from the grant's own. */
+export const extraSignature = requirement => `extra:${JSON.stringify(requirement)}`;
+
+/** Every live extra request for this subject, whoever's question opened it. */
+export async function liveExtras(tx, subject, now) {
+  return [...(await tx.list({ prefix: 'gatereq:' })).values()].filter(req => req.extra && requestUntil(req) > now && req.key === requestKeyFor({ ...subject, signature: extraSignature(req.extra) }));
+}
+
 /**
  * Build a new request for a candidate grant's gates. `delivery(gate)` says whether DBA could
  * reach the gate ('sent' or 'failed'); `paid` false marks every gate 'unpaid' (DBA sends nothing,
  * plan §2: an entry then waits for its timeout).
  */
-export function newRequest({ cred, purpose = 'authorize', cid, action, resource, audience, requester, http = null, change = null, candidate, gates, now, delivery }) {
+export function newRequest({ cred, purpose = 'authorize', cid, action, resource, audience, requester, http = null, change = null, extra = null, payer = null, candidate, gates, now, delivery }) {
+  const signature = extra ? extraSignature(extra) : gateSignature(candidate);
   const entries = candidate.gates.map(original => {
     const minWait = Math.max(original.min_wait_s || 0, ...original.any.map(id => gates.get(id)?.kind === 'circle' ? gates.get(id).min_wait_s : 0));
     const circle = original.any.some(id => gates.get(id)?.kind === 'circle');
@@ -195,9 +207,9 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
   });
   return {
     id: randomId('gtr', 16), purpose, step_up: !!candidate.step_up, cid: cid ?? null, device_id: cred.device_id ?? null, device_name: cred.device?.name ?? null,
-    action, resource: resource ?? null, audience, signature: gateSignature(candidate), fail_open: candidate.fail_open !== false,
-    key: requestKeyFor({ purpose, cid, action, resource, audience, requester, http, signature: gateSignature(candidate) }),
-    ...(http ? { http } : {}), ...(change ? { change } : {}),
+    action, resource: resource ?? null, audience, signature, fail_open: candidate.fail_open !== false,
+    key: requestKeyFor({ purpose, cid, action, resource, audience, requester, http, signature }),
+    ...(http ? { http } : {}), ...(change ? { change } : {}), ...(extra ? { extra, payer } : {}),
     reuse_s: entries.some(e => e.gates.some(g => g.kind === 'circle')) ? 0 : candidate.gates_reuse_s || 0, entries, number: String(10 + Math.floor(Math.random() * 90)), created_at: now, outcome: null,
     // Security-key answers sign a challenge made from the request, entry, decision and this salt.
     salt: b64u(crypto.getRandomValues(new Uint8Array(16)))
@@ -213,7 +225,7 @@ export function contactedGates(req) {
 export function visibleRequest(req, now) {
   return {
     id: req.id, purpose: req.purpose, cid: req.cid, device_id: req.device_id, device_name: req.device_name,
-    audience: req.audience, action: req.action, resource: req.resource, created_at: req.created_at, ...(req.http ? { http: req.http } : {}), ...(req.change ? { change: req.change } : {}),
+    audience: req.audience, action: req.action, resource: req.resource, created_at: req.created_at, ...(req.http ? { http: req.http } : {}), ...(req.change ? { change: req.change } : {}), ...(req.extra ? { extra: true } : {}),
     // A sign-in's number is shown only where the sign-in waits; approvers type it (number matching).
     ...(SIGN_IN_LIKE.has(req.purpose) ? {} : { number: req.number }),
     status: req.outcome === 'allow' ? 'allowed' : req.outcome === 'deny' ? 'denied' : 'pending',

@@ -487,13 +487,46 @@ An allowed decision for a gated grant has `gates`, one item per gate entry in th
 | `against` | Where refusals are votes (`on_deny: "vote"`): how many voted against, never who. |
 | `opened_at`, `settled_at` | When the request opened and when all its entries had passed, in Unix seconds. |
 | `evidence` | What a webhook gate stated about the request: 1–2 compact JWS, as it sent them ([events.md §6](events.md#6-gate-requests-webhook-gates)). Check them with a key you already trust. |
-| `requirement` | `{ "policy": n }`: the entry meets requirement `n`, counted from 0, of the audience's gate policy (evaluation.md §3.8). Absent on an entry the policy did not need. |
+| `requirement` | `{ "policy": n }`: the entry meets requirement `n`, counted from 0, of the audience's gate policy (evaluation.md §3.8). `{ "extra": n }`: of the site's `extra_gates` (below), or `null` for one of an earlier question. An entry may have both. Absent on an entry neither needed. |
 
 Only the site that asked gets this, in that answer. It never has a gate's label, contact details,
 who was asked and did not answer, or a pending change. Tokens and confirmations are kept and passed
 on, so they have the short form only. `by_timeout: true` beside it means an entry passed because
 nobody answered. A verifier passes these members on as they came, and a reader ignores members it
 does not know.
+
+### More proof for one request
+
+A site that finds one request unusual can ask for more than the grant and its policy do:
+
+```json
+{ "audience": "example.org", "action": "example:records:delete", "…": "…",
+  "extra_gates": [ { "kinds": ["circle"], "approvals": 2, "people": 1 } ] }
+```
+
+`extra_gates` lists one or two requirements in the form of a policy's `all` (evaluation.md §3.8), with
+no kind in both. The site names kinds and numbers, since it does not know the account's gates.
+
+- **They only add.** A requirement that an entry of the grant meets adds nothing, except where the
+  grant's approval may be reused (`gates_reuse_s`): that one was not given for this request. For each
+  other one devicebasedauth.org opens a gate request to up to five of the account's gates that meet
+  it, waiting 300 seconds (or the longest wait they ask for), and denied by silence. The device that
+  asks is never one of them.
+- **None that meets it:** `code: "extra_gate_missing"` with `missing`, the indexes in `extra_gates`, and
+  nobody is asked. The site then knows that the account has no such gate.
+- **Nothing under way changes.** These are requests of their own beside the grant's: its approval,
+  wait and deadline stay as they are, and an approval that came first is kept until the others can
+  arrive. `gate_request` is the first still waiting and `gate_requests` lists them all; the use is
+  allowed once all have allowed, and then all are spent.
+- **They stand.** Asking again without `extra_gates`, for the same credential, action, resource and
+  body, does not drop what an earlier question added, until that request ends.
+- **The site pays** for the gates and invitations it adds; the account for its own. A site that
+  cannot pay gets a 402 and nobody is asked in its name. The limit of 10 requests an hour for each
+  device and gate counts both.
+- **The answer repeats `extra_gates`** as applied. A verifier that asked and does not find them in an
+  allow treats it as refused (`extra_gates_ignored`): that service does not know them.
+
+`extra_gates` must be the site's own words, never copied from what the device sent.
 
 ## 9. Confirmations
 

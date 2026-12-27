@@ -325,6 +325,23 @@ class VerifierTest(unittest.TestCase):
         result = broke.verify_online(request, action="hashbin:content:write")
         self.assertEqual((result["allow"], result["status"], result["code"]), (False, 503, "insufficient_balance"))
 
+    def test_verify_online_extra_gates(self):
+        extra = [{"kinds": ["circle"], "approvals": 2}]
+        sent = []
+
+        def ask(answer):
+            def fetch(url, **kw):
+                sent.append(json.loads(kw["body"]))
+                return FetchResponse(200, json.dumps(answer).encode())
+            return create_verifier("hashbin.org", fetch=fetch, now=self.clock, online_api_key="k").verify_online(self.request(), action="hashbin:content:write", extra_gates=extra)
+
+        self.assertTrue(ask({"allow": True, "extra_gates": extra})["allow"])
+        self.assertEqual(sent[0]["extra_gates"], extra)
+        # A service that does not know extra_gates allows without them, and does not repeat them.
+        ignored = ask({"allow": True})
+        self.assertEqual((ignored["allow"], ignored["status"], ignored["code"]), (False, 503, "extra_gates_ignored"))
+        self.assertEqual(ask({"allow": False, "code": "extra_gate_missing", "missing": [0]})["code"], "extra_gate_missing")
+
 
 if __name__ == "__main__":
     unittest.main()

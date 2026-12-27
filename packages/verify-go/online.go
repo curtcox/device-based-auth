@@ -22,6 +22,11 @@ type OnlineDecision struct {
 	StepUp          json.RawMessage `json:"step_up,omitempty"` // present when owner approval is pending
 	// GateRequest is what the caller waits for while gates decide: {id, retry_after, deadline}.
 	GateRequest json.RawMessage `json:"gate_request,omitempty"`
+	// GateRequests is every request still waiting, when Check.ExtraGates or an earlier use of it added some.
+	GateRequests json.RawMessage `json:"gate_requests,omitempty"`
+	// ExtraGates is the extra proof the issuer applied; Missing, those no gate of the account can give.
+	ExtraGates []ExtraGate `json:"extra_gates,omitempty"`
+	Missing    []int       `json:"missing,omitempty"`
 	// GateRequirement is the first requirement of the audience's gate policy that the grant does not meet.
 	GateRequirement *int `json:"gate_requirement,omitempty"`
 	// Gates is how each gate entry of an allowed decision passed (spec/credential.md §8), as sent.
@@ -60,8 +65,9 @@ func (v *Verifier) VerifyOnline(r *http.Request, check Check) (*OnlineDecision, 
 		Audience   string         `json:"audience"`
 		Action     string         `json:"action"`
 		Resource   string         `json:"resource,omitempty"`
+		ExtraGates []ExtraGate    `json:"extra_gates,omitempty"`
 		Context    map[string]any `json:"context"`
-	}{found.Credential, found.Proof, requestInfo{r.Method, v.requestURL(r), check.BodySHA256}, v.opts.Audience, check.Action, check.Resource, onlineContext(network)})
+	}{found.Credential, found.Proof, requestInfo{r.Method, v.requestURL(r), check.BodySHA256}, v.opts.Audience, check.Action, check.Resource, check.ExtraGates, onlineContext(network)})
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +75,12 @@ func (v *Verifier) VerifyOnline(r *http.Request, check Check) (*OnlineDecision, 
 	if err != nil {
 		return nil, err
 	}
-	return v.askIssuer(req)
+	d, err := v.askIssuer(req)
+	if err == nil && d.Allow && len(d.ExtraGates) != len(check.ExtraGates) {
+		// An issuer that does not know extra_gates would allow without asking for them.
+		return &OnlineDecision{Status: 503, Code: "extra_gates_ignored", Message: "the issuer did not say that it applied extra_gates", Reasons: []string{}}, nil
+	}
+	return d, err
 }
 
 // askIssuer sends a question to POST /api/v1/authorize with the API key and reads the decision.

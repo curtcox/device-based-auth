@@ -364,8 +364,8 @@ action policy is met by one gate entry (evaluation.md §3.8), so it cannot ask f
     The signed receipt comes from P2PMFA (`^identity-receipt` there); its spec says today's signed yes is not a gate answer, so this needs the new format.
   - [x] Signed evidence in a webhook gate's answer, for proof of place ^mp-gate-evidence needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
     evidence in a webhook answer, dba-gate-evidence+jwt; spec/events.md §6; verifyGateEvidence; src/gate-evidence.test.js; gates.webhook.evidence
-  - [/] Let a site ask for more proof on one request ^mp-extra-gates needs:js,tests,docs after:mp-plan,mp-policy-all who:claude
-    A site that finds a request unusual should be able to name extra entries for that one decision at `POST /api/v1/authorize`. It can only add to the credential's and the policy's gates, never replace them; a wait or approval already under way is not reset or shortened. A gate the account lacks refuses with a code that says which.
+  - [x] Let a site ask for more proof on one request ^mp-extra-gates needs:js,tests,docs after:mp-plan,mp-policy-all who:claude done:2026-12-27
+    POST /api/v1/authorize takes extra_gates, which only add; each is a request of its own, paid by the site that asks; the three verifiers refuse an allow that does not echo them. src/extra-gates.test.js and conformance case gates.extra; unit, stack, 255 browser, Go and Python tests pass
   - [ ] Tests of the ways round it ^mp-abuse-tests needs:js,tests after:mp-votes,mp-owner-vote,mp-agent-members,mp-policy-all,mp-identity-gate,mp-extra-gates
     Two accounts under one owner; one approver answering twice; replaying an answer on a changed request; a taken-over owner account rewriting a circle; the approvers out of reach; an agent talked into approving by text in the request.
   - [x] Answer the six questions of the multi-party plan (todo/multi_party.md §11), or let its assumed answers stand ^mp-answers who:curt needs:decide done:2026-12-25

@@ -66,7 +66,8 @@ export class AccountGates {
       // Gates that reach someone else (a webhook, a vendor, a group) still cost what they cost.
       const free = kind => subject.purpose === 'confirm' && isLedgerOnly(cred.aud) && (kind === undefined || kind === 'owner' || kind === 'dba-device' || FACTOR_KINDS.includes(kind));
       const amount = contacted.reduce((sum, id) => sum + (free(gates.get(id)?.kind) ? 0 : priceOf(gates.get(id)?.kind)), 0);
-      try { await charge(tx, { kind: 'gate', amount, aggregate: true }, now); }
+      if (req.payer) req.owed = amount; // paid by the site that asked for more, once this commits
+      else try { await charge(tx, { kind: 'gate', amount, aggregate: true }, now); }
       catch (error) {
         if (!this.softRefusal(error)) throw error;
         markUnpaid(req);

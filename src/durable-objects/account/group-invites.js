@@ -8,6 +8,7 @@ import { gateKey } from '../gates.js';
 import { circleConsentKey, mayApprove } from '../circle-gates.js';
 import { countsVotes } from '../circle-votes.js';
 import { answerRequest, liveRequest, requestKey, visibleRequest } from '../gate-requests.js';
+import { chargePayer } from './extra-gates.js';
 import { HOUR } from '../../utils/time.js';
 
 /**
@@ -55,7 +56,7 @@ export class AccountGroupInvites {
       const eligible = sample(await this.groupEligible(gate, account, now), GROUP_INVITE_LIMITS.fanout);
       // Each invite is paid for before it is sent (group_invite); a balance short of all of them
       // sends as many as it pays for, and none leaves the entry to its timeout (todo/group_gate.md §7).
-      const paid = eligible.length ? await this.chargeInvites(eligible.length, gate.id, req.id) : 0;
+      const paid = eligible.length ? await this.chargeInvites(eligible.length, gate.id, req, account) : 0;
       if (eligible.length && !paid) { results.push({ entry, gate: gateId, invitees: [], reason: 'unpaid' }); continue; }
       const chosen = eligible.slice(0, paid);
       const e = req.entries[entry];
@@ -87,8 +88,13 @@ export class AccountGroupInvites {
   }
 
   /** Charge for up to `count` invites; returns how many were paid for. */
-  async chargeInvites(count, gate, request) {
+  async chargeInvites(count, gate, { id: request, payer }, account) {
     const each = price('group_invite');
+    if (payer) {
+      // The site that asked for more proof pays for all of them, or nobody is asked.
+      const item = { kind: 'group_invite', amount: count * each, aggregate: true, detail: { gate, request, invites: count } };
+      return chargePayer(this, payer, account, item, Date.now()).then(() => count, error => { if (error.status === 402) return 0; throw error; });
+    }
     return this.tx(async tx => {
       const now = Date.now();
       const affordable = Math.min(count, Math.floor((await readBalance(tx, now)).balance_microdollars / each));

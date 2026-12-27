@@ -225,10 +225,11 @@ answer to one never counts for the other.
 - They only **add** to the grant's and the policy's entries. A requirement that an entry of the grant already
   meets adds nothing; for each other one DBA adds an entry of up to 5 of the account's gates that meet it.
   None: the decision is refused with `extra_gate_missing` and `missing: [index]`, and nobody is asked.
-- **Nothing under way is reset.** Extra entries join the request already waiting for the same thing, with
-  their own deadline; approvals, waits and deadlines stay. Once added they stay for the life of that request,
-  so asking again without them does not drop them. When the first request has settled, the extra entries open
-  a request of their own, and the earlier approval is spent only when both allow.
+- **Nothing under way is reset.** Each extra requirement is a gate request of its own beside the grant's, with
+  its own deadline (as built; joining the waiting request would have given one request two payers). Approvals,
+  waits and deadlines stay, an approval that came first is kept until the others can arrive, and all are spent
+  only when all allow. Once added they stand for the life of that request, so asking again without them does
+  not drop them.
 - `extra_gates` must be the site's own words, never copied from what the device sent. `verifyOnline(request, {
   extraGates })` takes it from code.
 - **Who pays:** the site. The account's owner agreed to the gates in its grants, not to what a site adds, and

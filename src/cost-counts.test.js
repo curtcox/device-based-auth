@@ -186,6 +186,22 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     withinSum(['decision', 'gate'], await measured(async () => { const r = await ask('hashbin:content:delete'); h.t += 11 * 60000; return r; }), later(0, 2));
   });
 
+  it('decision with extra gates, paid by the site that asks for them (^mp-extra-gates)', async () => {
+    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'v', scopes: ['authorize'] } })).body.secret;
+    const device = await newDevice();
+    const credential = (await enroll(env, 'alice', device, { grants: [{ actions: ['hashbin:content:write'], limits: { uses: { count: 5, per: 'day' } } }] })).approve.body.credential;
+    const url = 'https://hashbin.org/api/content';
+    const ask = async () => call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key}`, body: { credential, proof: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential }), request: { method: 'POST', url }, audience: 'hashbin.org', action: 'hashbin:content:write', extra_gates: [{ kinds: ['owner'] }] } });
+    // Two decisions (the question, and the use that spends the approval) and the gate with its answer.
+    const got = await measured(async () => {
+      const { id } = (await ask()).body.gate_request;
+      await call(env, 'POST', `/api/v1/gate-requests/${id}/answer`, { auth: 'alice', body: { gate: 'owner', decision: 'allow' } });
+      return ask();
+    });
+    expect(got.result.body.allow).toBe(true);
+    withinSum(['decision', 'decision', 'gate'], got, later(0, 4));
+  });
+
   it('decision with an organisation requirement (VX7)', async () => {
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'v', scopes: ['authorize'] } })).body.secret;
     const gh = { provider: 'github', subject: '583231' };

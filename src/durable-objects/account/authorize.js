@@ -3,7 +3,8 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { MESSAGE_REPLAY_TTL } from '../../../packages/verify/src/message.js';
 import { periodSeconds, actionNamespace } from '../../../packages/verify/src/grants.js';
 import { ACR, loadGates, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
-import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, requestKey } from '../gate-requests.js';
+import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, lastDeadline } from '../gate-requests.js';
+import { dropRequests, extraProof, keepApprovals, openExtras, payForExtras } from './extra-gates.js';
 import { decisionGates, howPassed } from '../how-passed.js';
 import { PAGE } from './shared.js';
 import { prepareServiceCircle, serviceCircleKey, visibleServiceCircle } from '../service-circles.js';
@@ -12,14 +13,15 @@ import { PROOF_MEMORY_S } from '../../utils/limits.js';
 
 const pad = n => String(n).padStart(15, '0');
 const deny = (code, reasons = [code]) => ({ allow: false, code, reasons });
-const lastDeadline = req => Math.max(...req.entries.map(e => e.deadline));
 
 // A grant's `step_up` is the owner gate under its older name, with its own codes.
 const gateCode = (candidate, state) => candidate.step_up ? (state === 'denied' ? 'step_up_denied' : 'step_up_required') : `gate_${state}`;
 const PENDING_TO_DENIED = { gate_pending: 'gate_denied', step_up_required: 'step_up_denied' };
 
-function allow({ candidate, approval, met }) {
-  return { allow: true, code: 'ok', grant_index: candidate.index, reasons: [], ...(approval ? { gates: decisionGates(approval, met), by_timeout: approval.by_timeout } : {}) };
+function allow({ candidate, approval, met, extras = [], held = {} }) {
+  const gates = approval ? decisionGates(approval, met).map((item, i) => i in held ? { ...item, requirement: { ...item.requirement, extra: held[i] } } : item) : [];
+  for (const { req, index } of extras) gates.push(...decisionGates(req).map(item => ({ ...item, requirement: { extra: index } })));
+  return { allow: true, code: 'ok', grant_index: candidate.index, reasons: [], ...(gates.length ? { gates, by_timeout: !!approval?.by_timeout } : {}) };
 }
 
 /** Why the credential itself may not be used, or null. */
@@ -122,7 +124,7 @@ export class AccountAuthorize {
     let after = null; let seen = false;
     const forget = () => { if (seen) this.proofs.delete(proof); seen = false; };
     const decision = await this.tx(async tx => {
-      after = { asked: null, byTimeout: [] };
+      after = { asked: null, extras: [], byTimeout: [] };
       // A pass that AccountDO.tx runs again (after renewing the tally lease) is the same request:
       // forget the proof the earlier pass recorded, or it would look replayed.
       forget();
@@ -139,13 +141,19 @@ export class AccountAuthorize {
       if (!spent) forget();
       if (cred) await tx.put(`decision:${cid}:${pad(now)}:${randomId('d', 6)}`, decisionRow(request, decision, spent ? proof : null, now));
       const alarm = await tx.getAlarm();
-      const wake = after.asked ? lastDeadline(after.asked) + MINUTE : now + DAY;
+      const asked = [after.asked, ...after.extras].filter(Boolean);
+      const wake = asked.length ? Math.max(...asked.map(lastDeadline)) + MINUTE : now + DAY;
       if (!alarm || alarm > wake) await tx.setAlarm(wake);
       return decision;
     });
-    if (after.asked) await this.announceGateRequest(after.asked, now, account);
-    if (after.asked && account) this.deliverAsync(after.asked, account);
+    // The account's own request goes out whether or not the site can pay for what it added.
+    const unpaid = after.extras.length ? await payForExtras(this, after.extras, account, now).then(() => null, error => error) : null;
+    for (const asked of [after.asked, ...(unpaid ? [] : after.extras)].filter(Boolean)) {
+      await this.announceGateRequest(asked, now, account);
+      if (account) this.deliverAsync(asked, account);
+    }
     this.announceTimeouts(after.byTimeout, now);
+    if (unpaid) throw unpaid;
     return decision;
   }
 
@@ -157,11 +165,12 @@ export class AccountAuthorize {
     const subject = { cid, action, resource, audience, ...(http ? { http } : {}) };
     const attempt = { tx, cred, request, subject, after, now };
 
-    const { chosen, needed, denied, reasons, gate_requirement } = await this.tryCandidates(attempt, candidates);
+    const { chosen, needed, denied, reasons, gate_requirement, missing } = await this.tryCandidates(attempt, candidates);
     let decision;
     if (chosen) decision = allow(chosen);
     else if (needed) decision = await this.askForGates(attempt, needed, reasons, account);
     else if (denied) decision = { ...deny(reasons.includes('by_timeout_refused') ? 'by_timeout_refused' : gateCode(denied.candidate, 'denied'), reasons), gate_request: { id: denied.req.id } };
+    else if (missing) decision = { ...deny('extra_gate_missing', reasons), missing };
     else decision = { ...deny('forbidden', reasons.length ? reasons : ['no_grant_matched']), ...(gate_requirement === undefined ? {} : { gate_requirement }) };
 
     if (decision.allow && sign_in) decision = await signInWith(tx, sign_in, { decision, approval: chosen.approval }, now);
@@ -174,24 +183,25 @@ export class AccountAuthorize {
 
   /** The first candidate that passes (`chosen`), else the first waiting for gates and the first denied, with every reason. */
   async tryCandidates(attempt, candidates) {
-    const reasons = []; let needed = null; let denied = null; let gate_requirement;
+    const reasons = []; let needed = null; let denied = null; let gate_requirement; let missing;
     for (const candidate of candidates) {
       const tried = await this.tryCandidate(attempt, candidate);
       if (!tried.reason) return { chosen: tried, needed, denied, reasons };
       reasons.push(tried.reason);
-      gate_requirement ??= tried.gate_requirement;
+      gate_requirement ??= tried.gate_requirement; missing ??= tried.missing;
       if (tried.waiting) needed ||= tried;
       if (tried.denied) denied ||= tried;
     }
-    return { chosen: null, needed, denied, reasons, gate_requirement };
+    return { chosen: null, needed, denied, reasons, gate_requirement, missing };
   }
 
   /**
    * One candidate grant against the account's records. Passing spends its use and its approval;
    * otherwise `reason` says why not, with the gate request (`req`) it is `waiting` for (none yet
-   * when it must be opened) or was `denied` by.
+   * when it must be opened) or was `denied` by, and the `extras` the site asked for (extra-gates.js).
    */
-  async tryCandidate({ tx, cred, request, subject, after, now }, candidate) {
+  async tryCandidate(attempt, candidate) {
+    const { tx, cred, request, now } = attempt;
     // Check both before spending either, so a grant that is out of uses does not burn the
     // owner's approval (nor a refusal count as a use).
     const usage = candidate.uses ? await usageLeft(tx, cred, candidate, request.token_namespace, now) : {};
@@ -203,42 +213,64 @@ export class AccountAuthorize {
     const policy = request.gate_policy;
     const held = policy?.require ? meetsPolicy(candidate.gates, policy, await loadGates(tx, (candidate.gates || []).flatMap(e => e.any))) : {};
     if (held.unmet !== undefined) return { reason: 'gate_required', gate_requirement: held.unmet };
-    let approval = null;
-    if (candidate.gates) {
-      const signature = gateSignature(candidate);
-      const req = await findRequest(tx, { purpose: 'authorize', ...subject, signature }, now);
-      if (req) await this.refreshed(tx, req, now, after.byTimeout);
-      if (req?.outcome === 'deny') return { reason: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : gateCode(candidate, 'denied'), denied: true, candidate, req };
-      if (req?.outcome !== 'allow') return { reason: gateCode(candidate, 'pending'), waiting: true, candidate, req };
-      approval = req;
-      // A spent approval is deleted (the same single write as marking it used); one that covers
-      // repeated uses (gates_reuse_s) stays until it runs out.
-      if (!approval.reuse_s) await tx.delete(requestKey(approval.id));
-    }
+    const asked = await this.askedGates(attempt, candidate);
+    if (asked.reason) return asked;
+    // A spent approval is deleted (the same single write as marking it used); one that covers
+    // repeated uses (gates_reuse_s) stays until it runs out.
+    await dropRequests(tx, [asked.req, ...asked.extras.map(e => e.req)].filter(req => req && !req.reuse_s));
     if (usage.key) await tx.put(usage.key, usage.used + 1);
-    return { candidate, approval, met: held.met };
+    return { candidate, approval: asked.req ?? null, met: held.met, extras: asked.extras, held: asked.held };
+  }
+
+  /** Where the candidate's own gates (`req`) and the site's `extras` stand; without a `reason` all of them allow. */
+  async askedGates(attempt, candidate) {
+    const { tx, subject, after, now } = attempt;
+    const req = candidate.gates ? await findRequest(tx, { purpose: 'authorize', ...subject, signature: gateSignature(candidate) }, now) : undefined;
+    if (req) await this.refreshed(tx, req, now, after.byTimeout);
+    if (req?.outcome === 'deny') return { reason: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : gateCode(candidate, 'denied'), denied: true, candidate, req };
+    const { extras, held, missing } = await extraProof(this, attempt, candidate);
+    const refused = extras.find(e => e.req?.outcome === 'deny');
+    if (refused) return { reason: 'gate_denied', denied: true, candidate: { ...candidate, step_up: false }, req: refused.req };
+    if (missing.length) return { reason: 'extra_gate_missing', missing };
+    const own = !!candidate.gates && req?.outcome !== 'allow';
+    if (own) return { reason: gateCode(candidate, 'pending'), waiting: true, candidate, req, extras };
+    if (extras.some(e => e.req?.outcome !== 'allow')) return { reason: 'gate_pending', waiting: true, candidate: { ...candidate, step_up: false }, req, extras };
+    return { req, extras, held };
   }
 
   /**
    * The answer while a gate decides. Asking again while a request waits reuses it: one request
    * (and one notice) per thing to approve, however often the site retries.
    */
-  async askForGates({ tx, cred, subject, after, now }, { candidate, req: waiting }, reasons, account) {
+  async askForGates(attempt, { candidate, req: waiting, extras }, reasons, account) {
+    const { tx, cred, subject, after, now } = attempt;
+    const opened = await openExtras(this, attempt, extras);
+    if (!opened) return deny('gate_rate_limited');
     let req = waiting;
-    if (!req) {
+    if (!req && candidate.gates) {
       req = await this.openGateRequest(tx, cred, subject, candidate, now);
-      if (req.rate_limited) return deny('gate_rate_limited');
+      if (req.rate_limited) { await dropRequests(tx, opened); return deny('gate_rate_limited'); }
       // A request with no gate left to answer (all deleted) denies at once.
       await this.refreshed(tx, req, now, after.byTimeout);
-      if (req.outcome === 'deny') return { ...deny(gateCode(candidate, 'denied'), reasons.map(r => PENDING_TO_DENIED[r] ?? r)), gate_request: { id: req.id } };
+      if (req.outcome === 'deny') {
+        await dropRequests(tx, opened);
+        return { ...deny(gateCode(candidate, 'denied'), reasons.map(r => PENDING_TO_DENIED[r] ?? r)), gate_request: { id: req.id } };
+      }
       after.asked = req;
     }
-    const deadline = lastDeadline(req);
+    after.extras = opened;
+    const all = [req, ...extras.map(e => e.req)].filter(Boolean);
+    if (extras.length) await keepApprovals(tx, all);
+    const requests = await Promise.all(all.filter(r => !r.outcome).map(r => this.pendingRequest(r, account)));
     return {
-      ...deny(gateCode(candidate, 'pending'), reasons),
-      gate_request: { id: req.id, retry_after: RETRY_AFTER_S, deadline: Math.ceil(deadline / 1000), ...(account && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) },
-      ...(candidate.step_up ? { step_up: { id: req.id, expires_in: Math.max(1, Math.ceil((deadline - now) / 1000)) } } : {})
+      ...deny(gateCode(candidate, 'pending'), reasons), gate_request: requests[0], ...(extras.length ? { gate_requests: requests } : {}),
+      ...(candidate.step_up ? { step_up: { id: req.id, expires_in: Math.max(1, Math.ceil((lastDeadline(req) - now) / 1000)) } } : {})
     };
+  }
+
+  /** What the caller needs to wait for a gate request. */
+  async pendingRequest(req, account) {
+    return { id: req.id, retry_after: RETRY_AFTER_S, deadline: Math.ceil(lastDeadline(req) / 1000), ...(account && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) };
   }
 
   async op_decisions({ cid, limit = PAGE }) {

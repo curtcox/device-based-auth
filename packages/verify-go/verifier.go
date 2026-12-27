@@ -591,6 +591,19 @@ type Check struct {
 	// BodySHA256 (base64url SHA-256 of the body) binds VerifyOnline's gate request to this exact
 	// request; webhook gates are told it.
 	BodySHA256 string
+	// ExtraGates (one or two) asks for more proof of this one request from VerifyOnline
+	// (spec/credential.md §8). Write it in your code; never take it from what the device sent.
+	ExtraGates []ExtraGate
+}
+
+// ExtraGate is a requirement of Check.ExtraGates, in the form of an audience policy's "all"
+// (spec/evaluation.md §3.8).
+type ExtraGate struct {
+	Kinds      []string `json:"kinds"`
+	Approvals  int      `json:"approvals,omitempty"`
+	People     int      `json:"people,omitempty"`
+	MinWaitS   int      `json:"min_wait_s,omitempty"`
+	OthersOnly bool     `json:"others_only,omitempty"`
 }
 
 // Decision is the outcome of VerifyRequest or Decide.

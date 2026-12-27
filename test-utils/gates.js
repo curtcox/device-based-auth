@@ -37,7 +37,7 @@ export function gateHelpers(getEnv) {
     const credential = issued.body.credential;
     const url = 'https://hashbin.org/api/content';
     // `bodySha256` binds the decision (and any gate request) to that body (FK3).
-    const ask = async (action = 'hashbin:content:delete', resource, bodySha256) => (await call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key}`, body: { credential, proof: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential }), request: { method: 'POST', url, ...(bodySha256 ? { body_sha256: bodySha256 } : {}) }, audience: 'hashbin.org', action, resource } })).body;
+    const ask = async (action = 'hashbin:content:delete', resource, bodySha256, extra_gates) => (await call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key}`, body: { credential, proof: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential }), request: { method: 'POST', url, ...(bodySha256 ? { body_sha256: bodySha256 } : {}) }, audience: 'hashbin.org', action, resource, extra_gates } })).body;
     return { ask, credential, device, deviceId: inspectCredential(credential).payload.sub };
   }
 

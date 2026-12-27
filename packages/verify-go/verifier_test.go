@@ -627,6 +627,33 @@ func TestVerifyOnline(t *testing.T) {
 	}
 }
 
+func TestVerifyOnlineExtraGates(t *testing.T) {
+	env := newTestEnv(t)
+	v := env.verifier(func(o *Options) { o.OnlineAPIKey = "test-key" })
+	cred := env.credential(writeGrant, 4, CredentialTyp)
+	ask := func(answer string) *OnlineDecision {
+		env.fetcher.set(DefaultIssuer+"/api/v1/authorize", 200, answer)
+		d, err := v.VerifyOnline(deviceRequest(cred, env.proof("POST", testURL, cred, nil)), Check{Action: "hashbin:content:write", ExtraGates: []ExtraGate{{Kinds: []string{"circle"}, Approvals: 2}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	if d := ask(`{"allow":true,"code":"ok","extra_gates":[{"kinds":["circle"],"approvals":2}],"gates":[{"kind":"circle"}]}`); !d.Allow || string(d.Gates) != `[{"kind":"circle"}]` {
+		t.Fatalf("applied: %+v", d)
+	}
+	if !strings.Contains(env.fetcher.lastBody, `"extra_gates":[{"kinds":["circle"],"approvals":2}]`) {
+		t.Errorf("sent %s", env.fetcher.lastBody)
+	}
+	// A service that does not know extra_gates allows without them, and does not repeat them.
+	if d := ask(`{"allow":true,"code":"ok"}`); d.Allow || d.Status != 503 || d.Code != "extra_gates_ignored" {
+		t.Fatalf("ignored: %+v", d)
+	}
+	if d := ask(`{"allow":false,"code":"extra_gate_missing","missing":[0]}`); d.Allow || d.Status != 403 || len(d.Missing) != 1 {
+		t.Fatalf("missing: %+v", d)
+	}
+}
+
 func TestReplayCache(t *testing.T) {
 	c := NewReplayCache(10, 2)
 	if !c.Check("a", 100) || c.Check("a", 105) {

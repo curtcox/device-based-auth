@@ -17,15 +17,16 @@ const reaches = (wanted, has) => wanted === undefined || (Number.isSafeInteger(w
 const readable = requirement => isObject(requirement) && Array.isArray(requirement.kinds) && Object.keys(requirement).every(key => REQUIREMENT_KEYS.has(key)) &&
   (requirement.others_only === undefined || typeof requirement.others_only === 'boolean');
 
-function gateMeets(gate, entry, wanted) {
-  return typeof gate?.kind === 'string' && wanted.kinds.includes(gate.kind) &&
+/** Does one gate, asked in `entry`, meet a requirement of a policy's `all`? An unreadable requirement is met by nothing. */
+export function gateMeetsRequirement(gate, entry, wanted) {
+  return readable(wanted) && typeof gate?.kind === 'string' && wanted.kinds.includes(gate.kind) &&
     reaches(wanted.approvals, count(gate.approvals, 1)) && reaches(wanted.people, count(gate.people, 0)) &&
     reaches(wanted.min_wait_s, Math.max(count(entry.min_wait_s, 0), count(gate.min_wait_s, 0))) &&
     (wanted.others_only !== true || gate.owner_votes === false);
 }
 
 /** Every gate of an entry must do, since any of them may be the one that answers. */
-const entryMeets = (entry, wanted, gateOf) => readable(wanted) && entry.any.every(id => gateMeets(gateOf(id), entry, wanted));
+const entryMeets = (entry, wanted, gateOf) => entry.any.every(id => gateMeetsRequirement(gateOf(id), entry, wanted));
 
 /** Could one gate answer both? Then they are one approval, whatever their number. */
 const overlap = (a, b) => a.any.some(id => b.any.includes(id));
