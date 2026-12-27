@@ -8,19 +8,18 @@ import { randomId, derivedId } from '../utils/ids.js';
 import { price } from '../utils/pricing.js';
 import { validateGrants, actionNamespace, grantsNarrow, isNarrowing, grantsNeedVersion2, GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { jwkThumbprint, publicJwk, verifyJws, decodeJws, sha256b64u } from '../../packages/verify/src/jose.js';
-import { signCredential, signAccessToken } from '../../packages/verify/src/issuer.js';
+import { signCredential } from '../../packages/verify/src/issuer.js';
 import { inspectCredential } from '../../packages/verify/src/credential.js';
 import { requestedSubjects } from '../../packages/verify/src/subjects.js';
 import { activeSigner, issuerName, statusUri } from './issuer.js';
 import { subjectClaimsFor } from './identities.js';
 import { cleanRelay } from './relays.js';
 import { homeLink, checkHomeRules, recordHeld, renewHeld } from './home-links.js';
-import { MINUTE, DAY_SECONDS } from '../utils/time.js';
+import { DAY_SECONDS } from '../utils/time.js';
 
 const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'workload', 'other'];
 const KEY_PROTECTION = ['webcrypto-nonextractable', 'secure-enclave', 'android-keystore', 'tpm', 'os-keychain', 'software'];
 export const LIFETIME = Object.freeze({ min: 300, max: 400 * DAY_SECONDS, default: 30 * DAY_SECONDS });
-const ACCESS_TOKEN_SECONDS = 600;
 const SHARDS = env => Math.max(1, Number(env.STATUS_SHARDS) || 16);
 
 /** Clean device metadata for display. Names are plain text; control characters are removed. */
@@ -373,48 +372,3 @@ export async function renewCredential(env, device, body, now = Date.now()) {
   const result = await rpc(env.ACCOUNTS, account, 'renew', { cid: payload.cid, from_jti: payload.jti, update, price: amount, charge_id: `renew-${next.jti}`, rotation, ...(device.recovery ? { recovery: true } : {}), now });
   return { credential, cid: payload.cid, jti: next.jti, exp: next.exp, rotated: !!rotation, ...(device.recovery ? { recovered: true } : {}), charged: result.charged, balance_microdollars: result.balance_microdollars };
 }
-
-/**
- * Exchange a device credential (already authenticated with its proof) for a short-lived bearer
- * access token for one audience, carrying only the grants in that audience's namespace.
- */
-export async function exchangeToken(env, device, { audience }, now = Date.now()) {
-  const { payload } = device;
-  assert(typeof audience === 'string' && payload.aud.includes(audience), 'invalid_audience', 'audience must be one of the credential\'s audiences');
-  const registered = await rpc(env.REGISTRY, 'global', 'get', { name: audience });
-  assert(registered.accept_access_tokens !== false, 'access_tokens_refused', `${audience} does not accept access tokens`, 403);
-  checkGrantors([registered], payload.acct);
-  // A token never outlives the confirmation its credential holds, so it carries no confirmation
-  // requirement of its own (it has no device key to bind a confirmation to).
-  const confirmedUntil = confirmationUntil(device, now);
-  const grants = payload.grants.map(g => {
-    const out = { ...g, actions: g.actions.filter(a => actionNamespace(a) === registered.namespace) };
-    if (g.require?.confirmation) { const require = withoutConfirmation(g.require); if (require) out.require = require; else delete out.require; }
-    return out;
-  }).filter(g => g.actions.length);
-  assert(grants.length, 'no_grants', `The credential has no grants for ${audience}`);
-  const paid = await rpc(env.ACCOUNTS, payload.acct, 'charge', { kind: 'token', amount: price('token'), aggregate: true, now });
-  const iat = Math.floor(now / 1000);
-  const exp = Math.min(iat + ACCESS_TOKEN_SECONDS, payload.exp, Math.floor(confirmedUntil / 1000));
-  // Subject claims follow the grants: only those the audience's grants still ask for.
-  const subjectClaims = Object.fromEntries(requestedSubjects(grants).map(p => [`sub_${p}`, payload[`sub_${p}`]]));
-  const token = { iss: payload.iss, sub: payload.sub, acct: payload.acct, aud: [audience], cid: payload.cid, jti: randomId('tok'), iat, nbf: iat, exp, ...(payload.dk ? { dk: payload.dk } : {}), ...(payload.home ? { home: payload.home } : {}), device: payload.device, grants, status: payload.status, ver: payload.ver, ...subjectClaims };
-  return { access_token: await signAccessToken(token, await activeSigner(env)), token_type: 'Bearer', expires_in: exp - iat, audience, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
-}
-
-/** require without its confirmation member (undefined when nothing is left). */
-function withoutConfirmation(require) {
-  const { confirmation: _c, ...rest } = require;
-  return Object.keys(rest).length ? rest : undefined;
-}
-
-/**
- * Until when a presenting device's credential is confirmed (ms; Infinity when it needs no
- * confirmation). Throws 403 confirmation_required when it needs one and holds none.
- */
-export function confirmationUntil(device, now = Date.now()) {
-  if (!device.confirmation?.required) return Infinity;
-  assert(device.confirmation.until > now + MINUTE, 'confirmation_required', `This credential needs a current confirmation (POST /api/v1/credentials/${device.payload.cid}/confirm)`, 403);
-  return device.confirmation.until;
-}
-

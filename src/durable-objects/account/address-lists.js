@@ -3,7 +3,7 @@ import { rpc } from '../../utils/rpc.js';
 import { randomId } from '../../utils/ids.js';
 import { RECORD_RETENTION_MS } from './shared.js';
 import { alreadyMade, chargeList, credentialsNaming, listPrice, madeBy, publishLists, schedulePublish } from './published-lists.js';
-import { signInListIds } from './sign-in.js';
+import { signInListIds } from './sign-in-rules.js';
 import { ADDRESS_LIST_LIMITS, addressListUri, addressListKey, addressListUnits, publishAddressList, readAddressList } from '../../services/address-lists.js';
 
 const metaKey = id => `adl:${id}`;

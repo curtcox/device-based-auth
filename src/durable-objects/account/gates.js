@@ -7,7 +7,8 @@ import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateK
 import { hasChosenMembers } from '../circle-people.js';
 import { checksExpired } from '../identity-checks.js';
 import { ownerVoteView } from '../circle-owner-vote.js';
-import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, liveRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
+import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, hasFactorGates, newRequest, refreshRequest, liveRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
+import { factorView } from '../gate-factors.js';
 import { HOUR } from '../../utils/time.js';
 
 /** A request the balance could not pay for: its gates are never contacted. */

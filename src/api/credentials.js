@@ -1,7 +1,8 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { describeGrant } from '../../packages/verify/src/grants.js';
-import { issueCredential, renewCredential, exchangeToken } from '../services/credentials.js';
+import { issueCredential, renewCredential } from '../services/credentials.js';
+import { exchangeToken } from '../services/access-tokens.js';
 import { activeSigner, issuerName } from '../services/issuer.js';
 import { signJws } from '../../packages/verify/src/jose.js';
 import { CONFIRMATION_TYP } from '../../packages/verify/src/credential.js';

@@ -1,4 +1,4 @@
-import { confirmationUntil } from '../services/credentials.js';
+import { confirmationUntil } from '../services/access-tokens.js';
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';

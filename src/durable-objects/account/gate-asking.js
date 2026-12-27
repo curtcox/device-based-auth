@@ -1,4 +1,5 @@
-import { RETRY_AFTER_S, approvalLink, factorView, findRequest, hasFactorGates, requestKey, visibleRequest } from '../gate-requests.js';
+import { RETRY_AFTER_S, approvalLink, findRequest, hasFactorGates, requestKey, visibleRequest } from '../gate-requests.js';
+import { factorView } from '../gate-factors.js';
 
 /**
  * Asking an account's gates from inside a transaction, for every operation that waits on them
