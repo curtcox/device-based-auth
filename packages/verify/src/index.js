@@ -24,6 +24,7 @@ export * from './leaked-keys.js';
 export * from './dbsc.js';
 export * from './statement.js';
 export * from './gate-evidence.js';
+export * from './identity-check.js';
 export * from './message.js';
 export * from './roles.js';
 export * from './peer.js';

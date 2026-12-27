@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { evaluateGrants, verifyCredential, verifyConfirmation, verifyStatement, decodeJws, verifyProof, verifyJws, decodeStatusList, getBit, isWorkload } from '../packages/verify/src/index.js';
+import { evaluateGrants, verifyCredential, verifyConfirmation, verifyStatement, verifyIdentityReceipt, identityQuestionDigest, decodeJws, verifyProof, verifyJws, decodeStatusList, getBit, isWorkload } from '../packages/verify/src/index.js';
 
 const evaluation = JSON.parse(readFileSync(new URL('./vectors/evaluation.json', import.meta.url)));
 const credentials = JSON.parse(readFileSync(new URL('./vectors/credentials.json', import.meta.url)));
+const identityChecks = JSON.parse(readFileSync(new URL('./vectors/identity-checks.json', import.meta.url)));
 
 describe('evaluation vectors', () => {
   for (const c of evaluation.cases) it(c.name, () => {
@@ -36,5 +37,14 @@ describe('credential vectors', () => {
     const decoded = await verifyJws(credentials.status_list.jwt, credentials.jwks.keys[0]);
     const bytes = await decodeStatusList(decoded.payload.status_list);
     expect([0, 1, 2, 3, 4, 5, 6, 7, 8].filter(i => getBit(bytes, i))).toEqual(credentials.status_list.revoked_indexes);
+  });
+});
+
+describe('identity check vectors', () => {
+  const credential = decodeJws(credentials.credentials.find(c => c.name === 'valid credential').jws).payload;
+  for (const c of identityChecks.questions) it(`question: ${c.name}`, async () => expect(await identityQuestionDigest(c.question)).toBe(c.request_sha256));
+  for (const c of identityChecks.receipts) it(`receipt: ${c.name}`, async () => {
+    const outcome = await verifyIdentityReceipt(c.jws, { credential: { ...credential, aud: c.credential_aud }, request: c.request, digest: c.request_sha256, now: c.now }).then(found => ({ valid: true, ...found }), e => ({ valid: false, code: e.code }));
+    expect(outcome).toEqual(c.expected);
   });
 });

@@ -98,6 +98,14 @@ Agents that share a model, a host or an owner are not independent votes, and DBA
 request an agent sees has fixed fields; texts chosen by the device or site are marked as third-party
 in MCP and are never instructions.
 
+## Confirming who someone is
+
+A gate of kind `identity` has members, invitations, consent, versions and announced changes like a
+circle, and asks them another question: not *may this go ahead* but *is it really them who asks*. The
+question, the receipt that carries the answer and its checks are in
+[identity-checks.md](identity-checks.md). The gate is being built (`^mp-identity-gate`) and stays behind
+the flag `identity_gates`.
+
 ## Aggregate policy reads
 
 `GET /api/v1/circles/:id/policy` requires `circles:read` (or a dashboard session).

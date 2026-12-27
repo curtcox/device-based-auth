@@ -194,7 +194,7 @@ with `n` 1–5 and no `owner_votes`. A member of a circle is not a confirmer unt
 answer to one never counts for the other.
 
 - **The question** names the person, the exact request (the same digest that a gate request is bound to) and a
-  word code: four words from a fixed list, derived from the request's id and salt. The person who asks sees
+  word code: four words from a fixed list, drawn at random for the request. The person who asks sees
   the same words. The confirmer has to hear them from that person, in person or on a call the *confirmer*
   placed to a number they already had.
 - **The answers:** "I checked, it is them", with `method` `in_person` or `call_back`; "Not them"; "Something
@@ -208,8 +208,8 @@ answer to one never counts for the other.
 - **The receipt** is a statement signed by the confirmer's device (`dba-statement+jwt`,
   [spec/credential.md](../spec/credential.md) §10) with `question`, `method`, `at` and the request's digest.
   P2PMFA makes it (`^identity-receipt` there). Its spec says that today's signed yes is not a gate answer, so
-  this is a new, versioned payload that P2PMFA adopts, and DBA takes the answer only with it. Agree on the
-  format with P2PMFA before building.
+  this is a new, versioned payload that P2PMFA adopts, and DBA takes the answer only with it. The format is
+  defined here, in [spec/identity-checks.md](../spec/identity-checks.md) (owner decision 2026-12-27).
 - An agent can be a confirmer only where the owner allows it (`min_people` defaults to `n` here), and never
   with `in_person`.
 
@@ -294,7 +294,7 @@ in that entry of the decision.
    adding the first, rather than a branch for each.
 3. `^mp-policy-all`, with a release of the verifiers.
 4. `^mp-decision-evidence`: small, and what a site needs to check the rest.
-5. `^mp-identity-gate`, once P2PMFA has agreed on the receipt.
+5. `^mp-identity-gate`, with the receipt defined here for P2PMFA to adopt.
 6. `^mp-extra-gates`, `^mp-gate-evidence`: independent of each other.
 7. `^mp-abuse-tests`: each part brings its own rows of §10; this task is the end-to-end pass over the joined
    stack.
