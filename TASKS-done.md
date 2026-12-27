@@ -176,6 +176,9 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Owner request 2026-12-26: a connection to a registered site failed with invalid_scope. We advertise `ema_issuer:manage`, so Claude shows Connect in its auto-connect setup and asks for that scope alone, with the site's MCP URL as resource (claude.com/docs/connectors/building/enterprise-managed-auth). connectorTarget (src/api/oidc.js) takes it only for our own resource. The ordinary Connect is not affected.
   Take it for any connector resource, from Claude's client and exact redirect only, as a setup consent and not a connector. Return ema_setup_endpoint in the token response, without a refresh token: today it is only in the metadata. exchangeIdJag must find registered audiences too, not only built-in sites. Until then, stop advertising the scope. Refuse a bad scope back to the app (RFC 6749 §4.1.2.1), not with a list of every action. Test a built-in and a registered site; src/ema-setup.test.js expects the refusal.
   Any connector's MCP URL, the scope alone; five-minute token, no refresh, ema_setup_endpoint; bad scopes go back to the app. ema-setup.test.js, authorize.test.js. Live check: live-checks.md 2.5
+- [x] Show trusted sign-in issuers on the dashboard, with a way to stop trusting one ^issuers-page who:claude needs:js,tests done:2026-12-27
+  The notice links to #identities, which shows none: only GET and DELETE /api/v1/assertion-issuers do
+  On the Account page (dashboard-sign-in-issuers.js); #identities opens it
 
 ## Ecosystem principles
 

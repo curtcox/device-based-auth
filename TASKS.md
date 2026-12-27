@@ -336,8 +336,6 @@ the detail.
     Selected partners only: same page, Link ChatGPT.
 - [ ] Finish the rest of Anthropic's auto-connect checklist ^ema-checklist who:claude needs:js,tests
   From claude.com/docs/connectors/building/enterprise-managed-auth, 2026-12-27: a setup run replaces the trusted issuer (ours adds one); resource claims as arrays, and ignoring a trailing slash; error codes issuer_in_use and access_denied with error_description, which Claude shows; refuse with access_denied when the email is not the account's
-- [ ] Show trusted sign-in issuers on the dashboard, with a way to stop trusting one ^issuers-page who:claude needs:js,tests
-  The notice links to #identities, which shows none: only GET and DELETE /api/v1/assertion-issuers do
 
 ## Several approvers and stronger proof of the person
 
