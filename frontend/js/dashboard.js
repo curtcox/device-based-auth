@@ -187,6 +187,9 @@ function route() {
   return { name, arg: decodeURIComponent(rest.join('/')) };
 }
 
+/** Addresses that notices open for one section of a page, whose heading has that id. */
+const SECTIONS = { identities: 'account', issuers: 'account' };
+
 function markNav(name) {
   for (const link of document.querySelectorAll('#app-nav a')) {
     if (link.hash === `#${name}`) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
@@ -197,7 +200,8 @@ function markNav(name) {
 export async function render() {
   clearInterval(state.pollTimer); state.pollTimer = null;
   const token = ++renderToken;
-  const { name, arg } = route();
+  const { name: asked, arg } = route();
+  const name = SECTIONS[asked] ?? asked;
   const show = views[name] ? name : 'credentials';
   markNav(show === 'credential' ? 'credentials' : show);
   view.setAttribute('aria-busy', 'true');
@@ -206,6 +210,7 @@ export async function render() {
     if (token === renderToken) {
       replace(view, content);
       if (pendingPrefill) { applyPrefill(view, pendingPrefill); pendingPrefill = null; }
+      if (name !== asked) document.getElementById(asked)?.scrollIntoView?.();
     }
   } catch (error) {
     if (token === renderToken && error.code === 'sign_in_gate_required') replace(view, await lockView(() => token === renderToken));

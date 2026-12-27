@@ -15,7 +15,7 @@ export const USER_SCOPES = Object.freeze(Object.keys(DBA_SCOPES));
  * PUT /api/v1/ema/issuer. It is not a USER_SCOPE, so no key or credential can name it.
  */
 export const EMA_SCOPE = 'ema_issuer:manage';
-export const EMA_SCOPE_TEXT = 'Let Claude register your Claude organization as a trusted sign-in issuer (Enterprise Managed Auth), so Claude can reconnect the AI clients you already connected without asking you each time.';
+export const EMA_SCOPE_TEXT = 'Let Claude register your Claude organization as a trusted sign-in issuer (Enterprise Managed Auth), so Claude can reconnect the AI clients you already connected without asking you each time. It replaces the issuers you trust now.';
 
 /** The scopes of a sign-in (OpenID Connect): who the person is, never what an app may do. */
 export const SIGN_IN_SCOPES = Object.freeze(['openid', 'profile', 'device', 'email', 'github']);

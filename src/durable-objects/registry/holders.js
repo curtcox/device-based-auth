@@ -54,7 +54,7 @@ export const HOLDER_OPERATIONS = {
     created: await claim(tx, `asi:${issuer}`, account, () => assert(false, 'issuer_registered_elsewhere', 'Another devicebasedauth.org account already trusts this issuer', 409))
   }),
   'assertion-issuer-account': (tx, { issuer }) => holderOf(tx, `asi:${issuer}`),
-  'assertion-issuer-release': (tx, { issuer, account }) => release(tx, `asi:${issuer}`, account),
+  async 'assertion-issuer-release'(tx, { issuers, account }) { for (const issuer of issuers) await release(tx, `asi:${issuer}`, account); return OK; },
 
   // Linked vendor identities to their one account (task B17 VX7).
   'identity-claim': async (tx, { key, account }) => ({

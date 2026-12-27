@@ -12,7 +12,7 @@ import { vendorFetch } from '../utils/vendor-fetch.js';
 import { ACCESS_TOKEN_TYPE, ASSERTION_TOKEN_SECONDS, SUBJECT_TOKEN_TYPES, verifyAssertion } from '../auth/assertions.js';
 import { identityAccount } from '../services/identity-key.js';
 import { connectorSite, connectorToken, connectorScope } from '../services/connectors.js';
-import { findConnectorSite } from '../services/audience-connectors.js';
+import { siteOfResource } from '../services/audience-connectors.js';
 import { requireSettledPrices } from './vendor-routes.js';
 import { assertionIssuer, verifyIdJag } from '../auth/id-jag.js';
 import { issuerName } from '../services/issuer.js';
@@ -28,6 +28,8 @@ function priceRefusal(env) {
 /** A refusal from the account or the vendor's token, as an OAuth error. Anything else is thrown on. */
 function oauthRefusal(error) {
   if (error instanceof ApiError && error.status === 402) return { error: 'temporarily_unavailable', error_description: 'The account\'s devicebasedauth.org balance is empty', status: 503 };
+  // A sound assertion about someone who is not this account's owner (ID-JAG §4.4.3).
+  if (error instanceof ApiError && error.code === 'email_mismatch') return { error: 'access_denied', error_description: error.message };
   if (error instanceof ApiError && error.status < 500) return { error: 'invalid_grant', error_description: error.message };
   throw error;
 }
@@ -62,6 +64,27 @@ export async function exchangeAssertion(env, params) {
   return tokenResponse(env, account, result, site);
 }
 
+const NOT_A_SITE = 'must be the MCP URL of a site devicebasedauth.org connects';
+
+/**
+ * The site an ID-JAG is exchanged for: the request's `resource`, which must be among those the
+ * assertion names, or the first it names. Each may be a built-in site or a registered audience.
+ * { site }, or an OAuth error: invalid_target for the parameter, invalid_grant for the claim.
+ */
+async function targetSite(env, asked, claimed) {
+  const named = [];
+  for (const resource of claimed === undefined ? [] : [claimed].flat()) {
+    const site = named.length < 10 && await siteOfResource(resource, env);
+    if (!site) return { error: 'invalid_grant', error_description: `Each resource of the assertion ${NOT_A_SITE}` };
+    named.push(site);
+  }
+  if (asked === undefined && named.length) return { site: named[0] };
+  const site = await siteOfResource(asked, env);
+  if (!site) return { error: 'invalid_target', error_description: `resource ${NOT_A_SITE}` };
+  if (claimed !== undefined && !named.some(n => n.name === site.name)) return { error: 'invalid_target', error_description: 'resource differs from the assertion\'s' };
+  return { site };
+}
+
 /** grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer with an ID-JAG (AN10). Same answers. */
 export async function exchangeIdJag(env, params) {
   const unpriced = priceRefusal(env);
@@ -74,11 +97,9 @@ export async function exchangeIdJag(env, params) {
     ({ account } = await rpc(env.REGISTRY, 'global', 'assertion-issuer-account', { issuer }));
     if (!account) return { error: 'invalid_grant', error_description: 'No devicebasedauth.org account trusts this issuer' };
     const claims = await verifyIdJag(params.assertion, { issuer, kid, audience: issuerName(env), clientId: params.client_id, fetcher: vendorFetch(env) });
-    const resource = params.resource ?? claims.resource;
-    if (params.resource !== undefined && claims.resource !== undefined && claims.resource !== params.resource) return { error: 'invalid_target', error_description: 'resource differs from the assertion\'s' };
-    // A built-in site or a registered audience: whichever the client was connected to.
-    site = await findConnectorSite(resource, env);
-    if (!site) return { error: 'invalid_target', error_description: 'resource must be the MCP URL of a site devicebasedauth.org connects' };
+    const target = await targetSite(env, params.resource, claims.resource);
+    if (target.error) return target;
+    ({ site } = target);
     result = await rpc(env.ACCOUNTS, account, 'jag-exchange', { issuer, email: claims.email, jti_key: await sha256b64u(`${issuer}\n${claims.jti}`), expires_at: claims.exp * 1000, client: await digest(params.client_id), site: site.name, price: price('identity_exchange') });
   } catch (error) {
     return oauthRefusal(error);

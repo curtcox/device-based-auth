@@ -373,11 +373,15 @@ receive only the short-lived Anthropic access token, scoped by the link).
   against the account's registered issuer (full URL with path, before fetching keys); keys from
   `<iss>/.well-known/openid-configuration` → `jwks_uri` only; ES256/RS256 only; `typ`
   `oauth-id-jag+jwt`; `aud` = DBA's issuer; `client_id` claim = request `client_id`; `sub`
-  present; time with ≤ 60 s skew; `jti` single use (a replay DO, fail closed). Claude-issued
+  present; time with ≤ 60 s skew; `jti` single use until `exp` plus the skew (fail closed); every
+  `resource` it names (one or a list) is a connected site's MCP URL, and the request's is among them
+  (`invalid_target` otherwise). An email that is not the account's is `access_denied`. Claude-issued
   assertions are matched by **verified email** within the account(s) that registered that issuer;
   no account is created from an assertion. No refresh token from this grant. Express admin setup:
   scope `ema_issuer:manage`, granted only to Claude's client and exact redirect, a consent page,
-  `ema_setup_endpoint` with `PUT {ema_issuer}`, refusal of issuers already registered elsewhere.
+  `ema_setup_endpoint` with `PUT {ema_issuer}`, which makes it the only trusted issuer (others are
+  added by hand on the Account page), refusal of issuers already registered elsewhere
+  (`issuer_in_use`). The Account page lists trusted issuers and stops trusting one.
 - **In grants.** A grant may carry `require.claude_org: "<issuer or org id>"`: the credential holds
   only while the account's link to that organization is live and was confirmed by an assertion in
   the last N days. Removal from the Claude organization stops new assertions; the access-token

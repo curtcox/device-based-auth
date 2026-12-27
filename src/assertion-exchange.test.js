@@ -137,7 +137,9 @@ describe('ID-JAG exchange (VX6, AN10)', () => {
 
   it('refuses the wrong email, client, type, audience or a stranger\'s issuer', async () => {
     await trust(); await connect();
-    expect((await bearer(await jag({ email: 'mallory@example.com' }))).body.error_description).toContain('verified address');
+    // Sound, but about someone who is not this account's owner: Claude shows the admin why.
+    expect((await bearer(await jag({ email: 'mallory@example.com' }))).body).toMatchObject({ error: 'access_denied', error_description: expect.stringContaining('verified address') });
+    expect((await bearer(await jag({ aud: [ORIGIN, 'https://elsewhere.example'] }))).body).toMatchObject({ error: 'invalid_grant', error_description: expect.stringContaining('alone') });
     expect((await bearer(await jag({ client_id: 'https://chatgpt.com/oauth/client.json' }))).body.error_description).toContain('another client');
     expect((await bearer(await jag({}, { typ: 'JWT' }))).body.error_description).toContain('bad_typ');
     expect((await bearer(await jag({ aud: 'https://elsewhere.example' }))).body.error_description).toContain('wrong_audience');
@@ -146,6 +148,28 @@ describe('ID-JAG exchange (VX6, AN10)', () => {
     expect((await bearer(await jag(), { resource: 'https://cronly.org/mcp' })).body.error).toBe('invalid_target');
     const other = await fakeOidcIssuer({ issuer: 'https://identity.anthropic.com/issuers/other' });
     expect((await bearer(await other.token({ aud: ORIGIN, client_id: CLIENT, sub: 'u', email: 'alice@example.com' }, { typ: 'oauth-id-jag+jwt' }))).body.error_description).toContain('trusts this issuer');
+  });
+
+  it('takes the resources an identity provider names as a list, and small differences of spelling', async () => {
+    await trust(); await connect();
+    const site = 'https://hashbin.org/mcp'; const other = 'https://cronly.org/mcp';
+    for (const [resource, asked] of [[[site]], [[other, site], site], [`${site}/`, site], ['https://HASHBIN.org:443/mcp'], [undefined, `${site}/`], [site, `${site}/`]]) {
+      const answer = await bearer(await jag({ resource }), asked ? { resource: asked } : {});
+      expect(answer.status, JSON.stringify([resource, asked, answer.body])).toBe(200);
+      expect(decodeJws(answer.body.access_token).payload.aud).toEqual(['hashbin.org']);
+    }
+    // Every value must be one of the sites, whichever is asked for, and the one asked for must be named.
+    for (const [resource, asked, error] of [[[site, 'https://example.com/mcp'], site, 'invalid_grant'], [[], undefined, 'invalid_target'], [[other], site, 'invalid_target'], [`${site}?x=1`, undefined, 'invalid_grant'], [[7], site, 'invalid_grant'], [site, 'https://example.com/mcp', 'invalid_target'], [undefined, undefined, 'invalid_target'], [Array(11).fill(site), site, 'invalid_grant']]) {
+      expect((await bearer(await jag({ resource }), asked ? { resource: asked } : {})).body.error, JSON.stringify([resource, asked])).toBe(error);
+    }
+  });
+
+  it('remembers a used assertion for as long as it could still be accepted', async () => {
+    await trust(); await connect();
+    const assertion = await jag(); const { exp } = decodeJws(assertion).payload;
+    expect((await bearer(assertion)).status).toBe(200);
+    const kept = [...(await env.ACCOUNTS.get('alice').storage.list({ prefix: 'jagjti:' })).values()];
+    expect(kept.map(r => r.expires_at)).toEqual([(exp + 60) * 1000]);
   });
 
   it('one account per issuer; only plain https issuers; removal stops it', async () => {

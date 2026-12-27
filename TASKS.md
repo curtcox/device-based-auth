@@ -333,10 +333,10 @@ the detail.
     Self-serve now: docs/ops/vendor-settings.md, Turning on Link Claude.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops
     Selected partners only: same page, Link ChatGPT.
-- [/] Finish the rest of Anthropic's auto-connect checklist ^ema-checklist who:claude needs:js,tests
-  From claude.com/docs/connectors/building/enterprise-managed-auth, 2026-12-27: a setup run replaces the trusted issuer (ours adds one); resource claims as arrays, and ignoring a trailing slash; error codes issuer_in_use and access_denied with error_description, which Claude shows; refuse with access_denied when the email is not the account's
-- [/] Show trusted sign-in issuers on the dashboard, with a way to stop trusting one ^issuers-page who:claude needs:js,tests
-  The notice links to #identities, which shows none: only GET and DELETE /api/v1/assertion-issuers do
+- [x] Finish the rest of Anthropic's auto-connect checklist ^ema-checklist who:claude needs:js,tests done:2026-12-27
+  Setup replaces the trusted issuers (audited, claims released), issuer_in_use and access_denied with error_description, resource lists and spelling, jti kept through the clock skew, one-element aud. src/ema-setup.test.js, src/assertion-exchange.test.js, src/cost-counts-issuers.test.js
+- [x] Show trusted sign-in issuers on the dashboard, with a way to stop trusting one ^issuers-page who:claude needs:js,tests done:2026-12-27
+  Account page, #issuers: lists trusted issuers, stops trusting one, adds one by hand; the notice opens it. frontend/js/dashboard-issuers.test.js; seen at desktop and phone width
 
 ## Several approvers and stronger proof of the person
 

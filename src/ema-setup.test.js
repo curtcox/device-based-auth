@@ -89,7 +89,9 @@ describe('EMA express setup (AN10)', () => {
     const answer = await exchange({}, { resource: PORTAL });
     expect(answer.body).toMatchObject({ expires_in: 900, scope: 'portal:reports:read' });
     expect(decodeJws(answer.body.access_token).payload).toMatchObject({ acct: 'alice', aud: ['portal.example'], svc: 'connector' });
-    expect((await exchange({ resource: 'https://unknown.example/mcp' })).body.error).toBe('invalid_target');
+    // The assertion's own claim fails as the assertion does; the request's parameter has a code of its own.
+    expect((await exchange({ resource: 'https://unknown.example/mcp' })).body.error).toBe('invalid_grant');
+    expect((await exchange({}, { resource: 'https://unknown.example/mcp' })).body.error).toBe('invalid_target');
   });
 
   it('Claude registers the organization issuer once; the same issuer again is free', async () => {
@@ -102,6 +104,30 @@ describe('EMA express setup (AN10)', () => {
     expect(again.body).toMatchObject({ created: false, cost_microdollars: 0 });
     const listed = await call(env, 'GET', '/api/v1/assertion-issuers', { auth: 'alice' });
     expect(listed.body.items.map(i => i.issuer)).toEqual([ISSUER]);
+  });
+
+  it('makes it the only trusted issuer, freeing the others for whoever runs them', async () => {
+    const add = (issuer, auth = 'alice') => call(env, 'POST', '/api/v1/assertion-issuers', { auth, body: { issuer } });
+    for (const issuer of ['https://idp.example.com', `${ISSUER}old`]) expect((await add(issuer)).status).toBe(200);
+    expect((await setup((await claudeToken()).access_token)).body).toMatchObject({ created: true, replaced: expect.arrayContaining(['https://idp.example.com', `${ISSUER}old`]) });
+    const listed = async () => (await call(env, 'GET', '/api/v1/assertion-issuers', { auth: 'alice' })).body.items.map(i => i.issuer);
+    expect(await listed()).toEqual([ISSUER]);
+    expect((await add('https://idp.example.com', 'bob')).status).toBe(200);
+    // Added by hand, one stands beside the others; running the setup again leaves Claude's alone.
+    await add('https://second.example.com');
+    expect((await setup((await claudeToken()).access_token)).body).toMatchObject({ created: false, cost_microdollars: 0, replaced: ['https://second.example.com'] });
+    expect(await listed()).toEqual([ISSUER]);
+    const audit = (await call(env, 'GET', '/api/v1/audit', { auth: 'alice' })).body.items.filter(e => e.replaced).map(e => [e.type, e.replaced.length]);
+    expect(audit.sort()).toEqual([['assertion_issuer.added', 2], ['assertion_issuer.kept', 1]]);
+  });
+
+  it('changes nothing when it refuses', async () => {
+    await call(env, 'POST', '/api/v1/assertion-issuers', { auth: 'alice', body: { issuer: 'https://idp.example.com' } });
+    await setup((await claudeToken('bob')).access_token);
+    // Claude shows error_description to the admin, and knows this code.
+    expect(await setup((await claudeToken()).access_token)).toMatchObject({ status: 409, body: { error: 'issuer_in_use', code: 'issuer_registered_elsewhere', error_description: expect.stringContaining('Another devicebasedauth.org account') } });
+    expect(await setup((await claudeToken()).access_token, 'https://idp.example.com')).toMatchObject({ status: 400, body: { error: 'invalid_issuer', error_description: expect.stringContaining('Claude issuer') } });
+    expect((await call(env, 'GET', '/api/v1/assertion-issuers', { auth: 'alice' })).body.items.map(i => i.issuer)).toEqual(['https://idp.example.com']);
   });
 
   it('refuses other issuers, issuers registered elsewhere, and tokens without the scope', async () => {
