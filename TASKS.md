@@ -318,9 +318,10 @@ the detail.
     Steps, ready to paste: [cloud-sessions.md](docs/ops/cloud-sessions.md). Push ^cloud-setup's commit first
   - [ ] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide
     AGENTS.md says push to main; main has no protection and the cloud does not limit branches. Recommended: a branch and a pull request, except changes to TASKS.md alone, which do not deploy. A GitHub ruleset would enforce it, but for local pushes too
-  - [/] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env
+  - [x] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env done:2026-12-27
     lint, file sizes, npm test, test:conformance, test:e2e (Chromium and WebKit), test:samples, Python and Go. Record times and what cannot run. Watch: package-lock.json resolves todo over git+ssh; commands stop after 10 minutes in the foreground
     Started before ^cloud-env was ticked (hence --force): the owner opened a session on an existing environment, allowed cdn.playwright.dev and approved the setup script on 2026-12-26
+    All pass in a cloud session: times, and what cannot run (iOS sample, OS keychain, joined stack), are in docs/ops/cloud-sessions.md
   - [ ] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try
     Changed responses need the joined examples recorded, and that needs hashbin, cronly and subetha. All are public, so cloning should work; test whether scripts/sibling.mjs push can write to them. With several repositories in a session its SessionStart hooks do not run
   - [ ] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push

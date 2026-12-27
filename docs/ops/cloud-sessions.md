@@ -39,11 +39,30 @@ has to start with `bash scripts/cloud-session.sh`.
 
 CI runs all three in a bare Ubuntu 24.04 (job `cloud-setup`), without the cloud's network limits.
 
+## What runs there
+
+Tried on 2026-12-26 and 27 in a cloud session (4 CPUs, 16 GB). Everything passes, with nothing worked around.
+Commands stop after 10 minutes in the foreground, so run the browser tests in the background.
+
+| Check | Time |
+|---|---|
+| `npm test` in two shards, with lint, file sizes and the task list beside them | 1.5 minutes |
+| `npm run test:examples` | 1.5 minutes |
+| `npm run test:samples` | 3 minutes, beside the examples and conformance |
+| `npm run test:conformance` | 2 to 3 minutes |
+| `npm run test:e2e:groups` (Chromium and WebKit) | 6 minutes; up to 20 beside other work |
+| The Python and Go verifiers' tests | seconds |
+
+**What cannot:** the iOS sample needs a Mac, and `os-keychain.sh` a real keychain; both are skipped. The joined
+stack needs the sibling repositories (`^cloud-joined`). CI runs all three.
+
+When `package-lock.json` changes, the next session start (or a compacted conversation) runs `npm ci`, which
+empties `node_modules` for a moment: a test run going on then fails with "Could not resolve". Run it again.
+
 ## When something is missing
 
-- **`npm ci` failed.** The `todo` package (the `tasklines` command) comes from GitHub. Cloud machines refuse
-  source archives of repositories outside the session, so npm falls back to `git` over HTTPS. This
-  was tried behind a proxy that refuses the archives, and not yet in a cloud session. If `git` is refused too,
-  add `curtcox/todo` to the session.
+- **`npm ci` failed.** Check the lockfile first: `npm ci` also refuses one that does not match `package.json`.
+  The `todo` package (the `tasklines` command) comes from GitHub by `git` over HTTPS, which worked in a
+  session without `curtcox/todo`. If it is refused, add that repository to the session.
 - **No browsers.** `cdn.playwright.dev` is not in **Allowed domains**. Only the browser tests need them.
 - **Node 22 is used.** The session's hook did not run: `export PATH="/opt/node26/bin:$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright`.
