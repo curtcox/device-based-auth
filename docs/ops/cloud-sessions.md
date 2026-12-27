@@ -41,7 +41,7 @@ CI runs all three in a bare Ubuntu 24.04 (job `cloud-setup`), without the cloud'
 
 ## What runs there
 
-Tried on 2026-12-26 and 27 in a cloud session (4 CPUs, 16 GB). Everything passes, with nothing worked around.
+Tried on 2026-12-26 and 27 in a cloud session (4 CPUs, 16 GB, no IPv6). Everything passes.
 Commands stop after 10 minutes in the foreground, so run the browser tests in the background.
 
 | Check | Time |
@@ -52,12 +52,29 @@ Commands stop after 10 minutes in the foreground, so run the browser tests in th
 | `npm run test:conformance` | 2 to 3 minutes |
 | `npm run test:e2e:groups` (Chromium and WebKit) | 6 minutes; up to 20 beside other work |
 | The Python and Go verifiers' tests | seconds |
+| `npm run test:joined -- --strict` (below) | 7 minutes |
 
-**What cannot:** the iOS sample needs a Mac, and `os-keychain.sh` a real keychain; both are skipped. The joined
-stack needs the sibling repositories (`^cloud-joined`). CI runs all three.
+**What cannot:** the iOS sample needs a Mac, and `os-keychain.sh` a real keychain; both are skipped. CI runs them.
 
 When `package-lock.json` changes, the next session start (or a compacted conversation) runs `npm ci`, which
 empties `node_modules` for a moment: a test run going on then fails with "Could not resolve". Run it again.
+
+## The joined stack and the sibling repositories
+
+The siblings are public, so a session with this repository alone can clone them. At the commits CI pins:
+
+```text
+for name in hashbin.org cronly subetha; do node scripts/sibling.mjs clone $name /tmp/sib/$name; done
+```
+
+Check out each one's `*_ref` from `.github/workflows/ci.yml`, install as in
+[joined-local.md](joined-local.md) (`npx pnpm@10.28.0` for SubEtha), and set `HASHBIN_DIR`, `CRONLY_DIR` and
+`SUBETHA_DIR`. Then record examples or run the check as anywhere else.
+
+**Pushing to a sibling** is refused until the repository is attached to the session: Claude does that with its
+`add_repo` tool and `access: "push"`, for the one it has to change. After that, `scripts/sibling.mjs push` can
+write to it (tried with `git push --dry-run` on cronly, 2026-12-27). Attaching one later leaves this
+repository's hooks running; starting a session with several does not.
 
 ## When something is missing
 

@@ -322,8 +322,9 @@ the detail.
     lint, file sizes, npm test, test:conformance, test:e2e (Chromium and WebKit), test:samples, Python and Go. Record times and what cannot run. Watch: package-lock.json resolves todo over git+ssh; commands stop after 10 minutes in the foreground
     Started before ^cloud-env was ticked (hence --force): the owner opened a session on an existing environment, allowed cdn.playwright.dev and approved the setup script on 2026-12-26
     All pass in a cloud session: times, and what cannot run (iOS sample, OS keychain, joined stack), are in docs/ops/cloud-sessions.md
-  - [/] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try
+  - [x] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try done:2026-12-27
     Changed responses need the joined examples recorded, and that needs hashbin, cronly and subetha. All are public, so cloning should work; test whether scripts/sibling.mjs push can write to them. With several repositories in a session its SessionStart hooks do not run
+    test:joined --strict passes here in 7 minutes with clones made by sibling.mjs, once the port check stopped calling a missing ::1 occupied (scripts/unused-port.mjs); pushing works after add_repo with push access (dry run on cronly). docs/ops/cloud-sessions.md
   - [ ] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push
     Push the claim at once, so that two sessions do not take one task. gh pr and gh issue fail there (no GraphQL); gh api works. Push before stopping: an idle machine can be reclaimed. Mark tasks needing a Mac, a phone, Bluetooth or secrets
 - [ ] Make the Link buttons on the Account page work ^link-buttons needs:js,tests,docs
