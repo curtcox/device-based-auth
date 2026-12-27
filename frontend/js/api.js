@@ -25,10 +25,17 @@ function refusal(status, data) {
 /**
  * Call the API.
  * @param {string} path e.g. "/api/v1/credentials?status=active"
- * @param {{ method?: string, body?: unknown, auth?: boolean, idempotencyKey?: string }} [options]
+ * @param {{ method?: string, body?: unknown, auth?: boolean, idempotencyKey?: string, timeoutMs?: number }} [options]
+ *   timeoutMs: give up then, for a call made again and again: one that never ends would stop the rest
  * @returns {Promise<any>} parsed JSON; billable responses include cost_microdollars
  */
-export async function api(path, { method = 'GET', body, auth = true, idempotencyKey } = {}) {
+export async function api(path, { method = 'GET', body, auth = true, idempotencyKey, timeoutMs } = {}) {
+  const ends = timeoutMs ? new AbortController() : null;
+  const timer = ends && setTimeout(() => ends.abort(new Error(`No answer in ${timeoutMs} ms`)), timeoutMs);
+  try { return await request(path, { method, body, auth, idempotencyKey, signal: ends?.signal }); } finally { clearTimeout(timer); }
+}
+
+async function request(path, { method, body, auth, idempotencyKey, signal }) {
   const url = new URL(path, location.origin).href;
   const key = idempotencyKey || crypto.randomUUID();
   const signedIn = auth && authMode();
@@ -37,7 +44,7 @@ export async function api(path, { method = 'GET', body, auth = true, idempotency
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (method !== 'GET') headers['Idempotency-Key'] = key;
     if (auth) Object.assign(headers, await authHeaders(method, url));
-    return fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    return fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), ...(signal ? { signal } : {}) });
   };
   let response = await send();
   // An account object that just started asks a dashboard device for its DPoP nonce, and a timed

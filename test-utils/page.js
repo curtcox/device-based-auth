@@ -19,18 +19,21 @@ let open = null;
 /** A refusal, as the server words one. */
 export const refuse = (status, code, details = {}) => ({ refusal: { status, body: { error: `Refused: ${code}`, code, ...details } } });
 
+/** Rejects once the call is given up, as fetch does. */
+const aborted = signal => new Promise((_answer, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
+
 /** Answers fetch from `answers` ("GET /path" → a value, refuse(…), or a function of the call), else from `worker`, and keeps every call. */
 function serve(answers, worker) {
   for (const route of Object.keys(answers)) if (!KNOWN.some(known => known.test(route))) throw new Error(`The API has no ${route} (frontend/openapi.json)`);
   const calls = []; const unexpected = [];
-  const fetch = async (address, { method = 'GET', headers = {}, body } = {}) => {
+  const fetch = async (address, { method = 'GET', headers = {}, body, signal } = {}) => {
     const url = new URL(address, ORIGIN);
     const call = { route: `${method} ${url.pathname}`, query: url.search, headers, body: body && JSON.parse(body) };
     calls.push(call);
     if (!(call.route in answers) && worker) return worker(method, `${url.pathname}${url.search}`, { headers, body });
     if (!(call.route in answers)) unexpected.push(call.route);
     const given = answers[call.route] ?? refuse(404, 'not_answered_in_this_test');
-    const answer = await (typeof given === 'function' ? given(call) : given);
+    const answer = await Promise.race([typeof given === 'function' ? given(call) : given, aborted(signal)]);
     return answer instanceof Response ? answer : Response.json(answer.refusal?.body ?? answer, { status: answer.refusal?.status ?? 200 });
   };
   return { answers, calls, unexpected, fetch, sent: route => calls.filter(call => call.route === route) };

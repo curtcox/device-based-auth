@@ -9,11 +9,12 @@ import { h, replace, notice } from './html.js';
 import { withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { actingAccount, deviceSlot, adoptDevice, expectedAccount, leaveAccount } from './auth.js';
-import { codeView, repeat } from './pair-code.js';
+import { codeView, LOOK_TIMEOUT_MS, repeat } from './pair-code.js';
 import { deviceName } from './device-name.js';
 import { leavingHere, settleSignIn } from './move-account.js';
 
-const call = (path, body) => api(`/api/v1/pairings${path}`, { method: 'POST', body, auth: false });
+const call = (path, body, options) => api(`/api/v1/pairings${path}`, { method: 'POST', body, auth: false, ...options });
+const look = ticket => call('/wait', { ticket }, { timeoutMs: LOOK_TIMEOUT_MS });
 
 /** A fresh key, and its signed request. It names the account when the page is for one, so no other device can add it. */
 async function newKey() {
@@ -39,7 +40,7 @@ export async function joinAccount(outer, { onSignedIn, code, moving = false, bri
   const start = () => codeView(box, {
     open: async () => { key = await newKey(); return call('', { request: key.request }); },
     look: async opened => {
-      const state = await call('/wait', { ticket: opened.ticket });
+      const state = await look(opened.ticket);
       if (!['open', 'expired'].includes(state.status)) waiting(opened.ticket, state);
       return state.status;
     },
@@ -77,7 +78,7 @@ export async function joinAccount(outer, { onSignedIn, code, moving = false, bri
       if (state.status === 'expired') { over('Nobody approved it within 10 minutes. This browser was not added.'); return true; }
       return false;
     };
-    repeat(box, 2000, async () => settle(await call('/wait', { ticket }).catch(error => { if (error.status === 410) return { status: 'expired' }; throw error; })));
+    repeat(box, 2000, async () => settle(await look(ticket).catch(error => { if (error.status === 410) return { status: 'expired' }; throw error; })));
   }
 
   replace(outer, left?.said, box);
