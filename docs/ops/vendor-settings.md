@@ -64,7 +64,7 @@ operator's own app is on, linking uses that instead. It finds the same accounts,
 | `ANTHROPIC_OAUTH_AUDIENCE` | The "Expected audience" on the app's Client authentication tab, when it is not `https://auth.claude.com`. Unused with a client secret |
 | `OPENAI_SIGNIN_CLIENT_ID`, `OPENAI_SIGNIN_CLIENT_SECRET` (**S**) | The client for signing in with ChatGPT |
 | `CHATGPT_MTLS_CA` | The CA that ChatGPT's client certificates must come from, bound into its connector tokens |
-| `DBA_OPERATOR_PAYERS` | JSON by vendor, the operator's own organizations that pay for `balance` calls, such as `{ "anthropic": { "organization_id": "…" } }` |
+| `DBA_OPERATOR_PAYERS` | JSON by vendor, the operator's own organizations that pay for `balance` calls, such as `{ "anthropic": { "organization_id": "…", "federation_rule_id": "fdrl_…" } }` (the rule matches the subject `dba:operator:anthropic`) |
 
 ### Turning on "Link Claude"
 

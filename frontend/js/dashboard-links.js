@@ -6,13 +6,14 @@
  * and is not shown here. Link names, targets, errors and snippets are rendered as text only.
  */
 import { api } from './api.js';
-import { h, $, replace, usd, money, date, copyButton, badge, notice, table, field, dl } from './html.js';
+import { h, $, replace, usd, money, date, copyButton, badge, notice, table, field, dl, either } from './html.js';
 import { state, enc, flash, errorBox, confirmButton, busy, render, flashError, reveal } from './dashboard.js';
 import { directoryPanel } from './dashboard-directory.js';
 import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
 import { FIELD_HELP, KIND_HELP, linksIntro } from './links-help.js';
 import { LINK_FORMS } from './link-forms.js';
 
+const FINISH_LABELS = { federation_rule_id: 'Federation rule id (fdrl_…)' };
 const STATUS_BADGE = { live: 'ok', verifying: 'pending', needs_attention: 'warn', at_limit: 'warn', refused: 'denied' };
 
 function capField(cap = null) {
@@ -39,6 +40,12 @@ function capForm(link) {
   return h('details', {}, h('summary', {}, 'Change monthly cap'), form);
 }
 
+/** The vendors this server can link, as [id, form]; the rest are named, not offered. */
+const offered = () => Object.entries(LINK_FORMS).filter(([id]) => state.config.link_providers.includes(id));
+
+/** A vendor's name for a sentence, without what its label adds in brackets. */
+const plainName = ([, spec]) => spec.label.replace(/ \(.*\)$/, '');
+
 /** A link's status as a badge, including its monthly DBA fee limit. */
 function linkBadge(status) { return badge(STATUS_BADGE[status] || 'warn', String(status).replace(/_/g, ' ')); }
 
@@ -61,31 +68,45 @@ function linkCard(link) {
       h('p', { class: 'small' }, 'Issuer ', h('code', {}, link.setup.issuer), ' · subject ', h('code', {}, link.setup.subject), ' · audience ', h('code', {}, link.setup.audience)),
       Object.entries(link.setup.snippets || {}).map(([name, text]) => h('div', { class: 'stack' },
         h('pre', { class: 'code', 'aria-label': name }, text), h('div', { class: 'actions' }, withHelp(copyButton(`Copy ${name}`, () => text), 'Copies this text, to paste into the vendor’s console or configuration as the setup says.'))))),
+    link.setup.finish_with.length ? finishForm(link) : null,
     capForm(link),
     directoryPanel(link),
     linkActions(link));
   return card;
 }
 
+/** Check a link with the vendor, say how it went, and show it as it is now. `body` may finish its setup. */
+async function verifyLink(link, body = {}) {
+  try {
+    const result = await api(`/api/v1/links/${enc(link.id)}/verify`, { method: 'POST', body });
+    flash(result.verified ? 'success' : 'warn', result.verified ? `${link.name} is verified${result.status === 'at_limit' ? '; its monthly DBA fee cap still applies' : ''}.` : `${link.name} is not verified yet${result.last_error ? `: ${result.last_error.message}` : ''}.`);
+  } catch (error) { flashError(error); }
+  await render();
+}
+
+/** The last step of a link whose vendor makes something the link needs, once its setup is done there. */
+function finishForm(link) {
+  const form = h('form', { class: 'stack' },
+    link.setup.finish_with.map(name => labeled(FINISH_LABELS[name] ?? name, h('input', { name, value: link.target[name] ?? '', required: true, maxlength: 200, autocomplete: 'off', spellcheck: 'false' }), FIELD_HELP[name])),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Save and verify'), 'Saves this with the link and tries the link at once. Free. You can correct it until the link has worked; after that it is fixed, and another rule needs another link.')));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    busy(form, () => verifyLink(link, { target: Object.fromEntries(link.setup.finish_with.map(name => [name, field(form, name)])) }));
+  });
+  return form;
+}
+
 /** Verify and Delete, with what each does. */
 function linkActions(link) {
-  const verify = h('button', { type: 'button', class: 'secondary small', onclick: async event => {
-    await busy(event.currentTarget.closest('.actions'), async () => {
-      try {
-        const result = await api(`/api/v1/links/${enc(link.id)}/verify`, { method: 'POST', body: {} });
-        flash(result.verified ? 'success' : 'warn', result.verified ? `${link.name} is verified${result.status === 'at_limit' ? '; its monthly DBA fee cap still applies' : ''}.` : `${link.name} is not verified yet${result.last_error ? `: ${result.last_error.message}` : ''}.`);
-      } catch (error) { flashError(error); }
-      await render();
-    });
-  } }, link.status === 'live' ? 'Check again' : 'Verify');
+  const verify = link.setup.finish_with.length ? null : h('button', { type: 'button', class: 'secondary small', onclick: event => busy(event.currentTarget.closest('.actions'), () => verifyLink(link)) }, link.status === 'live' ? 'Check again' : 'Verify');
   const remove = confirmButton('Delete', `Delete link “${link.name}”? DBA stops minting tokens for it at once; remove the rule at the vendor too.`, async () => {
     await api(`/api/v1/links/${enc(link.id)}`, { method: 'DELETE' });
     flash('success', `Deleted ${link.name}.`); await render();
   });
   const help = buttonHelp([
-    [verify, LINK_FORMS[link.provider]?.secret
+    ...(verify ? [[verify, LINK_FORMS[link.provider]?.secret
       ? 'Tries the link now with a harmless call to the vendor and updates its status. Free. Use it after creating the link or fixing a problem.'
-      : 'Tries the link now: gets a token from the vendor, makes a harmless call, and checks that the vendor refuses anyone but this link. Free. Use it after pasting the setup at the vendor, or after fixing a problem.'],
+      : 'Tries the link now: gets a token from the vendor, makes a harmless call, and checks that the vendor refuses anyone but this link. Free. Use it after pasting the setup at the vendor, or after fixing a problem.']] : []),
     [remove.querySelector('button'), 'Stops devicebasedauth.org using this link at once, so devices, jobs and features that rely on it start failing. Cannot be undone. Remove the rule or secret at the vendor too.']
   ]);
   return h('div', { class: 'stack' }, h('div', { class: 'actions' }, verify, remove), help);
@@ -105,8 +126,9 @@ function targetFields(provider) {
 /** The create form: provider, name, kinds and the provider's target fields. */
 function createForm() {
   const result = h('div', { role: 'status' });
-  const fields = h('div', { class: 'stack' }, targetFields('google'));
-  const provider = h('select', { name: 'provider' }, Object.entries(LINK_FORMS).map(([id, spec]) => h('option', { value: id }, spec.label)));
+  const choices = offered();
+  const fields = h('div', { class: 'stack' }, targetFields(choices[0][0]));
+  const provider = h('select', { name: 'provider' }, choices.map(([id, spec]) => h('option', { value: id }, spec.label)));
   provider.addEventListener('change', () => replace(fields, targetFields(provider.value)));
   const form = h('form', { class: 'stack', id: 'link-form' },
     labeled('Provider', provider, 'The vendor to link to. The fields below change to what that vendor needs.'),
@@ -116,7 +138,7 @@ function createForm() {
     fields,
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, `Create link for ${usd(state.config.prices.trust_change)}`),
       `Charges ${money(state.config.prices.trust_change)} and saves the link, unverified. Then paste its setup at the vendor and press Verify. Once it works, devices and API keys you allow to use links can act in your vendor account with whatever permissions you granted there. You may be asked to confirm your sign-in.`),
-      h('span', { class: 'muted small' }, 'Then paste the setup at the vendor and verify. Anthropic and OpenAI links open as those vendors enable them.')),
+      h('span', { class: 'muted small' }, 'Then paste the setup at the vendor and verify.')),
     result);
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -139,16 +161,18 @@ function createForm() {
 /** #links */
 export async function linksView() {
   const data = await api('/api/v1/links');
+  const cannot = Object.entries(LINK_FORMS).filter(([id]) => !state.config.link_providers.includes(id)).map(plainName);
   const total = data.items.reduce((sum, l) => sum + (l.spend_month?.microdollars || 0), 0);
   return [
-    h('h1', { id: 'links' }, 'Provider links'), linksIntro(),
+    h('h1', { id: 'links' }, 'Provider links'), linksIntro(offered().map(plainName)),
     h('p', { class: 'muted' }, 'Links let DBA act in your own cloud or AI organization with short-lived tokens it mints for each call, under a rule you set up at the vendor; nothing secret is stored. Model calls through a link are billed by the vendor to you; DBA charges only its fee per call.'),
     h('p', { class: 'muted small' }, `Choose link failure and limit notices under Site events on the Sites page. Each selected notice costs ${money(state.config.prices.provider_event)}, separate from the link’s token and model fee cap, plus Subetha publishing charges.`),
     data.items.length ? [
       h('p', {}, `DBA fees on links this month: ${usd(total)}`),
       data.items.map(linkCard)
     ] : h('p', { class: 'muted' }, 'No provider links yet.'),
-    table(['Provider', 'Can serve'], Object.values(LINK_FORMS).map(s => [s.label, s.kinds.join(', ')]), { class: 'small' }),
+    table(['Provider', 'Can serve'], offered().map(([, s]) => [s.label, s.kinds.join(', ')]), { class: 'small' }),
+    cannot.length ? h('p', { class: 'muted small', id: 'cannot-link' }, `This site cannot link ${either(cannot)} yet.`) : null,
     h('h2', {}, 'Create a link'), createForm()
   ];
 }

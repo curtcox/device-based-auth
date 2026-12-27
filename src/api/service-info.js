@@ -6,6 +6,9 @@ import { emailConfigured } from '../services/email.js';
 import { topupUrl } from '../durable-objects/tally.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 import { problemReportSettings } from '../services/problem-reports.js';
+import { flagEnabled } from '../providers/registry.js';
+import { linkProviders } from '../providers/links/index.js';
+import { directorySyncs } from '../providers/platform/directories.js';
 import { identityLinkWays } from '../services/identity-from-sign-in.js';
 import { pushPublicKey } from './push.js';
 
@@ -24,6 +27,7 @@ export async function publicConfig(env) {
     app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null,
     prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env),
     push_public_key: await pushPublicKey(env), security_email: emailConfigured(env), circles: circleGatesAvailable(env), link_identities: identityLinkWays(env),
+    link_providers: linkProviders(env), directory_syncs: directorySyncs(env), github_app: flagEnabled(env, 'github_app'),
     git_sha: env.GIT_SHA || 'local', problem_reports: problemReportSettings(env.PROBLEM_REPORTS)
   };
 }

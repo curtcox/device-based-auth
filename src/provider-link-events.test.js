@@ -123,7 +123,7 @@ describe('provider link lifecycle events (B17 VX2)', () => {
   it.each([
     google,
     { provider: 'microsoft', name: 'Azure', target: { tenant_id: '11111111-2222-3333-4444-555555555555', client_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' } },
-    { provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_private' } },
+    { provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_private', federation_rule_id: 'fdrl_test1234' } },
     { provider: 'openai', name: 'OpenAI', target: { identity_provider_id: 'idp_private', service_account_id: 'svc_private' } }
   ])('prepares a minimal signed $provider failure event and one-topic publish token', async input => {
     const made = await link(input);

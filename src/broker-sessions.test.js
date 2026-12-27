@@ -35,7 +35,7 @@ beforeEach(async () => {
 });
 
 async function liveLink(operations) {
-  const link = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { provider: 'anthropic', name: 'Agents', target: { organization_id: 'org_abcd' }, ...(operations ? { operations } : {}) } })).body;
+  const link = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { provider: 'anthropic', name: 'Agents', target: { organization_id: 'org_abcd', federation_rule_id: 'fdrl_test1234' }, ...(operations ? { operations } : {}) } })).body;
   sts.rules.push({ provider: 'anthropic', exact: link.setup.subject });
   expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice' })).body.status).toBe('live');
   return link;

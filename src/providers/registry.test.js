@@ -26,7 +26,7 @@ describe('provider registry (VX1)', () => {
     expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"d37_prices":false}' }, 'd37_prices')).toBe(false);
     expect(flagEnabled({ ENVIRONMENT: 'production' }, 'anthropic_wif')).toBe(false);
     expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"anthropic_wif":true}' }, 'anthropic_wif')).toBe(true);
-    expect(flagEnabled({ ENVIRONMENT: 'local', PROVIDER_FLAGS: 'not json' }, 'anthropic_wif')).toBe(false);
+    expect(flagEnabled({ ENVIRONMENT: 'local', PROVIDER_FLAGS: 'not json' }, 'anthropic_wif')).toBe(true); // its local default
     expect(() => flagEnabled({}, 'nope')).toThrow(/unknown flag/);
   });
   it('parses resources by immutable id', () => {

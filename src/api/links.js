@@ -3,8 +3,7 @@ import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { linkAdapter, LINK_ADAPTERS } from '../providers/links/index.js';
-import { flagEnabled } from '../providers/registry.js';
+import { linkAdapter, linkOffered, LINK_ADAPTERS } from '../providers/links/index.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { VendorError } from '../providers/links/http.js';
 import { grantSpendCap } from '../auth/scopes.js';
@@ -20,7 +19,8 @@ function monthlyCap(value) {
 /**
  * Provider links (task B17 VX2): GET lists them (or one, with the issuer, subject, audience and
  * setup snippets to register at the vendor); POST creates one (recent sign-in, trust_change
- * price); POST …/verify runs the exchange, a harmless call and the negative probe; POST …/token
+ * price); POST …/verify runs the exchange, a harmless call and the negative probe, first taking a
+ * target member the vendor's setup produced ({ target: { federation_rule_id } }, recent sign-in); POST …/token
  * hands out a vendor access token for one operation the link allows (link_token price); DELETE
  * stops minting at once; PATCH changes only the monthly DBA fee cap (recent sign-in,
  * trust_change price), without resetting spend or vendor health.
@@ -37,7 +37,12 @@ export async function links(route, request, env, auth) {
     assert(Object.keys(body).length === 1 && Object.hasOwn(body, 'monthly_cap_microdollars'), 'invalid_request', 'Send only monthly_cap_microdollars (null removes the cap)');
     return rpc(env.ACCOUNTS, auth.account, 'update-link-cap', { id, cap: monthlyCap(body.monthly_cap_microdollars), price: price('trust_change') });
   }
-  if (id && action === 'verify') return rpc(env.ACCOUNTS, auth.account, 'verify-link', { id });
+  if (id && action === 'verify') {
+    const { target } = await readJson(request, 4096);
+    // Naming the vendor's rule finishes creating the link, so it asks what creating one asks.
+    if (target !== undefined) requireRecentSignIn(auth, 'finish setting up a provider link');
+    return rpc(env.ACCOUNTS, auth.account, 'verify-link', { id, target });
+  }
   if (id && action === 'token') {
     const body = await readJson(request, 4096);
     assert(typeof body.operation === 'string' && /^[a-z_]{1,40}$/.test(body.operation), 'invalid_request', 'operation is required (one the link allows)');
@@ -60,7 +65,7 @@ function linkGrantCap(auth, id) { return grantSpendCap(auth, 'dba:links:token', 
 function cleanLink(env, body) {
   const adapter = linkAdapter(body.provider);
   assert(adapter, 'invalid_link', `provider must be one of ${Object.keys(LINK_ADAPTERS).join(', ')}`);
-  assert(!adapter.flag || flagEnabled(env, adapter.flag), 'provider_disabled', `${body.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
+  assert(linkOffered(env, adapter), 'provider_disabled', `${body.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
   const name = String(body.name ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 100);
   assert(name, 'invalid_link', 'name is required');
   const kinds = body.kinds ?? [adapter.kinds[0]];

@@ -90,7 +90,7 @@ describe('operator-paid OpenAI and Gemini calls', () => {
     // Built-in tools are refused before anything else: operator-paid calls never opt in to them.
     expect(await respond({ ...response, tools: [{ type: 'web_search' }] })).toMatchObject({ status: 403, body: { code: 'tools_not_granted' } });
     expect(await respond({ ...response, model: 'gpt-5.5-pro' })).toMatchObject({ status: 400, body: { code: 'model_not_offered' } });
-    env.PROVIDER_FLAGS = '{"operator_payers":true}';
+    env.PROVIDER_FLAGS = '{"operator_payers":true,"openai_wif":false}';
     expect(await respond(response)).toMatchObject({ status: 409, body: { code: 'payer_not_available' } });
     expect(calls).toHaveLength(0);
     expect(await balance()).toBe(before);

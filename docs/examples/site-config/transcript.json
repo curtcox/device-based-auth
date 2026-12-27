@@ -425,6 +425,21 @@
      "security_email": false,
      "circles": true,
      "link_identities": {},
+     "link_providers": [
+      "google",
+      "microsoft",
+      "anthropic",
+      "openai",
+      "twilio",
+      "elevenlabs",
+      "oidc_broker"
+     ],
+     "directory_syncs": [
+      "google",
+      "microsoft",
+      "github"
+     ],
+     "github_app": false,
      "git_sha": "local",
      "problem_reports": null,
      "cost_microdollars": 0

@@ -42,7 +42,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_links" data-op="dba:op/post_api_v1_links">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/links</code></h2>
-<p>Create a provider link: { provider: google|microsoft|anthropic|openai|oidc_broker|twilio|elevenlabs, name, kinds?, operations?, target, monthly_cap_microdollars? }. Your vendor trusts DBA&#39;s workload issuer for one exact subject; no stored vendor key. Returns setup snippets, then POST /links/{id}/verify. Needs recent sign-in; trust_change price. The optional cap is 1–1,000,000,000 microdollars of DBA token and broker fees each UTC month; absent/null: unlimited. Vendor usage is separate. Anthropic/OpenAI require their feature flags. oidc_broker: target { broker (a cloudflare-sts URL), scope (its profiles), ttl?, verify? }; the broker holds the vendor secret (flag oidc_broker_links). D37-priced (503 prices_pending if d37_prices is off).</p>
+<p>Create a provider link: { provider: google|microsoft|anthropic|openai|oidc_broker|twilio|elevenlabs, name, kinds?, operations?, target, monthly_cap_microdollars? }. Your vendor trusts DBA&#39;s workload issuer for one exact subject; no stored vendor key. Returns setup snippets, then POST /links/{id}/verify. Needs recent sign-in; trust_change price. The optional cap is 1–1,000,000,000 microdollars of DBA token and broker fees each UTC month; absent/null: unlimited. Vendor usage is separate. GET /api/public/config lists the providers turned on here (link_providers). oidc_broker: target { broker (a cloudflare-sts URL), scope (its profiles), ttl?, verify? }; the broker holds the vendor secret (flag oidc_broker_links). D37-priced (503 prices_pending if d37_prices is off).</p>
 <p>Requires scope <code>links:write</code> (API key), a signed-in session, or a device credential with <code>dba:links:write</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope links:write (API key), a session, or a device credential with dba:links:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">67 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_links</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
@@ -56,7 +56,10 @@
     &quot;google&quot;,
     &quot;microsoft&quot;,
     &quot;anthropic&quot;,
-    &quot;openai&quot;
+    &quot;openai&quot;,
+    &quot;twilio&quot;,
+    &quot;elevenlabs&quot;,
+    &quot;oidc_broker&quot;
    ]
   },
   &quot;name&quot;: {
@@ -86,7 +89,7 @@
   },
   &quot;target&quot;: {
    &quot;type&quot;: &quot;object&quot;,
-   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id?, federation_rule_id? } (POST …/verify also takes { federation_rule_id }, once, since the rule names the link&#39;s subject); openai: { identity_provider_id, service_account_id }.&quot;
   },
   &quot;operation&quot;: {
    &quot;type&quot;: &quot;string&quot;,
@@ -131,7 +134,10 @@
     &quot;google&quot;,
     &quot;microsoft&quot;,
     &quot;anthropic&quot;,
-    &quot;openai&quot;
+    &quot;openai&quot;,
+    &quot;twilio&quot;,
+    &quot;elevenlabs&quot;,
+    &quot;oidc_broker&quot;
    ]
   },
   &quot;name&quot;: {
@@ -161,7 +167,7 @@
   },
   &quot;target&quot;: {
    &quot;type&quot;: &quot;object&quot;,
-   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id?, federation_rule_id? } (POST …/verify also takes { federation_rule_id }, once, since the rule names the link&#39;s subject); openai: { identity_provider_id, service_account_id }.&quot;
   },
   &quot;operation&quot;: {
    &quot;type&quot;: &quot;string&quot;,
@@ -191,7 +197,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_links_id_verify" data-op="dba:op/post_api_v1_links_id_verify">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/links/{id}/verify</code></h2>
-<p>Verify a provider link: exchange a workload JWT for its exact subject, make a harmless vendor call, then probe a random subject (which must be refused). Free. Overbroad rules are refused; Google, Anthropic and OpenAI are probed weekly. Verification never resets the monthly DBA fee spend or cap. Selected lifecycle notices cost provider_event separately, even on a failed verification; event_cost_microdollars reports this fee.</p>
+<p>Verify a provider link, first taking what the vendor&#39;s setup produced ({ target: { federation_rule_id } } for Anthropic; recent sign-in; until the link has worked): exchange a workload JWT for its exact subject, make a harmless vendor call, then probe a random subject (which must be refused). Free. Overbroad rules are refused; Google, Anthropic and OpenAI are probed weekly. Verification never resets the monthly DBA fee spend or cap. Selected lifecycle notices cost provider_event separately, even on a failed verification; event_cost_microdollars reports this fee.</p>
 <p>Requires scope <code>links:write</code> (API key), a signed-in session, or a device credential with <code>dba:links:write</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope links:write (API key), a session, or a device credential with dba:links:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_links_id_verify</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
@@ -205,7 +211,10 @@
     &quot;google&quot;,
     &quot;microsoft&quot;,
     &quot;anthropic&quot;,
-    &quot;openai&quot;
+    &quot;openai&quot;,
+    &quot;twilio&quot;,
+    &quot;elevenlabs&quot;,
+    &quot;oidc_broker&quot;
    ]
   },
   &quot;name&quot;: {
@@ -235,7 +244,7 @@
   },
   &quot;target&quot;: {
    &quot;type&quot;: &quot;object&quot;,
-   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id?, federation_rule_id? } (POST …/verify also takes { federation_rule_id }, once, since the rule names the link&#39;s subject); openai: { identity_provider_id, service_account_id }.&quot;
   },
   &quot;operation&quot;: {
    &quot;type&quot;: &quot;string&quot;,
@@ -266,7 +275,10 @@
     &quot;google&quot;,
     &quot;microsoft&quot;,
     &quot;anthropic&quot;,
-    &quot;openai&quot;
+    &quot;openai&quot;,
+    &quot;twilio&quot;,
+    &quot;elevenlabs&quot;,
+    &quot;oidc_broker&quot;
    ]
   },
   &quot;name&quot;: {
@@ -296,7 +308,7 @@
   },
   &quot;target&quot;: {
    &quot;type&quot;: &quot;object&quot;,
-   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id?, federation_rule_id? } (POST …/verify also takes { federation_rule_id }, once, since the rule names the link&#39;s subject); openai: { identity_provider_id, service_account_id }.&quot;
   },
   &quot;operation&quot;: {
    &quot;type&quot;: &quot;string&quot;,
@@ -327,7 +339,10 @@
     &quot;google&quot;,
     &quot;microsoft&quot;,
     &quot;anthropic&quot;,
-    &quot;openai&quot;
+    &quot;openai&quot;,
+    &quot;twilio&quot;,
+    &quot;elevenlabs&quot;,
+    &quot;oidc_broker&quot;
    ]
   },
   &quot;name&quot;: {
@@ -357,7 +372,7 @@
   },
   &quot;target&quot;: {
    &quot;type&quot;: &quot;object&quot;,
-   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id?, federation_rule_id? } (POST …/verify also takes { federation_rule_id }, once, since the rule names the link&#39;s subject); openai: { identity_provider_id, service_account_id }.&quot;
   },
   &quot;operation&quot;: {
    &quot;type&quot;: &quot;string&quot;,

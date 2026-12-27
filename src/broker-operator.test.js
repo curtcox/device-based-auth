@@ -17,7 +17,7 @@ beforeEach(async () => {
   forgetOperatorTokens();
   env = await testEnv();
   env.PROVIDER_FLAGS = '{"anthropic_wif":true,"operator_payers":true}';
-  env.DBA_OPERATOR_PAYERS = '{"anthropic":{"organization_id":"org_operator"}}';
+  env.DBA_OPERATOR_PAYERS = '{"anthropic":{"organization_id":"org_operator","federation_rule_id":"fdrl_operator"}}';
   sts = fakeSts({ issuer: `${ORIGIN}/workload`, jwks: async () => (await call(env, 'GET', '/workload/jwks.json')).body });
   sts.rules.push({ provider: 'anthropic', exact: 'dba:operator:anthropic' });
   vendorCalls = [];

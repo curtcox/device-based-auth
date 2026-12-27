@@ -40,7 +40,8 @@ export default {
   audience() { return null; },
 
   async verifyCall(token, link, { fetcher }) {
-    await vendorJson(fetcher, `${API}/Accounts/${link.target.account_sid}.json`, { headers: { Authorization: auth(link, token) } });
+    // Not the account itself: a Standard API key, which the setup recommends, may not read /Accounts/{sid}.
+    await vendorJson(fetcher, `${API}/Accounts/${link.target.account_sid}/IncomingPhoneNumbers.json?PageSize=1`, { headers: { Authorization: auth(link, token) } });
   },
 
   /** Check an operation's input before anything is charged. */

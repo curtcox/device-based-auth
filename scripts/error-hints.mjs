@@ -112,6 +112,8 @@ export const ERROR_HINTS = {
   link_cannot_serve: { hint: 'Name a link of the kind this call needs, or create one on the Provider links page.' },
   link_required: { hint: 'Name one of your links in "link": the Provider links page shows their ids.' },
   link_refused: { hint: 'Delete the link, then create it again with a rule at the vendor that accepts only the exact subject shown.' },
+  link_setup_incomplete: { hint: 'Follow the link\'s setup at the vendor, then give it the rule id you got there, on the Provider links page.' },
+  link_already_verified: { hint: 'Make a new link for the other rule, and delete this one when nothing uses it.' },
   link_not_live: { hint: 'Open the Provider links page and press Verify on this link; its notice says what to correct at the vendor.' },
   link_changed: { hint: 'Try again: the next call uses the link as it is now.' },
   link_cap_reached: { hint: 'Raise the link\'s monthly cap on the Provider links page, or wait for the next calendar month (UTC).' },

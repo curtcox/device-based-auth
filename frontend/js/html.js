@@ -170,3 +170,6 @@ export function describeKey(device) {
   const kp = device?.key_protection;
   return `${KEY_PROTECTION[kp] || kp || 'unknown'} (self-reported)`;
 }
+
+/** Names as a choice: "Claude, ChatGPT, or Microsoft". @param {string[]} names */
+export const either = names => new Intl.ListFormat('en', { type: 'disjunction' }).format(names);

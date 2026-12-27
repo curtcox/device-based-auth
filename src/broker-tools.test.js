@@ -26,7 +26,7 @@ beforeEach(async () => {
 
 async function liveLinks() {
   const configs = {
-    anthropic: { provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_abcd' } },
+    anthropic: { provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_abcd', federation_rule_id: 'fdrl_test1234' } },
     openai: { provider: 'openai', name: 'OpenAI', target: { identity_provider_id: 'idp_abcd', service_account_id: 'svc_abcd' } },
     google: { provider: 'google', name: 'Vertex', kinds: ['vertex'], target: { project_number: '123456789012', pool_id: 'dba-pool', provider_id: 'dba-provider', project_id: 'my-project', region: 'us-east5' } }
   };

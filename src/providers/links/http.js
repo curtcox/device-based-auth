@@ -13,6 +13,16 @@ export class VendorError extends Error {
 
 function trim(value, n = 200) { return typeof value === 'string' ? value.replace(/[\p{Cc}]/gu, ' ').slice(0, n) : undefined; }
 
+/**
+ * The code and message in a refusal: OAuth errors ({ error, error_description }), Google
+ * ({ error: { status, message } }), Anthropic and OpenAI ({ error: { type, message } }) and
+ * ElevenLabs ({ detail: { status, message } }).
+ */
+function refusalIn(body) {
+  const e = body?.error ?? body?.detail;
+  return { code: typeof e === 'string' ? e : e?.status || e?.type || e?.code, message: body?.error_description || e?.message || '' };
+}
+
 /** Call a vendor and parse JSON; throws VendorError on a non-2xx answer or a network failure. */
 export async function vendorJson(fetcher, url, init = {}) {
   let response;
@@ -22,11 +32,8 @@ export async function vendorJson(fetcher, url, init = {}) {
   let body = null;
   try { body = JSON.parse(text); } catch { body = null; }
   if (!response.ok) {
-    // OAuth errors ({ error, error_description }), Google ({ error: { status, message } }) and
-    // Anthropic/OpenAI ({ error: { type, message } }) shapes.
-    const e = body?.error;
-    const code = typeof e === 'string' ? e : e?.status || e?.type || e?.code;
-    throw new VendorError(response.status, trim(String(code ?? response.status), 80), trim(body?.error_description || e?.message || ''));
+    const { code, message } = refusalIn(body);
+    throw new VendorError(response.status, trim(String(code ?? response.status), 80), trim(message));
   }
   return body ?? {};
 }
@@ -48,6 +55,7 @@ export function lifetimeOf(answer, now = Date.now()) {
   return 300;
 }
 
+export const JWT_BEARER = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 export const TOKEN_EXCHANGE = 'urn:ietf:params:oauth:grant-type:token-exchange';
 export const JWT_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:jwt';
 export const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token';

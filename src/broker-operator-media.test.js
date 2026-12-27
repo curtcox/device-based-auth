@@ -22,7 +22,7 @@ beforeEach(async () => {
   forgetOperatorTokens();
   env = await testEnv();
   env.PROVIDER_FLAGS = '{"anthropic_wif":true,"openai_wif":true,"operator_payers":true}';
-  env.DBA_OPERATOR_PAYERS = JSON.stringify({ anthropic: { organization_id: 'org_operator' }, openai: { identity_provider_id: 'idp_operator', service_account_id: 'svc_operator' }, google: GOOGLE_TARGET });
+  env.DBA_OPERATOR_PAYERS = JSON.stringify({ anthropic: { organization_id: 'org_operator', federation_rule_id: 'fdrl_operator' }, openai: { identity_provider_id: 'idp_operator', service_account_id: 'svc_operator' }, google: GOOGLE_TARGET });
   sts = fakeSts({ issuer: `${ORIGIN}/workload`, jwks: async () => (await call(env, 'GET', '/workload/jwks.json')).body });
   sts.rules.push({ provider: 'anthropic', exact: 'dba:operator:anthropic' }, { provider: 'openai', exact: 'dba:operator:openai' }, { provider: 'google', exact: 'dba:operator:google' });
   calls = []; counts = []; screened = [];

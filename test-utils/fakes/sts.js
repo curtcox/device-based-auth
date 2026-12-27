@@ -84,10 +84,18 @@ export function fakeSts(dba) {
     }
     if (href === 'https://management.azure.com/subscriptions?api-version=2022-12-01') return Response.json({ value: [] });
     if (href === 'https://api.anthropic.com/v1/oauth/token' || href === 'https://auth.openai.com/oauth/token') {
-      const provider = href.includes('anthropic') ? 'anthropic' : 'openai';
-      const f = form(body);
-      const audience = provider === 'anthropic' ? 'https://api.anthropic.com' : `${dba.issuer}/openai`;
-      const result = await check(provider, f.subject_token, { audience, algs: ['ES256'] });
+      // Both take JSON only, and refuse a body in any other shape, as the vendors do.
+      const json = new Headers(init.headers).get('Content-Type') === 'application/json' ? JSON.parse(body) : {};
+      if (href.includes('anthropic')) {
+        if (json.grant_type !== 'urn:ietf:params:oauth:grant-type:jwt-bearer' || !json.organization_id || !/^fdrl_/.test(json.federation_rule_id ?? '')) return Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'federation_rule_id: Field required' } }, { status: 400 });
+        // Every denial is the same opaque 401.
+        const result = await check('anthropic', json.assertion, { audience: 'https://api.anthropic.com', algs: ['ES256', 'RS256'], where: { rule: json.federation_rule_id } });
+        if (result.refused) return Response.json({ type: 'error', error: { type: 'authentication_error', message: 'Authentication failed' } }, { status: 401 });
+        return Response.json({ access_token: token('anthropic'), token_type: 'Bearer', expires_in: 600, scope: 'workspace:developer' });
+      }
+      const provider = 'openai';
+      const wellFormed = json.grant_type === 'urn:ietf:params:oauth:grant-type:token-exchange' && json.subject_token_type === 'urn:ietf:params:oauth:token-type:jwt' && json.identity_provider_id && json.service_account_id;
+      const result = wellFormed ? await check(provider, json.subject_token, { audience: `${dba.issuer}/openai`, algs: ['RS256'] }) : { refused: 'malformed request' };
       if (result.refused) return Response.json({ error: 'invalid_grant', error_description: result.refused }, { status: 400 });
       return Response.json({ access_token: token(provider), token_type: 'Bearer', expires_in: 3600 });
     }

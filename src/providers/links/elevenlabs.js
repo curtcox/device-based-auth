@@ -30,7 +30,12 @@ export default {
   audience() { return null; },
 
   async verifyCall(token, _link, { fetcher }) {
-    await vendorJson(fetcher, `${API}/user`, { headers: { 'xi-api-key': token.access_token } });
+    try { await vendorJson(fetcher, `${API}/user`, { headers: { 'xi-api-key': token.access_token } }); }
+    catch (error) {
+      // A key limited to text to speech, which the setup recommends, may not read the user. ElevenLabs
+      // says so only of a key it knows, so that refusal proves the key; a wrong one is invalid_api_key.
+      if (!(error instanceof VendorError && error.vendorCode === 'missing_permissions')) throw error;
+    }
   },
 
   cleanInput(_operation, input = {}, link) {

@@ -28,7 +28,7 @@ export async function verifyJoinedSessionWebhooks(context, vendors) {
     assert.fail(`${label} did not happen: ${JSON.stringify(value)?.slice(0, 300)}`);
   };
   const config = await (await fetch(`${context.dba}/api/public/config`)).json();
-  const link = await api('dba', '/api/v1/links', 'POST', { provider: 'anthropic', name: 'Session webhook proof', target: { organization_id: 'org_webhookproof' } });
+  const link = await api('dba', '/api/v1/links', 'POST', { provider: 'anthropic', name: 'Session webhook proof', target: { organization_id: 'org_webhookproof', federation_rule_id: 'fdrl_test1234' } });
   vendors.apply(link.setup.snippets.console);
   assert.equal((await api('dba', `/api/v1/links/${link.id}/verify`, 'POST', {})).verified, true);
 

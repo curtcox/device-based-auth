@@ -293,7 +293,7 @@
       {
        "id": "anthropic_wif",
        "provider": "anthropic",
-       "enabled": false,
+       "enabled": true,
        "description": "Anthropic links by Workload Identity Federation (AN6). The exchange shape is unverified until the live check (AN12).",
        "fallback": "Links stay in \"verifying\" and no token is minted."
       },
@@ -314,8 +314,8 @@
       {
        "id": "openai_wif",
        "provider": "openai",
-       "enabled": false,
-       "description": "OpenAI links by workload identity federation (OA6). Custom issuers need OpenAI support (D29).",
+       "enabled": true,
+       "description": "OpenAI links by workload identity federation (OA6). Needs a live check.",
        "fallback": "Links cannot be created."
       },
       {

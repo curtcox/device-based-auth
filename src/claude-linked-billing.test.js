@@ -27,7 +27,7 @@ beforeEach(async () => {
   env = await testEnv({
     ANTHROPIC_OAUTH_CLIENT_ID: CLIENT_ID,
     WORKLOAD_KEYS: workloadKeys,
-    DBA_OPERATOR_PAYERS: JSON.stringify({ anthropic: { organization_id: 'org_dba_operator' } }),
+    DBA_OPERATOR_PAYERS: JSON.stringify({ anthropic: { organization_id: 'org_dba_operator', federation_rule_id: 'fdrl_operator' } }),
     PROVIDER_FLAGS: JSON.stringify({ anthropic_linked_billing: true, anthropic_wif: true })
   });
   const dba = { issuer: `${ORIGIN}/workload`, jwks: async () => (await call(env, 'GET', '/workload/jwks.json')).body };
@@ -144,7 +144,7 @@ describe('Anthropic Linked billing (VX10 / AN7)', () => {
   it('honours require_zdr: refuses Linked billing and falls through limits.payers to a WIF link', async () => {
     await connectLinked();
     // Create a live Anthropic WIF link for fallback.
-    const createdLink = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { provider: 'anthropic', name: 'Own org', target: { organization_id: 'org_own' } } })).body;
+    const createdLink = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { provider: 'anthropic', name: 'Own org', target: { organization_id: 'org_own', federation_rule_id: 'fdrl_own1' } } })).body;
     sts.rules.push({ provider: 'anthropic', exact: createdLink.setup.subject });
     const prevFetch = env.PROVIDER_FETCH;
     env.PROVIDER_FETCH = async (url, init) => {

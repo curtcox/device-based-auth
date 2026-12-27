@@ -31,8 +31,9 @@ export async function readText(request, maxBytes = 300000) {
 export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 /** Parse a bounded request object without trusting Content-Length. */
 export async function readJson(request, maxBytes = 300000) {
-  if (!request.body) return {};
   const text = await readText(request, maxBytes);
+  // A POST sent without a body reaches a Worker as an empty stream, not as no body.
+  if (!text) return {};
   let value;
   try { value = JSON.parse(text); }
   catch { throw new ApiError(400, 'invalid_json', 'Invalid JSON'); }

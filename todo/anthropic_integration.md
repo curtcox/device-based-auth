@@ -339,6 +339,8 @@ read their usage) without ever holding an API key:
    login --admin` on their machine), they create a service account with the least role that works,
    a federation issuer for `https://devicebasedauth.org/workload`, and a rule whose subject match
    is **exact** (`dba:acct:<account>:link:<link id>`) targeting that service account and workspace.
+   As built (2026-12-27), the Console's Connect workload makes all three, and the exchange must name
+   the rule, which can only be written once the link's subject exists: the first Verify takes its id.
 3. DBA verifies the link by exchanging a token and calling a harmless endpoint (Models API),
    then runs a **negative probe**: a token with a fresh random subject for the same rule target
    must be refused, or the rule is too broad and the link is refused (repeated weekly). Links are

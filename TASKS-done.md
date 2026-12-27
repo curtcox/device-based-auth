@@ -219,3 +219,5 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Moved emailHash, PROVENANCE_SITE, cleanRedirectUri and MCP token auth out of src/api/; ESLint forbids src/api imports from lower layers
 - [x] Break the 7 import cycles in src/ and frontend/js/, and guard against new cycles ^no-import-cycles needs:js,tests after:no-api-reverse-imports who:claude done:2026-12-21
   Extracted x509-verify.js, identity-key.js, provider-ids.js, google-call.js; moved shared AccountDO helpers and dashboard takeoverWarning; scripts/import-cycles.test.js keeps cycles at 0
+- [x] Provider links: build what the page offers but cannot do ^provider-links-real who:claude needs:js,tests,docs done:2026-12-27
+  The form offers only vendors the server can link; Anthropic, OpenAI, Twilio and ElevenLabs links fixed against their docs and SDKs (Anthropic takes its rule id at the first Verify); GitHub and group sync hidden while off. Not yet tried live: docs/ops/live-checks.md 2.3

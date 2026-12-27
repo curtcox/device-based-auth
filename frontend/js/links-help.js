@@ -4,7 +4,7 @@
  * dashboard-links.js so the page's code stays small; the kinds' wording follows the vendor
  * registry (src/providers/*.js `links`) and the fields follow each adapter's cleanTarget.
  */
-import { h } from './html.js';
+import { h, either } from './html.js';
 import { pageIntro } from './help.js';
 
 /** What ticking each kind lets the link be used for (`provider:kind` first, where a kind name is shared). */
@@ -38,10 +38,11 @@ export const FIELD_HELP = Object.freeze({
   client_id: 'The application (client) id, a GUID, of the app registration that trusts devicebasedauth.org. The link acts as this app.',
   subscription_id: 'Optional: the Azure subscription id (a GUID) for Resource Manager calls.',
   foundry_resource: 'For models: the name of your Foundry (Azure AI Services) resource, such as my-foundry.',
-  organization_id: 'Your Anthropic organization id, from the Anthropic Console.',
-  workspace_id: 'Optional: the id of a workspace in that organization.',
-  identity_provider_id: 'The identity provider id from your OpenAI dashboard, for the provider that trusts devicebasedauth.org.',
-  service_account_id: 'The service account id from your OpenAI dashboard that the link acts as.',
+  organization_id: 'Your Anthropic organization’s id, from the Organization page of the Claude Console’s settings.',
+  workspace_id: 'The id (wrkspc_…) of the workspace the link works in. Needed only if you will turn the rule on for more than one workspace.',
+  federation_rule_id: 'The id (fdrl_…) that the Claude Console shows for the rule you made from the setup above.',
+  identity_provider_id: 'The id of a workload identity provider you make in the OpenAI dashboard first: type OIDC, issuer https://devicebasedauth.org/workload, audience https://devicebasedauth.org/workload/openai.',
+  service_account_id: 'The id of the OpenAI service account the link acts as. The setup shown after you create the link says how to map the link to it.',
   account_sid: 'Your Twilio account SID: AC followed by 32 hexadecimal digits.',
   from: 'The Twilio number messages and calls come from, in international form such as +15551234567.',
   api_key_sid: 'Optional: a Twilio API key SID (SK…). Give one to use that key’s secret below instead of your auth token.',
@@ -52,13 +53,13 @@ export const FIELD_HELP = Object.freeze({
   verify: 'Optional: cloudflare (the default) makes Verify check the token with Cloudflare; none skips that check.'
 });
 
-/** The Provider links page's intro. */
-export function linksIntro() {
+/** The Provider links page's intro. @param {string[]} vendors the vendors this server links, by name */
+export function linksIntro(vendors) {
   return pageIntro({
-    what: 'Link this account to your own cloud or AI vendor account (Google Cloud, Azure, Anthropic, OpenAI, Twilio, ElevenLabs or a token broker), see what each link cost this month, and verify, cap or delete links.',
+    what: `Link this account to your own cloud or AI vendor account (${either(vendors)}), see what each link cost this month, and verify, cap or delete links.`,
     why: 'Create a link when your devices, jobs or sites should call a vendor with your own account and billing, without anyone holding a long-lived vendor key.',
     more: [
-      'For most vendors you set up a rule at the vendor that trusts devicebasedauth.org for this one link. devicebasedauth.org then gets a short-lived vendor token for each use, and no secret is stored. Twilio and ElevenLabs have no such rule, so their links hold your secret, encrypted.',
+      'For most vendors you set up a rule at the vendor that trusts devicebasedauth.org for this one link. devicebasedauth.org then gets a short-lived vendor token for each use, and no secret is stored. A vendor without such rules, such as Twilio or ElevenLabs, needs your secret, which its link keeps encrypted.',
       'A link can be used by the devices and API keys you allow to use provider links, and by devicebasedauth.org features you turn on that use it, such as model calls and group sync. They act in your vendor account with the permissions you granted there, so grant only what they need. The vendor bills its usage to you; devicebasedauth.org charges only its own fee per token or call, which the monthly cap limits.',
       h('p', {}, 'Read more in ', h('a', { href: '/docs/concepts/provider-link.html' }, 'Provider link'), '; prices are on the ', h('a', { href: '/pricing.html' }, 'pricing'), ' page.')
     ]

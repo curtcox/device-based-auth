@@ -43,10 +43,10 @@ function syncForm(spec, link, sync, show) {
   return form;
 }
 
-/** The panel for a link, or null when its kinds cannot carry a sync. */
+/** The panel for a link, or null when its kinds cannot carry a sync or this server runs none for its provider. */
 export function directoryPanel(link) {
   const spec = directoryFormFor(link);
-  if (!spec) return null;
+  if (!spec || !state.config.directory_syncs.includes(link.provider)) return null;
   const body = h('div', { class: 'stack' }, h('p', { class: 'muted small' }, 'Loading…'));
   const prices = state.config.prices;
   const show = async () => {
@@ -59,7 +59,7 @@ export function directoryPanel(link) {
         dl(syncRows(spec, sync, date)),
         ['live', 'at_limit'].includes(link.status) ? syncForm(spec, link, sync, show) : notice('warn', 'Verify this link before starting a sync.'));
     } catch (error) {
-      replace(body, error.code === 'provider_not_available' ? notice('warn', `${spec.title} is not open yet.`) : errorBox(error));
+      replace(body, errorBox(error));
     }
   };
   const panel = h('details', { class: 'directory-sync' }, h('summary', {}, spec.title), body);

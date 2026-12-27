@@ -80,7 +80,7 @@ export async function verifyJoinedAgentSession(context, vendors) {
     return value;
   };
   const config = await (await fetch(`${context.dba}/api/public/config`)).json();
-  const link = await api('dba', '/api/v1/links', 'POST', { provider: 'anthropic', name: 'Cronly agent proof', target: { organization_id: 'org_joinedproof' } });
+  const link = await api('dba', '/api/v1/links', 'POST', { provider: 'anthropic', name: 'Cronly agent proof', target: { organization_id: 'org_joinedproof', federation_rule_id: 'fdrl_test1234' } });
   vendors.apply(link.setup.snippets.console);
   assert.equal((await api('dba', `/api/v1/links/${link.id}/verify`, 'POST', {})).verified, true);
 

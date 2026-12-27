@@ -38,6 +38,7 @@ async function signedIn() {
   replace($('#sign-in-area'));
   $('#app-layout').hidden = false;
   $('#circle-nav').hidden = !state.config.circles;
+  $('#github-nav').hidden = !state.config.github_app;
   await refreshStrip();
   if (state.accountInfo) rememberUse(state.accountInfo.account);
   if (!await finishGithubInstall()) await finishVendorLink();

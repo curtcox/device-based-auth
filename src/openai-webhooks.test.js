@@ -68,7 +68,7 @@ describe('OpenAI webhook endpoint registration (VX4(b), OA9 §12.1)', () => {
   const payload = { name: 'SubEtha ingest', url: 'https://subetha.us/v1/ingest/openai/ing_1234', events: ['response.completed', 'batch.completed'] };
 
   it('stays off behind openai_wif and refuses agent browsers on writes', async () => {
-    const off = await testEnv();
+    const off = Object.assign(await testEnv(), { PROVIDER_FLAGS: '{"openai_wif":false}' });
     const res = await call(off, 'GET', '/api/v1/openai/webhooks', { auth: 'alice' });
     expect(res.status).toBe(503);
     expect(res.body.code).toBe('provider_not_available');

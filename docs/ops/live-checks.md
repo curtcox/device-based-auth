@@ -180,11 +180,17 @@ now.
 
 ### 2.3 Anthropic and OpenAI workload links (VX2; AN6, OA6)
 
-- **Needs:** each vendor's workload identity federation enabled for the operator (D26, D29), then
-  the `anthropic_wif` or `openai_wif` flag.
-- **Do:** create the link, register DBA's issuer and the link's exact subject at the vendor,
-  Verify; call `/claude/messages` or `/openai/responses` (OpenAI: once in the background too).
-- **Expect:** as 2.1, including the refused probe for a widened rule.
+- **Needs:** admin of an organization at the vendor, then the `anthropic_wif` or `openai_wif` flag.
+- **Do (Anthropic):** create the link with the organization id; in the Claude Console's workload
+  identity page choose Connect workload, Custom OIDC, and enter what the link's card shows; put the
+  rule's id (`fdrl_…`) in the card and press Save and verify.
+- **Do (OpenAI):** in the dashboard make an OIDC workload identity provider for DBA's issuer and a
+  service account; create the link with their ids; map the subject its card shows to the service
+  account; Verify.
+- **Then:** call `/claude/messages` or `/openai/responses` (OpenAI: once in the background too).
+- **Expect:** as 2.1, including the refused probe for a widened rule (Anthropic: a subject ending in
+  `*`). A refusal at Anthropic is always the same 401; the Console's authentication history says why.
+- **Settles:** whether OpenAI takes RS256 from a custom issuer, which it does not document.
 
 ### 2.3b Cloudflare through an OIDC broker (`^oidc-broker-links`)
 

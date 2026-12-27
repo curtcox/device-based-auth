@@ -29,7 +29,7 @@ beforeEach(async () => {
 });
 
 async function liveLink(owner = 'alice', name = 'Claude') {
-  const link = (await call(env, 'POST', '/api/v1/links', { auth: owner, body: { provider: 'anthropic', name, target: { organization_id: 'org_abcd' } } })).body;
+  const link = (await call(env, 'POST', '/api/v1/links', { auth: owner, body: { provider: 'anthropic', name, target: { organization_id: 'org_abcd', federation_rule_id: 'fdrl_test1234' } } })).body;
   sts.rules.push({ provider: 'anthropic', exact: link.setup.subject });
   expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: owner })).body.status).toBe('live');
   return link;
@@ -204,7 +204,7 @@ describe('model broker (VX10)', () => {
     ['gemini', '/api/v1/gemini/generate', { model: 'gemini-2.5-flash', generationConfig: { maxOutputTokens: 100 }, contents: [] }, { model: 'gemini-2.5-flash', generationConfig: { maxOutputTokens: 101 }, contents: [] }]
   ])('enforces the %s output cap before charging, exchanging or forwarding', async (family, path, body, oversized) => {
     const config = {
-      claude: { provider: 'anthropic', target: { organization_id: 'org_abcd' } },
+      claude: { provider: 'anthropic', target: { organization_id: 'org_abcd', federation_rule_id: 'fdrl_test1234' } },
       openai: { provider: 'openai', target: { identity_provider_id: 'idp_abcd', service_account_id: 'svc_abcd' } },
       gemini: { provider: 'google', kinds: ['vertex'], target: { project_number: '123456789012', pool_id: 'dba-pool', provider_id: 'dba-provider', project_id: 'my-project', region: 'us-east5' } }
     }[family];

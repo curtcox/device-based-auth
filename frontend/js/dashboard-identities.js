@@ -15,7 +15,7 @@
  */
 import { api } from './api.js';
 import { authMode } from './auth.js';
-import { h, date, notice, replace, table } from './html.js';
+import { h, date, notice, replace, table, either } from './html.js';
 import { state, enc, flash, errorBox, confirmButton, render, reveal, flashError } from './dashboard.js';
 import { hint, describe } from './help.js';
 import { signInTrip } from './sign-in-trip.js';
@@ -82,8 +82,6 @@ export async function finishVendorLink() {
   } catch (error) { flashError(error); }
   return true;
 }
-
-const either = names => new Intl.ListFormat('en', { type: 'disjunction' }).format(names);
 
 /** A Link button for each vendor this server can link, and which it cannot. */
 function linkButtons(out) {

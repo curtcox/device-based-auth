@@ -155,7 +155,7 @@ function applier(sts, broker) {
   };
   return output => {
     each(output, /^gcloud iam workload-identity-pools .*assertion\.sub == "([^"]+)".*$/gm, subject => sts.rules.push({ provider: 'google', exact: subject }));
-    each(output, /^Add a rule matching subject exactly "([^"]+)" and audience "https:\/\/api\.anthropic\.com".*$/gm, subject => sts.rules.push({ provider: 'anthropic', exact: subject }));
+    each(output, /^Match: subject exactly "([^"]+)" \(no trailing \*\) and audience "https:\/\/api\.anthropic\.com"\.$/gm, subject => sts.rules.push({ provider: 'anthropic', exact: subject }));
     // A cloudflare-sts policy.cedar: the Admit and Profile permits, each pinned to one subject.
     each(output, /^permit \(principal, action == (Admit|Profile)::Action::"([^"]+)", resource\)\nwhen \{ context\.sub == "([^"]+)" \};$/gm, (action, name, subject) => {
       if (action === 'Admit') broker.admit.push(subject); else (broker.profiles[name] ??= []).push(subject);

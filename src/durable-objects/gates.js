@@ -112,7 +112,7 @@ export const gateActive = gate => !!gate && (gate.state ?? 'active') === 'active
 /** Clean a request to create a gate (validated again in the DO against its devices). */
 export function cleanGateInput(body, env = {}) {
   assert(body && typeof body === 'object', 'invalid_gate', 'Send a JSON object');
-  assert(STORED_KINDS.includes(body.kind), 'gate_kind_not_available', `kind must be one of ${STORED_KINDS.join(', ')} (owner is built in; TOTP, security keys, webhooks, Duo and Okta Verify come later)`);
+  assert(STORED_KINDS.includes(body.kind), 'gate_kind_not_available', `kind must be one of ${STORED_KINDS.join(', ')} (owner is built in)`);
   const label = typeof body.label === 'string' ? body.label.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) : '';
   assert(label.length > 0, 'invalid_gate', 'label is required (1–80 characters)');
   if (body.kind === 'dba-device') {

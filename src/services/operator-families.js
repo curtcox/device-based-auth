@@ -52,7 +52,7 @@ function checkGeminiParts(parts) {
 export const OPERATOR_FAMILIES = Object.freeze({
   claude: {
     provider: 'anthropic', operation: 'messages',
-    ready: () => true,
+    ready: target => Boolean(target?.federation_rule_id),
     check(body) {
       onlyKeys(body, CLAUDE_KEYS, '');
       const blocks = [...(Array.isArray(body.system) ? body.system : []), ...(Array.isArray(body.messages) ? body.messages.flatMap(m => Array.isArray(m?.content) ? m.content : []) : [])];

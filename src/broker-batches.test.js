@@ -89,7 +89,7 @@ async function liveOpenaiLink(operations = ['responses', 'batches']) {
 async function liveAnthropicLink(operations = ['messages', 'batches']) {
   const link = (await call(env, 'POST', '/api/v1/links', {
     auth: 'alice',
-    body: { provider: 'anthropic', name: 'Anthropic', operations, target: { organization_id: 'org_anth', workspace_id: 'wrkspc_01' } }
+    body: { provider: 'anthropic', name: 'Anthropic', operations, target: { organization_id: 'org_anth', workspace_id: 'wrkspc_01', federation_rule_id: 'fdrl_test1234' } }
   })).body;
   sts.rules.push({ provider: 'anthropic', exact: link.setup.subject });
   expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice' })).body.status).toBe('live');

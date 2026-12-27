@@ -4,9 +4,8 @@ import { randomId } from '../../utils/ids.js';
 import { charge } from '../ledger.js';
 import { price as operationPrice } from '../../utils/pricing.js';
 import { scheduleCompaction } from './shared.js';
-import { linkAdapter } from '../../providers/links/index.js';
+import { linkAdapter, linkOffered } from '../../providers/links/index.js';
 import { VendorError } from '../../providers/links/http.js';
-import { flagEnabled } from '../../providers/registry.js';
 import { sealProviderSecret, unsealProviderSecret } from '../../services/sealing.js';
 import { BROKER_RESPONSE_TTL_MS, chooseLink, FAMILIES } from '../../services/broker.js';
 import { withLinkEventPayment, linkEpoch } from './link-events.js';
@@ -63,6 +62,9 @@ function atLimit(link, spend) {
   return link.status === 'live' && link.monthly_cap_microdollars != null && spend.microdollars + Math.min(operationPrice('link_token'), operationPrice('broker_fee')) > link.monthly_cap_microdollars;
 }
 
+/** May the first Verify still bring target members? What a link acts as is fixed once it has worked. */
+const takesTarget = link => !link.verified_at && link.status !== 'refused';
+
 export class AccountLinks {
   linkTokens() { return (this.cachedLinkTokens ||= new Map()); }
 
@@ -74,7 +76,7 @@ export class AccountLinks {
     // Budget status is derived, so a month rollover restores a healthy link without an alarm or
     // write. Vendor health stays stored separately: raising a cap never clears a refusal.
     const limitedByVendor = link.status === 'live' && link.vendor_limited_until > now;
-    return { id: link.id, provider: link.provider, name: link.name, kinds: link.kinds, operations: link.operations, target: link.target, status: atLimit(link, spend) || limitedByVendor ? 'at_limit' : link.status, limit_reason: atLimit(link, spend) ? 'dba_fee_cap' : limitedByVendor ? 'vendor_429' : null, monthly_cap_microdollars: cap, spend_month: spend, created_at: link.created_at, verified_at: link.verified_at ?? null, probed_at: link.probed_at ?? null, probe_due_at: link.probe_due_at ?? null, last_error: link.last_error ?? null, setup: { ...setup, snippets: adapter.setupSnippets(link, setup) },
+    return { id: link.id, provider: link.provider, name: link.name, kinds: link.kinds, operations: link.operations, target: link.target, status: atLimit(link, spend) || limitedByVendor ? 'at_limit' : link.status, limit_reason: atLimit(link, spend) ? 'dba_fee_cap' : limitedByVendor ? 'vendor_429' : null, monthly_cap_microdollars: cap, spend_month: spend, created_at: link.created_at, verified_at: link.verified_at ?? null, probed_at: link.probed_at ?? null, probe_due_at: link.probe_due_at ?? null, last_error: link.last_error ?? null, setup: { ...setup, finish_with: takesTarget(link) ? adapter.lateTarget ?? [] : [], snippets: adapter.setupSnippets(link, setup) },
       ...(event ? { cost_microdollars: event.cost_microdollars, event_cost_microdollars: event.cost_microdollars, balance_microdollars: event.balance_microdollars } : {}) };
   }
 
@@ -200,7 +202,30 @@ export class AccountLinks {
     const link = await this.storage.get(linkKey(id));
     assert(link, 'not_found', 'Link not found', 404);
     const adapter = linkAdapter(link.provider);
-    assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
+    assert(linkOffered(this.env, adapter), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
+    return { link, adapter };
+  }
+
+  /**
+   * A link that is ready to be verified, with the target members that the vendor's setup produced
+   * (`late`) saved first. Those are taken only until the link has worked: what a verified link acts
+   * as never changes, so another rule means another link.
+   */
+  async readyLink(id, late, now) {
+    const { link: found, adapter } = await this.enabledLink(id);
+    assert(found.status !== 'refused', 'link_refused', 'This link was refused because its rule also accepted another subject; delete it and create a new one with an exact-subject rule', 409);
+    assert(late === undefined || adapter.finishTarget, 'invalid_link', `${found.provider} links take no target when verified`);
+    const link = late === undefined ? found : await this.tx(async tx => {
+      const current = await tx.get(linkKey(id));
+      assert(current, 'not_found', 'Link not found', 404);
+      assert(takesTarget(current), 'link_already_verified', 'This link has already been verified, and what it acts as cannot change; create another link', 409);
+      const next = { ...current, target: adapter.finishTarget(current.target, late) };
+      await tx.put(linkKey(id), next);
+      await this.audit(tx, now, 'link.target_set', { link: id, provider: next.provider, status: next.status });
+      return next;
+    });
+    const missing = (adapter.lateTarget ?? []).filter(name => !link.target[name]);
+    assert(!missing.length, 'link_setup_incomplete', `Set this link up at ${link.provider} first, then verify it with target.${missing.join(', target.')}`, 409, { missing });
     return { link, adapter };
   }
 
@@ -208,9 +233,8 @@ export class AccountLinks {
    * Verify a link: exchange for its own subject, make the adapter's harmless call, then run the
    * negative probe. Free (bounded operator cost); rate-limited by the caller's request limit.
    */
-  async op_verify_link({ id }, now) {
-    const { link, adapter } = await this.enabledLink(id);
-    assert(link.status !== 'refused', 'link_refused', 'This link was refused because its rule also accepted another subject; delete it and create a new one with an exact-subject rule', 409);
+  async op_verify_link({ id, target }, now) {
+    const { link, adapter } = await this.readyLink(id, target, now);
     const scope = adapter.operations[link.operations[0]]?.scope;
     const answer = async (saved, outcome) => ({ ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), ...outcome });
     let token;
@@ -233,7 +257,8 @@ export class AccountLinks {
       const saved = await this.saveLink(id, { last_error: { code: 'probe_inconclusive', message: 'The negative probe could not reach the vendor; try again', at: now } }, now, null);
       return answer(saved, { verified: false, retry_after_s: 60 });
     }
-    const saved = await this.saveLink(id, { status: 'live', token_epoch: randomId('lte', 16), vendor_limited_until: undefined, verified_at: now, probed_at: now, probe_due_at: adapter.probePolicy.weekly ? now + PROBE_INTERVAL_MS : undefined, last_error: undefined }, now, 'link.verified');
+    // The target goes in with the result: only the one just checked goes live, whatever was set meanwhile.
+    const saved = await this.saveLink(id, { status: 'live', target: link.target, token_epoch: randomId('lte', 16), vendor_limited_until: undefined, verified_at: now, probed_at: now, probe_due_at: adapter.probePolicy.weekly ? now + PROBE_INTERVAL_MS : undefined, last_error: undefined }, now, 'link.verified');
     if (saved) this.linkTokens().set(`${id}:${scope ?? ''}`, { access_token: token.access_token, until: now + token.expires_in * 1000, token_epoch: linkEpoch(saved.link) });
     return answer(saved, { verified: true });
   }

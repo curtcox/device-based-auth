@@ -9,7 +9,9 @@ separateVisitors();
 
 test('github: the page says when the App is not open', async ({ page }) => {
   await signIn(page, uniqueName('gh'));
-  await page.getByRole('link', { name: 'GitHub', exact: true }).click();
+  // The menu leaves the page out while the App is off; old links to it still say why.
+  await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toBeHidden();
+  await page.goto('/app.html#github');
   await expect(page.locator('#view h1')).toHaveText('GitHub');
   await expect(page.locator('#view')).toContainText('GitHub App is not open yet');
 });

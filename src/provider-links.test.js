@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { readJson } from './utils/errors.js';
 import { testEnv, call, runAlarms, settle, meter, ORIGIN } from '../test-utils/env.js';
 import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
@@ -282,6 +283,7 @@ describe('provider links', () => {
     expect((await create({ ...google, kinds: ['workspace'] })).body.code).toBe('invalid_link');
     expect((await create({ ...google, provider: 'nope' })).body.code).toBe('invalid_link');
     expect((await create({ ...google, operations: ['fcm'] })).body.code).toBe('invalid_link');
+    env.PROVIDER_FLAGS = '{"anthropic_wif":false}';
     expect((await create({ provider: 'anthropic', name: 'x', target: { organization_id: 'org_1234' } })).body.code).toBe('provider_disabled');
     expect((await call(env, 'DELETE', `/api/v1/links/${link.id}`, { auth: 'alice' })).body.deleted).toBe(true);
     expect((await call(env, 'GET', '/api/v1/links', { auth: 'alice' })).body.items).toEqual([]);
@@ -289,13 +291,57 @@ describe('provider links', () => {
 
   it('Anthropic and OpenAI links work once their flags are on', async () => {
     env.PROVIDER_FLAGS = '{"anthropic_wif":true,"openai_wif":true}';
-    const a = (await create({ provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_abcd' } })).body;
+    const a = (await create({ provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_abcd', federation_rule_id: 'fdrl_test1234' } })).body;
     const o = (await create({ provider: 'openai', name: 'OpenAI', target: { identity_provider_id: 'idp_abcd', service_account_id: 'svc_abcd' } })).body;
     expect(o.setup.audience).toBe(`${ORIGIN}/workload/openai`);
     sts.rules.push({ provider: 'anthropic', exact: a.setup.subject }, { provider: 'openai', exact: o.setup.subject });
     expect((await verify(a.id)).body.status).toBe('live');
     expect((await verify(o.id)).body.status).toBe('live');
     expect((await token(a.id, 'messages')).body.access_token).toMatch(/^anthropic-token-/);
+  });
+
+  it('an Anthropic link takes its rule at the first Verify, since the rule names the link, and then keeps it', async () => {
+    env.PROVIDER_FLAGS = '{"anthropic_wif":true}';
+    const link = (await create({ provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_abcd' } })).body;
+    expect(link.setup.finish_with).toEqual(['federation_rule_id']);
+    expect(link.setup.snippets.console).toContain(link.setup.subject);
+    expect(await verify(link.id)).toMatchObject({ status: 409, body: { code: 'link_setup_incomplete', missing: ['federation_rule_id'] } });
+
+    const finish = target => call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice', body: { target } });
+    for (const target of [{ federation_rule_id: 'svac_1234' }, { organization_id: 'org_other' }, { federation_rule_id: 'fdrl_good1', organization_id: 'org_other' }, {}, null, 'fdrl_good1']) expect((await finish(target)).body.code).toBe('invalid_link');
+    sts.rules.push({ provider: 'anthropic', rule: 'fdrl_good1', exact: link.setup.subject });
+    expect((await finish({ federation_rule_id: 'fdrl_typo1' })).body).toMatchObject({ verified: false, status: 'verifying', last_error: { code: 'anthropic_401' }, setup: { finish_with: ['federation_rule_id'] } });
+    expect((await finish({ federation_rule_id: 'fdrl_good1' })).body).toMatchObject({ verified: true, status: 'live', target: { organization_id: 'org_abcd', federation_rule_id: 'fdrl_good1' }, setup: { finish_with: [] } });
+    expect(await finish({ federation_rule_id: 'fdrl_other1' })).toMatchObject({ status: 409, body: { code: 'link_already_verified' } });
+    expect((await verify(link.id)).body.status).toBe('live');
+  });
+
+  it('an Anthropic rule with a wildcard is refused', async () => {
+    env.PROVIDER_FLAGS = '{"anthropic_wif":true}';
+    const link = (await create({ provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_abcd', federation_rule_id: 'fdrl_wide1' } })).body;
+    sts.rules.push({ provider: 'anthropic', prefix: 'dba:' });
+    expect((await verify(link.id)).body).toMatchObject({ verified: false, status: 'refused', last_error: { code: 'rule_too_broad' } });
+  });
+
+  it('a rule set while another is being checked does not go live with it', async () => {
+    env.PROVIDER_FLAGS = '{"anthropic_wif":true}';
+    const link = (await create({ provider: 'anthropic', name: 'Claude', target: { organization_id: 'org_abcd', federation_rule_id: 'fdrl_first1' } })).body;
+    sts.rules.push({ provider: 'anthropic', rule: 'fdrl_first1', exact: link.setup.subject });
+    let meanwhile = true;
+    env.PROVIDER_FETCH = async (url, init) => {
+      if (meanwhile) { meanwhile = false; expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice', body: { target: { federation_rule_id: 'fdrl_second' } } })).body.verified).toBe(false); }
+      return sts.fetcher(url, init);
+    };
+    expect((await verify(link.id)).body).toMatchObject({ status: 'live', target: { federation_rule_id: 'fdrl_first1' } });
+  });
+
+  it('only Anthropic links are finished that way, and the page is told what this server can link', async () => {
+    const link = (await create(google)).body;
+    expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice', body: { target: { project_id: 'other' } } })).body.code).toBe('invalid_link');
+    const offered = async () => (await call({ ...env, ENVIRONMENT: 'production' }, 'GET', '/api/public/config')).body;
+    expect(await offered()).toMatchObject({ link_providers: ['google', 'microsoft'], directory_syncs: [], github_app: false });
+    env.PROVIDER_FLAGS = '{"anthropic_wif":true,"twilio_links":true,"google_directory":true,"github_app":true}';
+    expect(await offered()).toMatchObject({ link_providers: ['google', 'microsoft', 'anthropic', 'twilio'], directory_syncs: ['google'], github_app: true });
   });
 
   it('needs a balance to hand out tokens, and settled prices outside local mode', async () => {
@@ -324,4 +370,11 @@ describe('provider links', () => {
     expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'jti', 'nbf', 'sub']);
     expect(payload.exp - payload.iat).toBeLessThanOrEqual(300);
   });
+});
+
+it('Verify takes a request without a body, which a Worker sees as an empty one', async () => {
+  const request = new Request(`${ORIGIN}/x`, { method: 'POST', body: '' });
+  expect(request.body).not.toBeNull();
+  expect(await readJson(request)).toEqual({});
+  await expect(readJson(new Request(`${ORIGIN}/x`, { method: 'POST', body: ' ' }))).rejects.toMatchObject({ code: 'invalid_json' });
 });

@@ -53,7 +53,7 @@ scenarios as B13, in OpenAI's terms:
 
 Built in DBA and the siblings, proved against fakes and on the joined local stack (including
 ChatGPT's signed client assertions), but **not yet used with a real ChatGPT or Codex client or
-OpenAI organization**. Flags: `openai_wif` (OA6 links; custom issuers need OpenAI support, D29),
+OpenAI organization**. Flags: `openai_wif` (OA6 links; custom issuers are self-serve since 2026),
 `chatgpt_mtls` with `CHATGPT_MTLS_CA` (OA1), `operator_payers` (operator-paid OpenAI, OA7).
 
 | ID | State | Left |
@@ -338,8 +338,8 @@ key for this audience only (each with its own `kid`), as it must for Entra (B15 
    subject to configure.
 2. In the OpenAI dashboard (setup is dashboard-only) they add the identity provider, a service
    account with a custom role holding only those permissions, and a mapping that matches the
-   exact `sub` (no wildcard) and `aud`. Until OpenAI enables custom issuers self-serve, the first
-   link for any user needs OpenAI support to enable DBA's issuer (D29).
+   exact `sub` (no wildcard) and `aud`. The dashboard now takes any OIDC issuer (read
+   2026-12-27; not yet tried, docs/ops/live-checks.md §2.3), so no support request is needed.
 3. **Verification, including a negative probe.** DBA exchanges a token and calls a harmless
    endpoint (Models API). It then mints a token with a fresh random subject
    (`dba:probe:<random>`) for the same identity provider and service account; if *that* exchange

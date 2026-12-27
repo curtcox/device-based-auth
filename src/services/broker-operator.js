@@ -4,7 +4,7 @@
  * vendor bills devicebasedauth.org's own organization. No vendor key is stored: the operator's
  * organization trusts DBA's workload issuer for the subject `dba:operator:<vendor>`, exactly as a
  * user's link does (D24, D27, D33), configured by DBA_OPERATOR_PAYERS (JSON, per vendor, the link
- * target its adapter expects, e.g. {"anthropic":{"organization_id":"…"}}). Off unless the
+ * target its adapter expects, e.g. {"anthropic":{"organization_id":"…","federation_rule_id":"fdrl_…"}}). Off unless the
  * `operator_payers` flag is on (it waits on the operator registrations D26, D29, D35).
  *
  * Money: before the call the account's object holds the most the call can cost (input bounded by
@@ -22,7 +22,7 @@ import { assert } from '../utils/errors.js';
 import { OPERATOR_MODELS } from '../utils/cost-policy.js';
 import { operatorPrice } from '../utils/pricing.js';
 import { flagEnabled } from '../providers/registry.js';
-import { linkAdapter } from '../providers/links/index.js';
+import { linkAdapter, linkOffered } from '../providers/links/index.js';
 import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { OPERATOR_FAMILIES } from './operator-families.js';
@@ -37,7 +37,7 @@ export function operatorOffered(env, family) {
   const spec = OPERATOR_FAMILIES[family];
   if (!spec || !flagEnabled(env, 'operator_payers')) return false;
   const adapter = linkAdapter(spec.provider);
-  return (!adapter.flag || flagEnabled(env, adapter.flag)) && Boolean(operatorTarget(env, spec.provider)) && spec.ready(operatorTarget(env, spec.provider));
+  return linkOffered(env, adapter) && Boolean(operatorTarget(env, spec.provider)) && spec.ready(operatorTarget(env, spec.provider));
 }
 
 function operatorTarget(env, provider) {

@@ -10,7 +10,7 @@ const SID = `AC${'a'.repeat(32)}`;
 const TOKEN = 'b'.repeat(32);
 const KEY = 'sk_' + 'c'.repeat(40);
 const VOICE = 'Voice1234567';
-let env; let calls; let refuse; const realNow = Date.now; let t;
+let env; let calls; let refuse; let limited; const realNow = Date.now; let t;
 
 function fakeVendors() {
   return async (url, init = {}) => {
@@ -22,10 +22,13 @@ function fakeVendors() {
       if (headers.get('Authorization') !== `Basic ${btoa(`${SID}:${TOKEN}`)}`) return Response.json({ message: 'Authenticate' }, { status: 401 });
       if (u.pathname.endsWith('/Messages.json')) return Response.json({ sid: 'SM1', status: 'queued' }, { status: 201 });
       if (u.pathname.endsWith('/Calls.json')) return Response.json({ sid: 'CA1', status: 'queued' }, { status: 201 });
-      return Response.json({ sid: SID, status: 'active' });
+      // What a Standard API key may not read (twilio.com/docs/iam/api-keys): the account itself.
+      if (!u.pathname.includes(`/Accounts/${SID}/`)) return Response.json({ code: 20003, message: 'Authenticate' }, { status: 401 });
+      return Response.json({ incoming_phone_numbers: [] });
     }
     if (u.host === 'api.elevenlabs.io') {
-      if (headers.get('xi-api-key') !== KEY) return Response.json({ detail: 'invalid key' }, { status: 401 });
+      if (headers.get('xi-api-key') !== KEY) return Response.json({ detail: { status: 'invalid_api_key', message: 'Invalid API key' } }, { status: 401 });
+      if (u.pathname === '/v1/user' && limited) return Response.json({ detail: { status: 'missing_permissions', message: 'The API key you used is missing the permission user_read to execute this operation.' } }, { status: 401 });
       if (u.pathname === '/v1/user') return Response.json({ subscription: {} });
       return new Response(new Uint8Array([0xff, 0xfb, 1, 2, 3]), { headers: { 'Content-Type': 'audio/mpeg' } });
     }
@@ -35,7 +38,7 @@ function fakeVendors() {
 
 beforeEach(async () => {
   t = Date.UTC(2026, 0, 15, 12); Date.now = () => t;
-  env = await testEnv(); calls = []; refuse = false;
+  env = await testEnv(); calls = []; refuse = false; limited = false;
   env.PROVIDER_FETCH = fakeVendors();
   await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
 });
@@ -86,6 +89,13 @@ describe('secret provider links', () => {
     expect(spoken.headers.get('Content-Type')).toBe('audio/mpeg');
     expect(spoken.headers.get('X-Cost-Microdollars')).toBe(String(price('link_call')));
     expect(calls.at(-1).url).toBe(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE}`);
+  });
+
+  it('verifies an ElevenLabs key limited to text to speech, as the setup recommends, but not a wrong one', async () => {
+    limited = true;
+    await live(eleven);
+    const wrong = await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { ...eleven, secret: 'sk_' + 'd'.repeat(40) } });
+    expect((await call(env, 'POST', `/api/v1/links/${wrong.body.id}/verify`, { auth: 'alice' })).body).toMatchObject({ verified: false, last_error: { code: 'elevenlabs_401', message: 'Invalid API key' } });
   });
 
   it('checks input before charging, refuses token handout, and keeps the charge on a vendor refusal', async () => {
