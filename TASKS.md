@@ -316,8 +316,9 @@ the detail.
   - [ ] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup
     At claude.ai/code: use the script of ^cloud-setup, and add Playwright's download host (cdn.playwright.dev) to the allowed domains, which the default list lacks. No production secrets: the tests need none
     Steps, ready to paste: [cloud-sessions.md](docs/ops/cloud-sessions.md). Push ^cloud-setup's commit first
-  - [ ] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide
+  - [x] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide done:2026-12-27
     AGENTS.md says push to main; main has no protection and the cloud does not limit branches. Recommended: a branch and a pull request, except changes to TASKS.md alone, which do not deploy. A GitHub ruleset would enforce it, but for local pushes too
+    Owner, 2026-12-27: "keep pushing to main"
   - [x] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env done:2026-12-27
     lint, file sizes, npm test, test:conformance, test:e2e (Chromium and WebKit), test:samples, Python and Go. Record times and what cannot run. Watch: package-lock.json resolves todo over git+ssh; commands stop after 10 minutes in the foreground
     Started before ^cloud-env was ticked (hence --force): the owner opened a session on an existing environment, allowed cdn.playwright.dev and approved the setup script on 2026-12-26
@@ -325,7 +326,7 @@ the detail.
   - [x] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try done:2026-12-27
     Changed responses need the joined examples recorded, and that needs hashbin, cronly and subetha. All are public, so cloning should work; test whether scripts/sibling.mjs push can write to them. With several repositories in a session its SessionStart hooks do not run
     test:joined --strict passes here in 7 minutes with clones made by sibling.mjs, once the port check stopped calling a missing ::1 occupied (scripts/unused-port.mjs); pushing works after add_repo with push access (dry run on cronly). docs/ops/cloud-sessions.md
-  - [ ] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push
+  - [/] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push
     Push the claim at once, so that two sessions do not take one task. gh pr and gh issue fail there (no GraphQL); gh api works. Push before stopping: an idle machine can be reclaimed. Mark tasks needing a Mac, a phone, Bluetooth or secrets
 - [ ] Make the Link buttons on the Account page work ^link-buttons needs:js,tests,docs
   Owner request 2026-12-27, in this order: Google, GitHub, Claude, ChatGPT. The first two are built (^link-by-sign-in).
@@ -361,9 +362,10 @@ action policy is met by one gate entry (evaluation.md §3.8), so it cannot ask f
     gates.all in a site's catalog; spec/evaluation.md §3.8 with vectors in JS, Python and Go; src/gate-policy.test.js; frontend/docs/gates.html#site-policy
   - [x] Say in each decision which gate passed, by whom and by what rule ^mp-decision-evidence needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
     gates[] of an allowed decision: gate, rule, as, against, times, requirement; spec/credential.md §8; src/decision-evidence.test.js; two conformance cases
-  - [ ] A gate that another person answers with "I checked, it is them" ^mp-identity-gate needs:js,tests,docs after:mp-plan,mp-circles
+  - [/] A gate that another person answers with "I checked, it is them" ^mp-identity-gate needs:js,tests,docs after:mp-plan,mp-circles who:claude
     Confirming who someone is differs from approving what they do, so it is its own gate and its own question. The answer says how it was checked (in person, a call back with word codes) and when, covers one exact request, and expires in minutes. "Not them" and "something is wrong" both refuse. Someone who only approves cannot be counted as having checked.
     The signed receipt comes from P2PMFA (`^identity-receipt` there); its spec says today's signed yes is not a gate answer, so this needs the new format.
+    Owner, 2026-12-27: "Write the receipt format here"; P2PMFA adopts it
   - [x] Signed evidence in a webhook gate's answer, for proof of place ^mp-gate-evidence needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
     evidence in a webhook answer, dba-gate-evidence+jwt; spec/events.md §6; verifyGateEvidence; src/gate-evidence.test.js; gates.webhook.evidence
   - [x] Let a site ask for more proof on one request ^mp-extra-gates needs:js,tests,docs after:mp-plan,mp-policy-all who:claude done:2026-12-27
