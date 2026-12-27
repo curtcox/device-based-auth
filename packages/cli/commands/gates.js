@@ -175,8 +175,10 @@ export async function approvals(profile, { options, positionals }) {
 /** A group invite as `dba approvals` prints it (every field is another account's text: shown plainly). */
 function describeInvite(i) {
   const who = `${i.asker?.provider} ${i.asker?.display?.login ?? i.asker?.display?.upn ?? i.asker?.display?.email ?? i.asker?.subject}`;
+  // An older server says neither how many were asked nor what a refusal does: there, one is enough.
+  const rule = `${i.n}${i.of ? ` of ${i.of}` : ''} must approve; ${i.on_deny === 'vote' ? 'a refusal is one vote against' : 'one refusal stops it'}`;
   return [
-    `${i.id}  ${who} asks "${i.label}" (${i.n} must approve) to allow ${i.action}${i.resource ? ` on ${i.resource}` : ''} at ${i.audience}`,
+    `${i.id}  ${who} asks "${i.label}" (${rule}) to allow ${i.action}${i.resource ? ` on ${i.resource}` : ''} at ${i.audience}`,
     `  Answer: dba approvals allow ${i.id}${['sign_in', 'dashboard', 'settings', 'reverify', 'recover'].includes(i.purpose) ? ' --number NN' : ''}   (or deny)`
   ];
 }

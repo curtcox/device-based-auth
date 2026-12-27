@@ -18,7 +18,43 @@
 <h1>Discovery, keys and status (4 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <a href="discovery-3.html">3</a> <strong>4</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_audience_delegates_name_accept"><code>POST /api/v1/audience-delegates/{name}/accept</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<section class="docs-op" id="post_api_v1_audience_delegates_name_accept" data-op="dba:op/post_api_v1_audience_delegates_name_accept">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-delegates/{name}/accept</code></h2>
+<p>Accept to act for a site whose owner asked this account. It starts 7 days later, and this account pays for the decisions and events it asks for. Needs a recent sign-in; a device asks with a change request (kind audience_delegate_accept). Free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_audience_delegates_name_accept</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-delegates/{name}/accept">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings" data-op="dba:op/post_api_v1_pairings">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings</code></h2>
+<p>Add this device to an account by letting a signed-in device read its screen: returns a code that works once within 2 minutes, a link to show as a QR code, a number (nearby_number) for a signed-in device on the same network, and a ticket to poll with. Free, no sign-in (spec/pairing.md).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;A dba-enroll+jwt signed by the new device&#39;s key (as for POST /api/v1/enrollments). Its aud and grants are ignored: pairing always makes a dashboard device.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings">Try it</a></p>
+</section>
 <section class="docs-op" id="post_api_v1_pairings_join" data-op="dba:op/post_api_v1_pairings_join">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/join</code></h2>
 <p>The other way round: a new device sends the code a signed-in device shows. Returns a ticket to poll with and the two-digit number both screens show.</p>

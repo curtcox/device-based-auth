@@ -49,8 +49,8 @@ account and full binding identity before executing the operation.
 
 DBA preserves every original grant constraint and adds the bound circle as a required
 AND entry. Ungated grants and an owner alternative cannot replace it. Each action requires
-the current quorum and full minimum wait, allows a helper veto, denies on timeout and
-consumes its approval once. Approvals are separated by binding identity and policy version.
+the current quorum and full minimum wait, allows a helper veto (or counts votes, where the
+circle's `on_deny` says so), denies on timeout and consumes its approval once. Approvals are separated by binding identity and policy version.
 All decisions are uncached. Bearer tokens cannot authorize this path. An unavailable,
 deleted, released, insufficient or undisclosed circle fails closed.
 

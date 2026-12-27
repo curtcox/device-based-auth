@@ -22,6 +22,7 @@
 <li><a href="#add">Add a gate</a></li>
 <li><a href="#waiting">While gates decide</a></li>
 <li><a href="#answering">How each gate answers</a></li>
+<li><a href="#circles">Circles: people you choose</a></li>
 <li><a href="#confirmation">Periodic confirmation</a></li>
 <li><a href="#sign-in">Sign-in gates</a></li>
 <li><a href="#samples">Samples</a></li>
@@ -44,6 +45,19 @@
 <section id="answering">
 <h2>How each gate answers</h2>
 <p>Gates answer in their own way: the owner in the dashboard's Approvals page; a device holding <code>dba:approvals:answer</code> with <code>GET /api/v1/gate-requests</code> and <code>POST /api/v1/gate-requests/{id}/answer</code> (each request lists the device's own gates in <code>answer_as</code>; <code>dba approvals</code> in the CLI); authenticator apps and security keys on the approval page linked from the owner's notice (<code>/gate.html</code>, over <code>GET /api/v1/gate-links/{token}</code> and <code>POST …/answer</code>); a webhook service by answering devicebasedauth.org's signed POST (<a href="https://github.com/curtcox/device-based-auth/blob/main/spec/events.md">spec/events.md §6</a>); Duo and Okta in their apps. An entry waits at most a day, or up to a week (<code>timeout_s</code> ≤ 604800) when all its gates are webhooks. A site that sends <code>request.body_sha256</code> (the body's SHA-256, base64url) to <code>/authorize</code> binds the gate request to that method, URL and body: the webhook is told them as <code>http</code>, and another body opens another request.</p>
+</section>
+<section id="circles">
+<h2>Circles: people you choose</h2>
+<p>A <strong>circle</strong> is a gate that other people answer, each from their own devicebasedauth.org account: say, any 2 of 4 colleagues. Make one on the dashboard's <a href="/app.html#circle">My circle</a> page, invite each person with a private link, and turn it on when enough have joined. An account can have up to 8 circles, each with its own people and rule, so those who approve a payment need not be those who may recover your account. A grant or a sign-in setting names one circle by its gate id, and no other circle can stand in for it.</p>
+<table>
+<thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>n</code></td><td>How many must approve, 1 to 5. You never count as one of them.</td></tr>
+<tr><td><code>min_wait_s</code></td><td>Every request waits at least this long before an approval lets it through, up to a day.</td></tr>
+<tr><td><code>on_deny</code></td><td><code>"veto"</code> (default): one refusal stops the request. <code>"vote"</code>: a refusal is one vote against, and final; the request is refused once too few are left who could still approve.</td></tr>
+</tbody>
+</table>
+<p>A circle always refuses when nobody answers. Making it stronger takes effect at once. Making it weaker (a lower <code>n</code>, a shorter wait, votes instead of vetoes, removing someone, or removing the circle) is announced to its members and takes effect 24 hours later, so a thief in your account cannot switch it off quietly. Two accounts of one person are two votes: devicebasedauth.org cannot tell, so choose people you know. The exact rules are in <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/circles.md">spec/circles.md</a>.</p>
 </section>
 <section id="confirmation">
 <h2>Periodic confirmation</h2>

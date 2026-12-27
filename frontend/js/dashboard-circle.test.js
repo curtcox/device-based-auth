@@ -44,7 +44,7 @@ it('lists several with their rule and state', async () => {
   await appears('#owned-circles');
   expect([...document.querySelectorAll('#owned-circles a')].map(a => a.textContent)).toEqual(['My chosen people', 'Recovery']);
   const [mine, recovery] = [...document.querySelectorAll('#owned-circles .card')].map(card => card.textContent);
-  expect(mine).toContain('2 people must approve. Minimum wait: 1 minute.'); expect(mine).toContain('Protection is on. 2 people have joined. A change is announced.');
+  expect(mine).toContain('2 people must approve. One refusal stops a request. Minimum wait: 1 minute.'); expect(mine).toContain('Protection is on. 2 people have joined. A change is announced.');
   expect(recovery).toContain('Not on yet. 0 people have joined.');
   expect(document.querySelector('#owned-circle')).toBeNull();
 });
@@ -71,4 +71,17 @@ it('says so when the circle its address names was removed', async () => {
   await appears('#circle-removed');
   expect(shown('#circle-removed').textContent).toContain('“My chosen people” was removed.');
   expect(document.querySelector('#circle-policy')).toBeNull();
+});
+
+it('counts votes instead of vetoes where the owner chooses so, and asks each helper with that rule', async () => {
+  const id = await ready();
+  await open(`#circle/${id}`);
+  await appears('#circle-policy');
+  type('#circle-policy [name="on_deny"]', 'vote');
+  press('#circle-policy button');
+  await until(() => expect(shown('#circle-review').textContent).toContain('Votes are counted: a refusal is one vote against.'));
+  press(named('Announce this change'));
+  await appears('#circle-pending');
+  const [change] = (await env.ACCOUNTS.get('alice').storage.list({ prefix: 'circle-change:' })).values();
+  expect(change).toMatchObject({ weakening: true, change: { on_deny: 'vote', n: 2, min_wait_s: 60 } });
 });

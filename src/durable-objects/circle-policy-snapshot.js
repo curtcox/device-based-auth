@@ -1,7 +1,7 @@
 /** Aggregate policy only. A snapshot never approves an action or discloses a private roster. */
 import { assert } from '../utils/errors.js';
 import { circleChangeKey, projectDueCircleChange } from './circle-policy.js';
-import { CIRCLE_LIMITS } from './circle-gates.js';
+import { CIRCLE_LIMITS, circleSettings, mayApprove } from './circle-gates.js';
 
 const changeSummary = row => row ? { id: row.id, status: row.status, weakening: row.weakening,
   requested_at: row.requested_at, announced_at: row.announced_at ?? null, effective_at: row.effective_at ?? null,
@@ -33,8 +33,10 @@ export async function circlePolicySnapshot(tx, id, now) {
   const approving = members.filter(m => m.approval_announced !== false && m.approve_after <= now);
   const receiving = m => m.sharing && m.receiving !== false;
   return { version: 1, account, checked_at: now, gate: { id, kind: 'circle', state: gate.state,
-    policy_version: gate.policy_version ?? 1, n: gate.n, min_wait_s: gate.min_wait_s,
+    policy_version: gate.policy_version ?? 1, ...circleSettings(gate),
     member_count: members.length, approval_authority_count: approving.length,
-    receiving_approver_count: approving.filter(receiving).length, receiving_veto_count: members.filter(receiving).length },
+    receiving_approver_count: members.filter(m => mayApprove(m, now)).length,
+    // Where refusals are votes, nobody holds a veto.
+    receiving_veto_count: circleSettings(gate).on_deny === 'veto' ? members.filter(receiving).length : 0 },
   pending_change: changeSummary(changes.get(gate.pending_change)), pending_notice: changeSummary(changes.get(gate.pending_notice)) };
 }

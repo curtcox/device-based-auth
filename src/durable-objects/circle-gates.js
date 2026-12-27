@@ -9,11 +9,45 @@ export const CIRCLE_LIMITS = Object.freeze({ circles: 8, members: 25, invitation
 export const circleConsentKey = (owner, gate) => `circle-consent:${owner}:${gate}`;
 export const circleGatesAvailable = env => flagEnabled(env, 'circles');
 
+const isWhole = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+
+/**
+ * What an owner may set on a circle: the value when none is given, which values are allowed, and
+ * whether going from one to another weakens the circle, so that it is announced and waits. A row
+ * from before a setting existed has its `initial` value.
+ */
+const CIRCLE_SETTINGS = Object.freeze({
+  n: { initial: 1, allows: v => isWhole(v, 1, CIRCLE_LIMITS.threshold), says: `Circle threshold must be 1–${CIRCLE_LIMITS.threshold}`, weakens: (from, to) => to < from },
+  min_wait_s: { initial: 300, allows: v => isWhole(v, 0, DAY_SECONDS), says: `Circle minimum wait must be 0–${DAY_SECONDS} seconds`, weakens: (from, to) => to < from },
+  on_deny: { initial: 'veto', allows: v => v === 'veto' || v === 'vote', says: 'on_deny must be "veto" (one refusal is enough) or "vote" (a refusal is one vote)', weakens: (_from, to) => to === 'vote' }
+});
+
+export const isCircleSetting = name => Object.hasOwn(CIRCLE_SETTINGS, name);
+
+/** The settings of a circle or of a change to one: `source`'s own, else `before`'s, else the initial ones. */
+export const circleSettings = (source, before = {}) => Object.fromEntries(Object.entries(CIRCLE_SETTINGS).map(([name, { initial }]) => [name, source[name] ?? before[name] ?? initial]));
+
+/** The settings a request asks for, on top of those in force; refuses a value that is not allowed with `code`. */
+export function cleanCircleSettings(body, before, code) {
+  const settings = circleSettings(body, before);
+  for (const [name, { allows, says }] of Object.entries(CIRCLE_SETTINGS)) assert(allows(settings[name]), code, says);
+  return settings;
+}
+
+/** Whether going from the settings `before` to `after` makes a circle weaker, stronger, both or neither. */
+export function settingsEffect(before, after) {
+  const from = circleSettings(before);
+  const changed = Object.keys(CIRCLE_SETTINGS).filter(name => from[name] !== after[name]);
+  const weaker = changed.filter(name => CIRCLE_SETTINGS[name].weakens(from[name], after[name]));
+  return { weakens: weaker.length > 0, strengthens: weaker.length < changed.length };
+}
+
+/** Whether a circle's member may approve now: their role has come into force, and both sides still share. */
+export const mayApprove = (member, now) => member.sharing && member.receiving !== false && member.approval_announced !== false && member.approve_after <= now;
+
 export function cleanCircleInput(body, env) {
   assert(circleGatesAvailable(env), 'gate_kind_not_available', 'Circle gates are not available on this server', 400);
-  assert(Number.isSafeInteger(body.n ?? 1) && (body.n ?? 1) >= 1 && (body.n ?? 1) <= CIRCLE_LIMITS.threshold, 'invalid_gate', 'Circle threshold must be 1–5');
-  assert(Number.isSafeInteger(body.min_wait_s ?? 300) && (body.min_wait_s ?? 300) >= 0 && (body.min_wait_s ?? 300) <= DAY_SECONDS, 'invalid_gate', 'Circle minimum wait must be 0–86400 seconds');
-  return { n: body.n ?? 1, min_wait_s: body.min_wait_s ?? 300 };
+  return cleanCircleSettings(body, {}, 'invalid_gate');
 }
 
 /** How long a removed circle is kept, as long as the notices of its removal, which read its outcome. */
@@ -24,7 +58,7 @@ const REMOVED_KEPT_MS = 30 * DAY;
  * limit; those whose notices are gone go here, except one that a service attachment still names
  * (it is how the service learns that it was released).
  */
-export async function newCircle(tx, { n, min_wait_s }, existing, now) {
+export async function newCircle(tx, input, existing, now) {
   const circles = existing.filter(g => g.kind === 'circle');
   assert(circles.filter(g => g.state !== 'deleted').length < CIRCLE_LIMITS.circles, 'circle_limit', `An account can have at most ${CIRCLE_LIMITS.circles} circles`, 409);
   const old = circles.filter(g => g.state === 'deleted' && g.deleted_at <= now - REMOVED_KEPT_MS);
@@ -32,12 +66,12 @@ export async function newCircle(tx, { n, min_wait_s }, existing, now) {
     const attached = new Set([...(await tx.list({ prefix: 'service-circle:' })).values()].map(row => row.gate));
     for (const gate of old) if (!attached.has(gate.id)) await tx.delete(`gate:${gate.id}`);
   }
-  return { n, min_wait_s, state: 'pending', members: [], invitations: [], exclude_owner: true };
+  return { ...circleSettings(input), state: 'pending', members: [], invitations: [], exclude_owner: true };
 }
 
 export function visibleCircle(gate, owner = true) {
   return {
-    id: gate.id, policy_version: gate.policy_version ?? 1, pending_change: gate.pending_change ?? null, pending_notice: gate.pending_notice ?? null, last_change: gate.last_change ?? null, label: gate.label, state: gate.state, n: gate.n, min_wait_s: gate.min_wait_s,
+    id: gate.id, policy_version: gate.policy_version ?? 1, pending_change: gate.pending_change ?? null, pending_notice: gate.pending_notice ?? null, last_change: gate.last_change ?? null, label: gate.label, state: gate.state, ...circleSettings(gate),
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {}),
     ...(owner ? { members: gate.members.map(m => ({ account: m.account, label: m.label, joined_at: m.joined_at, approve_after: m.approve_after, approval_announced: m.approval_announced !== false, sharing: m.sharing, receiving: m.receiving !== false })),
       invitations: (gate.invitations || []).map(i => ({ id: i.id, account: i.account, label: i.label, expires_at: i.expires_at })) } : {}),

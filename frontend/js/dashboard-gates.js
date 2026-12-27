@@ -49,7 +49,9 @@ function entryStatus(e, { waiting, waitingForTime }, labels) {
     if (e.by === 'by_timeout_refused') return 'Denied: nobody answered, and the site refuses allows by timeout';
     return allowedOrDenied(e.outcome);
   }
-  return waiting ? `${allowedOrDenied(e.on_timeout)} ${relative(Math.floor(Date.now() / 1000) + e.expires_in)} unless answered` : 'No longer waiting';
+  const votes = e.gates.find(g => g.on_deny === 'vote' && g.approvals);
+  const count = votes ? ` So far ${votes.approvals.length} for, ${votes.refusals.length} against.` : '';
+  return waiting ? `${allowedOrDenied(e.on_timeout)} ${relative(Math.floor(Date.now() / 1000) + e.expires_in)} unless answered.${count}` : 'No longer waiting';
 }
 
 /** Page #approvals: gate requests waiting or approved, polled while open. */

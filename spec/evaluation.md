@@ -187,7 +187,7 @@ signed credential.
   - `min_wait_s`: optional integer 0–`timeout_s`, default 0. The gate engine records a
     server-time not-before instant when the request opens. An early approval cannot allow
     execution before it. A denial remains immediate, including a veto after early approval
-    during the wait. Reaching this instant without approval is not a pass; `on_timeout`
+    during the wait (a circle may count refusals as votes instead, circles.md). Reaching this instant without approval is not a pass; `on_timeout`
     still decides an unanswered entry at its deadline. Shortening this wait weakens policy.
   - `on_timeout`: `"deny"` (default) or `"allow"`. With `"allow"` the use goes ahead if nobody
     answers within `timeout_s`, whether the approver ignored the request or could not be reached:

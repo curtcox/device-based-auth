@@ -4,7 +4,7 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { rpc } from '../../utils/rpc.js';
 import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
-import { circleConsentKey, CIRCLE_LIMITS } from '../circle-gates.js';
+import { circleConsentKey, circleSettings, CIRCLE_LIMITS } from '../circle-gates.js';
 import { applyDueCircleChange, cleanCircleChange, circleChangeKey, circleNoticeKey, circleRecipients, visibleCircleChange, NOTICE_ATTEMPTS, NOTICE_RETRY_MS } from '../circle-policy.js';
 import { DAY, DAY_SECONDS } from '../../utils/time.js';
 
@@ -171,7 +171,7 @@ export class AccountCircleChanges {
           if (!circleRecipients(gate).includes(target.account)) return { account: target.account, state: 'stopped' };
           try {
             const r = await rpc(this.env.ACCOUNTS, target.account, 'circle-notice', { owner, gate: row.gate, change: row.id,
-              summary: { n: row.change.n, min_wait_s: row.change.min_wait_s, removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? DAY_SECONDS : 0,
+              summary: { ...circleSettings(row.change, gate), removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? DAY_SECONDS : 0,
                 ...(row.change.detach_service ? { detach_service: row.change.detach_service } : {}) } });
             return { account: target.account, state: r.stored ? 'stored' : r.stopped ? 'stopped' : 'pending' };
           } catch { return target; }

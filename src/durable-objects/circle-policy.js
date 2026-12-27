@@ -1,21 +1,20 @@
 import { assert } from '../utils/errors.js';
-import { CIRCLE_LIMITS } from './circle-gates.js';
-import { MINUTE, DAY_SECONDS } from '../utils/time.js';
+import { CIRCLE_LIMITS, circleSettings, cleanCircleSettings, isCircleSetting, settingsEffect } from './circle-gates.js';
+import { MINUTE } from '../utils/time.js';
 
 export const circleChangeKey = id => `circle-change:${id}`;
 export const circleNoticeKey = (owner, id) => `circle-notice:${owner}:${id}`;
 export const NOTICE_ATTEMPTS = 3;
 export const NOTICE_RETRY_MS = MINUTE;
 export const circleRecipients = gate => gate.members.filter(m => m.sharing && m.receiving !== false).map(m => m.account);
-export const visibleCircleChange = (row, recipient = false) => ({ id: row.id, gate: row.gate, version: row.version, change: recipient ? { n: row.change.n, min_wait_s: row.change.min_wait_s, removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, delete: row.change.delete, ...(row.change.detach_service ? { detach_service: row.change.detach_service } : {}) } : row.change,
+export const visibleCircleChange = (row, recipient = false) => ({ id: row.id, gate: row.gate, version: row.version, change: recipient ? { ...circleSettings(row.change), removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, delete: row.change.delete, ...(row.change.detach_service ? { detach_service: row.change.detach_service } : {}) } : row.change,
   status: row.status, requested_at: row.requested_at, announced_at: row.announced_at ?? null,
   effective_at: row.effective_at ?? null, applied_at: row.applied_at ?? null,
   delivery: { reached: row.targets.filter(t => t.state === 'stored').length, stopped: row.targets.filter(t => t.state === 'stopped').length,
     waiting: row.targets.filter(t => t.state === 'pending').length, attempts: row.attempts, failed: row.delivery_failed === true } });
 
-const CHANGE_FIELDS = ['version', 'max_cost_microdollars', 'n', 'min_wait_s', 'remove_members', 'enable_members', 'delete', 'detach_service'];
+const CHANGE_FIELDS = ['version', 'max_cost_microdollars', 'remove_members', 'enable_members', 'delete', 'detach_service'];
 const SERVICE_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
-const isWhole = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 const isMemberList = list => Array.isArray(list) && list.length <= CIRCLE_LIMITS.members && list.every(a => typeof a === 'string') && new Set(list).size === list.length;
 
 /** The members the change removes and the ones it gives approval authority: current, and separate. */
@@ -29,12 +28,12 @@ function changedMembers(body, gate) {
 
 /** What a change does to the circle's protection, apart from detaching a service. */
 function changeEffect(change, gate) {
-  const { n, min_wait_s: wait } = change;
+  const settings = settingsEffect(gate, change);
   const members = change.remove_members.length > 0 || change.enable_members.length > 0;
   return {
-    changes: change.delete || n !== gate.n || wait !== gate.min_wait_s || members,
-    weakens: change.delete || n < gate.n || wait < gate.min_wait_s || members,
-    strengthens: n > gate.n || wait > gate.min_wait_s
+    changes: change.delete || settings.weakens || settings.strengthens || members,
+    weakens: change.delete || settings.weakens || members,
+    strengthens: settings.strengthens
   };
 }
 
@@ -47,13 +46,11 @@ function thresholdHolds(change, gate) {
 /** Only explicit, versioned edits can change active approval authority. */
 export function cleanCircleChange(body, gate) {
   assert(body && typeof body === 'object' && !Array.isArray(body), 'invalid_change', 'Send a circle change');
-  assert(Object.keys(body).every(k => CHANGE_FIELDS.includes(k)), 'invalid_change', 'Unknown circle change field');
-  const n = body.n ?? gate.n, wait = body.min_wait_s ?? gate.min_wait_s;
-  assert(isWhole(n, 1, CIRCLE_LIMITS.threshold), 'invalid_change', 'Threshold must be 1–5');
-  assert(isWhole(wait, 0, DAY_SECONDS), 'invalid_change', 'Wait must be 0–86400 seconds');
+  assert(Object.keys(body).every(k => CHANGE_FIELDS.includes(k) || isCircleSetting(k)), 'invalid_change', 'Unknown circle change field');
+  const settings = cleanCircleSettings(body, gate, 'invalid_change');
   const { remove, enable } = changedMembers(body, gate);
   assert(body.delete === undefined || typeof body.delete === 'boolean', 'invalid_change', 'delete must be true or false');
-  const change = { n, min_wait_s: wait, remove_members: remove, enable_members: enable, delete: body.delete === true };
+  const change = { ...settings, remove_members: remove, enable_members: enable, delete: body.delete === true };
   const effect = changeEffect(change, gate);
   if (body.detach_service !== undefined) {
     assert(typeof body.detach_service === 'string' && SERVICE_ID.test(body.detach_service) && !effect.changes, 'invalid_change', 'Detach one service separately from other circle changes');
@@ -71,7 +68,7 @@ export function projectDueCircleChange(gate, row, now) {
   if (gate?.kind !== 'circle' || !gate.pending_change || !row || row.status !== 'waiting' || row.effective_at > now) return { gate, row };
   assert(row.version === (gate.policy_version ?? 1), 'circle_version_conflict', 'Circle changed while a policy change was pending', 409);
   const c = row.change;
-  gate = { ...gate, n: c.n, min_wait_s: c.min_wait_s,
+  gate = { ...gate, ...circleSettings(c, gate),
     members: gate.members.filter(m => !c.remove_members.includes(m.account)).map(m => c.enable_members.includes(m.account) ? { ...m, approval_announced: true, approve_after: row.effective_at } : m) };
   if (c.delete) { gate.state = 'deleted'; gate.deleted_at = row.effective_at; gate.invitations = []; gate.members = []; }
   gate.policy_version = (gate.policy_version ?? 1) + 1;

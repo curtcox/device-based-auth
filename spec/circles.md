@@ -6,15 +6,38 @@ who may recover it. Each has its own members, invitations, policy version, annou
 24-hour wait, and a person in two of them consents to each. No circle stands in for another: a
 credential's grant, a sign-in setting and a service attachment each name one circle's gate id, and
 putting another circle in its place in the sign-in settings needs the approval of the one named.
-The threshold is 1–5; the action wait is 0–86400 seconds. Invitations are private,
+The threshold `n` is 1–5; the action wait `min_wait_s` is 0–86400 seconds; `on_deny` says what a
+refusal does (see [Refusals](#refusals)). Invitations are private,
 target-bound fragment links, expire after two days and require explicit recipient consent.
 Invitation creation needs an Idempotency-Key and prepays trust_change. The source stores only
 an invitation digest; retries regenerate the original link. Cancelled links stay cancelled.
 
 Circle entries always deny on timeout and never reuse an approval for another action.
 Server not_before includes the circle's minimum wait. Each member counts once, the owner
-cannot approve, and any eligible helper may veto while an approval is waiting. A circle gate
+cannot approve, and a helper may refuse while an approval is waiting. A circle gate
 protects only operations whose server-side policy requires it; it cannot stop a bank payment.
+
+## Refusals
+
+`on_deny` is `"veto"` (the default, and the rule of every circle made before the setting existed)
+or `"vote"`.
+
+- `"veto"`: one refusal by any helper who receives the request refuses it, during the wait too,
+  also from a helper whose approval role has not started yet.
+- `"vote"`: a refusal is one vote against. The voters are the members asked when the request opened
+  who may approve and still share; a member without an approval role yet is not asked. The entry is
+  allowed at `n` approvals, once the wait is over; refused as soon as the approvals and the voters
+  who have not answered are together fewer than `n`; and refused at its deadline.
+
+  A refusal is final for that member. An approval can become a refusal until the request settles,
+  and then no longer counts. A voter who stops sharing before answering leaves the voters.
+  Where the entry names other gates beside the circle and nobody refused, too few voters does not
+  refuse it: another gate may still answer.
+
+Everyone asked is told the rule before answering: `GET /api/v1/group-invites` gives `n`, `of` (how
+many were asked) and `on_deny`. The owner sees who voted how; a site's decision says only that the
+request was allowed, with its approvers, or denied. Going from `"veto"` to `"vote"` is a weakening
+(announced, 24 hours) and back is a strengthening (at once).
 
 ## Aggregate policy reads
 
@@ -25,11 +48,12 @@ their own account's circles. No caller supplies a different owner account.
 The scope grants no roster, invitation, dashboard, approval, credential or policy-edit powers.
 
 The version-1 response contains `account`, server milliseconds `checked_at`, and `gate`:
-`id`, `kind`, `state`, `policy_version`, `n`, `min_wait_s`, `member_count`,
+`id`, `kind`, `state`, `policy_version`, `n`, `min_wait_s`, `on_deny`, `member_count`,
 `approval_authority_count`, `receiving_approver_count`, `receiving_veto_count`.
 Authority counts distinct non-owner members whose announced approval delay has elapsed;
 receiving counts additionally require both disclosure settings to remain on. A newly
-consented veto-only helper counts toward receiving vetoes but not approval authority.
+consented veto-only helper counts toward receiving vetoes but not approval authority. With
+`on_deny: "vote"` nobody holds a veto and `receiving_veto_count` is 0.
 Stopping disclosure never silently removes approval authority or lowers the quorum.
 
 `pending_change` and `pending_notice` are null or contain only `id`, `status`, `weakening`,
@@ -60,7 +84,7 @@ consenting recipient. Existing prices apply; no third party receives a bill.
 
 Increasing the threshold or action wait applies immediately. Apply such increases before
 proposing a change that also weakens another protection; mixed changes are refused. Removing a member, reducing a
-threshold or wait, enabling a newly joined member's approval power, or deleting the circle
+threshold or wait, turning vetoes into votes, enabling a newly joined member's approval power, or deleting the circle
 requires an announcement followed by 24 hours. No member approves or vetoes their own removal.
 Canceling a pending change preserves the stronger policy and is immediate. A new helper may
 receive requests and veto after consenting, but gains approval power only after this delay.

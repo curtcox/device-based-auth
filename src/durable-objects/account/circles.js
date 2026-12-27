@@ -7,7 +7,7 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { charge } from '../ledger.js';
 import { gateKey } from '../gates.js';
 import { applyDueCircleChange } from '../circle-policy.js';
-import { CIRCLE_LIMITS, circleConsentKey, visibleCircle } from '../circle-gates.js';
+import { CIRCLE_LIMITS, circleConsentKey, mayApprove, visibleCircle } from '../circle-gates.js';
 
 const accountId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const cleanLabel = value => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) : '';
@@ -160,7 +160,7 @@ export class AccountCircles {
     const gate = await this.tx(async tx => applyDueCircleChange(tx, await tx.get(gateKey(id)), now));
     const found = gate?.kind === 'circle' && gate.state === 'active' && gate.members.find(m => m.account === member && m.sharing && m.receiving !== false);
     assert(found, 'not_a_member', 'This circle no longer shares requests with this account', 403);
-    assert(decision === 'deny' || found.approval_announced !== false && found.approve_after <= now, 'approval_not_active', 'This new approval role is still in its announced waiting period', 403);
+    assert((decision === 'deny' && gate.on_deny !== 'vote') || mayApprove(found, now), 'approval_not_active', 'This new approval role is still in its announced waiting period', 403);
     return { member: found.account, label: found.label };
   }
 

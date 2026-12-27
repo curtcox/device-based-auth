@@ -125,7 +125,7 @@
 - dba:op/delete_api_v1_google_routes_id: DELETE /api/v1/google/routes/{id} https://devicebasedauth.org/docs/api/google.html#delete_api_v1_google_routes_id
 - dba:op/delete_api_v1_group_invites_mutes_id: DELETE /api/v1/group-invites/mutes/{id} https://devicebasedauth.org/docs/api/gates.html#delete_api_v1_group_invites_mutes_id
 - dba:op/delete_api_v1_held_acct_cid: DELETE /api/v1/held/{acct}/{cid} https://devicebasedauth.org/docs/api/discovery.html#delete_api_v1_held_acct_cid
-- dba:op/delete_api_v1_home_rules_audience: DELETE /api/v1/home-rules/{audience} https://devicebasedauth.org/docs/api/discovery.html#delete_api_v1_home_rules_audience
+- dba:op/delete_api_v1_home_rules_audience: DELETE /api/v1/home-rules/{audience} https://devicebasedauth.org/docs/api/discovery-2.html#delete_api_v1_home_rules_audience
 - dba:op/delete_api_v1_hours_lists_id: DELETE /api/v1/hours-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#delete_api_v1_hours_lists_id
 - dba:op/delete_api_v1_identities_id: DELETE /api/v1/identities/{id} https://devicebasedauth.org/docs/api/account-2.html#delete_api_v1_identities_id
 - dba:op/delete_api_v1_joined: DELETE /api/v1/joined https://devicebasedauth.org/docs/api/joined.html#delete_api_v1_joined
@@ -300,7 +300,7 @@
 - dba:op/post_api_v1_area_lists: POST /api/v1/area-lists https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_area_lists
 - dba:op/post_api_v1_assertion_issuers: POST /api/v1/assertion-issuers https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_assertion_issuers
 - dba:op/post_api_v1_audience_delegates_name: POST /api/v1/audience-delegates/{name} https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_audience_delegates_name
-- dba:op/post_api_v1_audience_delegates_name_accept: POST /api/v1/audience-delegates/{name}/accept https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_audience_delegates_name_accept
+- dba:op/post_api_v1_audience_delegates_name_accept: POST /api/v1/audience-delegates/{name}/accept https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_audience_delegates_name_accept
 - dba:op/post_api_v1_audience_takeovers_name: POST /api/v1/audience-takeovers/{name} https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_audience_takeovers_name
 - dba:op/post_api_v1_audience_takeovers_name_allow: POST /api/v1/audience-takeovers/{name}/allow https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_audience_takeovers_name_allow
 - dba:op/post_api_v1_audiences: POST /api/v1/audiences https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences
@@ -383,7 +383,7 @@
 - dba:op/post_api_v1_identities_link_finish: POST /api/v1/identities/link/finish https://devicebasedauth.org/docs/api/account-2.html#post_api_v1_identities_link_finish
 - dba:op/post_api_v1_identities_link_sign_in: POST /api/v1/identities/link/sign-in https://devicebasedauth.org/docs/api/account-2.html#post_api_v1_identities_link_sign_in
 - dba:op/post_api_v1_inspect: POST /api/v1/inspect https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_inspect
-- dba:op/post_api_v1_invitations: POST /api/v1/invitations https://devicebasedauth.org/docs/api/discovery.html#post_api_v1_invitations
+- dba:op/post_api_v1_invitations: POST /api/v1/invitations https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_invitations
 - dba:op/post_api_v1_joined: POST /api/v1/joined https://devicebasedauth.org/docs/api/joined.html#post_api_v1_joined
 - dba:op/post_api_v1_joined_event_receipt: POST /api/v1/joined/event-receipt https://devicebasedauth.org/docs/api/joined.html#post_api_v1_joined_event_receipt
 - dba:op/post_api_v1_joined_event_token: POST /api/v1/joined/event-token https://devicebasedauth.org/docs/api/joined.html#post_api_v1_joined_event_token
@@ -413,7 +413,7 @@
 - dba:op/post_api_v1_openai_vector_stores: POST /api/v1/openai/vector_stores https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores
 - dba:op/post_api_v1_openai_vector_stores_id_files: POST /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores_id_files
 - dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_webhooks
-- dba:op/post_api_v1_pairings: POST /api/v1/pairings https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_pairings
+- dba:op/post_api_v1_pairings: POST /api/v1/pairings https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings
 - dba:op/post_api_v1_pairings_approve: POST /api/v1/pairings/approve https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_approve
 - dba:op/post_api_v1_pairings_claim: POST /api/v1/pairings/claim https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_claim
 - dba:op/post_api_v1_pairings_deny: POST /api/v1/pairings/deny https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_deny
@@ -454,7 +454,7 @@
 - dba:op/post_oauth_token: POST /oauth/token https://devicebasedauth.org/docs/api/audiences.html#post_oauth_token
 - dba:op/post_workspace_addon_event: POST /workspace-addon/event https://devicebasedauth.org/docs/api/discovery-4.html#post_workspace_addon_event
 - dba:op/put_api_v1_address_lists_id: PUT /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#put_api_v1_address_lists_id
-- dba:op/put_api_v1_area_lists_id: PUT /api/v1/area-lists/{id} https://devicebasedauth.org/docs/api/discovery-2.html#put_api_v1_area_lists_id
+- dba:op/put_api_v1_area_lists_id: PUT /api/v1/area-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#put_api_v1_area_lists_id
 - dba:op/put_api_v1_cas_id_certificate: PUT /api/v1/cas/{id}/certificate https://devicebasedauth.org/docs/api/credentials.html#put_api_v1_cas_id_certificate
 - dba:op/put_api_v1_circle_memberships_owner_gate_sharing: PUT /api/v1/circle-memberships/{owner}/{gate}/sharing https://devicebasedauth.org/docs/api/discovery.html#put_api_v1_circle_memberships_owner_gate_sharing
 - dba:op/put_api_v1_circles_id_members_member_sharing: PUT /api/v1/circles/{id}/members/{member}/sharing https://devicebasedauth.org/docs/api/discovery.html#put_api_v1_circles_id_members_member_sharing
