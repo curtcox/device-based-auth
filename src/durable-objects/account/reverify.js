@@ -1,7 +1,8 @@
 import { anySignIn, opensFor } from './provider-sign-ins.js';
 import { assert } from '../../utils/errors.js';
 import { FACTOR_KINDS, gateActive, gateKey } from '../gates.js';
-import { answerRequest, gateSignature, howPassed, requestKey } from '../gate-requests.js';
+import { answerRequest, gateSignature, requestKey } from '../gate-requests.js';
+import { howPassed } from '../how-passed.js';
 import { askGates, newAsking, sendAsked, waitingFor } from './gate-asking.js';
 import { REVERIFY_MINUTES } from '../../auth/reverify.js';
 import { visibleFirstPasskey } from './first-passkey.js';

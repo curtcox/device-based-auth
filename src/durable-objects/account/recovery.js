@@ -1,7 +1,8 @@
 import { assert } from '../../utils/errors.js';
 import { recoveryHash } from './sign-in.js';
 import { gateActive } from '../gates.js';
-import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, howPassed, requestKey } from '../gate-requests.js';
+import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, requestKey } from '../gate-requests.js';
+import { howPassed } from '../how-passed.js';
 import { HOUR, MINUTE } from '../../utils/time.js';
 
 // Wrong recovery codes allowed per account in RECOVERY_WINDOW_MS (like gate factors: in memory).

@@ -37,8 +37,9 @@ or `"vote"`.
   refuse it: another gate may still answer.
 
 Everyone asked is told the rule before answering: `GET /api/v1/group-invites` gives `n`, `of` (how
-many were asked) and `on_deny`. The owner sees who voted how; a site's decision says only that the
-request was allowed, with its approvers, or denied. Going from `"veto"` to `"vote"` is a weakening
+many were asked) and `on_deny`. The owner sees who voted how; a site's decision says that the
+request was denied, or allowed with its approvers, the circle's rule and how many were against
+([credential.md](credential.md#8-online-authorization)), never who refused or who did not answer. Going from `"veto"` to `"vote"` is a weakening
 (announced, 24 hours) and back is a strengthening (at once).
 
 ## The owner's vote

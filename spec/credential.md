@@ -470,6 +470,31 @@ audience requires gates the grant does not name, the reason is `gate_required` a
 `gate_requirement` is the index of the first requirement not met (evaluation.md §3.8; 0 for a
 policy without `all`).
 
+An allowed decision for a gated grant has `gates`, one item per gate entry in the grant's order:
+
+```json
+{ "kind": "circle", "by": "answer", "gate": "gate_9fK2mQ7x",
+  "approvers": [ { "provider": "dba", "subject": "acct_…", "as": "person" } ],
+  "rule": { "approvals": 3, "of": 4, "on_deny": "vote", "people": 2, "owner_votes": false, "version": 7, "min_wait_s": 300 },
+  "against": 1, "opened_at": 1798200000, "settled_at": 1798200400, "requirement": { "policy": 1 } }
+```
+
+| Member | Meaning |
+|--------|---------|
+| `kind`, `by`, `approvers` | As in a confirmation's `gates` (§9). `kind` is `null` and there is no `gate` or `rule` where nobody answered (`by: "timeout"`). A circle's approvers also have `as`: `person`, `agent`, or `unstated` when owner and member have not both said ([circles.md](circles.md#people-and-agents)); devicebasedauth.org does not check it. |
+| `gate` | The id of the gate that answered, as in the grant. |
+| `rule` | What that gate asked for when the request opened. A circle that changes before the decision ends the request, so it is also the rule in force at the end. `approvals` (1 for a gate one answer settles) and `min_wait_s` (the longer of the gate's and the entry's wait) are always there; `of`, how many were asked, for a circle or group; the rest for a circle. |
+| `against` | Where refusals are votes (`on_deny: "vote"`): how many voted against, never who. |
+| `opened_at`, `settled_at` | When the request opened and when all its entries had passed, in Unix seconds. |
+| `evidence` | What a webhook gate stated about the request: 1–2 compact JWS, as it sent them ([events.md §6](events.md#6-gate-requests-webhook-gates)). Check them with a key you already trust. |
+| `requirement` | `{ "policy": n }`: the entry meets requirement `n`, counted from 0, of the audience's gate policy (evaluation.md §3.8). Absent on an entry the policy did not need. |
+
+Only the site that asked gets this, in that answer. It never has a gate's label, contact details,
+who was asked and did not answer, or a pending change. Tokens and confirmations are kept and passed
+on, so they have the short form only. `by_timeout: true` beside it means an entry passed because
+nobody answered. A verifier passes these members on as they came, and a reader ignores members it
+does not know.
+
 ## 9. Confirmations
 
 A credential with a `confirm` claim authenticates only while its device holds a recent

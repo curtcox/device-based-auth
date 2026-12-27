@@ -20,6 +20,8 @@ import { flagEnabled } from '../providers/registry.js';
 import { cleanDigitalCredentialGate } from '../services/digital-credentials.js';
 import { applyDueCircleChange } from './circle-policy.js';
 import { canMeet } from './circle-people.js';
+import { checkEvidence } from './gate-evidence.js';
+import { GATE_ANSWER_MAX } from '../utils/limits.js';
 import { cleanCircleInput, visibleCircle, newCircle } from './circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 
@@ -336,20 +338,20 @@ export async function signGateTest(env, { gate, account }) {
 }
 
 /**
- * POST a gate request to a webhook gate. Returns { delivered, decision? }: a 2xx is delivered; a
- * 200 whose JSON says { "decision": "allow" | "deny" } answers at once. Never follows redirects.
+ * POST a gate request to a webhook gate. Returns { delivered, decision?, evidence? }: a 2xx is
+ * delivered; a 200 whose JSON says { "decision": "allow" | "deny", evidence? } answers at once. Never follows redirects.
  */
 export async function postGateEvent(env, url, jws) {
   const fetcher = env.WEBHOOK_FETCH || fetch;
   try {
     const response = await fetcher(url, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/jwt', Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-gates/1' }, body: jws, signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS) });
     if (response.status < 200 || response.status >= 300) { try { await response.body?.cancel(); } catch { /* ignore */ } return { delivered: false, status: response.status }; }
-    let decision = null;
+    let decision = null; let evidence;
     if (response.status === 200) {
-      const text = (await response.text()).slice(0, 4096);
-      try { const body = JSON.parse(text); if (body?.decision === 'allow' || body?.decision === 'deny') decision = body.decision; } catch { /* a 200 without an answer is a delivery */ }
+      const text = (await response.text()).slice(0, GATE_ANSWER_MAX);
+      try { const body = JSON.parse(text); if (body?.decision === 'allow' || body?.decision === 'deny') { decision = body.decision; evidence = body.evidence; } } catch { /* a 200 without an answer is a delivery */ }
     } else { try { await response.body?.cancel(); } catch { /* ignore */ } }
-    return { delivered: true, status: response.status, decision };
+    return { delivered: true, status: response.status, decision, evidence };
   } catch (error) {
     return { delivered: false, status: 0, error: error.name === 'TimeoutError' ? 'timeout' : 'network_error' };
   }
@@ -357,7 +359,7 @@ export async function postGateEvent(env, url, jws) {
 
 /**
  * A webhook gate's late answer: a compact JWS (ES256, typ dba-gate-answer+jwt) signed by the key
- * the gate registered, over { gate, request, entry, decision, iat }. Returns those claims.
+ * the gate registered, over { gate, request, entry, decision, iat, evidence? }. Returns those claims.
  */
 export async function verifyGateAnswer(tx, jws, requestId, now) {
   let decoded;
@@ -373,5 +375,5 @@ export async function verifyGateAnswer(tx, jws, requestId, now) {
   assert(Number.isSafeInteger(payload.iat) && Math.abs(payload.iat - now / 1000) <= 300, 'stale_answer', 'The answer\'s iat must be within 5 minutes of now', 400);
   assert(Number.isSafeInteger(payload.entry) && payload.entry >= 0 && payload.entry < 3, 'invalid_answer', 'entry must be 0, 1 or 2');
   assert(payload.decision === 'allow' || payload.decision === 'deny', 'invalid_answer', 'decision must be "allow" or "deny"');
-  return { gate: gate.id, entry: payload.entry, decision: payload.decision };
+  return { gate: gate.id, entry: payload.entry, decision: payload.decision, evidence: await checkEvidence(payload.evidence, { publicJwk: gate.public_jwk, request: requestId, now }) };
 }

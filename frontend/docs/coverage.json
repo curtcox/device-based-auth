@@ -354,7 +354,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 474,
+  "total": 475,
   "covered": 220,
   "missing": [
    "dba:error/account_id_too_long",
@@ -440,6 +440,7 @@
    "dba:error/invalid_environment",
    "dba:error/invalid_event",
    "dba:error/invalid_events",
+   "dba:error/invalid_evidence",
    "dba:error/invalid_expiry",
    "dba:error/invalid_format",
    "dba:error/invalid_gate",

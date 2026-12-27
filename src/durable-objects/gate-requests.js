@@ -19,6 +19,7 @@ import { mayApprove } from './circle-gates.js';
 import { approvalsMeet, kindOf } from './circle-people.js';
 import { ownerMayVote, votingPasskey } from './circle-owner-vote.js';
 import { castVote, countsVotes, countVotes } from './circle-votes.js';
+import { openingRule } from './how-passed.js';
 import { OWNER_GATE, VENDOR_KINDS, FACTOR_KINDS, gateKey, gateActive, loadGates } from './gates.js';
 import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { MINUTE } from '../utils/time.js';
@@ -187,7 +188,7 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
       const gate = gates.get(id);
       if (!gateActive(gate)) return { id, kind: gate?.kind ?? null, state: 'deleted' };
       if (gate.kind === 'dba-device' && gate.device_id === cred.device_id) return { id, kind: gate.kind, state: 'self' };
-      return { id, kind: gate.kind, state: delivery(gate), ...(gate.kind === 'circle' ? { policy_version: gate.policy_version ?? 1, ...(gate.on_deny === 'vote' ? { on_deny: 'vote' } : {}), ...(ownerMayVote(gate, purpose) ? { owner_votes: true, approvals: [], ...(gate.on_deny === 'vote' ? { refusals: [] } : {}) } : {}) } : {}) };
+      return { id, kind: gate.kind, state: delivery(gate), rule: openingRule(gate), ...(gate.kind === 'circle' ? { policy_version: gate.policy_version ?? 1, ...(gate.on_deny === 'vote' ? { on_deny: 'vote' } : {}), ...(ownerMayVote(gate, purpose) ? { owner_votes: true, approvals: [], ...(gate.on_deny === 'vote' ? { refusals: [] } : {}) } : {}) } : {}) };
     }),
     answer: null, outcome: null
     });
@@ -206,17 +207,6 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
 /** The distinct gates DBA contacts for a request (each is charged, plan §9). */
 export function contactedGates(req) {
   return [...new Set(req.entries.flatMap(e => e.gates.filter(g => g.state === 'sent' || g.state === 'failed').map(g => g.id)))];
-}
-
-/** How a settled allow passed, for decisions and tokens: [{ kind, by }] per entry. */
-export function howPassed(req) {
-  return req.entries.map(e => ({
-    kind: e.answer ? (e.gates.find(g => g.id === e.answer.gate)?.kind ?? 'owner') : null, by: e.by === 'timeout' ? 'timeout' : 'answer',
-    // Who approved a group gate, by immutable vendor id, so a site can audit it (decision 9).
-    ...(e.answer?.approvers ? { approvers: e.answer.approvers.map(a => ({ provider: a.provider, subject: a.subject, ...(a.owner ? { owner: true } : {}) })) } : {}),
-    // Which trusted issuer backed a digital_credential gate (never the document or claim values).
-    ...(e.answer?.issuer ? { issuer: e.answer.issuer } : {})
-  }));
 }
 
 /** A request as clients see it. */
@@ -301,10 +291,10 @@ function checkSignInAnswer(req, e, decision, answerer, proof) {
 
 /**
  * Record one answer. `answerer` is { kind: 'owner' | 'device', device_id } as authenticated by
- * the Worker. Returns the updated request. The first answer settles an entry; a request that has
+ * the Worker; `evidence` is a webhook gate's, already checked. Returns the updated request. The first answer settles an entry; a request that has
  * settled, or an entry past its deadline, takes no more answers.
  */
-export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, decision, answerer, proof }, now, factors = {}) {
+export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, decision, answerer, proof, evidence }, now, factors = {}) {
   assert(decision === 'allow' || decision === 'deny', 'invalid_answer', 'decision must be "allow" or "deny"');
   await refreshRequest(tx, req, now);
   const index = answerableEntry(req, { entryIndex, gateId, decision }, now);
@@ -322,7 +312,7 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
   if (gate.kind === 'group' || gate.kind === 'circle') return answerAsMember(tx, req, { e, gate, decision, answerer }, now);
   // A device that asked may refuse its own request but never approve it.
   assert(decision === 'deny' || !answerer.device_id || answerer.device_id !== req.device_id, 'self_approval', 'A device cannot approve its own request; approve it from another device or a signed-in browser', 403);
-  e.answer = { gate: gateId, decision, at: now, by: answerer.device_id ?? 'session', ...(factorResult?.issuer ? { issuer: factorResult.issuer, doctype: factorResult.doctype } : {}) };
+  e.answer = { gate: gateId, decision, at: now, by: answerer.device_id ?? 'session', ...(factorResult?.issuer ? { issuer: factorResult.issuer, doctype: factorResult.doctype } : {}), ...(evidence ? { evidence } : {}) };
   await refreshRequest(tx, req, now);
   await tx.put(requestKey(req.id), req);
   return req;

@@ -11,15 +11,22 @@ import (
 
 // OnlineDecision is devicebasedauth.org's answer from POST /api/v1/authorize.
 type OnlineDecision struct {
-	Allow            bool            `json:"allow"`
-	Status           int             `json:"status"`
-	Code             string          `json:"code"`
-	Message          string          `json:"message,omitempty"`
-	GrantIndex       *int            `json:"grant_index"`
-	Reasons          []string        `json:"reasons"`
-	PerGrantReasons  [][]string      `json:"per_grant_reasons,omitempty"`
-	Caveats          Caveats         `json:"caveats"`
-	StepUp           json.RawMessage `json:"step_up,omitempty"` // present when owner approval is pending
+	Allow           bool            `json:"allow"`
+	Status          int             `json:"status"`
+	Code            string          `json:"code"`
+	Message         string          `json:"message,omitempty"`
+	GrantIndex      *int            `json:"grant_index"`
+	Reasons         []string        `json:"reasons"`
+	PerGrantReasons [][]string      `json:"per_grant_reasons,omitempty"`
+	Caveats         Caveats         `json:"caveats"`
+	StepUp          json.RawMessage `json:"step_up,omitempty"` // present when owner approval is pending
+	// GateRequest is what the caller waits for while gates decide: {id, retry_after, deadline}.
+	GateRequest json.RawMessage `json:"gate_request,omitempty"`
+	// GateRequirement is the first requirement of the audience's gate policy that the grant does not meet.
+	GateRequirement *int `json:"gate_requirement,omitempty"`
+	// Gates is how each gate entry of an allowed decision passed (spec/credential.md §8), as sent.
+	Gates            json.RawMessage `json:"gates,omitempty"`
+	ByTimeout        bool            `json:"by_timeout,omitempty"` // an entry passed because nobody answered
 	DeviceID         string          `json:"device_id,omitempty"`
 	Account          string          `json:"account,omitempty"`
 	CredentialID     string          `json:"cid,omitempty"`

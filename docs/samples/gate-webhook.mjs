@@ -47,12 +47,23 @@ export async function startApprovalService({ origin = 'https://devicebasedauth.o
   await new Promise(resolve => server.listen(port, host, resolve));
   const url = `http://localhost:${server.address().port}/dba-gate`;
 
-  /** Answer a request that got 202, by POSTing a signed answer to its callback. */
-  async function answerLater(request, decision) {
-    const jws = await signJws({ typ: 'dba-gate-answer+jwt' }, { gate: request.gate, request: request.request, entry: request.entry, decision, iat: Math.floor(Date.now() / 1000) }, privateKey);
+  /**
+   * Evidence for the site (typ dba-gate-evidence+jwt), such as that a witness heard the device at a
+   * place: { kind, sub, method, strength: 'low' | 'medium' | 'high' }. The site gets it unchanged in
+   * its decision and checks it with verifyGateEvidence and this service's public key.
+   */
+  function stateEvidence(request, seen) {
+    const iat = Math.floor(Date.now() / 1000);
+    return signJws({ typ: 'dba-gate-evidence+jwt' }, { ...seen, req: request.request, iat, exp: iat + 600 }, privateKey);
+  }
+
+  /** Answer a request that got 202, by POSTing a signed answer to its callback, with up to two pieces of evidence. */
+  async function answerLater(request, decision, evidence = []) {
+    const answer = { gate: request.gate, request: request.request, entry: request.entry, decision, iat: Math.floor(Date.now() / 1000), ...(evidence.length ? { evidence } : {}) };
+    const jws = await signJws({ typ: 'dba-gate-answer+jwt' }, answer, privateKey);
     const response = await fetch(request.callback, { method: 'POST', headers: { 'Content-Type': 'application/jwt' }, body: jws });
     return response.json();
   }
 
-  return { url, publicJwk, pending, answerLater, close: () => server.close() };
+  return { url, publicJwk, pending, stateEvidence, answerLater, close: () => server.close() };
 }

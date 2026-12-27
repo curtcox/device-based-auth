@@ -196,13 +196,36 @@ The service answers in one of two ways:
    `{ "gate", "request", "entry", "decision": "allow" | "deny", "iat" }` (`iat` within 5 minutes of
    DBA's clock). The response says the request's `status`.
 
+**Evidence.** Either answer may also have `evidence`: a list of one or two compact JWS, each at most
+4096 characters, that say what the service saw. They reach the site unchanged, as `evidence` of that
+entry in the decision ([credential.md §8](credential.md#8-online-authorization)). Each is signed by
+the key registered as `public_jwk` (ES256), `typ: dba-gate-evidence+jwt`, with exactly these claims:
+
+| Claim | Meaning |
+|-------|---------|
+| `kind` | What it is evidence of, such as `place`: up to 64 lowercase letters, digits, `_`, `.` and `-`, starting with a letter. |
+| `sub` | The device or other subject it is about: up to 128 printable ASCII characters without spaces. |
+| `method` | How the service knows, such as `sound`; written like `kind`. |
+| `iat`, `exp` | When it was stated and until when it holds. `exp` is after `iat` and not past. |
+| `strength` | `low`, `medium` or `high`, as the service judges it. |
+| `req` | The gate request's id (`request` above). |
+
+DBA checks the form, the signature, `req` and the times, and refuses the whole answer otherwise
+(400 `invalid_evidence`; an answer given at once then counts as none, and the entry waits). It does
+not judge what is stated. A site that relies on it checks it again (`verifyGateEvidence`) with a key
+it already trusts, obtained from the service itself: devicebasedauth.org only carries it, and the
+owner chose the gate. No other claims are allowed, so recordings, pictures and coordinates stay with
+the service. Evidence is deleted with the gate request; the account's audit log keeps only its
+SHA-256 (`evidence_sha256`). An answer, evidence included, is at most 12 KiB.
+
 A non-2xx status, a timeout or a connection failure marks the gate `failed` for that request; the
 entry then waits for its deadline like an unanswered one (decision D12: an unreachable gate is
 silence). The first answer to an entry settles it; later answers are refused (409), and answers
 after the deadline 410. Webhook gates are charged at their own price per request
 (docs/business/pricing.md). `POST /api/v1/gates/{id}/test` sends the same signed message with `type: "gate.test"`, `exp` a
 minute after `iat`, and no `request`, `entry`, `callback` or request details; whatever the
-service answers is reported back to the caller and decides nothing.
+service answers is reported back to the caller and decides nothing. To try evidence, put the test's `jti`
+in `req`: `evidence_error` in the result says why a real answer would be refused.
 
 Runnable services are in
 [`docs/samples/gate-webhook.mjs`](../docs/samples/gate-webhook.mjs) (Node) and

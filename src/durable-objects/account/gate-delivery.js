@@ -2,6 +2,7 @@ import { startPush, pollPush, POLL_INTERVAL_MS, MAX_POLLS } from '../../services
 import { unseal } from '../../services/sealing.js';
 import { gateKey, postGateEvent, signGateEvent, verifyGateAnswer } from '../gates.js';
 import { groupTargets } from './group-invites.js';
+import { checkEvidence, evidenceDigests } from '../gate-evidence.js';
 import { answerRequest, callbackUrl, liveRequest, requestKey, vendorTargets, visibleRequest, webhookTargets } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
 
@@ -122,7 +123,7 @@ export class AccountGateDelivery {
       const gate = await this.storage.get(gateKey(gateId));
       if (!gate) return null;
       const jws = await signGateEvent(this.env, { req, entryIndex: entry, gate, account, callback });
-      return { entry, gate: gateId, result: await postGateEvent(this.env, gate.url, jws) };
+      return { entry, gate: gateId, publicJwk: gate.public_jwk, result: await postGateEvent(this.env, gate.url, jws) };
     }));
     const now = Date.now();
     const byTimeout = [];
@@ -136,9 +137,10 @@ export class AccountGateDelivery {
           if (g && g.state === 'sent') g.state = 'failed';
         } else if (r.result.decision) {
           try {
-            await answerRequest(tx, fresh, { entry: r.entry, gate: r.gate, decision: r.result.decision, answerer: { kind: 'webhook', gate: r.gate } }, now);
-            await this.audit(tx, now, r.result.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate: r.gate, cid: fresh.cid, action: fresh.action, audience: fresh.audience, by: 'webhook' });
-          } catch { /* settled or past its deadline meanwhile */ }
+            const evidence = await checkEvidence(r.result.evidence, { publicJwk: r.publicJwk, request: id, now });
+            await answerRequest(tx, fresh, { entry: r.entry, gate: r.gate, decision: r.result.decision, evidence, answerer: { kind: 'webhook', gate: r.gate } }, now);
+            await this.audit(tx, now, r.result.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate: r.gate, cid: fresh.cid, action: fresh.action, audience: fresh.audience, by: 'webhook', ...await evidenceDigests(evidence) });
+          } catch { /* settled or past its deadline meanwhile, or evidence that does not count: it waits for another answer */ }
         }
       }
       await this.refreshed(tx, fresh, now, byTimeout);
@@ -155,7 +157,7 @@ export class AccountGateDelivery {
       const found = await liveRequest(tx, id, now);
       const answer = await verifyGateAnswer(tx, jws, id, now);
       await answerRequest(tx, found, { ...answer, answerer: { kind: 'webhook', gate: answer.gate } }, now);
-      await this.audit(tx, now, answer.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate: answer.gate, cid: found.cid, action: found.action, audience: found.audience, by: 'webhook' });
+      await this.audit(tx, now, answer.decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate: answer.gate, cid: found.cid, action: found.action, audience: found.audience, by: 'webhook', ...await evidenceDigests(answer.evidence) });
       if (found.outcome === 'allow' && found.by_timeout) await this.auditSettled(tx, found, now, byTimeout);
       return found;
     });

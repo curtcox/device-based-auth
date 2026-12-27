@@ -3,7 +3,8 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { MESSAGE_REPLAY_TTL } from '../../../packages/verify/src/message.js';
 import { periodSeconds, actionNamespace } from '../../../packages/verify/src/grants.js';
 import { ACR, loadGates, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
-import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, howPassed, requestKey } from '../gate-requests.js';
+import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, requestKey } from '../gate-requests.js';
+import { decisionGates, howPassed } from '../how-passed.js';
 import { PAGE } from './shared.js';
 import { prepareServiceCircle, serviceCircleKey, visibleServiceCircle } from '../service-circles.js';
 import { DAY, MINUTE } from '../../utils/time.js';
@@ -17,8 +18,8 @@ const lastDeadline = req => Math.max(...req.entries.map(e => e.deadline));
 const gateCode = (candidate, state) => candidate.step_up ? (state === 'denied' ? 'step_up_denied' : 'step_up_required') : `gate_${state}`;
 const PENDING_TO_DENIED = { gate_pending: 'gate_denied', step_up_required: 'step_up_denied' };
 
-function allow({ candidate, approval }) {
-  return { allow: true, code: 'ok', grant_index: candidate.index, reasons: [], ...(approval ? { gates: howPassed(approval), by_timeout: approval.by_timeout } : {}) };
+function allow({ candidate, approval, met }) {
+  return { allow: true, code: 'ok', grant_index: candidate.index, reasons: [], ...(approval ? { gates: decisionGates(approval, met), by_timeout: approval.by_timeout } : {}) };
 }
 
 /** Why the credential itself may not be used, or null. */
@@ -64,8 +65,9 @@ function confirmationRefusal(cred, candidate, now) {
  * A device's sign-in (api/device-sign-in.js): its code is stored with the decision, so a use or an
  * approval is never spent without one.
  */
-async function signInWith(tx, { code, acr_values }, decision, now) {
-  const claims = decision.gates ? signInClaims(decision.gates, !!decision.by_timeout) : { acr: ACR.session };
+async function signInWith(tx, { code, acr_values }, { decision, approval }, now) {
+  // Tokens are kept and passed on, so they carry the short form.
+  const claims = approval ? signInClaims(howPassed(approval), !!approval.by_timeout) : { acr: ACR.session };
   if (!meetsAcr(claims.acr, acr_values.split(' ').filter(Boolean))) return deny('acr_not_met');
   await tx.put(`code:${code.id}`, { ...code, ...claims, amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
   return decision;
@@ -162,7 +164,7 @@ export class AccountAuthorize {
     else if (denied) decision = { ...deny(reasons.includes('by_timeout_refused') ? 'by_timeout_refused' : gateCode(denied.candidate, 'denied'), reasons), gate_request: { id: denied.req.id } };
     else decision = { ...deny('forbidden', reasons.length ? reasons : ['no_grant_matched']), ...(gate_requirement === undefined ? {} : { gate_requirement }) };
 
-    if (decision.allow && sign_in) decision = await signInWith(tx, sign_in, decision, now);
+    if (decision.allow && sign_in) decision = await signInWith(tx, sign_in, { decision, approval: chosen.approval }, now);
     if (decision.allow && circle) {
       if (circle.create) await tx.put(serviceCircleKey(circle.row.id), circle.row);
       decision.circle_policy = circle.policy; decision.circle_binding = visibleServiceCircle(circle.row);
@@ -214,7 +216,7 @@ export class AccountAuthorize {
       if (!approval.reuse_s) await tx.delete(requestKey(approval.id));
     }
     if (usage.key) await tx.put(usage.key, usage.used + 1);
-    return { candidate, approval };
+    return { candidate, approval, met: held.met };
   }
 
   /**
