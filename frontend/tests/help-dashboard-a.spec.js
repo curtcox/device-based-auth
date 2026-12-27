@@ -14,7 +14,8 @@ async function check(page, hash, options) {
   await expectHelp(page, options);
 }
 
-test('credential, device, API access and account pages explain every field and button', async ({ page, request }) => {
+/** Sign in as a new owner with one of everything these pages list; answers its credential and its service record. */
+async function ownerWithRecords(page, request) {
   const owner = uniqueName('help');
   await fund(request, owner);
   const { cid } = await enrollViaApi(request, owner, { name: 'Laptop' });
@@ -24,6 +25,11 @@ test('credential, device, API access and account pages explain every field and b
   expect((await request.post('/api/v1/enrollment-tokens', { headers: asLocal(owner), data: { name: 'Fleet', aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], max_uses: 2 } })).ok()).toBeTruthy();
   const service = (await (await request.get('/api/v1/credentials', { headers: asLocal(owner) })).json()).items.find(c => c.kind === 'service');
   await signIn(page, owner);
+  return { owner, cid, service };
+}
+
+test('credential, device and account pages explain every field and button', async ({ page, request }) => {
+  const { cid, service } = await ownerWithRecords(page, request);
   // A field's hint is its description, not part of its name.
   await expect(page.getByLabel('State', { exact: true })).toHaveAccessibleDescription(/Active credentials work now/);
 
@@ -42,8 +48,10 @@ test('credential, device, API access and account pages explain every field and b
   await check(page, 'panic');
   await expect(page.getByLabel('Type revoke-all to confirm')).toHaveAccessibleDescription(/Type revoke-all exactly/);
   await expect(page.locator('#panic-consequences')).toContainText('agent keys');
+});
 
-  // API keys: the lists and the secrets shown once after creating.
+test('the API keys page explains its lists, and the secrets shown once after creating', async ({ page, request }) => {
+  await ownerWithRecords(page, request);
   await check(page, 'keys');
   await page.getByLabel('Name', { exact: true }).fill('ci reader');
   await page.getByRole('button', { name: 'Create key' }).click();
@@ -60,8 +68,11 @@ test('credential, device, API access and account pages explain every field and b
   await expectHelp(page);
   await page.getByRole('button', { name: 'Revoke' }).first().click();
   await expectHelp(page);
+});
 
-  // Hints under buttons must not push a phone-sized page sideways.
+test('hints under buttons do not push a phone-sized page sideways', async ({ page, request }) => {
+  const { owner, cid } = await ownerWithRecords(page, request);
+  expect((await request.post('/api/v1/keys', { headers: asLocal(owner), data: { name: 'ci reader', scopes: ['credentials:read'] } })).ok()).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 844 });
   for (const hash of ['credentials', `credential/${cid}`, 'devices', 'panic', 'issue', 'tokens', 'keys', 'account', 'transactions']) {
     await check(page, hash);
