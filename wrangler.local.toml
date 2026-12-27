@@ -77,7 +77,9 @@ bucket_name = "dba-status-local"
 [triggers]
 crons = ["7 * * * *"]
 
+# Per address, as in production, but out of the way: here every test shares one address, and a run
+# that reaches the limit waits out the minute.
 [[ratelimits]]
 name = "PUBLIC_LIMITER"
 namespace_id = "2001"
-simple = { limit = 600, period = 60 }
+simple = { limit = 100000, period = 60 }
