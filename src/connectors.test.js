@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { REFRESH_REUSE_GRACE_MS } from './durable-objects/account/refresh-rotation.js';
-import { testEnv, call, worker, meter, funds, setFunds, ORIGIN, requestToken } from '../test-utils/env.js';
+import { testEnv, call, worker, meter, funds, setFunds, ORIGIN, requestToken, refusedScope } from '../test-utils/env.js';
 import { sha256b64u, createVerifier, createSiteAuth, decodeJws } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { price } from './utils/pricing.js';
@@ -26,7 +26,7 @@ beforeEach(async () => {
 
 async function connect(resource, scope, client_id = CLAUDE, redirect_uri = CLAUDE_CB, before = () => {}) {
   const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource, approve: true, ...(scope ? { scope } : {}) } });
-  if (approved.status !== 200) return approved;
+  if (approved.status !== 200 || approved.body.denied) return approved;
   const code = new URL(approved.body.redirect).searchParams.get('code');
   before();
   return requestToken(env, { grant_type: 'authorization_code', code, client_id, redirect_uri, code_verifier: verifier, resource });
@@ -76,7 +76,7 @@ describe('connector records', () => {
     expect(b).toMatchObject({ aud: ['subetha.us'], grants: [{ actions: ['subetha:account:read'] }] });
     const listed = (await call(env, 'GET', '/api/v1/credentials', { auth: 'alice' })).body.items.find(c => c.cid === a.cid);
     expect(listed).toMatchObject({ kind: 'service', purpose: 'connector', aud: ['hashbin.org', 'subetha.us'] });
-    expect((await connect('https://cronly.org/mcp', 'session')).body.code).toBe('invalid_scope');
+    expect(refusedScope(await connect('https://cronly.org/mcp', 'session'))).toBe('cronly.org has no such permission: session');
     expect((await connect('https://evil.example/mcp')).body.code).toBe('invalid_target');
     // DBA's own MCP server still makes an API-key style connection, not a connector record.
     const own = await connect(`${ORIGIN}/mcp`);
@@ -91,7 +91,7 @@ describe('connector records', () => {
     // Only sign-in scopes: the read-only default, as when it asks for nothing.
     expect((await chatgpt('https://cronly.org/mcp', 'openid profile')).body.scope).toBe((await connect('https://cronly.org/mcp')).body.scope);
     expect((await chatgpt(`${ORIGIN}/mcp`, 'openid profile account:read')).body.scope).toBe('account:read');
-    expect((await chatgpt('https://hashbin.org/mcp', 'profile everything:write')).body.code).toBe('invalid_scope');
+    expect(refusedScope(await chatgpt('https://hashbin.org/mcp', 'profile everything:write "quoted\u00e9'))).toBe('hashbin.org has no such permission: everything:write ?quoted?');
   });
 
   it('refresh rotates; an old refresh token revokes the whole record, which sites see in the status list', async () => {

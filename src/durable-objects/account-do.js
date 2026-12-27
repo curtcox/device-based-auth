@@ -361,6 +361,7 @@ export class AccountDO {
     let first = null;
     for (const [prefix, until] of Object.entries(SHORT_LIVED)) for (const [key, value] of await this.storage.list({ prefix })) {
       const at = until(value);
+      if (at === undefined) continue;
       if (at <= now) await this.storage.delete(key);
       else first = Math.min(first ?? Infinity, at);
     }
@@ -391,6 +392,8 @@ const heldUntil = row => row.until;
  * 2026-12-25 (^mcp-events-withdraw); its last rows end a week later (^mcpsub-prune).
  */
 const SHORT_LIVED = {
+  // Only a connected app's one-off token has an end; other keys stay.
+  'key:': expiresAt,
   'gatereq:': requestUntil, 'code:': expiresAt, 'dashsess:': heldUntil, 'dashnet:': heldUntil, 'emailrec:': heldUntil,
   'wljti:': expiresAt, 'jagjti:': expiresAt, 'mcpsub:': expiresAt, 'mcptask:': expiresAt, 'clinkstate:': expiresAt, 'lho:': expiresAt
 };

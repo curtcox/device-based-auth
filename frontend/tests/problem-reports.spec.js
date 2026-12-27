@@ -114,8 +114,7 @@ test('a refused consent is reported beside its error: saved when SubEtha cannot 
   const app = await (await request.post('/oauth/register', { data: { client_name: 'Planted app', redirect_uris: [redirect] } })).json();
   await signIn(page, owner);
   await page.goto(`/authorize.html?${new URLSearchParams({ client_id: app.client_id, redirect_uri: redirect, response_type: 'code', state: 'plantedstate', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256', resource: 'https://hashbin.org/mcp', scope: 'offline_access planted:everything' })}`);
-  await page.getByRole('button', { name: /^Allow / }).click();
-  const refusal = page.locator('#authorize-root .notice.error', { hasText: 'scope may only list' });
+  const refusal = page.locator('#authorize-root .notice.error', { hasText: 'permissions that do not exist' });
   const report = refusal.getByRole('button', { name: 'Report this error' });
   await expect(report).toHaveAccessibleDescription(/nothing is sent until you agree/);
   await expect(page.getByRole('button', { name: 'Report this error' })).toHaveCount(1);

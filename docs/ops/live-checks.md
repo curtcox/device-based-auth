@@ -236,10 +236,12 @@ now.
 
 ### 2.5 Claude's Enterprise Managed Auth and the gateway (VX6, VX8; AN3, AN10)
 
-- **Do:** register a test organization's EMA issuer (`PUT /api/v1/ema/issuer` from Claude's
-  express setup, or `POST /api/v1/assertion-issuers`), connect Claude to
+- **Do:** register a test organization's EMA issuer: press **Connect** in Claude's auto-connect
+  setup of a registered site's connector, then of a built-in one (or `POST
+  /api/v1/assertion-issuers`), and press **Test connection** there. Then connect Claude to
   `https://devicebasedauth.org/mcp/all`, and call one tool on each site.
-- **Expect:** one consent covers hashbin, cronly and subetha; each call costs `gateway_call`; an
+- **Expect:** the setup's consent page says "Trust this Claude organization" and connects nothing;
+  one consent covers hashbin, cronly and subetha; each call costs `gateway_call`; an
   ID-JAG from the issuer gets a 15-minute connector token without a consent screen.
 - **Also:** `dba claude vault add --vault vlt_…` for a Managed Agents vault, then a session with
   that vault and the gateway in the agent's `mcp_servers`, left idle past the hour so Anthropic

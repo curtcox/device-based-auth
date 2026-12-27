@@ -5,10 +5,10 @@ import { price } from '../utils/pricing.js';
 import { signToken, verifyToken, digest } from '../auth/tokens.js';
 import { sha256b64u, signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
-import { KEY_SCOPES, EMA_SCOPE, SIGN_IN_SCOPES } from '../auth/scopes.js';
+import { KEY_SCOPES, EMA_SCOPE, SIGN_IN_SCOPES, asksEmaSetup, refuseScopes } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { mcpResource } from '../auth/mcp-token.js';
-import { mcpClient, mcpScopes, namedAudiences, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
+import { mcpClient, mcpScopes, namedAudiences, emaClient, emaSetupEndpoint, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
 import { SECRET_METHODS } from '../auth/client-secrets.js';
 import { findConnectorSite } from '../services/audience-connectors.js';
 import { connectorActions, connectorAlso, connectorBudgets, gatewayActions } from '../services/connectors.js';
@@ -41,7 +41,7 @@ export function oidcConfiguration(env, { mcp = false } = {}) {
     response_types_supported: ['code'], response_modes_supported: ['query'], grant_types_supported: ['authorization_code', 'refresh_token', JWT_BEARER, ...(assertionsEnabled(env) ? [TOKEN_EXCHANGE] : [])],
     subject_types_supported: ['public', 'pairwise'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES.filter(s => !mcp || !PERSONAL_SCOPES.includes(s)), 'offline_access', ...KEY_SCOPES, EMA_SCOPE], authorization_response_iss_parameter_supported: true,
-    client_id_metadata_document_supported: true, ema_setup_endpoint: `${env.APP_ORIGIN}/api/v1/ema/issuer`,
+    client_id_metadata_document_supported: true, ema_setup_endpoint: emaSetupEndpoint(env),
     claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'dba_confirmed_at', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'],
     acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: true, prompt_values_supported: PROMPTS
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
@@ -149,7 +149,16 @@ const wrongAccount = (env, redirect) => sendBack(env, redirect, { error: 'login_
  */
 export async function oidcAuthorize(request, env, auth) {
   const sent = await readJson(request);
-  const { app, audience, redirect } = await askingClient(env, sent);
+  const asking = await askingClient(env, sent);
+  try { return await answer({ env, auth, request, sent, ...asking }); } catch (error) {
+    // The app or site made this mistake, not the person: it is told (RFC 6749 §4.1.2.1).
+    if (!(error instanceof ApiError) || error.code !== 'invalid_scope') throw error;
+    return sendBack(env, asking.redirect, { error: error.code, error_description: error.message }, { denied: error.code });
+  }
+}
+
+/** The person's answer to a request whose client and return address are known. */
+async function answer({ env, auth, request, sent, app, audience, redirect }) {
   if (!sent.approve) return sendBack(env, redirect, app && !isConfidentialOidc(app, sent) ? { error: 'access_denied' } : declinedAnswer(sent, auth));
   // Each device is its own user there, so an account cannot sign in (spec/device-sign-in.md).
   assert(audience?.sign_in_subject !== 'device', 'device_sign_in', `${audience?.name} signs devices in, not accounts: a device with a credential for it signs in at POST /api/v1/device-sign-in`, 409);
@@ -217,21 +226,39 @@ async function askForRtt(env, auth, needed, rtt, bind) {
   return assert(false, 'use_rtt_nonce', 'This sign-in is allowed only within a round-trip time of devicebasedauth.org: send rtt_nonce back at once (POST /api/v1/rtt for another sample, or this request again with rtt_nonce and rtt_key)', 401, { rtt_nonce: nonce, rtt: needed });
 }
 
+const noTarget = env => `resource must be ${mcpResource(env)}, ${gatewayResource(env)}, or the MCP URL of a first-party site or a registered audience`;
+
 /**
  * What an app may do where: `scopes` at `site` (null for DBA's own MCP server), and `also`, the
  * other sites one consent covers. `gateway` when it is the gateway to all of them (VX8), whose
  * consent names every site's actions exactly.
  */
-async function connectorTarget(env, app, body, resource) {
-  if (resource === mcpResource(env)) return { site: null, scopes: mcpScopes(body.scope, { ema: emaClient(app, body.redirect_uri) }), also: [] };
+async function connectorTarget(env, body, resource) {
+  if (resource === mcpResource(env)) return { site: null, scopes: mcpScopes(body.scope), also: [] };
   const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope, env) : null;
   // A first-party site's MCP server (a connector record, task B17 VX6), or a registered audience's.
   const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : await findConnectorSite(resource, env);
-  assert(site, 'invalid_target', `resource must be ${mcpResource(env)}, ${gatewayResource(env)}, or the MCP URL of a first-party site or a registered audience`);
+  assert(site, 'invalid_target', noTarget(env));
   if (gateway) return { gateway: true, site, scopes: gateway[0].actions, also: gateway.slice(1) };
   // The other sites the owner ticked on the same screen get their read-only defaults (one consent
   // for many audiences); each client still fetches that site's tokens with its own authorization.
   return { site, scopes: connectorActions(site, body.scope), also: connectorAlso(site, body.also, env) };
+}
+
+/**
+ * Claude's auto-connect setup (AN10): its own client may register the organization's issuer, and
+ * nothing is connected. It names the connector its admin set up from, whichever that is, but the
+ * trust is the account's. Always the person's own decision, so never answered from an earlier one.
+ */
+async function setupAuthorize(env, auth, app, body, redirect, resource) {
+  if (!emaClient(app, body.redirect_uri)) refuseScopes([EMA_SCOPE], 'This app');
+  assert([mcpResource(env), gatewayResource(env)].includes(resource) || await findConnectorSite(resource, env), 'invalid_target', noTarget(env));
+  if (body.only_if_granted === true) return { consent_required: true };
+  requireRecentSignIn(auth, 'let Claude register your organization');
+  const id = randomId('code', 12);
+  const now = Date.now();
+  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', setup: true, client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, resource, expires_at: now + CODE_SECONDS * 1000 } });
+  return sendCode(env, redirect, auth.account, id, now);
 }
 
 /**
@@ -241,7 +268,8 @@ async function connectorTarget(env, app, body, resource) {
 async function mcpAuthorize(env, auth, app, body, redirect) {
   // A client registered for one resource (Power Platform connectors never send `resource`).
   const resource = body.resource ?? app.resource ?? mcpResource(env);
-  const { site, scopes: asked, also, gateway = false } = await connectorTarget(env, app, body, resource);
+  if (asksEmaSetup(body.scope)) return setupAuthorize(env, auth, app, body, redirect, resource);
+  const { site, scopes: asked, also, gateway = false } = await connectorTarget(env, body, resource);
   const { scopes, ...limits } = site ? { scopes: asked } : namedAudiences(asked, body);
   const silent = site && body.only_if_granted === true;
   if (silent) {

@@ -111,9 +111,6 @@ the detail.
   Pending enrollment/confirmation windows default to 15 minutes and support user preferences up to 96 hours (agent launch work explicitly requests 96 hours; owner request 2026-12-12), with saved CLI enrollment resumption and long decision receipt retention; browser SDK 1.6.1 forwards its selected timeout to the server for enrollment and confirmation; issued confirmation validity and automatic-allow deadlines retain their policies.
   Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.
   **Left**: live checks with a real Duo application, Okta org, phone TOTP app and Wallet mDL
-- [/] Claude's auto-connect setup is refused for every site but DBA itself ^ema-any-site who:claude needs:js,tests
-  Owner request 2026-12-26: a connection to a registered site failed with invalid_scope. We advertise `ema_issuer:manage`, so Claude shows Connect in its auto-connect setup and asks for that scope alone, with the site's MCP URL as resource (claude.com/docs/connectors/building/enterprise-managed-auth). connectorTarget (src/api/oidc.js) takes it only for our own resource. The ordinary Connect is not affected.
-  Take it for any connector resource, from Claude's client and exact redirect only, as a setup consent and not a connector. Return ema_setup_endpoint in the token response, without a refresh token: today it is only in the metadata. exchangeIdJag must find registered audiences too, not only built-in sites. Until then, stop advertising the scope. Refuse a bad scope back to the app (RFC 6749 §4.1.2.1), not with a list of every action. Test a built-in and a registered site; src/ema-setup.test.js expects the refusal.
 - [ ] Offer to report an error like that one through SubEtha, with a number to quote ^error-reports
   Owner request 2026-12-26. Built in ^diagnostics: the pages, consent included, offer a report after an error, show it first and give an R-… number. Production has no topic (problem_reports is null in /api/public/config), so nobody is offered it.
   - [ ] Make the topic and set DBA_PROBLEM_REPORTS ^reports-on who:curt needs:ops
@@ -334,6 +331,10 @@ the detail.
     Self-serve now: docs/ops/vendor-settings.md, Turning on Link Claude.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops
     Selected partners only: same page, Link ChatGPT.
+- [ ] Finish the rest of Anthropic's auto-connect checklist ^ema-checklist who:claude needs:js,tests
+  From claude.com/docs/connectors/building/enterprise-managed-auth, 2026-12-27: a setup run replaces the trusted issuer (ours adds one); resource claims as arrays, and ignoring a trailing slash; error codes issuer_in_use and access_denied with error_description, which Claude shows; refuse with access_denied when the email is not the account's
+- [ ] Show trusted sign-in issuers on the dashboard, with a way to stop trusting one ^issuers-page who:claude needs:js,tests
+  The notice links to #identities, which shows none: only GET and DELETE /api/v1/assertion-issuers do
 
 ## Several approvers and stronger proof of the person
 

@@ -30,7 +30,7 @@ async function open({ request = {}, answers = {}, config = takesReports, until =
   const page = openPage({ at: `/authorize.html?${new URLSearchParams({ ...REQUEST, ...request })}#planted-fragment`, answers: {
     'GET /api/public/config': { audience: 'devicebasedauth.org', local: true, ...config }, 'GET /api/v1/whoami': { account: 'acct_PLANTED0' },
     'GET /api/v1/account': { account: 'acct_PLANTED0', created_at: 0, balance_microdollars: 9000 }, 'GET /api/v1/session/confirmation': { status: 'confirmed', gates: [] },
-    [CLIENT]: app, [AUTHORIZE]: refuse(400, 'invalid_scope', { error: 'scope may only list planted-site.example actions: plantedreports:read' }), ...answers
+    [CLIENT]: app, [AUTHORIZE]: refuse(400, 'invalid_target', { error: 'resource must be a planted site' }), ...answers
   } });
   localStorage.setItem('dba-local-user', 'planted-owner');
   // jsdom has no modal dialogs: this one is agreed to at once. frontend/tests/problem-reports.spec.js uses the real one.
@@ -48,9 +48,9 @@ describe('a refused consent', () => {
   it('can be reported beside the error, and the number stays there', async () => {
     const { sent, text } = await open({ until: OFFER });
     await allow();
-    await vi.waitFor(() => expect(text()).toContain('may only list'));
+    await vi.waitFor(() => expect(text()).toContain('resource must be'));
     // The offer moves to the newest error: one is enough.
-    await vi.waitFor(() => expect(shown(OFFER)?.closest('.notice').textContent).toContain('may only list'));
+    await vi.waitFor(() => expect(shown(OFFER)?.closest('.notice').textContent).toContain('resource must be'));
     expect(offers()).toBe(1);
     press(OFFER);
     await vi.waitFor(() => expect(text()).toContain(`The number is ${NUMBER}`));
@@ -61,15 +61,15 @@ describe('a refused consent', () => {
   it('says which kind of request it was, and nothing an app, a site or a person named', async () => {
     const { sent, text } = await open({ until: OFFER });
     await allow();
-    await vi.waitFor(() => expect(shown(OFFER)?.closest('.notice').textContent).toContain('may only list'));
+    await vi.waitFor(() => expect(shown(OFFER)?.closest('.notice').textContent).toContain('resource must be'));
     press(OFFER);
     await vi.waitFor(() => expect(text()).toContain(NUMBER));
     const [{ report, text: whole }] = sent;
     expect(report.steps.find(step => step.what === 'asked for consent').detail).toEqual({
       app: 'chatgpt', target: 'a registered site', own_scopes: 'openid, email, offline_access', other_scopes: 2, own_scopes_not_offered: 'none', other_scopes_not_offered: 1
     });
-    expect(report.requests).toContainEqual(expect.objectContaining({ method: 'POST', path: '/oauth/authorize', status: 400, code: 'invalid_scope' }));
-    expect(report.errors).toContainEqual(expect.objectContaining({ message: 'HTTP 400 invalid_scope' }));
+    expect(report.requests).toContainEqual(expect.objectContaining({ method: 'POST', path: '/oauth/authorize', status: 400, code: 'invalid_target' }));
+    expect(report.errors).toContainEqual(expect.objectContaining({ message: 'HTTP 400 invalid_target' }));
     expect(report.page).toBe('/authorize');
     expect(whole).not.toMatch(/planted/i);
   });
@@ -82,7 +82,7 @@ describe('a refused consent', () => {
     expect(offers()).toBe(0);
     const { text } = await open({ config: { problem_reports: null } });
     await allow();
-    await vi.waitFor(() => expect(text()).toContain('may only list'));
+    await vi.waitFor(() => expect(text()).toContain('resource must be'));
     expect(offers()).toBe(0);
   });
 

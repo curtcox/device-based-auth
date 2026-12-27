@@ -90,6 +90,12 @@ export async function call(env, method, path, { auth, body, headers = {}, cf } =
 /** Ask the token endpoint, as an OAuth client does: a form. */
 export const requestToken = (env, params, headers = {}) => call(env, 'POST', '/oauth/token', { headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers }, body: String(new URLSearchParams(params)) });
 
+/** What an app is told (error_description) when POST /oauth/authorize refused its scope; undefined when it did not. */
+export function refusedScope({ body }) {
+  const back = body.denied === 'invalid_scope' ? new URL(body.redirect).searchParams : null;
+  return back?.get('error') === 'invalid_scope' && !back.has('code') && back.get('iss') === ORIGIN ? back.get('error_description') : undefined;
+}
+
 /** The path and query of a URL the service gave out, to call() it. */
 export const pathOf = url => { const u = new URL(url); return `${u.pathname}${u.search}`; };
 

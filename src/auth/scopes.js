@@ -29,6 +29,21 @@ export const SIGN_IN_SCOPES = Object.freeze(['openid', 'profile', 'device', 'ema
 export const actionScopes = (scope, offered = () => false) => String(scope ?? '').split(' ')
   .filter(s => s && s !== 'openid' && s !== 'offline_access' && (!SIGN_IN_SCOPES.includes(s) || offered(s)));
 
+/**
+ * Is this Claude's auto-connect setup: `ema_issuer:manage` and nothing else? It is a consent of its own,
+ * never part of an app's connection, so beside any other scope it is one that nobody offers.
+ */
+export const asksEmaSetup = scope => { const asked = actionScopes(scope); return asked.length > 0 && asked.every(s => s === EMA_SCOPE); };
+
+/**
+ * Refuse the scopes that `where` does not have, naming only those: the app that asked is told
+ * (error_description, in the characters RFC 6749 §4.1.2.1 allows).
+ */
+export function refuseScopes(unknown, where) {
+  const named = [...new Set(unknown)].join(' ').replace(/[^\x20\x21\x23-\x5B\x5D-\x7E]/g, '?').slice(0, 200);
+  assert(!unknown.length, 'invalid_scope', `${where} has no such permission: ${named}`);
+}
+
 /** What an API key or connected app may hold: a leaked one must not be able to make or revoke keys. */
 export const KEY_SCOPES = Object.freeze(USER_SCOPES.filter(scope => scope !== 'keys:write'));
 

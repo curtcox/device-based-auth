@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, worker, meter, ORIGIN, requestToken } from '../test-utils/env.js';
+import { testEnv, call, worker, meter, ORIGIN, requestToken, refusedScope } from '../test-utils/env.js';
 import { sha256b64u, createSiteAuth, decodeJws } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { clearConnectorSiteCache } from './services/audience-connectors.js';
@@ -28,7 +28,7 @@ beforeEach(async () => {
 const register = (body, auth = 'bob') => call(env, 'POST', '/api/v1/audiences', { auth, body: { name: 'portal.example', namespace: 'portal', catalog: CATALOG, ...body } });
 async function connect(resource, scope) {
   const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CLAUDE, redirect_uri: CLAUDE_CB, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource, approve: true, ...(scope ? { scope } : {}) } });
-  if (approved.status !== 200) return approved;
+  if (approved.status !== 200 || approved.body.denied) return approved;
   return requestToken(env, { grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), client_id: CLAUDE, redirect_uri: CLAUDE_CB, code_verifier: verifier, resource });
 }
 const portal = () => createSiteAuth({ issuer: ORIGIN, audience: 'portal.example', namespace: 'portal', scopes: ['reports:read', 'reports:submit'], linkedUser: async acct => `portal-${acct}`, fetch: fetcher, acceptConnectorTokens: true });
@@ -56,7 +56,7 @@ describe('connectors for registered audiences', () => {
     const added = await connect(MCP, 'openid email offline_access portal:reports:read');
     expect(added.body).toMatchObject({ scope: 'portal:reports:read', refresh_token: expect.stringMatching(/^dbar_/) });
     expect(decodeJws(added.body.access_token).payload.grants).toEqual([expect.objectContaining({ actions: ['portal:reports:read'] })]);
-    expect((await connect(MCP, 'email portal:reports:delete')).body.code).toBe('invalid_scope');
+    expect(refusedScope(await connect(MCP, 'email portal:reports:delete'))).toBe('portal.example has no such permission: portal:reports:delete');
 
     // Wider actions need a new consent; the refresh token keeps working for the site.
     const wider = await connect(MCP, 'reports:read reports:submit offline_access');

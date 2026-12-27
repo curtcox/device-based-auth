@@ -17,7 +17,7 @@ import { siteDiscovery } from './site-discovery.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { signConnectorToken } from '../../packages/verify/src/issuer.js';
 import { flagEnabled } from '../providers/registry.js';
-import { actionScopes } from '../auth/scopes.js';
+import { actionScopes, refuseScopes } from '../auth/scopes.js';
 import { knownClientByCimd } from '../auth/known-clients.js';
 import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
@@ -83,7 +83,7 @@ export function connectorActions(site, scope) {
   const asked = actionScopes(scope, s => allowed.has(`${site.namespace}:${s}`));
   if (!asked.length) return defaultConnectorActions(site);
   const full = asked.map(s => s.startsWith(`${site.namespace}:`) ? s : `${site.namespace}:${s}`);
-  assert(full.every(a => allowed.has(a)), 'invalid_scope', `scope may only list ${site.name} actions: ${[...allowed].map(a => a.slice(site.namespace.length + 1)).join(', ')}`);
+  refuseScopes(asked.filter((_, i) => !allowed.has(full[i])), site.name);
   return [...new Set(full)];
 }
 
@@ -127,7 +127,7 @@ export function gatewayActions(scope, env) {
   const asked = actionScopes(scope);
   if (!asked.length) return offered.map(({ site }) => ({ site: site.name, actions: defaultConnectorActions(site) }));
   const ofSite = site => asked.filter(a => a.startsWith(`${site.namespace}:`));
-  assert(asked.every(a => offered.some(({ site }) => a.startsWith(`${site.namespace}:`))), 'invalid_scope', `gateway scopes are site actions such as hashbin:content:write (sites: ${offered.map(s => s.site.name).join(', ')})`);
+  refuseScopes(asked.filter(a => !offered.some(({ site }) => a.startsWith(`${site.namespace}:`))), 'The gateway');
   return offered.filter(({ site }) => ofSite(site).length).map(({ site }) => ({ site: site.name, actions: connectorActions(site, ofSite(site).join(' ')) }));
 }
 

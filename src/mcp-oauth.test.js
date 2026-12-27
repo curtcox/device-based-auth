@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { REFRESH_REUSE_GRACE_MS } from './durable-objects/account/refresh-rotation.js';
-import { testEnv, call, worker, ORIGIN, meter, setFunds, funds, requestToken } from '../test-utils/env.js';
+import { testEnv, call, worker, ORIGIN, meter, setFunds, funds, requestToken, refusedScope } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { sha256b64u, decodeJws } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
@@ -97,7 +97,7 @@ describe('MCP OAuth authorization and tokens', () => {
     expect((await connect('alice')).scope).toBe('account:read credentials:read transactions:read');
     const { client_id } = (await register()).body;
     const bad = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri: REDIRECT, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', scope: 'credentials:read root', approve: true } });
-    expect(bad.body.code).toBe('invalid_scope');
+    expect(refusedScope(bad)).toBe('devicebasedauth.org has no such permission: root');
     const wrongResource = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri: REDIRECT, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', resource: 'https://evil.example/mcp', approve: true } });
     expect(wrongResource.body.code).toBe('invalid_target');
     const wrongRedirect = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri: 'https://evil.example/cb', response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', approve: true } });

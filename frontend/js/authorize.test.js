@@ -177,6 +177,32 @@ describe('an app that asks to use the account', () => {
     expect(text()).toContain('will be refused');
   });
 
+  it('goes back when the server refuses its scope, even one an earlier consent might have covered', async () => {
+    const refusal = 'https://helper.example/cb?error=invalid_scope';
+    const { address } = await start(connects({ [AUTHORIZE]: { redirect: refusal, denied: 'invalid_scope' } }));
+    expect(address.assign).not.toHaveBeenCalled();
+    await allowed();
+    press('#allow');
+    await goes(address, refusal);
+  });
+
+  it('shows Claude’s auto-connect setup as what it is, from any site’s connector', async () => {
+    const claude = { ...app, client_name: 'Claude', known: { id: 'claude', vendor: 'Anthropic', consent: 'It will use this site.' }, scopes: { ...app.scopes, 'ema_issuer:manage': 'Register your organization' } };
+    const asks = { scope: 'ema_issuer:manage', resource: 'https://hashbin.org/mcp' };
+    const { server, address, text } = await start(asApp(asks, { [CLIENT]: { ...claude, connector }, [AUTHORIZE]: { redirect: 'https://helper.example/cb?code=c' } }));
+    expect(text()).toContain('set up auto-connect for your Claude organization, from its hashbin.org connector');
+    expect(shown('#app-scopes').textContent).toBe('ema_issuer:manage — Register your organization');
+    for (const connecting of ['#connector-note', '#connector-others', '#connector-limits', '#data-destination']) expect(shown(connecting)).toBeNull();
+    await allowed();
+    press('#allow');
+    await goes(address, 'https://helper.example/cb?code=c');
+    // Never answered from an earlier consent.
+    expect(server.sent(AUTHORIZE).map(call => call.body)).toEqual([expect.objectContaining({ ...asks, approve: true })]);
+    expect(server.sent(AUTHORIZE)[0].body).not.toHaveProperty('only_if_granted');
+    const other = await start(asApp(asks, { [CLIENT]: { ...app, connector } }));
+    expect(other.text()).toContain('will be refused');
+  });
+
   it('leaves out the sign-in scopes some apps add, which are no permissions', async () => {
     const { text } = await start(connects());
     const named = shown('#app-scopes').textContent;

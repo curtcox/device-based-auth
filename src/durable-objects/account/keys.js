@@ -15,8 +15,9 @@ export class AccountKeys {
    * An API key, or (with `oauth`) an app connected through the MCP OAuth flow, whose hash is the
    * digest of its current refresh token (src/api/mcp-oauth.js). Both count toward the 25.
    * `audiences`: the only sites an API key may act for (absent: every site of the account).
+   * `expires_at`: when the alarm deletes it (absent: it stays until revoked).
    */
-  async op_create_key({ id, name, scopes, audiences, hash, oauth }, now) {
+  async op_create_key({ id, name, scopes, audiences, hash, oauth, expires_at }, now) {
     let again = false;
     return this.tx(async tx => {
       again = false;
@@ -25,7 +26,8 @@ export class AccountKeys {
       if (same) { assert(same.hash === hash, 'key_exists', 'That key id is taken', 409); again = true; return visibleKey(same); }
       const keys = await tx.list({ prefix: 'key:' });
       assert([...keys.values()].filter(k => !k.revoked_at).length < 25, 'too_many_keys', 'At most 25 active API keys and connected apps; revoke one in the dashboard');
-      const key = { id, name, scopes, ...(audiences ? { audiences } : {}), hash, created_at: now, ...(oauth ? { kind: 'oauth', oauth } : {}) };
+      const key = { id, name, scopes, ...(audiences ? { audiences } : {}), hash, created_at: now, ...(oauth ? { kind: 'oauth', oauth } : {}), ...(expires_at ? { expires_at } : {}) };
+      if (expires_at) await this.scheduleWake(tx, expires_at);
       await tx.put(`key:${id}`, key); await this.audit(tx, now, oauth ? 'app.connected' : 'key.created', { key_id: id, name, scopes, ...(audiences ? { audiences } : {}) });
       return visibleKey(key);
     }).then(async key => {

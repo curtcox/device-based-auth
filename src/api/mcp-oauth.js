@@ -17,7 +17,7 @@ import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry/audiences.js';
 import { signToken, verifyToken, digest, deriveValue } from '../auth/tokens.js';
-import { KEY_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT, actionScopes } from '../auth/scopes.js';
+import { KEY_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT, actionScopes, refuseScopes } from '../auth/scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
 import { signJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName } from '../services/issuer.js';
@@ -30,11 +30,15 @@ import { SECRET_METHODS, newClientSecret, presentedClientAuth, clientSecretValid
 import { findConnectorSite } from '../services/audience-connectors.js';
 import { CONNECTOR_TOKEN_SECONDS, UNPAID_TOKEN_SECONDS, unpaidRefreshOk, connectorToken, connectorScope, describeConnectorSite, describeGateway } from '../services/connectors.js';
 import { GATEWAY_SLOT, gatewayResource, signGatewayToken } from '../services/gateway.js';
-import { HOUR_SECONDS } from '../utils/time.js';
+import { HOUR_SECONDS, MINUTE_SECONDS } from '../utils/time.js';
 
 const MCP_CLIENT_PREFIX = 'dbamcp_';
 const REFRESH_PREFIX = 'dbar_';
 const MCP_ACCESS_SECONDS = HOUR_SECONDS;
+/** Claude uses its setup token once, at once. */
+const EMA_SETUP_SECONDS = 5 * MINUTE_SECONDS;
+/** Where Claude registers its organization's issuer (src/api/assertion-issuers.js). */
+export const emaSetupEndpoint = env => `${env.APP_ORIGIN}/api/v1/ema/issuer`;
 /** Does a client accept this redirect (exact, or loopback with any port)? */
 export const clientRedirectAllowed = (client, redirectUri) => client.redirect_uris.some(r => redirectMatches(r, redirectUri));
 /** Read-only scopes, granted when a client asks for none. */
@@ -151,7 +155,7 @@ export async function describeClient(request, env) {
   const site = asked && !gateway ? await findConnectorSite(asked, env) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), oidc_capable: Boolean(client.owner && client.secret_hash && !client.resource), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(KEY_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway(env) : describeConnectorSite(site, env) } : {}) };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), oidc_capable: Boolean(client.owner && client.secret_hash && !client.resource), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(KEY_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway(env) : describeConnectorSite(site, env) } : {}) };
 }
 
 /**
@@ -163,15 +167,11 @@ export function emaClient(client, redirectUri) {
   return Boolean(known && known.redirects.includes(redirectUri));
 }
 
-/**
- * The scopes an MCP authorization asks for: DBA scopes only; none means read-only defaults.
- * `ema`: the client may also ask for ema_issuer:manage (emaClient; refreshes, which can only
- * narrow what was approved).
- */
-export function mcpScopes(scope, { ema = false } = {}) {
+/** The scopes an MCP authorization asks for: DBA scopes only; none means read-only defaults. */
+export function mcpScopes(scope) {
   const asked = actionScopes(scope);
   if (!asked.length) return [...MCP_DEFAULT_SCOPES];
-  assert(asked.every(s => KEY_SCOPES.includes(s) || (ema && s === EMA_SCOPE)), 'invalid_scope', `scope may only list ${KEY_SCOPES.join(', ')}`);
+  refuseScopes(asked.filter(s => !KEY_SCOPES.includes(s)), 'devicebasedauth.org');
   return [...new Set(asked)];
 }
 
@@ -206,11 +206,22 @@ const bound = assertion => (assertion ? { k: 1 } : {});
  */
 export async function issueMcpTokens(env, account, code, { assertion = false } = {}) {
   if (code.site) return issueConnectorTokens(env, account, code, assertion);
+  if (code.setup) return issueSetupToken(env, account, code);
   const id = randomId('key', 12);
   const refresh = await signToken(REFRESH_PREFIX, { account, id, n: randomId('r', 12), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
   const scopes = code.scope.split(' ');
   await rpc(env.ACCOUNTS, account, 'create-key', { id, name: `${code.client_name} (MCP)`, scopes, hash: await digest(refresh), oauth: { client: await clientDigest(code.client_id), resource: code.resource, ...(code.audiences ? { audiences: code.audiences, audience_limit_microdollars: code.audience_limit_microdollars } : {}) } });
   return tokenResponse(env, { account, id, scopes, clientId: code.client_id, refresh });
+}
+
+/**
+ * Claude's auto-connect setup was approved, from whichever site's connector (AN10): a token that can
+ * only register the organization's issuer, and where to. No refresh token, and its record goes when it ends.
+ */
+async function issueSetupToken(env, account, code) {
+  const id = randomId('key', 12);
+  await rpc(env.ACCOUNTS, account, 'create-key', { id, name: `${code.client_name} (auto-connect setup)`, scopes: [EMA_SCOPE], hash: null, oauth: { client: await clientDigest(code.client_id), resource: code.resource }, expires_at: Date.now() + EMA_SETUP_SECONDS * 1000 });
+  return { ...await tokenResponse(env, { account, id, scopes: [EMA_SCOPE], clientId: code.client_id, seconds: EMA_SETUP_SECONDS }), ema_setup_endpoint: emaSetupEndpoint(env) };
 }
 
 /** The answer when a refresh token could not be rotated; a failure of ours is thrown again. */
@@ -232,17 +243,17 @@ export async function refreshMcpTokens(env, params, { assertion = false } = {}) 
   const refresh = stableRefresh(params.client_id) ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: await successorNonce(env, data), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
   let key;
   try {
-    key = await rpc(env.ACCOUNTS, data.account, 'rotate-oauth-key', { id: data.id, hash: await digest(params.refresh_token), client: await clientDigest(params.client_id || ''), new_hash: await digest(refresh), scopes: params.scope ? mcpScopes(params.scope, { ema: true }) : undefined, price: price('token') });
+    key = await rpc(env.ACCOUNTS, data.account, 'rotate-oauth-key', { id: data.id, hash: await digest(params.refresh_token), client: await clientDigest(params.client_id || ''), new_hash: await digest(refresh), scopes: params.scope ? mcpScopes(params.scope) : undefined, price: price('token') });
   } catch (error) {
     return refreshRefusal(error);
   }
   return tokenResponse(env, { account: data.account, id: data.id, scopes: key.scopes, clientId: params.client_id, refresh });
 }
 
-async function tokenResponse(env, { account, id, scopes, clientId, refresh }) {
+async function tokenResponse(env, { account, id, scopes, clientId, refresh, seconds = MCP_ACCESS_SECONDS }) {
   const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
-  const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub: account, aud: mcpResource(env), client_id: clientId.slice(0, 64), scope: scopes.join(' '), key_id: id, iat: now, exp: now + MCP_ACCESS_SECONDS, jti: randomId('at') }, signer.key);
-  return { access_token: accessToken, token_type: 'Bearer', expires_in: MCP_ACCESS_SECONDS, refresh_token: refresh, scope: scopes.join(' ') };
+  const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub: account, aud: mcpResource(env), client_id: clientId.slice(0, 64), scope: scopes.join(' '), key_id: id, iat: now, exp: now + seconds, jti: randomId('at') }, signer.key);
+  return { access_token: accessToken, token_type: 'Bearer', expires_in: seconds, ...(refresh ? { refresh_token: refresh } : {}), scope: scopes.join(' ') };
 }
 
 // ---- Connector records (task B17 VX6, src/services/connectors.js) -----------------------------

@@ -12,6 +12,7 @@ import { vendorFetch } from '../utils/vendor-fetch.js';
 import { ACCESS_TOKEN_TYPE, ASSERTION_TOKEN_SECONDS, SUBJECT_TOKEN_TYPES, verifyAssertion } from '../auth/assertions.js';
 import { identityAccount } from '../services/identity-key.js';
 import { connectorSite, connectorToken, connectorScope } from '../services/connectors.js';
+import { findConnectorSite } from '../services/audience-connectors.js';
 import { requireSettledPrices } from './vendor-routes.js';
 import { assertionIssuer, verifyIdJag } from '../auth/id-jag.js';
 import { issuerName } from '../services/issuer.js';
@@ -75,7 +76,8 @@ export async function exchangeIdJag(env, params) {
     const claims = await verifyIdJag(params.assertion, { issuer, kid, audience: issuerName(env), clientId: params.client_id, fetcher: vendorFetch(env) });
     const resource = params.resource ?? claims.resource;
     if (params.resource !== undefined && claims.resource !== undefined && claims.resource !== params.resource) return { error: 'invalid_target', error_description: 'resource differs from the assertion\'s' };
-    site = typeof resource === 'string' ? connectorSite(resource, env) : null;
+    // A built-in site or a registered audience: whichever the client was connected to.
+    site = await findConnectorSite(resource, env);
     if (!site) return { error: 'invalid_target', error_description: 'resource must be the MCP URL of a site devicebasedauth.org connects' };
     result = await rpc(env.ACCOUNTS, account, 'jag-exchange', { issuer, email: claims.email, jti_key: await sha256b64u(`${issuer}\n${claims.jti}`), expires_at: claims.exp * 1000, client: await digest(params.client_id), site: site.name, price: price('identity_exchange') });
   } catch (error) {
