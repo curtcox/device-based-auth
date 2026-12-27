@@ -42,7 +42,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "ajv-draft-04": "1.0.0",
     "ajv-formats": "3.0.1",
     "esbuild": "0.28.2",
@@ -51,9 +51,9 @@
     "jscpd": "5.4.4",
     "jsdom": "31.3.0",
     "todo": "github:curtcox/todo#155fd140095286e1449c6c540c756ec7cb3953a2c71e76383761b6376a044c03",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vitest": "5.1.2",
-    "wrangler": "4.176.2"
+    "wrangler": "4.177.0"
   },
   "overrides": {
     "cross-spawn": "^7.1.1",
