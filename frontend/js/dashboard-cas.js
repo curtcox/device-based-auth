@@ -5,7 +5,7 @@
  */
 import { api } from './api.js';
 import { h, date, copyButton, table, field, splitList, money, num } from './html.js';
-import { enc, flash, errorBox, confirmButton, busy, render, state, reveal } from './dashboard.js';
+import { enc, flash, errorBox, confirmButton, busy, render, state, reveal, goTo } from './dashboard.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 
 const STATES = { pending: 'Waiting for its signed certificate', active: 'Active', expired: 'Certificate expired' };
@@ -65,8 +65,7 @@ async function caView(id) {
     h('p', { class: 'muted small' }, 'Deleting destroys the key. Certificates it issued expire within a day.'),
     confirmButton('Delete certificate authority', `Delete “${ca.label}” and destroy its key?`, async () => {
       await api(`/api/v1/cas/${enc(ca.id)}`, { method: 'DELETE' });
-      flash('success', `Deleted ${ca.label}.`);
-      location.hash = '#cas';
+      goTo('#cas', `Deleted ${ca.label}.`);
     }, { help: [h('strong', {}, 'Cannot be undone. '), 'The key is destroyed, so devices can get no more certificates from it, and those it issued expire within a day: after that your servers refuse those devices until they get certificates from another CA. Needs a recent sign-in.'] })
   ];
 }
@@ -85,8 +84,7 @@ function createForm() {
         const cn = field(form, 'cn').trim();
         const audiences = splitList(field(form, 'audiences'));
         const created = await api('/api/v1/cas', { method: 'POST', body: { label: field(form, 'label'), ...(cn ? { subject: { cn } } : {}), ...(audiences.length ? { audiences } : {}) } });
-        flash('success', `Created ${created.label} (${created.id}) for ${money(created.cost_microdollars)}. Sign its CSR next.`);
-        location.hash = `#cas/${created.id}`;
+        goTo(`#cas/${created.id}`, `Created ${created.label} (${created.id}) for ${money(created.cost_microdollars)}. Sign its CSR next.`);
       } catch (error) { reveal(result, errorBox(error)); }
     });
   });

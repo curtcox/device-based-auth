@@ -4,10 +4,8 @@
  * claims read. The server says how each can be linked (`link_identities` in its configuration), and
  * only those get a button (^link-buttons):
  *
- * - `vendor`: the vendor's sign-in through DBA's own app there (`POST /api/v1/identities/link`). The
- *   vendor sends the browser back to /app.html with `?code&state`, and finishVendorLink posts them to
- *   `/identities/link/finish`. The server binds the state to this account; this page also keeps it in
- *   sessionStorage so it only ever finishes a sign-in it started itself.
+ * - `vendor`: the vendor's sign-in through DBA's own app there (`POST /api/v1/identities/link`), a
+ *   vendor-trip.js whose return finishVendorLink posts to `/identities/link/finish`.
  * - `sign_in`: this site's own Google or GitHub sign-in (`POST /api/v1/identities/link/sign-in`): one
  *   that already opens the account needs no sign-in at all, any other is made for this alone.
  *
@@ -19,23 +17,19 @@ import { h, date, notice, replace, table, either } from './html.js';
 import { state, enc, flash, errorBox, confirmButton, render, reveal, flashError } from './dashboard.js';
 import { hint, describe } from './help.js';
 import { signInTrip } from './sign-in-trip.js';
+import { vendorTrip } from './vendor-trip.js';
 
 const LINKABLE = Object.freeze({ google: 'Google', github: 'GitHub', anthropic: 'Claude', openai: 'ChatGPT', microsoft: 'Microsoft' });
-const PENDING = 'dba-identity-link';
+const CONSENT = vendorTrip('dba-identity-link');
 /** A sign-in made to link its account may take the page away; each remembers whose it is for. */
 const TRIPS = { google: signInTrip('dba-link-google'), github: signInTrip('dba-link-github') };
 
 const label = i => i.display?.login ?? i.display?.upn ?? i.display?.email ?? i.subject;
 const where = i => i.provider === 'microsoft' ? `tenant ${i.instance}` : i.instance;
 
-function remember(value) { try { value ? sessionStorage.setItem(PENDING, value) : sessionStorage.removeItem(PENDING); } catch { /* private mode: the server's state check still holds */ } }
-function pending() { try { return sessionStorage.getItem(PENDING); } catch { return null; } }
-
 async function startLink(provider, out) {
   try {
-    const started = await api('/api/v1/identities/link', { method: 'POST', body: { provider } });
-    remember(started.state);
-    location.assign(started.authorize_url);
+    CONSENT.begin(await api('/api/v1/identities/link', { method: 'POST', body: { provider } }));
   } catch (error) { out.replaceChildren(errorBox(error)); }
 }
 
@@ -70,16 +64,10 @@ const START = { vendor: startLink, sign_in: linkFromSignIn };
  * from the address, and open the Account page. Returns true when the address held such a return.
  */
 export async function finishVendorLink() {
-  const params = new URLSearchParams(location.search);
-  const returned = params.get('state');
-  if (!returned || returned !== pending() || !(params.has('code') || params.has('error'))) return false;
-  remember(null);
-  history.replaceState(null, '', `${location.pathname}#account`);
-  const iss = params.get('iss');
-  if (!params.has('code')) { flash('warn', `The vendor sign-in did not finish (${params.get('error_description') || params.get('error')}). Nothing was linked.`); return true; }
-  try {
-    announce(await api('/api/v1/identities/link/finish', { method: 'POST', body: { state: returned, code: params.get('code'), ...(iss ? { iss } : {}) } }));
-  } catch (error) { flashError(error); }
+  const back = CONSENT.take('#account');
+  if (!back) return false;
+  if (back.refused) { flash('warn', `The vendor sign-in did not finish (${back.refused}). Nothing was linked.`); return true; }
+  try { announce(await api('/api/v1/identities/link/finish', { method: 'POST', body: back.body })); } catch (error) { flashError(error); }
   return true;
 }
 

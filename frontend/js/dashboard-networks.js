@@ -7,12 +7,12 @@
  */
 import { api } from './api.js';
 import { h, date, copyButton, table, field, splitList, money, num } from './html.js';
-import { enc, flash, errorBox, confirmButton, busy, render, state, reveal } from './dashboard.js';
+import { enc, flash, errorBox, confirmButton, busy, render, state, reveal, goTo } from './dashboard.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 
 // A new or changed list is prepaid for 13 months (395 days) of publishing (plan §11).
-const LIFE_DAYS = 395;
-const priceHelp = () => `${money(state.config.prices.address_list)} per started 1,000 ranges, plus ${money(state.config.prices.address_list_day)} for each day it adds to the list's prepaid published life (13 months from the change; a new list of up to 1,000 ranges costs about ${money(state.config.prices.address_list + LIFE_DAYS * state.config.prices.address_list_day)})`;
+export const LIST_LIFE_DAYS = 395;
+const priceHelp = () => `${money(state.config.prices.address_list)} per started 1,000 ranges, plus ${money(state.config.prices.address_list_day)} for each day it adds to the list's prepaid published life (13 months from the change; a new list of up to 1,000 ranges costs about ${money(state.config.prices.address_list + LIST_LIFE_DAYS * state.config.prices.address_list_day)})`;
 const RANGES_HELP = 'CIDR ranges, one per line (or comma-separated), such as 203.0.113.0/24 or 2001:db8::/32. A # starts a comment.';
 const LOCKOUT = 'If the dashboard network rule or a sign-in rule on the Gates page names this list, it cannot be changed: take it out of the rule first.';
 
@@ -23,10 +23,11 @@ function rangesFrom(text) {
 
 const grantEntry = list => JSON.stringify({ net: { client: { addresses: { lists: [{ id: list.id, uri: list.uri }] } } } });
 
-function usedBy(list) {
+/** The live credentials naming a list, which decides `where` (or when) they work. */
+export function usedBy(list, decides = 'where') {
   if (!list.used_by.length) return h('p', { class: 'muted small', id: 'list-used-by' }, 'No live credential names this list.');
   return h('div', { id: 'list-used-by' },
-    h('p', {}, `${list.used_by.length} live credential${list.used_by.length === 1 ? ' names' : 's name'} this list. Changing it changes where they work; deleting it stops them working through it.`),
+    h('p', {}, `${list.used_by.length} live credential${list.used_by.length === 1 ? ' names' : 's name'} this list. Changing it changes ${decides} they work; deleting it stops them working through it.`),
     table(['Credential', 'Sites', 'Expires'], list.used_by.map(c => [h('a', { href: `#credential/${enc(c.cid)}`, class: 'mono small' }, c.cid), c.aud.join(', '), date(c.exp * 1000)])));
 }
 
@@ -68,8 +69,7 @@ async function listView(id) {
     h('p', { class: 'muted small' }, 'Deleting publishes a tombstone: every grant naming the list stops matching its addresses within a minute or so.'),
     confirmButton('Delete list', list.used_by.length ? `Delete “${list.name}”? ${list.used_by.length} live credential(s) named above stop working through it.` : `Delete “${list.name}”?`, async () => {
       await api(`/api/v1/address-lists/${enc(id)}`, { method: 'DELETE' });
-      flash('success', `Deleted ${list.name}.`);
-      location.hash = '#networks';
+      goTo('#networks', `Deleted ${list.name}.`);
     }, { help: [h('strong', {}, 'Cannot be undone. '), `Every credential naming the list stops working through its addresses${list.used_by.length ? ` (${list.used_by.length} live now, listed above)` : ''}. If the dashboard network rule or a sign-in rule on the Gates page names it, its addresses leave that rule too: you could be shut out of this dashboard until you use a recovery code, and sign-ins from them refused.`] })
   ];
 }
@@ -94,8 +94,7 @@ function createForm(sites) {
       try {
         const audience = owner ? field(form, 'audience') : '';
         const created = await api('/api/v1/address-lists', { method: 'POST', body: { name: field(form, 'name'), cidrs: rangesFrom(field(form, 'cidrs')), ...(audience ? { audience } : {}) } });
-        flash('success', `Created ${created.name} (${created.id}) for ${money(created.cost_microdollars)}.`);
-        location.hash = `#networks/${created.id}`;
+        goTo(`#networks/${created.id}`, `Created ${created.name} (${created.id}) for ${money(created.cost_microdollars)}.`);
       } catch (error) { reveal(result, errorBox(error)); }
     });
   });

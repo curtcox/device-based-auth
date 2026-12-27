@@ -13,3 +13,8 @@ export const TRUST_ADAPTERS = Object.freeze({ github, google, entra });
 
 /** The adapter for a trust kind, or undefined. */
 export function trustAdapter(kind) { return Object.hasOwn(TRUST_ADAPTERS, kind) ? TRUST_ADAPTERS[kind] : undefined; }
+
+/** The kinds a policy can have here: an adapter that refuses every match (its flag is off) is left out. */
+export const trustKinds = env => Object.keys(TRUST_ADAPTERS).filter(kind => {
+  try { TRUST_ADAPTERS[kind].assertAvailable?.({}, env); return true; } catch { return false; }
+});

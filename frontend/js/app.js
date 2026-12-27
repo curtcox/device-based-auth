@@ -18,18 +18,20 @@ import { credentials, credential, devices, panic } from './dashboard-credentials
 import { approvals, gatesView } from './dashboard-gates.js';
 import { issue, keys, tokens } from './dashboard-api-access.js';
 import { accountView, transactions } from './dashboard-account.js';
-import { sitesView } from './dashboard-sites.js';
+import { sitesView, finishClaudeBilling } from './dashboard-sites.js';
 import { audiences } from './dashboard-audiences.js';
 import { circleView, circleJoinView } from './dashboard-circle.js';
 import { linksView } from './dashboard-links.js';
 import { finishVendorLink } from './dashboard-identities.js';
 import { rolesView } from './dashboard-roles.js';
 import { networksView } from './dashboard-networks.js';
+import { namedListsView } from './dashboard-named-lists.js';
+import { workloadView } from './dashboard-workload.js';
 import { casView } from './dashboard-cas.js';
 import { heldView } from './dashboard-held.js';
 import { githubView, finishGithubInstall } from './dashboard-github.js';
 
-setViews({ roles: rolesView, circle: circleView, 'circle-join': circleJoinView, sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, networks: networksView, cas: casView, held: heldView, github: githubView, panic }, lockView, netLockView);
+setViews({ roles: rolesView, circle: circleView, 'circle-join': circleJoinView, sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, networks: networksView, lists: namedListsView, workload: workloadView, cas: casView, held: heldView, github: githubView, panic }, lockView, netLockView);
 
 // ---------------------------------------------------------------------------------------------
 // Boot
@@ -41,7 +43,7 @@ async function signedIn() {
   $('#github-nav').hidden = !state.config.github_app;
   await refreshStrip();
   if (state.accountInfo) rememberUse(state.accountInfo.account);
-  if (!await finishGithubInstall()) await finishVendorLink();
+  if (!await finishGithubInstall() && !await finishVendorLink()) await finishClaudeBilling();
   await render();
   // Back from Google or GitHub after "Confirm with Google or GitHub": the change was not made yet.
   window.addEventListener(CONFIRMED_EVENT, ({ detail }) => { if (detail) flashError(detail); else flash('success', 'Confirmed: it is you. For the next 10 minutes this browser can make the change you were making. Make it again now.'); });

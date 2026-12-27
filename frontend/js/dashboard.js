@@ -52,8 +52,15 @@ export function reveal(el, ...children) { replace(el, ...children); el.scrollInt
 export function flash(kind, ...children) { reveal($('#flash'), notice(kind, ...children)); }
 /** Show an API error above the current section, with errorBox's way forward. */
 export function flashError(error, retry) { reveal($('#flash'), errorBox(error, { retry })); }
-/** Remove the flash message (on navigation). */
-export function clearFlash() { replace($('#flash')); }
+let arriving = null;
+/** Go to another page of the dashboard and say there what was done (a message shown before leaving would be cleared). */
+export function goTo(page, text) { arriving = text; location.hash = page; }
+/** On navigation: remove the message about the page left, and show the one for the page gone to. */
+export function clearFlash() {
+  replace($('#flash'));
+  if (arriving) flash('success', arriving);
+  arriving = null;
+}
 
 /**
  * Render an API error, with a way forward for the common cases.
@@ -92,6 +99,16 @@ export async function busy(form, fn) {
   const buttons = [...form.querySelectorAll('button')];
   buttons.forEach(b => { b.disabled = true; });
   try { return await fn(); } finally { buttons.forEach(b => { b.disabled = false; }); }
+}
+
+/** Submit `form` with `send`, showing a refusal in `result`; a change that needed confirming is sent again after. */
+export function onSubmit(form, result, send) {
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    replace(result);
+    busy(form, async () => { try { await send(); } catch (error) { reveal(result, errorBox(error, { retry: () => form.requestSubmit() })); } });
+  });
+  return [result, form];
 }
 
 /** After a change that shows on the whole page: draw it again and say what happened. */
@@ -174,6 +191,9 @@ async function enrollThisBrowser(button) {
 // A docs example's form values (dashboard-prefill.js), applied once to the next page rendered.
 let pendingPrefill = null;
 
+/** Names that notices, docs and the Google add-on give to a section of another page. */
+const SECTIONS = Object.freeze({ identities: 'account', billing: 'account', clients: 'keys' });
+
 function route() {
   const original = location.hash.slice(1);
   // The page is held to the account a link names before this runs (app.js).
@@ -184,7 +204,7 @@ function route() {
     history.replaceState(null, '', `${location.pathname}${location.search}#${raw}`);
   }
   const [name, ...rest] = (raw || 'credentials').split('/');
-  return { name, arg: decodeURIComponent(rest.join('/')) };
+  return { name: SECTIONS[name] ?? name, arg: decodeURIComponent(rest.join('/')) };
 }
 
 function markNav(name) {

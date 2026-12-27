@@ -172,7 +172,7 @@ function cronlyCard(arg, { who }) {
 }
 
 async function subethaCard(arg, { event, env, account, origin, who }) {
-  const manage = openLinkButton('Manage grants on DBA', `${origin}/dashboard.html#connectors`);
+  const manage = openLinkButton('Manage grants on DBA', `${origin}/app.html#credentials`);
   const subscribe = arg.match(/^subscribe(?:\s+(.+))?$/i);
   const topic = cleanChatArg(subscribe ? (subscribe[1] || '') : arg);
   if (!topic) {
@@ -214,7 +214,7 @@ async function chatLinkedCard(event, { origin, account, email, env }) {
   }
   return chatLinksCard('dba-chat-help', { title: 'devicebasedauth.org', subtitle: chat.addedToSpacePayload ? 'Added to space' : 'Chat commands' },
     `Connected as ${who}. Available slash commands: /hashbin (find or publish), /cronly (status or run), /subetha subscribe <topic>. Gates and approvals are always answered on devicebasedauth.org.`,
-    [openLinkButton('Open DBA dashboard', `${origin}/dashboard.html`), openLinkButton('hashbin.org', 'https://hashbin.org/'), openLinkButton('cronly.org', 'https://cronly.org/'), openLinkButton('subetha.us', 'https://subetha.us/')]);
+    [openLinkButton('Open DBA dashboard', `${origin}/app.html`), openLinkButton('hashbin.org', 'https://hashbin.org/'), openLinkButton('cronly.org', 'https://cronly.org/'), openLinkButton('subetha.us', 'https://subetha.us/')]);
 }
 
 /** Build a link-account prompt when no DBA account is linked to this Google `sub`. */
@@ -223,7 +223,7 @@ function unlinkedCard(origin, chatMode = false) {
   const sections = [{
     widgets: [
       { textParagraph: { text: 'No devicebasedauth.org account is linked to this Google identity yet. Link it on devicebasedauth.org so this add-on can act under your own grants.' } },
-      { buttonList: { buttons: [openLinkButton('Link Google on devicebasedauth.org', `${origin}/dashboard.html#identities`)] } }
+      { buttonList: { buttons: [openLinkButton('Link Google on devicebasedauth.org', `${origin}/app.html#account`)] } }
     ]
   }];
   return chatMode ? chatCardResponse('dba-chat-unlinked', header, sections) : cardResponse(header, sections);
@@ -277,7 +277,7 @@ function driveCard(event, host) {
 
 const homeCard = ({ origin, account, email }) => widgetCard('devicebasedauth.org', email || 'Linked account',
   labelled('Connected DBA account', account),
-  links(['Open DBA dashboard', `${origin}/dashboard.html`], ['hashbin.org', 'https://hashbin.org/'], ['cronly.org', 'https://cronly.org/'], ['subetha.us', 'https://subetha.us/']));
+  links(['Open DBA dashboard', `${origin}/app.html`], ['hashbin.org', 'https://hashbin.org/'], ['cronly.org', 'https://cronly.org/'], ['subetha.us', 'https://subetha.us/']));
 
 /** The link a preview event is about, from Docs or from a card's parameters. */
 const linkInEvent = event => event?.docs?.matchedUrl?.url ?? event?.commonEventObject?.parameters?.url;
@@ -308,7 +308,7 @@ function studioAnswer(event, account, env) {
             { variableId: 'site', value: step.site },
             { variableId: 'action', value: step.action },
             { variableId: 'connector', value: 'Workspace add-on' },
-            { variableId: 'dashboard_url', value: `${env.APP_ORIGIN}/dashboard.html#connectors` }
+            { variableId: 'dashboard_url', value: `${env.APP_ORIGIN}/app.html#credentials` }
           ]
         }
       }

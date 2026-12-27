@@ -5,12 +5,13 @@
  * account's text: h() sets it as text, never as HTML.
  */
 import { api } from './api.js';
-import { h, replace, relative, table, field, usd } from './html.js';
+import { h, either, replace, relative, table, field, usd } from './html.js';
 import { enc, flash, flashError, errorBox, busy, render, confirmButton, state } from './dashboard.js';
 import { labeled, checkLabel, withHelp, helpId, describe } from './help.js';
 
 const SIGN_IN_LIKE = ['sign_in', 'dashboard', 'settings', 'reverify', 'recover'];
 const PROVIDERS = { github: 'GitHub', entra: 'Microsoft Entra', google: 'Google' };
+const GROUPS = { github: 'GitHub team', entra: 'Entra group', google: 'Google group' };
 const who = a => `${{ github: 'GitHub', microsoft: 'Microsoft', google: 'Google' }[a?.provider] ?? a?.provider} ${a?.display?.login ?? a?.display?.upn ?? a?.display?.email ?? a?.subject}`;
 
 /** The Group invites section: listed, answered (with the number for sign-ins), muted; on or off. */
@@ -67,15 +68,18 @@ export function groupInvitesSection(current) {
 
 /** The "Members of a group" gate form: the organisation and group come from your own memberships. */
 export async function groupGateForm() {
+  // Memberships come only from the vendors this server can ask; without one there is nothing to choose.
+  const sources = state.config.group_gate_sources;
+  if (!sources.length) return null;
   let memberships = [];
   try { memberships = (await api('/api/v1/memberships')).items.filter(m => m.live && PROVIDERS[m.provider]); } catch { /* the form explains */ }
   const options = memberships.map(m => h('option', { value: JSON.stringify({ provider: m.provider, org: m.org, ...(m.group ? { group: m.group } : {}) }) }, `${PROVIDERS[m.provider]} ${m.org}${m.group ? ` · group ${m.group}` : ' · anyone in it'}`));
   const prices = state.config?.prices || {};
   const form = h('form', { class: 'stack', id: 'gate-group-form' },
     h('h3', {}, 'Members of a group'),
-    h('p', { class: 'muted small' }, 'Members of a GitHub team, Entra group or Google group approve from their own devicebasedauth.org accounts. You can name only groups your linked accounts are in.'),
+    h('p', { class: 'muted small' }, `Members of a ${either(sources.map(s => GROUPS[s]))} approve from their own devicebasedauth.org accounts. You can name only groups your linked accounts are in.`),
     labeled('Label', h('input', { name: 'label', required: true, maxlength: 80, value: 'Release team' }), 'Your name for this gate, shown in the gate list and to the members it asks.'),
-    options.length ? labeled('Group', h('select', { name: 'target', required: true }, options), 'Who may approve: the members of this team or group (or anyone in the organisation), from the memberships of your linked accounts.') : h('p', { class: 'small muted' }, 'Link a GitHub, Microsoft or Google account that belongs to an organisation first.'),
+    options.length ? labeled('Group', h('select', { name: 'target', required: true }, options), 'Who may approve: the members of this team or group (or anyone in the organisation), from the memberships of your linked accounts.') : h('p', { class: 'small muted' }, `Link a ${either(sources.map(s => PROVIDERS[s]))} account that belongs to an organisation first.`),
     labeled('Approvals needed', h('input', { name: 'n', type: 'number', min: 1, max: 5, value: 1, required: true }), 'How many members must approve (1 to 5). Any one member\'s deny refuses the request.'),
     checkLabel(h('input', { name: 'include_owner', type: 'checkbox' }), ' Let me count as one of them', 'Ticked, your own approval counts toward the number needed (if you are in the group). Leave it off when someone other than you must approve.'),
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit', disabled: !options.length }, 'Add group gate'), `Adds the gate. Each request that asks it costs your balance ${usd(prices.gate)}, plus ${usd(prices.group_invite)} for each member invited (up to 25). A group gate cannot guard your dashboard sign-in. The organisation's admin must have let devicebasedauth.org read its members.`)));

@@ -239,3 +239,48 @@ test('Roles shows who can do what, and makes, fills and empties a role', async (
   await page.getByRole('button', { name: 'Yes, delete role' }).click();
   await expect(page.locator('#role-list')).toContainText('No roles yet.');
 });
+
+test('Workload trust explains every source, one policy and removing it', async ({ page, request }) => {
+  const owner = uniqueName('help-workload');
+  await fund(request, owner);
+  await signIn(page, owner);
+  await page.goto('/app.html#workload');
+  const form = page.locator('#trust-policy-form');
+  for (const source of ['google', 'google_agent', 'github']) {
+    await form.getByLabel('Trusts').selectOption(source);
+    await expect(form.locator('fieldset[data-source]:visible')).toHaveCount(1);
+    await expectHelp(page);
+  }
+  // The fields of the sources not chosen are required too: hidden, they must not hold the form back.
+  await form.getByLabel('Name', { exact: true }).fill('Publish from main');
+  await form.getByLabel('Repository id').fill('712345678');
+  await form.getByLabel('Owner id').fill('1234567');
+  await form.getByRole('button', { name: 'Add trust policy' }).click();
+  await expect(page.locator('#trust-policy')).toHaveText('Publish from main');
+  await expect(page.locator('#flash')).toContainText('Added Publish from main');
+  await page.getByRole('button', { name: 'Remove policy' }).click();
+  await expectHelp(page);
+  await page.getByRole('button', { name: 'Yes, remove policy' }).click();
+  await expect(page.locator('#flash')).toContainText('Removed Publish from main');
+  await expect(page.locator('#trust-policies')).toContainText('No trust policies');
+});
+
+test('Places and hours explains its forms and one list of each kind', async ({ page, request }) => {
+  const owner = uniqueName('help-places');
+  await fund(request, owner);
+  await signIn(page, owner);
+  await page.goto('/app.html#lists');
+  await expect(page.locator('#hours-list-form')).toBeVisible();
+  await expectHelp(page);
+  for (const [kind, line, button] of [['area', '38.627, -90.199, 500', 'Create area list'], ['hours', 'mon-fri 09:00-17:00', 'Create hours list']]) {
+    await page.goto('/app.html#lists');
+    const form = page.locator(`#${kind}-list-form`);
+    await form.getByLabel('Name').fill(`My ${kind}`);
+    await form.locator('textarea').fill(line);
+    await form.getByRole('button', { name: button }).click();
+    await expect(page.locator('#named-list')).toHaveText(`My ${kind}`);
+    await expect(page.locator('#flash')).toContainText(`Created My ${kind}`);
+    await expect(page.locator('#named-list-form textarea')).toHaveValue(line);
+    await expectHelp(page);
+  }
+});

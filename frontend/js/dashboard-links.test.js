@@ -2,8 +2,9 @@
 // The Provider links page (^provider-links-real): it offers only the vendors this server can link, and an Anthropic
 // link is finished on its card once the rule that names it exists. Against the real Worker and a fake Anthropic.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { appears, closePage, named, openPage, press, shown, type } from '../../test-utils/page.js';
+import { appears, closePage, named, press, shown, type } from '../../test-utils/page.js';
 import { call, setFunds, testEnv, ORIGIN } from '../../test-utils/env.js';
+import { openDashboard } from '../../test-utils/local-page.js';
 import { fakeSts } from '../../test-utils/fakes/sts.js';
 
 let env; let sts;
@@ -17,9 +18,7 @@ beforeEach(async () => {
 afterEach(closePage);
 
 async function links() {
-  localStorage.setItem('dba-local-user', 'ann');
-  openPage({ at: '/app.html#links', worker: async (method, path, sent) => { const { status, body } = await call(env, method, path, sent); return Response.json(body, { status }); } });
-  await import('./app.js');
+  await openDashboard(env, 'ann', '#links');
   await appears('#link-form');
 }
 

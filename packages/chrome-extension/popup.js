@@ -46,7 +46,7 @@ el('saveTopicBtn').addEventListener('click', async () => {
 });
 
 el('dashboardBtn').addEventListener('click', async () => {
-  await chrome.tabs.create({ url: 'https://devicebasedauth.org/dashboard.html' });
+  await chrome.tabs.create({ url: 'https://devicebasedauth.org/app.html' });
 });
 
 el('disconnectBtn').addEventListener('click', async () => {

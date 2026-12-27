@@ -4,9 +4,9 @@
  */
 import { api } from './api.js';
 import { h, $, replace, usd, money, num, date, pretty, copyButton, badge, notice, table, field } from './html.js';
-import { validateGrants } from '/lib/verify/index.js';
 import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint, describe } from './help.js';
+import { audienceBoxes, chosenAudiences, grantsField, grantsFrom } from './grants-form.js';
 import { agentKeysSection } from './dashboard-agent-keys.js';
 import { oauthClientsSection } from './dashboard-oauth-clients.js';
 
@@ -34,16 +34,6 @@ const KEYLESS_ENROLL = `dba enroll --aud devicebasedauth.org --name "Site setup"
 
 const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'other'];
 
-/** The audience checkboxes of the issue and token forms, all described by one hint. */
-function audienceBoxes(audiences, help) {
-  const line = hint(help);
-  line.classList.add('hint-line');
-  return h('fieldset', {}, h('legend', {}, 'Audiences'), line, audiences.map(a => h('label', { class: 'check', title: a.description || '' },
-    describe(h('input', { type: 'checkbox', name: 'aud', value: a.name, checked: a.name === 'hashbin.org' }), line), a.name)));
-}
-
-const GRANTS_DOC = ['Build them with the ', h('a', { href: '/tools/builder.html' }, 'grant builder'), ' or read ', h('a', { href: '/docs/concepts/grant.html' }, 'Grant'), '.'];
-
 // ---------------------------------------------------------------------------------------------
 // Issue by API
 
@@ -62,8 +52,7 @@ export async function issue() {
       labeled('Lifetime (days)', h('input', { name: 'days', type: 'number', min: '0.01', max: '400', step: 'any', value: '30' }),
         'How long it lasts, up to 400 days. The device can renew it before then (each renewal is charged); shorter limits the harm of a leaked key.')),
     audienceBoxes(audiences, 'The sites this credential can be used at. A site refuses a credential that does not name it, and every action in the grants must belong to a site ticked here.'),
-    labeled('Grants (JSON array)', h('textarea', { name: 'grants', rows: 8, required: true, spellcheck: 'false', value: example }),
-      ['What the device may do: a JSON array of grants, each listing actions and optional limits such as spending, uses, places or times. ', ...GRANTS_DOC]),
+    grantsField('What the device may do: a JSON array of grants, each listing actions and optional limits such as spending, uses, places or times.', example, 8),
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, `Issue for ${usd(state.config.prices.issue)}`),
       `Charges ${usd(state.config.prices.issue)} to your balance (revoking it later is included) and shows the signed credential to install on the device. It is announced in your security notices; grants with devicebasedauth.org permissions (dba:*) need a recent sign-in.`),
     h('span', { class: 'muted small' }, `${num(state.config.prices.issue)} µ$, including its revocation.`)));
@@ -72,13 +61,12 @@ export async function issue() {
     event.preventDefault();
     busy(form, async () => {
       replace(result);
-      let jwk, grants;
+      let jwk;
       try { jwk = JSON.parse(field(form, 'public_jwk')); } catch { reveal(result, notice('error', 'The public key is not valid JSON.')); return; }
-      try { grants = JSON.parse(field(form, 'grants')); } catch { reveal(result, notice('error', 'The grants are not valid JSON.')); return; }
-      const problems = validateGrants(grants);
-      if (problems.length) { reveal(result, notice('error', h('strong', {}, 'The grants are not valid: '), h('ul', {}, problems.map(p => h('li', {}, p))))); return; }
+      const grants = grantsFrom(form, result);
+      if (!grants) return;
       if (jwk.d) { reveal(result, notice('error', 'That is a private key. Send only the public part (kty, crv, x, y).')); return; }
-      const aud = [...form.querySelectorAll('input[name="aud"]:checked')].map(i => i.value);
+      const aud = chosenAudiences(form);
       try {
         const issued = await api('/api/v1/credentials', { method: 'POST', body: { public_jwk: jwk, aud, grants, device: { name: field(form, 'name'), kind: field(form, 'kind') }, lifetime_seconds: Math.round(Number(field(form, 'days')) * 86400) } });
         reveal(result, notice('success', h('p', {}, `Issued `, h('a', { href: `#credential/${enc(issued.cid)}` }, issued.cid), ` for ${money(issued.cost_microdollars)}.`),
@@ -192,19 +180,16 @@ export async function tokens() {
       labeled('Valid for (days)', h('input', { name: 'days', type: 'number', min: '0.01', max: '90', step: 'any', value: '7', required: true }), 'How long devices can enroll with it, up to 90 days. Credentials already issued are not affected when it ends.'),
       labeled('Credential lifetime (days)', h('input', { name: 'lifetime_days', type: 'number', min: '0.01', max: '400', step: 'any', value: '30', required: true }), 'How long each device\'s credential lasts, up to 400 days. Devices can renew before then (each renewal is charged).')),
     audienceBoxes(audiences.items, 'The sites the enrolled devices can be used at. A device may ask for fewer of these, never more.'),
-    labeled('Grants (JSON array)', h('textarea', { name: 'grants', rows: 6, required: true, spellcheck: 'false', value: pretty([{ actions: ['hashbin:content:write'] }]) }),
-      ['What every enrolled device may do: these grants, or narrower ones the device asks for. ', ...GRANTS_DOC]),
+    grantsField('What every enrolled device may do: these grants, or narrower ones the device asks for.', pretty([{ actions: ['hashbin:content:write'] }])),
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Create token'),
       `Makes the token and shows it once. Free to create; each device that enrolls with it costs ${usd(state.config.prices.issue)} from your balance. Anyone holding it can enroll devices with these grants until it is used up, expires or you revoke it, so treat it as a secret.`),
     h('span', { class: 'muted small' }, `Free to create; each device that enrolls costs ${usd(state.config.prices.issue)}.`)));
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
-      let grants;
-      try { grants = JSON.parse(field(form, 'grants')); } catch { reveal(created, notice('error', 'The grants are not valid JSON.')); return; }
-      const problems = validateGrants(grants);
-      if (problems.length) { reveal(created, notice('error', h('strong', {}, 'The grants are not valid: '), h('ul', {}, problems.map(p => h('li', {}, p))))); return; }
-      const aud = [...form.querySelectorAll('input[name="aud"]:checked')].map(i => i.value);
+      const grants = grantsFrom(form, created);
+      if (!grants) return;
+      const aud = chosenAudiences(form);
       try {
         const token = await api('/api/v1/enrollment-tokens', { method: 'POST', body: { name: field(form, 'name'), aud, grants, max_uses: Number(field(form, 'max_uses')), expires_in_days: Number(field(form, 'days')), lifetime_seconds: Math.round(Number(field(form, 'lifetime_days')) * 86400) } });
         replace(view, await tokens());

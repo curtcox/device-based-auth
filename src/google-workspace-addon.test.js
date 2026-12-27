@@ -77,7 +77,7 @@ describe('Google Workspace HTTP-runtime Add-on (GO8/GO9 §12.1–§12.2)', () =>
     expect(unlinkedRes.status).toBe(200);
     const unlinkedCard = unlinkedRes.body.action.navigations[0].pushCard;
     expect(unlinkedCard.header.subtitle).toMatch(/Link your Google account/);
-    expect(unlinkedCard.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe(`${env.APP_ORIGIN}/dashboard.html#identities`);
+    expect(unlinkedCard.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe(`${env.APP_ORIGIN}/app.html#account`);
 
     // Link Alice's DBA account to Google sub 109876543210987654321.
     const linked = await call(env, 'POST', '/api/v1/dev/identities', {
@@ -153,7 +153,7 @@ describe('Google Workspace HTTP-runtime Add-on (GO8/GO9 §12.1–§12.2)', () =>
     expect(chatUnlinked.status).toBe(200);
     const chatUnlinkedCard = chatUnlinked.body.hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0];
     expect(chatUnlinkedCard.cardId).toBe('dba-chat-unlinked');
-    expect(chatUnlinkedCard.card.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe(`${env.APP_ORIGIN}/dashboard.html#identities`);
+    expect(chatUnlinkedCard.card.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe(`${env.APP_ORIGIN}/app.html#account`);
 
     // Google Chat slash commands: /hashbin, /cronly, /subetha subscribe <topic>.
     const chatHashbin = await call(env, 'POST', '/workspace-addon/event', {

@@ -13,7 +13,8 @@ import { assertPasskeys, finishPasskey } from './register-passkey.js';
 const OUTCOME = { approved: 'Approved, being made', applying: 'Being made', applied: 'Made', denied: 'Denied', failed: 'Approved, but it could not be made', expired: 'Expired' };
 
 const mapLink = (lat, lon, text) => h('a', { href: `https://www.openstreetmap.org/?mlat=${enc(lat)}&mlon=${enc(lon)}`, target: '_blank', rel: 'noopener noreferrer' }, text);
-const areaLine = a => a.polygon
+/** An area in words, with links to a map. */
+export const areaLine = a => a.polygon
   ? ['corners ', a.polygon.flatMap((p, i) => [i ? ', ' : '', mapLink(p.lat, p.lon, `${p.lat},${p.lon}`)])]
   : [mapLink(a.lat, a.lon, `${a.lat},${a.lon}`), ` within ${a.radius_m} m`];
 

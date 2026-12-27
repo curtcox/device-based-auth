@@ -8,7 +8,8 @@ import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 import { problemReportSettings } from '../services/problem-reports.js';
 import { flagEnabled } from '../providers/registry.js';
 import { linkProviders } from '../providers/links/index.js';
-import { directorySyncs } from '../providers/platform/directories.js';
+import { directorySyncs, groupGateSources } from '../providers/platform/directories.js';
+import { trustKinds } from '../providers/trust/index.js';
 import { identityLinkWays } from '../services/identity-from-sign-in.js';
 import { pushPublicKey } from './push.js';
 
@@ -28,6 +29,7 @@ export async function publicConfig(env) {
     prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env),
     push_public_key: await pushPublicKey(env), security_email: emailConfigured(env), circles: circleGatesAvailable(env), link_identities: identityLinkWays(env),
     link_providers: linkProviders(env), directory_syncs: directorySyncs(env), github_app: flagEnabled(env, 'github_app'),
+    group_gate_sources: groupGateSources(env), trust_kinds: trustKinds(env),
     git_sha: env.GIT_SHA || 'local', problem_reports: problemReportSettings(env.PROBLEM_REPORTS)
   };
 }

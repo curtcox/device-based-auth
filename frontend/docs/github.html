@@ -31,7 +31,7 @@
 <section id="actions">
 <h2>Actions with no stored secret</h2>
 <p>A workflow job exchanges its own GitHub OIDC token for a DBA <strong>workload credential</strong>. A <strong>trust policy</strong> on your account says which repository may do this, matched by its numeric id and the owner's id, never by name. It can also limit the refs, workflows and environments that qualify. The credential is bound to a key made in the runner, lasts at most an hour and is never renewed. Pull requests from forks are refused unless the policy allows them read-only.</p>
-<p>Create the policy once, on the dashboard or with the API (a recent sign-in; <code>trust_change</code> price):</p>
+<p>Create the policy once, on the dashboard's <a href="/app.html#workload">Workload trust</a> page or with the API (a recent sign-in; <code>trust_change</code> price):</p>
 <pre class="code" data-sample="workload.mjs"><code>const policy = await api(&#x27;POST&#x27;, &#x27;/api/v1/workload/trust-policies&#x27;, {
   kind: &#x27;github&#x27;, name: &#x27;publish from main&#x27;,
   match: { repository_id: process.env.GITHUB_REPOSITORY_ID, repository_owner_id: process.env.GITHUB_REPOSITORY_OWNER_ID, ref: [&#x27;refs/heads/main&#x27;] },

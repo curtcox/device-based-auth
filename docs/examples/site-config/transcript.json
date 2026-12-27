@@ -440,6 +440,15 @@
       "github"
      ],
      "github_app": false,
+     "group_gate_sources": [
+      "entra",
+      "google"
+     ],
+     "trust_kinds": [
+      "github",
+      "google",
+      "entra"
+     ],
      "git_sha": "local",
      "problem_reports": null,
      "cost_microdollars": 0

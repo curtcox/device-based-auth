@@ -11,6 +11,7 @@ import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, r
 import { emailSection, recoverySection } from './dashboard-recovery.js';
 import { signInSection } from './dashboard-sign-ins.js';
 import { identitiesSection } from './dashboard-identities.js';
+import { signInIssuersSection } from './dashboard-sign-in-issuers.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint } from './help.js';
 import { deviceName } from './device-name.js';
 import { store } from './storage.js';
@@ -114,7 +115,7 @@ export async function accountView() {
   const aggregates = Object.entries(a.today?.aggregates || {});
   const deposit = state.config.local ? localDeposit() : cardDeposit();
   const device = currentDevice();
-  const linked = await identitiesSection();
+  const [linked, issuers] = await Promise.all([identitiesSection(), signInIssuersSection()]);
   const signIn = signInSection(signIns);
   const confirming = confirmationSection(() => api('/api/v1/session/confirmation'), c => signIn.update(c));
   confirming.refresh();
@@ -146,6 +147,7 @@ export async function accountView() {
     subscriptions ? [h('h2', {}, 'Security notices'), pushSection(subscriptions)] : null,
     settings ? [h('h2', {}, 'Security emails'), emailSection(settings, a)] : null,
     h('h2', {}, 'Linked accounts'), linked,
+    h('h2', {}, 'Sign-in issuers'), issuers,
     recovery ? [h('h2', {}, 'Getting back in'), recoverySection(recovery)] : null,
     h('h2', { id: 'confirming' }, 'Confirming it is you'), confirming.box,
     h('h2', {}, 'Google and GitHub sign-ins'), signIn.nodes,

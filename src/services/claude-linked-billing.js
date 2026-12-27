@@ -46,12 +46,12 @@ export const linkedBillingOffered = env => linkedBillingEnabled(env) && linkedBi
 
 /** Validate or default the OAuth redirect URI (must be on APP_ORIGIN). */
 export function linkedBillingRedirectUri(env, requested) {
-  const fallback = `${env.APP_ORIGIN}/claude/linked`;
+  const fallback = `${env.APP_ORIGIN}/app.html`;
   if (requested === undefined || requested === null || requested === '') return fallback;
   assert(typeof requested === 'string' && requested.length <= 512, 'invalid_redirect_uri', 'redirect_uri must be a URL on this site');
   let parsed;
   try { parsed = new URL(requested); } catch { assert(false, 'invalid_redirect_uri', 'redirect_uri must be a valid URL'); }
-  assert(parsed.origin === env.APP_ORIGIN && (parsed.pathname === '/claude/linked' || parsed.pathname === '/dashboard.html'), 'invalid_redirect_uri', `redirect_uri must be ${fallback} or ${env.APP_ORIGIN}/dashboard.html`);
+  assert(parsed.origin === env.APP_ORIGIN && parsed.pathname === '/app.html', 'invalid_redirect_uri', `redirect_uri must be ${fallback}`);
   return parsed.toString();
 }
 

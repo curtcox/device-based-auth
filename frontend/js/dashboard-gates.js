@@ -97,14 +97,15 @@ export async function approvals(_arg, current) {
     await load();
   };
   try { labels = new Map((await api('/api/v1/gates')).items.map(g => [g.id, g.label])); } catch { /* ids are shown instead */ }
-  const invites = groupInvitesSection(current);
+  // Nobody can make a group gate where no vendor tells this server who is in a group.
+  const invites = state.config.group_gate_sources.length ? groupInvitesSection(current) : null;
   const changes = changesSection(current);
-  await Promise.all([load(), changes.load(), invites.load()]);
-  state.pollTimer = setInterval(() => { if (current()) { load(); changes.load(); invites.load(); } }, 10000);
+  await Promise.all([load(), changes.load(), invites?.load()]);
+  state.pollTimer = setInterval(() => { if (current()) { load(); changes.load(); invites?.load(); } }, 10000);
   return [
     h('h1', {}, 'Approvals'),
     pageIntro({
-      what: 'Requests waiting for one of your gates, and requests from other accounts\' group gates that ask you. Approve or deny the ones that name you.',
+      what: `Requests waiting for one of your gates${invites ? ', and requests from other accounts\' group gates that ask you' : ''}. Approve or deny the ones that name you.`,
       why: 'When a device, a site or a sign-in says it is waiting for approval, this is where you see what it asks for and answer it. The list refreshes every 10 seconds.',
       more: [
         'Requests come from grants with require.gates or require.step_up, periodic confirmations of credentials, sign-ins with sign-in gates (to sites and to this dashboard), changes that loosen your sign-in gates, and recoveries of your account onto a new device.',
@@ -116,8 +117,7 @@ export async function approvals(_arg, current) {
     h('h2', {}, 'Changes asked for'),
     h('p', { class: 'small muted' }, 'Account changes a device or API key may not make alone, such as adding a gate. Nothing changes until you approve.'),
     changes.box,
-    h('h2', {}, 'Group invites'),
-    invites.box
+    invites ? [h('h2', {}, 'Group invites'), invites.box] : null
   ];
 }
 
@@ -198,11 +198,11 @@ export async function gatesView(_arg, current) {
   return [
     h('h1', {}, 'Gates'),
     pageIntro({
-      what: 'Set up gates: your devices, an authenticator app, a security key, your own approval service, Duo, Okta Verify or members of a group, which approve or refuse requests. Here you also choose which gates guard sign-ins, make recovery codes, and limit where this dashboard and your sign-ins work from.',
+      what: `Set up gates: your devices, an authenticator app, a security key, your own approval service, Duo${groupForm ? ', Okta Verify or members of a group' : ' or Okta Verify'}, which approve or refuse requests. Here you also choose which gates guard sign-ins, make recovery codes, and limit where this dashboard and your sign-ins work from.`,
       why: [h('strong', {}, 'Sign-in gates and network rules can lock you out of this dashboard: '), 'make recovery codes before setting either, and read the hint by each Save button. Add a gate when a credential should not act alone (deleting data, deploying, paying) or when signing in should need a second factor.'],
       more: [
         'A grant names gates in require.gates (or require.step_up for you, the built-in owner gate); each use then waits until a gate approves or its time runs out. Gates answer on the Approvals page, on a request\'s own approval page, or in their own app. A gate does nothing until a grant or a sign-in gate names it.',
-        h('p', {}, `Adding a gate is free. Each request that contacts a gate costs your balance once: ${usd(state.config.prices.gate)} for most gates, ${usd(state.config.prices.gate_webhook)} for an approval service, ${usd(state.config.prices.gate_vendor)} for Duo or Okta Verify, plus ${usd(state.config.prices.group_invite)} per member a group gate invites (`, h('a', { href: '/pricing.html' }, 'pricing'), ').'),
+        h('p', {}, `Adding a gate is free. Each request that contacts a gate costs your balance once: ${usd(state.config.prices.gate)} for most gates, ${usd(state.config.prices.gate_webhook)} for an approval service, ${usd(state.config.prices.gate_vendor)} for Duo or Okta Verify${groupForm ? `, plus ${usd(state.config.prices.group_invite)} per member a group gate invites` : ''} (`, h('a', { href: '/pricing.html' }, 'pricing'), ').'),
         h('p', {}, 'Changing gates needs a recent sign-in and is announced to your browsers. Read more in ', h('a', { href: '/docs/concepts/gate.html' }, 'Gate'), ' and ', h('a', { href: '/docs/networks.html' }, 'Networks'), '.')
       ]
     }),

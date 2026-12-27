@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { h, money, notice, replace, date } from './html.js';
-import { state, view, errorBox, busy, render, flash, reveal } from './dashboard.js';
+import { state, view, errorBox, busy, render, flash, reveal, flashError } from './dashboard.js';
+import { vendorTrip } from './vendor-trip.js';
 import { siteEventsForm } from './dashboard-site-events.js';
 import { pageIntro, labeled, checkLabel, withHelp } from './help.js';
 
@@ -71,6 +72,20 @@ function sitesIntro() {
   });
 }
 
+const LINKED_BILLING = vendorTrip('dba-claude-billing');
+
+/** On load after Anthropic's consent page: save the connection. Returns true when the address held such a return. */
+export async function finishClaudeBilling() {
+  const back = LINKED_BILLING.take('#sites');
+  if (!back) return false;
+  if (back.refused) { flash('warn', `Anthropic did not link your Claude organization (${back.refused}). Nothing was changed.`); return true; }
+  try {
+    const linked = await api('/api/v1/claude/linked-billing/finish', { method: 'POST', body: back.body });
+    flash('success', `Claude requests can now be billed to your Claude organization${linked.organization_id ? ` ${linked.organization_id}` : ''}.`);
+  } catch (error) { flashError(error); }
+  return true;
+}
+
 /** Claude Linked billing status and controls on the Sites page (AN7, flag anthropic_linked_billing). */
 function claudeLinkedCard(info, feedback) {
   const actions = h('div', { class: 'actions' });
@@ -80,8 +95,7 @@ function claudeLinkedCard(info, feedback) {
     actions.append(withHelp(h('button', { type: 'button', disabled: !info.configured, onclick: async event => {
       await busy(event.currentTarget.closest('.actions'), async () => {
         try {
-          const started = await api('/api/v1/claude/linked-billing/start', { method: 'POST', body: {} });
-          window.location.assign(started.authorize_url);
+          LINKED_BILLING.begin(await api('/api/v1/claude/linked-billing/start', { method: 'POST', body: {} }));
         } catch (error) { reveal(feedback, errorBox(error)); }
       });
     } }, 'Link your Claude organization'), [`Takes you to Anthropic to approve. Afterwards, Claude requests you make through devicebasedauth.org are billed to that Claude organization and run under devicebasedauth.org’s data-retention terms (below). The organization is also added to your linked identities. Costs ${money(state.config.prices.trust_change)} when the link completes.`, info.configured ? '' : ' Not set up on this server, so it cannot be used yet.']));
