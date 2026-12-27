@@ -75,21 +75,7 @@ export class AccountLinkTokens {
     requireLinkBudget(link, monthSpend(await this.storage.get(`lspend:${id}`), now), price);
     await this.requireFunds(price, { price_microdollars: price });
     const scope = adapter.operations[operation].scope;
-    const cacheKey = `${id}:${scope ?? ''}`;
-    let cached = this.linkTokens().get(cacheKey);
-    if (!cached || cached.until - TOKEN_MARGIN_S * 1000 <= now || cached.token_epoch !== linkEpoch(link)) {
-      let token;
-      try { token = await this.exchangeFor(link, link.subject, scope, now); }
-      catch (error) {
-        if (!(error instanceof VendorError)) throw error;
-        const saved = await this.saveLink(id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
-        await this.alert({ title: 'A provider link stopped working', body: `Your ${link.provider} link "${link.name}" was refused by ${link.provider}; sites using it get errors until you fix and verify it.`, path: '#links', tag: `link-${id}` }, now);
-        assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status,
-          ...(saved?.event ? { cost_microdollars: saved.event.cost_microdollars, event_cost_microdollars: saved.event.cost_microdollars, balance_microdollars: saved.event.balance_microdollars } : {}) });
-      }
-      cached = { access_token: token.access_token, until: now + token.expires_in * 1000, token_epoch: linkEpoch(link) };
-      this.linkTokens().set(cacheKey, cached);
-    }
+    const token = await this.linkOwnToken(link, scope, now);
     const paid = await this.tx(async tx => {
       // Exchange awaits the vendor: deletion, a failed probe, a cap edit or another charge may
       // have happened in the meantime. Recheck before releasing the token or charging anything.
@@ -108,7 +94,7 @@ export class AccountLinkTokens {
       await tx.put(`lspend:${id}`, spent);
       return withLinkEventPayment(charged, await this.linkLimitEvent(tx, current, current, so, spent, now));
     });
-    return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars,
+    return { access_token: token.access_token, token_type: 'Bearer', expires_in: Math.floor((token.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars,
       ...(kind === 'broker_fee' ? { token_epoch: linkEpoch(link), vendor_limited_until: link.vendor_limited_until ?? null } : {}),
       ...(kind === 'link_call' ? { target: link.target } : {}),
       ...(paid.event_cost_microdollars ? { event_cost_microdollars: paid.event_cost_microdollars } : {}) };
@@ -149,10 +135,10 @@ export class AccountLinkTokens {
 
   /**
    * The link's own token for `scope`, cached in memory like link tokens. A refused exchange marks
-   * the link as needing attention and answers 502 link_exchange_failed.
+   * the link as needing attention, tells the owner and answers 502 link_exchange_failed.
    */
   async linkOwnToken(link, scope, now) {
-    const key = `${link.id}:${scope}`;
+    const key = `${link.id}:${scope ?? ''}`;
     const cached = this.linkTokens().get(key);
     if (cached && cached.until - TOKEN_MARGIN_S * 1000 > now && cached.token_epoch === linkEpoch(link)) return cached;
     try {
@@ -162,8 +148,10 @@ export class AccountLinkTokens {
       return fresh;
     } catch (error) {
       if (!(error instanceof VendorError)) throw error;
-      await this.saveLink(link.id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
-      assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status });
+      const saved = await this.saveLink(link.id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
+      await this.alert({ title: 'A provider link stopped working', body: `Your ${link.provider} link "${link.name}" was refused by ${link.provider}; sites using it get errors until you fix and verify it.`, path: '#links', tag: `link-${link.id}` }, now);
+      assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status,
+        ...(saved?.event ? { cost_microdollars: saved.event.cost_microdollars, event_cost_microdollars: saved.event.cost_microdollars, balance_microdollars: saved.event.balance_microdollars } : {}) });
     }
   }
 

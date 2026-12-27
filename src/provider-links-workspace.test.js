@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { testEnv, call, ORIGIN } from '../test-utils/env.js';
 import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
@@ -62,6 +62,17 @@ describe('Google workspace links (domain-wide delegation)', () => {
     expect(sts.signed).toHaveLength(1);
     expect(sts.calls.some(c => c.url.includes(':generateAccessToken'))).toBe(false);
     expect(await call(env, 'POST', `/api/v1/links/${link.id}/token`, { auth: 'alice', body: { operation: 'workspace' } })).toMatchObject({ status: 403, body: { code: 'operation_not_handed_out' } });
+  });
+
+  it('tells the owner when Google stops taking it, though nobody asked for a token', async () => {
+    const link = await liveWorkspace();
+    sts.rules.length = 0; t += 2 * 3600000;
+    const alert = vi.spyOn(env.ACCOUNTS.objects.get('alice'), 'alert').mockResolvedValue();
+    await expect(delegated(link.id, 'bob@example.com')).rejects.toMatchObject({ code: 'link_exchange_failed' });
+    expect((await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' })).body.status).toBe('needs_attention');
+    expect(alert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'A provider link stopped working', tag: `link-${link.id}` }), t);
+    await expect(delegated(link.id, 'bob@example.com')).rejects.toMatchObject({ code: 'link_not_live' });
+    expect(alert).toHaveBeenCalledTimes(1);
   });
 
   it('acts as one user in its domains with its delegated scopes, cached per user', async () => {

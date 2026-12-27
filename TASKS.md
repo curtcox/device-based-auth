@@ -7,7 +7,7 @@ Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
 - **Last audited:** 2026-12-16
 - **Production:** live at https://devicebasedauth.org since 2026-11-22; payments open since
   2026-11-25; pushes to `main` deploy ([deployment.md](docs/ops/deployment.md)).
-- **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK 1.9.0, embeddable
+- **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK, embeddable
   frame 1.6, CLI, MCP server, OIDC provider, gates, accounts without Clerk, attestation, joined
   accounts and most of the vendor integrations (behind flags).
 - **Left:** mostly owner work — legal review (L11), an independent security review (L12),
@@ -338,6 +338,8 @@ the detail.
     Self-serve now: docs/ops/vendor-settings.md, Turning on Link Claude.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops
     Selected partners only: same page, Link ChatGPT.
+- [ ] Choose how the browser SDK may grow: its bundle has 130 bytes left of 64 KiB ^sdk-room who:curt needs:decide
+  It is minified already. Either raise the limit in scripts/check-file-sizes.mjs, or serve device-to-device (peer.js, message.js, server-net.js; about 8 KB) as a second file, which changes how sites load it
 
 ## Several approvers and stronger proof of the person
 

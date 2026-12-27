@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readJson } from './utils/errors.js';
 import { testEnv, call, runAlarms, settle, meter, ORIGIN } from '../test-utils/env.js';
 import { fakeSts } from '../test-utils/fakes/sts.js';
@@ -270,7 +270,9 @@ describe('provider links', () => {
     await verify(link.id);
     sts.rules.length = 0;
     t += 2 * 3600000;
+    const alert = vi.spyOn(env.ACCOUNTS.objects.get('alice'), 'alert').mockResolvedValue();
     const failed = await token(link.id, 'vertex');
+    expect(alert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'A provider link stopped working', tag: `link-${link.id}` }), t);
     expect(failed).toMatchObject({ status: 502, body: { code: 'link_exchange_failed', provider: 'google', vendor_status: 400 } });
     expect((await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' })).body.status).toBe('needs_attention');
   });
