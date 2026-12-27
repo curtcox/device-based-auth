@@ -441,6 +441,23 @@
       "github"
      ],
      "github_app": false,
+     "model_payers": [
+      "link"
+     ],
+     "gmail_routes": false,
+     "gate_kinds": [
+      "owner",
+      "dba-device",
+      "totp",
+      "webauthn",
+      "webhook",
+      "duo",
+      "okta-verify",
+      "group",
+      "digital_credential",
+      "circle",
+      "identity"
+     ],
      "group_gate_sources": [
       "entra",
       "google"
