@@ -15,4 +15,5 @@ an OIDC broker you run (provider `oidc_broker`, for example cloudflare-sts in yo
 account). The broker holds the vendor secret; DBA is one of its OIDC providers. The link's setup
 gives the broker's `config.toml` provider entry and a Cedar policy that admits only the link's
 subject, and the weekly negative probe refuses the link if the broker also accepts another one.
-The operation is `token`: the broker's short-lived token for the profiles named in `scope`.
+The operation is `token`: the broker's short-lived token for the profiles named in `scope`. Such
+links need the flag `oidc_broker_links` turned on (`GET /api/v1/providers`).

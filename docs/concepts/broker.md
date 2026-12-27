@@ -8,4 +8,6 @@ links:
 ---
 The device never holds a vendor key. Each call is checked against the credential's model
 [caveats](dba:concept/caveat) (output tokens, payers, links, tools) and charged a broker fee;
-the vendor bills its own usage unless the operator pays and charges your balance.
+the vendor bills its own usage to you. The payers `linked` and `balance` need their feature turned on
+where you call (`GET /api/v1/providers`, flags `anthropic_linked_billing` and `operator_payers`);
+with `balance`, the operator pays the vendor and charges your balance.

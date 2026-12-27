@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Building with GitHub — devicebasedauth.org</title>
-<meta name="description" content="Use devicebasedauth.org from GitHub: Actions with no stored secret, publishing to Hashbin with provenance, leaked-key revocation through secret scanning, codespaces and dev containers, and coding agents.">
+<meta name="description" content="Use devicebasedauth.org from GitHub: Actions with no stored secret, publishing to Hashbin with provenance, codespaces and dev containers, and coding agents.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css">
 <script type="module" src="/js/docs.js"></script>
@@ -74,12 +74,14 @@ steps:
       topic: '@me/builds'
       message: Build ${{ github.run_number }} failed
       priority: high</code></pre>
+<p class="notice warn" data-until="github_app"><strong>Not turned on yet.</strong> Posting to GitHub as you, and GitHub event routes, need devicebasedauth.org's GitHub App, which is not open yet. The workflow steps above work without it.</p>
 <p>The other way round, a Subetha <code>as_me</code> endpoint posts messages to GitHub as you through DBA's proxy: a comment, a new issue, a check run or a <code>repository_dispatch</code> that starts a workflow.</p>
 <p><strong>Template repositories</strong> wire these together: <a href="https://github.com/curtcox/dba-template-static-composite"><code>dba-template-static-composite</code></a> publishes a page to Hashbin on every push to <code>main</code>, and <a href="https://github.com/curtcox/dba-template-release-pipeline"><code>dba-template-release-pipeline</code></a> publishes each release's artifact with provenance; both then start a Cronly job and notify a Subetha topic. Their <code>scripts/setup.sh</code> creates the trust policy (and, with <code>--route</code>, a GitHub event route to the topic) from your enrolled device, and their CI runs the same steps against a stub <code>dba</code>, so it needs no account.</p>
 </section>
 
 <section id="leaks">
 <h2>Leaked keys</h2>
+<p class="notice warn" data-until="github_secret_scanning"><strong>Not turned on yet.</strong> GitHub does not send devicebasedauth.org the keys it finds, so none is revoked for you. If a key of yours leaks, revoke it yourself on the site it belongs to: for devicebasedauth.org, on the dashboard's <a href="/app.html#keys">API keys</a> page. What follows is how it works once it is on.</p>
 <p>devicebasedauth.org is a GitHub secret scanning partner endpoint for all four sites. When GitHub finds a key in a public repository or gist, DBA checks GitHub's signature. DBA revokes its own keys (<code>dbak_</code>, <code>dbae_</code>, <code>dbag_</code>) and records a <code>key.leaked</code> audit event with the URL where the key was found. It forwards keys for the other sites in signed notices: Hashbin revokes <code>hbk_</code> and <code>hba_</code> keys, Cronly revokes <code>crk_</code> keys and <code>tk_</code> trigger tokens, and Subetha revokes <code>se_</code> tokens. Each site tells the key's owner. You pay nothing for this. GitHub only receives a label for each key (real or not). The notice format is <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/leaked-keys.md">spec/leaked-keys.md</a>.</p>
 </section>
 

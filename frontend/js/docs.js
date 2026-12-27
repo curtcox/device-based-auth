@@ -1,5 +1,6 @@
-/** Docs page: a copy button on every code block, and the docs kit (search, link previews, runner). */
+/** Docs page: a copy button on every code block, and the docs kit (search, link previews, runner). Notes of features that are on are hidden. */
 import { copyButton } from './html.js';
+import { hideNotesOfWhatIsOn } from './not-yet.js';
 import { enhance } from '/docs-kit/enhance.js';
 
 for (const pre of document.querySelectorAll('.docs-body pre, .docs-kit pre:not(.docs-output)')) {
@@ -8,6 +9,7 @@ for (const pre of document.querySelectorAll('.docs-body pre, .docs-kit pre:not(.
   pre.before(button);
 }
 enhance();
+hideNotesOfWhatIsOn();
 
 /**
  * A long reference list is split into parts (errors.html, errors-2.html, …), and which part an

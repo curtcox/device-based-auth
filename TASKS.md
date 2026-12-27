@@ -338,38 +338,6 @@ the detail.
     Self-serve now: docs/ops/vendor-settings.md, Turning on Link Claude.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops
     Selected partners only: same page, Link ChatGPT.
-- [ ] Shown on the pages but not working, or missing: found by reading every page against the server ^ui-gaps needs:js,tests,docs
-  Owner request 2026-12-27: build what the pages show and the service does not do yet, before new features. Production's flags and settings were compared with each page that day
-  - [x] Offer email recovery and a security address only where the server sends email ^ui-email who:claude needs:js,tests done:2026-12-27
-    Production sends none, yet Recover, sign-up, the Account page and a site's consent page offer it, and Recover then says a link is on its way
-    Recover, sign-up, Account, consent page and docs follow security_email; POST /recover via email answers 503 email_unavailable. deployment.md §3a step 6 says what to take out of the docs once SES is on
-  - [x] Show and stop site events when balance sharing is off ^ui-events-stop who:claude needs:js,tests done:2026-12-27
-    They keep running and costing; dashboard-sites.js shows them only while sharing is active
-    frontend/js/dashboard-sites.test.js
-  - [x] Rename a role and change how many devices may hold it ^ui-role-edit who:claude needs:js,tests done:2026-12-27
-    PUT /api/v1/roles/:id takes both; the page speaks of renaming and has no form
-    Name and size form; it sends the members as they are when saved. dashboard-roles.test.js
-  - [x] Name every price on the pricing page ^ui-price-names who:claude needs:js,tests done:2026-12-27
-    37 of 48 rows show an internal name; say which belong to features that are off, and fail a test for a price without a name
-    All 48 named, the landing page keeps to the everyday ones, and those behind flags that are off say Not offered yet. prices.test.js
-  - [x] My circle no longer says Development preview ^ui-circle-text who:claude needs:js,tests done:2026-12-27
-    On in production since 2026-12-17
-    Removed
-  - [x] Download my data on the Account page ^ui-export who:claude needs:js,tests done:2026-12-27
-    GET /api/v1/export works for the dashboard; the privacy page says to ask us
-    Reads every page, joins them (spec/account-export.md, As one file) and goes on from a failed page without paying twice. dashboard-export.test.js
-  - [x] Offer every scope an API key may have ^ui-key-scopes who:claude needs:js,tests done:2026-12-27
-    dashboard-api-access.js has a hand-written list of 11; the server decides (KEY_SCOPES)
-    From the service's public catalog; the common 11 first, the rest under More scopes. dashboard-api-access.test.js holds it to KEY_SCOPES
-  - [x] Offer no choice that this server refuses ^ui-off-choices who:claude needs:js,tests done:2026-12-27
-    GitHub, Microsoft and Google site events, gate kinds in a site's policy, the Gmail topic of a Google link, Require ZDR/HIPAA and the grant builder's linked payer
-    publicConfig says model_payers, gmail_routes and gate_kinds; events come from availableEvents. Gate kinds in a site's policy follow with ui-multi-approval
-  - [x] Edit a registered site on the dashboard ^ui-site-edit who:claude needs:js,tests done:2026-12-27
-    PATCH /api/v1/audiences/:name takes the description, catalog and redirect addresses; the page only shows them
-    dashboard-site-record.js: sends only what differs, keeps each action's gates, charges nothing when nothing changed. dashboard-audiences.test.js, dashboard.spec.js
-  - [x] Ask for several approvals in a site's policy from the dashboard ^ui-multi-approval who:claude needs:js,tests done:2026-12-27
-    gates.all, up to three; the page sends owners to the command line
-    dashboard-site-policies.js: up to three separate approvals per action, naming only the gate kinds this server has
 
 ## Several approvers and stronger proof of the person
 

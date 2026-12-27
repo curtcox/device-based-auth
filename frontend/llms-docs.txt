@@ -150,7 +150,9 @@ The model brokers forward a device’s model calls (Claude, OpenAI, Gemini, Azur
 
 The device never holds a vendor key. Each call is checked against the credential's model
 [caveats](dba:concept/caveat) (output tokens, payers, links, tools) and charged a broker fee;
-the vendor bills its own usage unless the operator pays and charges your balance.
+the vendor bills its own usage to you. The payers `linked` and `balance` need their feature turned on
+where you call (`GET /api/v1/providers`, flags `anthropic_linked_billing` and `operator_payers`);
+with `balance`, the operator pays the vendor and charges your balance.
 
 uses: dba:op/post_api_v1_claude_messages, dba:op/post_api_v1_openai_responses
 see also: dba:concept/provider-link, dba:concept/caveat
@@ -484,7 +486,8 @@ an OIDC broker you run (provider `oidc_broker`, for example cloudflare-sts in yo
 account). The broker holds the vendor secret; DBA is one of its OIDC providers. The link's setup
 gives the broker's `config.toml` provider entry and a Cedar policy that admits only the link's
 subject, and the weekly negative probe refuses the link if the broker also accepts another one.
-The operation is `token`: the broker's short-lived token for the profiles named in `scope`.
+The operation is `token`: the broker's short-lived token for the profiles named in `scope`. Such
+links need the flag `oidc_broker_links` turned on (`GET /api/v1/providers`).
 
 uses: dba:op/get_api_v1_links, dba:op/post_api_v1_links, dba:op/post_api_v1_links_id_token
 see also: dba:concept/broker, dba:concept/trust-policy
