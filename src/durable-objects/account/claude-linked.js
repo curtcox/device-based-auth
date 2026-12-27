@@ -1,7 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { scheduleCompaction } from './shared.js';
-import { requireCredentialBudget } from './links.js';
+import { requireCredentialBudget } from './link-tokens.js';
 import {
   LINKED_BILLING_CHECK_INTERVAL_MS, LINKED_BILLING_DISCLOSURE, LINKED_BILLING_STATE_MS,
   checkLinkedBillingConnection, linkedBillingOffered

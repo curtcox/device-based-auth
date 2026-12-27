@@ -1,7 +1,7 @@
 import { randomId } from '../../utils/ids.js';
 import { charge, readBalance, requireFunds, settleBy, money } from '../ledger.js';
 import { localFunds, leaseShort } from '../tally.js';
-import { requireCredentialBudget } from './links.js';
+import { requireCredentialBudget } from './link-tokens.js';
 import { MINUTE, monthOf } from '../../utils/time.js';
 
 /**

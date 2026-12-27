@@ -6,10 +6,11 @@
  *
  * Wave 1 serves the `link` payer only: the account's own provider link (VX2) whose adapter can
  * serve the family (Claude: an Anthropic link, a Google link to Vertex AI or an Azure link to
- * Foundry; OpenAI: an OpenAI link or an Azure link to Azure OpenAI), so the vendor bills the user's own organization and DBA charges only
- * `broker_fee`. The operator-paid `balance` payer is services/broker-operator.js (off until the
- * operator registrations D26, D29, D35); Linked billing (AN7) is not built. Families and routes are data here, so OpenAI and Gemini, and Claude through Foundry or
- * Vertex, are additions to FAMILIES rather than new handlers.
+ * Foundry; OpenAI: an OpenAI link or an Azure link to Azure OpenAI), so the vendor bills the user's
+ * own organization and DBA charges only `broker_fee`. The operator-paid `balance` payer is
+ * services/broker-operator.js (off until the operator registrations D26, D29, D35), and the
+ * `linked` payer (AN7) is services/claude-linked-billing.js. Families and routes are data here, so a
+ * new one is an addition to FAMILIES rather than a new handler.
  */
 import { assert } from '../utils/errors.js';
 import { extractRequestedTools } from './broker-tools.js';
