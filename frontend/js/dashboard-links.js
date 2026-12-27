@@ -112,12 +112,15 @@ function linkActions(link) {
   return h('div', { class: 'stack' }, h('div', { class: 'actions' }, verify, remove), help);
 }
 
+/** The fields of a provider's form that something here uses: mailbox routes need the operator's Google client. */
+const usedFields = spec => spec.fields.filter(([name]) => name !== 'gmail_topic' || state.config.gmail_routes);
+
 function targetFields(provider) {
   const spec = LINK_FORMS[provider];
   return [
     h('fieldset', {}, h('legend', {}, 'What DBA may do with it'),
       spec.kinds.map((kind, i) => checkLabel(h('input', { type: 'checkbox', name: 'kind', value: kind, checked: i === 0 }), h('code', {}, kind), KIND_HELP[`${provider}:${kind}`] || KIND_HELP[kind] || 'Lets the link be used for this kind of vendor call.'))),
-    spec.fields.map(([name, label, required]) => labeled(label, h('input', { name, required: Boolean(required), maxlength: 200, autocomplete: 'off' }), FIELD_HELP[name] || 'A value from your vendor account that the link needs.')),
+    usedFields(spec).map(([name, label, required]) => labeled(label, h('input', { name, required: Boolean(required), maxlength: 200, autocomplete: 'off' }), FIELD_HELP[name] || 'A value from your vendor account that the link needs.')),
     spec.secret ? labeled(`${spec.secret} (sealed; never shown again)`, h('input', { name: 'secret', type: 'password', required: true, maxlength: 200, autocomplete: 'off' }),
       `Your ${spec.label} ${spec.secret.toLowerCase()}. It is sent once and stored encrypted; devicebasedauth.org uses it only to make this link’s calls, and no page shows it again. Calls made with it are billed by the vendor to you.`) : null
   ];
@@ -144,7 +147,7 @@ function createForm() {
     event.preventDefault();
     busy(form, async () => {
       const spec = LINK_FORMS[provider.value];
-      const target = Object.fromEntries(spec.fields.map(([name, , , list]) => [name, list ? field(form, name).split(/[\s,]+/).filter(Boolean) : field(form, name)]).filter(([, v]) => v.length));
+      const target = Object.fromEntries(usedFields(spec).map(([name, , , list]) => [name, list ? field(form, name).split(/[\s,]+/).filter(Boolean) : field(form, name)]).filter(([, v]) => v.length));
       const kinds = [...form.querySelectorAll('input[name="kind"]:checked')].map(i => i.value);
       if (!kinds.length) { reveal(result, notice('error', 'Choose at least one thing DBA may do with this link.')); return; }
       try {

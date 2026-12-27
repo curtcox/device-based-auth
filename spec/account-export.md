@@ -63,6 +63,12 @@ and are absent once they are finished:
 
 Concatenating a section's records across pages gives every record once.
 
+## As one file
+
+**Download my data** on the dashboard's Account page saves all the pages joined into one document
+of the same format: the first page, each paged section with every page's records in order,
+`cost_microdollars` their sum, and `next_cursor` `null`.
+
 ## What it leaves out
 
 - Secrets: API key and token secrets, recovery codes, TOTP seeds and webhook signing keys. The

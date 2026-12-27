@@ -13,20 +13,17 @@ import { oauthClientsSection } from './dashboard-oauth-clients.js';
 /** The only sites an API key may act for, or a connected app may change (nothing for one without a limit). */
 const siteLimits = key => key.audiences ? h('p', { class: 'small' }, key.kind === 'oauth' ? 'May change only ' : 'Works only for ', h('strong', {}, key.audiences.join(', ')), key.audience_limit_microdollars === undefined ? '.' : [', spending at most ', usd(key.audience_limit_microdollars), ' a month on them.']) : null;
 
-/** Account API-key scopes (src/services/first-party.js DBA_SCOPES). */
-const SCOPES = {
-  'account:read': 'Read the account balance and monthly spend.',
-  'transactions:read': 'Read the account ledger and audit trail.',
-  'credentials:read': 'List and read devices, credentials and decisions.',
-  'credentials:issue': 'Issue credentials (paid from the balance).',
-  'credentials:revoke': 'Revoke credentials and devices.',
-  'audiences:read': 'Read registered audiences.',
-  'audiences:write': 'Register and change audiences you own.',
-  'events:issue': 'Get short-lived publishing tokens for consented site events for first-party audiences you own (paid from the balance).',
-  authorize: 'Ask for online authorization decisions for audiences you own (paid from the balance).',
-  'provenance:sign': 'Get signed provenance statements for content you publish.',
-  'models:invoke': 'Call AI models through your provider links (the broker fee is paid from the balance).'
-};
+/** What people make most keys for; the other scopes are under More scopes. */
+const COMMON_SCOPES = ['account:read', 'transactions:read', 'credentials:read', 'credentials:issue', 'credentials:revoke', 'audiences:read', 'audiences:write', 'events:issue', 'authorize', 'provenance:sign', 'models:invoke'];
+/** Actions of devicebasedauth.org that a key cannot hold, or that only a device can use. */
+const NOT_FOR_KEYS = ['session', 'keys:write', 'approvals:answer', 'relay:forward'];
+
+/** The scopes to offer for a key, from this service's own catalog: `{ common, more }`, each `[scope, what it allows]`. */
+function keyScopes({ namespace, catalog }) {
+  const all = new Map(catalog.map(({ action, description }) => [action.slice(namespace.length + 1), description]));
+  return { common: COMMON_SCOPES.filter(scope => all.has(scope)).map(scope => [scope, all.get(scope)]),
+    more: [...all].filter(([scope]) => !COMMON_SCOPES.includes(scope) && !NOT_FOR_KEYS.includes(scope)) };
+}
 
 /** The command for the commonest job people make a key for, from docs/samples/staging-audience.sh. */
 const KEYLESS_ENROLL = `dba enroll --aud devicebasedauth.org --name "Site setup" \\
@@ -96,17 +93,19 @@ export async function issue() {
 
 /** Page #keys: create and revoke account API keys. */
 export async function keys() {
-  const [data, agentKeys, oauthClients] = await Promise.all([api('/api/v1/keys'), agentKeysSection().catch(error => [h('h2', {}, 'Agent keys'), errorBox(error)]),
+  const [data, service, agentKeys, oauthClients] = await Promise.all([api('/api/v1/keys'), api(`/api/v1/audiences/${enc(state.config.audience)}`, { auth: false }), agentKeysSection().catch(error => [h('h2', {}, 'Agent keys'), errorBox(error)]),
     oauthClientsSection().catch(error => [h('h2', {}, 'Registered clients'), errorBox(error)])]);
   const created = h('div', { id: 'new-key' });
   const scopesHelp = h('p', { class: 'hint' }, 'Tick only what the key needs: anyone holding its secret can do all of it for your account. Reads made with an API key cost ', usd(state.config.prices.read), ' each; issuing and decisions cost their usual price.');
+  const { common, more } = keyScopes(service);
+  const boxes = scopes => scopes.map(([scope, text]) =>
+    checkLabel(describe(h('input', { type: 'checkbox', name: 'scope', value: scope, checked: scope === 'credentials:read' }), scopesHelp), h('code', {}, scope), text));
   const form = h('form', { class: 'stack', id: 'key-form' },
     labeled('Name', h('input', { name: 'name', value: 'API key', maxlength: 64, required: true }),
       'A label to tell keys apart, such as the server or script that uses it. It appears in this list and your security notices.'),
     labeled('Only for these sites (optional)', h('input', { name: 'audiences', maxlength: 2000, placeholder: 'example.com', autocapitalize: 'none', spellcheck: 'false' }),
       ['Limits the key to these of your sites, separated by commas: it then works for no other. Such a key can hold only the ', h('code', {}, 'authorize'), ' and ', h('code', {}, 'events:issue'), ' scopes. Left empty, it works for every site you own.']),
-    h('fieldset', {}, h('legend', {}, 'Scopes'), scopesHelp, Object.entries(SCOPES).map(([scope, text]) =>
-      checkLabel(describe(h('input', { type: 'checkbox', name: 'scope', value: scope, checked: scope === 'credentials:read' }), scopesHelp), h('code', {}, scope), text))),
+    h('fieldset', {}, h('legend', {}, 'Scopes'), scopesHelp, boxes(common), h('details', { id: 'more-scopes' }, h('summary', {}, 'More scopes'), boxes(more))),
     withHelp(h('button', { type: 'submit' }, 'Create key'),
       'Makes the key and shows its secret once; only a digest is kept, so copy it then. Free. It needs a recent sign-in and is announced in your security notices.'));
   form.addEventListener('submit', event => {

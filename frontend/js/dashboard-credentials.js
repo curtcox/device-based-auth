@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { appGroups, appBudgetPanel } from './dashboard-apps.js';
 import { currentDevice } from './auth.js';
 import { h, replace, date, relative, duration, jsonBlock, copyButton, badge, notice, table, dl, field, describeKey } from './html.js';
+import { download, stamp } from './download.js';
 import { inspectCredential, evaluateGrants } from '/lib/verify/index.js';
 import { credentialsCsv, credentialsJson } from './export.js';
 import { state, enc, flash, confirmButton, render, flashError } from './dashboard.js';
@@ -40,16 +41,7 @@ async function allCredentials(query) {
   return items;
 }
 
-/** Save text as a file in the browser's downloads. */
-function download(name, type, text) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = h('a', { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function exportButtons(query) {
-  const stamp = () => new Date().toISOString().slice(0, 10);
   const run = format => async event => {
     const button = event.currentTarget; button.disabled = true;
     try {

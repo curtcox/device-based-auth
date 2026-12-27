@@ -355,15 +355,18 @@ the detail.
   - [x] My circle no longer says Development preview ^ui-circle-text who:claude needs:js,tests done:2026-12-27
     On in production since 2026-12-17
     Removed
-  - [/] Download my data on the Account page ^ui-export who:claude needs:js,tests
+  - [x] Download my data on the Account page ^ui-export who:claude needs:js,tests done:2026-12-27
     GET /api/v1/export works for the dashboard; the privacy page says to ask us
-  - [/] Offer every scope an API key may have ^ui-key-scopes who:claude needs:js,tests
+    Reads every page, joins them (spec/account-export.md, As one file) and goes on from a failed page without paying twice. dashboard-export.test.js
+  - [x] Offer every scope an API key may have ^ui-key-scopes who:claude needs:js,tests done:2026-12-27
     dashboard-api-access.js has a hand-written list of 11; the server decides (KEY_SCOPES)
-  - [/] Offer no choice that this server refuses ^ui-off-choices who:claude needs:js,tests
+    From the service's public catalog; the common 11 first, the rest under More scopes. dashboard-api-access.test.js holds it to KEY_SCOPES
+  - [x] Offer no choice that this server refuses ^ui-off-choices who:claude needs:js,tests done:2026-12-27
     GitHub, Microsoft and Google site events, gate kinds in a site's policy, the Gmail topic of a Google link, Require ZDR/HIPAA and the grant builder's linked payer
-  - [ ] Edit a registered site on the dashboard ^ui-site-edit who:claude needs:js,tests
+    publicConfig says model_payers, gmail_routes and gate_kinds; events come from availableEvents. Gate kinds in a site's policy follow with ui-multi-approval
+  - [/] Edit a registered site on the dashboard ^ui-site-edit who:claude needs:js,tests
     PATCH /api/v1/audiences/:name takes the description, catalog and redirect addresses; the page only shows them
-  - [ ] Ask for several approvals in a site's policy from the dashboard ^ui-multi-approval who:claude needs:js,tests
+  - [/] Ask for several approvals in a site's policy from the dashboard ^ui-multi-approval who:claude needs:js,tests
     gates.all, up to three; the page sends owners to the command line
 
 ## Several approvers and stronger proof of the person

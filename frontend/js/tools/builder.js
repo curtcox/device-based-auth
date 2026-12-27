@@ -4,6 +4,7 @@
  * Audience catalogs come from the public audience registry and are rendered as text only.
  */
 import { api } from '../api.js';
+import { getConfig } from '../auth.js';
 import { h, $, replace, notice, copyButton, pretty } from '../html.js';
 import { validateGrant, describeGrant, DAYS, generateKeyPair, signJws } from '/lib/verify/index.js';
 import { timeZones, localZone, zonedToEpoch, listOrUndefined, numberOrUndefined, shellQuote } from './common.js';
@@ -275,7 +276,14 @@ async function showCatalog(name) {
   build();
 }
 
+/** The page itself names only `link`, which every server takes; say the others where this one takes them. */
+async function namePayers() {
+  const { model_payers: payers } = await getConfig();
+  if (payers.length > 1) replace($('#payers-help'), 'Who pays for model calls, in order of preference, from ', payers.map((p, i) => [i ? ', ' : '', h('code', {}, p)]), '. Your balance is used only if listed.');
+}
+
 async function init() {
+  namePayers().catch(() => { /* the hint names link, which always works */ });
   replace(form.elements.tz, timeZones().map(z => h('option', { value: z }, z)));
   form.elements.tz.value = localZone();
   $('#windows').append(windowRow());

@@ -71,3 +71,46 @@ it('says so when Anthropic refused, and leaves alone a return this tab did not b
   closePage();
   expect((await returned('code=abcd&state=clb_2', 'clb_1')).sent).toEqual([]);
 });
+
+const FLAGS_OFF = { github_app: false, microsoft_operator_app: false, google_operator_client: false, google_chat_app: false, anthropic_linked_billing: false };
+const eventTypes = async () => (await call(env, 'GET', '/api/v1/joined/events', { auth: 'ann' })).body.available['devicebasedauth.org'].filter(type => type.endsWith('.event'));
+
+it('offers a vendor’s own events only where they arrive, and keeps one already chosen', async () => {
+  await setFunds(env, 'ann', 5_000_000);
+  learning({ ...FLAGS_OFF, github_app: true, google_chat_app: true });
+  expect(await eventTypes()).toEqual(['github.event', 'google.event']);
+  await call(env, 'POST', '/api/v1/joined', { auth: 'ann', body: { sites: ['subetha.us'] } });
+  await call(env, 'GET', '/api/v1/joined', { auth: 'ann' });
+  expect((await call(env, 'POST', '/api/v1/joined/events', { auth: 'ann', body: { topic: 't_abcdefghijklmnopqrstuvwxyz', sources: { 'devicebasedauth.org': ['github.event'] }, budget_microdollars_per_month: 1_000_000 } })).status).toBe(200);
+  learning(FLAGS_OFF);
+  expect(await eventTypes()).toEqual(['github.event']);
+});
+
+it('asks about Claude Linked billing only where it is offered or was refused before', async () => {
+  learning(FLAGS_OFF);
+  await openDashboard(env, 'ann', '#account');
+  await appears('#settings-form');
+  expect(shown('#settings-form [name="require_zdr"]')).toBeNull();
+  press(named('Save limits'));
+  await vi.waitFor(() => expect(shown('#view').textContent).toContain('Saved.'));
+  closePage();
+  await call(env, 'PATCH', '/api/v1/account/settings', { auth: 'ann', body: { require_zdr: true } });
+  await openDashboard(env, 'ann', '#account');
+  await appears('#settings-form');
+  expect(shown('#settings-form [name="require_zdr"]').checked).toBe(true);
+});
+
+it('asks for a Gmail topic only where mailbox routes exist', async () => {
+  for (const [on, asked] of [[false, false], [true, true]]) {
+    learning({ ...FLAGS_OFF, google_operator_client: on });
+    await openDashboard(env, 'ann', '#links');
+    await appears('#link-form');
+    expect(Boolean(shown('#link-form [name="gmail_topic"]'))).toBe(asked);
+    closePage();
+  }
+});
+
+it('says who can pay for model calls and which gates exist', async () => {
+  learning({ ...FLAGS_OFF, circles: false, google_digital_credentials: false });
+  expect((await call(env, 'GET', '/api/public/config')).body).toMatchObject({ model_payers: ['link'], gate_kinds: ['owner', 'dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify'] });
+});

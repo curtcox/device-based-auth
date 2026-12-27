@@ -9,6 +9,7 @@ import { joinedEndpoint } from './joined-local-origins.js';
 import { verifySiteEvent, SITE_EVENT_MAX_LENGTH, SITE_EVENT_TYPES } from '../../packages/verify/src/site-events.js';
 import { decodeJws } from '../../packages/verify/src/jose.js';
 import { MINUTE, DAY_SECONDS } from '../utils/time.js';
+import { flagEnabled } from '../providers/registry.js';
 
 export const EVENTS_LIFETIME = 30 * DAY_SECONDS;
 const EVENT_TOKEN_SECONDS = 300;
@@ -26,6 +27,15 @@ export const EVENT_SOURCES = Object.freeze({
   'cronly.org': Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed', 'run.finished', 'run.failed']),
   'subetha.us': Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed', 'endpoint.failed'])
 });
+
+/** What a vendor's own events need turned on here: the operator app (or, for Google, the Chat app) that receives them. */
+const VENDOR_EVENT_FLAGS = Object.freeze({ 'github.event': ['github_app'], 'microsoft.event': ['microsoft_operator_app'], 'google.event': ['google_operator_client', 'google_chat_app'] });
+
+/** The event types to choose from: those this server can send, and those already `chosen`, so that they can be taken back. */
+export function availableEvents(env, chosen = {}) {
+  const sent = type => !VENDOR_EVENT_FLAGS[type] || VENDOR_EVENT_FLAGS[type].some(flag => flagEnabled(env, flag));
+  return Object.fromEntries(Object.entries(EVENT_SOURCES).map(([site, types]) => [site, types.filter(type => sent(type) || chosen[site]?.includes(type))]));
+}
 
 // One exact subetha topic (its spec §1.2); "@me/" is resolved by subetha to the linked handle.
 const TOPIC = /^(?:@(?:me|[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?)\/[A-Za-z0-9_-]{1,64}|t_[a-z2-7]{26})$/;

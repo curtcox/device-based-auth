@@ -13,6 +13,7 @@ import { signInSection } from './dashboard-sign-ins.js';
 import { identitiesSection } from './dashboard-identities.js';
 import { issuersSection } from './dashboard-issuers.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint } from './help.js';
+import { exportSection } from './dashboard-export.js';
 import { deviceName } from './device-name.js';
 import { store } from './storage.js';
 import { unb64u } from '/lib/verify/index.js';
@@ -23,24 +24,27 @@ import { unb64u } from '/lib/verify/index.js';
 /** Budget guards (GET/PATCH /api/v1/account/settings). */
 function settingsForm(settings) {
   const cap = settings.max_renewals_per_credential_per_month;
+  // Nothing to refuse where Claude Linked billing is not offered, but a choice already made can be taken back.
+  const zdr = settings.require_zdr || state.config.model_payers.includes('linked')
+    ? checkLabel(h('input', { type: 'checkbox', name: 'require_zdr', checked: Boolean(settings.require_zdr) }), 'Require ZDR/HIPAA (refuse Claude Linked billing; require my own Anthropic workload link)',
+      'Tick it if your Claude calls must stay in your own Anthropic organization: Claude Linked billing, which runs them in devicebasedauth.org\'s organization, is then refused. Turning it off needs a recent sign-in.') : null;
   const form = h('form', { class: 'stack', id: 'settings-form' },
     h('div', { class: 'row' },
       labeled('Credentials issued per day (UTC)', h('input', { name: 'issues', type: 'number', min: 1, max: 100000, step: 1, required: true, value: String(settings.max_issues_per_day) }),
         'The most credentials this account may issue in a day, counted in UTC, from 1 to 100,000. Lower it to limit what a leaked key or session could spend.'),
       labeled('Renewals per credential per month', h('input', { name: 'renewals', type: 'number', min: 1, max: 100000, step: 1, value: cap === null ? '' : String(cap) }),
         'The most times one credential may renew in a month. Empty for no cap.')),
-    checkLabel(h('input', { type: 'checkbox', name: 'require_zdr', checked: Boolean(settings.require_zdr) }), 'Require ZDR/HIPAA (refuse Claude Linked billing; require my own Anthropic workload link)',
-      'Tick it if your Claude calls must stay in your own Anthropic organization: Claude Linked billing, which runs them in devicebasedauth.org\'s organization, is then refused. Turning it off needs a recent sign-in.'),
+    zdr,
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Save limits'),
-      'Saves all three. Lowering a limit works at once; raising or removing one needs a recent sign-in and sends a security notice.')));
+      'Saves everything in this form. Lowering a limit works at once; raising or removing one needs a recent sign-in and sends a security notice.')));
   const out = h('div', {});
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
       const renewals = field(form, 'renewals');
-      const require_zdr = Boolean(form.querySelector('input[name="require_zdr"]')?.checked);
+      const strict = form.querySelector('input[name="require_zdr"]');
       try {
-        await api('/api/v1/account/settings', { method: 'PATCH', body: { max_issues_per_day: Number(field(form, 'issues')), max_renewals_per_credential_per_month: renewals === '' ? null : Number(renewals), require_zdr } });
+        await api('/api/v1/account/settings', { method: 'PATCH', body: { max_issues_per_day: Number(field(form, 'issues')), max_renewals_per_credential_per_month: renewals === '' ? null : Number(renewals), ...(strict ? { require_zdr: strict.checked } : {}) } });
         reveal(out, notice('success', 'Saved.'));
       } catch (error) { reveal(out, errorBox(error)); }
     });
@@ -122,7 +126,7 @@ export async function accountView() {
   return [
     h('h1', {}, 'Account'),
     pageIntro({
-      what: 'Your balance and this month\'s spending, adding credit, spending limits, security notices and emails, linked accounts, and the ways back in if you lose your devices.',
+      what: 'Your balance and this month\'s spending, adding credit, spending limits, security notices and emails, linked accounts, the ways back in if you lose your devices, and a copy of your data.',
       why: 'Come here to top up, to cap what a misbehaving key or device could spend, to choose how you hear about changes to your account, and to make sure you cannot be locked out.',
       more: [
         'Amounts are in micro-dollars (µ$): a million make a dollar. Issuing, renewing and checking credentials draw on your balance; revoking is free.',
@@ -155,7 +159,8 @@ export async function accountView() {
     h('h2', {}, 'Sign in with this browser'),
     device
       ? h('p', {}, 'This browser is signed in with its own device credential ', h('a', { href: `#credential/${enc(device.payload.cid)}` }, device.payload.cid), '. Every request is signed with a key that never leaves this browser. Signing out revokes it.')
-      : h('p', {}, 'Make this browser a device: it gets a non-extractable key and a credential for devicebasedauth.org with ', h('code', {}, 'dba:session'), `. After that, the dashboard signs each request with that key instead of your sign-in session, and revoking the credential signs this browser out everywhere. Costs ${money(state.config.prices.issue)}.`)
+      : h('p', {}, 'Make this browser a device: it gets a non-extractable key and a credential for devicebasedauth.org with ', h('code', {}, 'dba:session'), `. After that, the dashboard signs each request with that key instead of your sign-in session, and revoking the credential signs this browser out everywhere. Costs ${money(state.config.prices.issue)}.`),
+    h('h2', { id: 'export' }, 'Your data'), exportSection()
   ];
 }
 
