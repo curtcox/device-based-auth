@@ -2,7 +2,7 @@
  * Anthropic links (task B13 AN6, todo/anthropic_integration.md §9): a federation issuer and an
  * exact-subject rule in the user's Claude Console organization. The exchange is the RFC 7523
  * jwt-bearer grant of platform.claude.com/docs/en/manage-claude/wif-reference (read 2026-12-27):
- * JSON, naming the rule to evaluate. Behind the `anthropic_wif` flag until its live check.
+ * JSON, naming the rule to evaluate. The `anthropic_wif` flag turns it off.
  *
  * The rule must name the link's subject, so it can only be written once the link exists: the link
  * is made without `federation_rule_id`, which its first Verify then takes (`finishTarget`).

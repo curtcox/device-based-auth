@@ -3,7 +3,7 @@
  * auth.openai.com with an identity provider and service account the user sets up in the dashboard.
  * The exchange is the one OpenAI's own SDK makes (openai 7.82.1, auth/workload-identity-auth): JSON,
  * not a form. RS256, the algorithm every OpenID Connect verifier must take: OpenAI does not say which
- * others it does. Behind the `openai_wif` flag until its live check.
+ * others it does. The `openai_wif` flag turns it off.
  */
 import { assert } from '../../utils/errors.js';
 import { postJson, vendorJson, lifetimeOf, TOKEN_EXCHANGE, JWT_TOKEN_TYPE } from './http.js';

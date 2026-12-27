@@ -180,7 +180,8 @@ now.
 
 ### 2.3 Anthropic and OpenAI workload links (VX2; AN6, OA6)
 
-- **Needs:** admin of an organization at the vendor, then the `anthropic_wif` or `openai_wif` flag.
+- **Needs:** admin of an organization at the vendor. The links are on in production since 2026-12-27
+  (`anthropic_wif`, `openai_wif`).
 - **Do (Anthropic):** create the link with the organization id; in the Claude Console's workload
   identity page choose Connect workload, Custom OIDC, and enter what the link's card shows; put the
   rule's id (`fdrl_…`) in the card and press Save and verify.

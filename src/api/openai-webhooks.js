@@ -5,7 +5,7 @@
  * the returned Standard Webhooks signing secret (`whsec_…`) straight to SubEtha write-only and
  * never returns it in the HTTP response; otherwise it returns the secret once with `no-store`.
  *
- * Gated behind `openai_wif` (custom issuers need OpenAI support, D29).
+ * Off where `openai_wif` is.
  */
 import { assert, readJson, isObject } from '../utils/errors.js';
 import { price } from '../utils/pricing.js';

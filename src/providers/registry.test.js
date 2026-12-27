@@ -24,9 +24,9 @@ describe('provider registry (VX1)', () => {
   it('flags take defaults and overrides', () => {
     expect(flagEnabled({ ENVIRONMENT: 'production' }, 'd37_prices')).toBe(true);
     expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"d37_prices":false}' }, 'd37_prices')).toBe(false);
-    expect(flagEnabled({ ENVIRONMENT: 'production' }, 'anthropic_wif')).toBe(false);
-    expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"anthropic_wif":true}' }, 'anthropic_wif')).toBe(true);
-    expect(flagEnabled({ ENVIRONMENT: 'local', PROVIDER_FLAGS: 'not json' }, 'anthropic_wif')).toBe(true); // its local default
+    expect(flagEnabled({ ENVIRONMENT: 'production' }, 'twilio_links')).toBe(false);
+    expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"twilio_links":true}' }, 'twilio_links')).toBe(true);
+    expect(flagEnabled({ ENVIRONMENT: 'local', PROVIDER_FLAGS: 'not json' }, 'twilio_links')).toBe(true); // its local default
     expect(() => flagEnabled({}, 'nope')).toThrow(/unknown flag/);
   });
   it('parses resources by immutable id', () => {

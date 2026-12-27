@@ -339,8 +339,8 @@ describe('provider links', () => {
     const link = (await create(google)).body;
     expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice', body: { target: { project_id: 'other' } } })).body.code).toBe('invalid_link');
     const offered = async () => (await call({ ...env, ENVIRONMENT: 'production' }, 'GET', '/api/public/config')).body;
-    expect(await offered()).toMatchObject({ link_providers: ['google', 'microsoft'], directory_syncs: [], github_app: false });
-    env.PROVIDER_FLAGS = '{"anthropic_wif":true,"twilio_links":true,"google_directory":true,"github_app":true}';
+    expect(await offered()).toMatchObject({ link_providers: ['google', 'microsoft', 'anthropic', 'openai'], directory_syncs: [], github_app: false });
+    env.PROVIDER_FLAGS = '{"openai_wif":false,"twilio_links":true,"google_directory":true,"github_app":true}';
     expect(await offered()).toMatchObject({ link_providers: ['google', 'microsoft', 'anthropic', 'twilio'], directory_syncs: ['google'], github_app: true });
   });
 

@@ -131,7 +131,8 @@ key means: rotate at once (put new keys first, **remove** the leaked ones rather
 them) and tell link owners to check their vendor audit logs.
 
 `DBA_PROVIDER_FLAGS` turns vendor features in the registry (VX1) on or off, for example
-`{"anthropic_wif":true}` after its live check. The D37 family prices were settled on 2026-12-01, so
+`{"twilio_links":true}` after its live check. Anthropic and OpenAI links are on since 2026-12-27
+(`{"anthropic_wif":false,"openai_wif":false}` turns them off). The D37 family prices were settled on 2026-12-01, so
 the routes they price are on; `{"d37_prices":false}` takes all of them off at once (503
 `prices_pending`). `{"group_gates":false}` turns group gates
 off (on since the `group_invite` price was approved). The current state of every flag is public
