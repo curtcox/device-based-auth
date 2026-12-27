@@ -109,6 +109,21 @@ describe('a new device reads a signed-in one', () => {
     await appears('#pair-joined');
   });
 
+  it('goes on after a look that never ends', async () => {
+    const answer = { now: new Promise(() => {}) };
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { server } = await start(`#join-${CODE}`, { answers: waits(answer) });
+    await appears('#pair-join');
+    press('#pair-join');
+    await appears('#pair-number');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(server.sent(at('/wait'))).toHaveLength(1);
+    answer.now = { status: 'approved', credential: 'c' };
+    await vi.advanceTimersByTimeAsync(17_000);
+    await appears('#pair-joined');
+    expect(warned).toHaveBeenCalledOnce();
+  });
+
   it('can show a code instead when the one read is no good', async () => {
     const { text } = await start(`#join-${CODE}`, { answers: { [at('/join')]: refuse(404, 'unknown_code') } });
     await appears('#pair-join');

@@ -8,6 +8,9 @@ import { cameraView, readPairing } from './pair-scan.js';
 /** Codes replaced by themselves before the page waits for a press, so a forgotten tab stops asking. */
 const FRESH_CODES = 5;
 
+/** A look at a pairing is given up after this long: a phone that changes network can leave one without an end. */
+export const LOOK_TIMEOUT_MS = 15_000;
+
 /** Run `step` every `ms` while `box` is on the page, until it says it is done. */
 export function repeat(box, ms, step) {
   let stopped = false;

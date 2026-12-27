@@ -3,13 +3,14 @@ import { api } from './api.js';
 import { h, replace, notice, dl } from './html.js';
 import { buttonHelp, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
-import { codeView } from './pair-code.js';
+import { codeView, LOOK_TIMEOUT_MS } from './pair-code.js';
 import { nearbyDevices } from './pair-nearby.js';
 import { distinctName } from './device-name.js';
 import { confirmWithPasskey, passkeyHere } from './passkey.js';
 import { watchReadiness, confirmationStep, confirmedText } from './readiness.js';
 
-const call = (path, body) => api(`/api/v1/pairings${path}`, { method: 'POST', body });
+const call = (path, body, options) => api(`/api/v1/pairings${path}`, { method: 'POST', body, ...options });
+const look = code => call('/status', { code }, { timeoutMs: LOOK_TIMEOUT_MS });
 
 /** What to call the new device: its own name, numbered when a device in use here has it already. */
 async function suggestedName(name) {
@@ -39,7 +40,7 @@ export function addDevice(box, { code, onAdded } = {}) {
   const start = () => codeView(box, {
     open: () => call('/offer', {}),
     look: async opened => {
-      const state = await call('/status', { code: opened.code });
+      const state = await look(opened.code);
       if (state.status === 'read') decide(opened.code);
       nearby.show(state.nearby ?? []);
       return state.status;
@@ -62,7 +63,7 @@ export function addDevice(box, { code, onAdded } = {}) {
     let drawn = false; let passkey = false;
     const watch = watchReadiness(steps, {
       load: async () => {
-        const state = await call('/status', { code: read });
+        const state = await look(read);
         if (state.status !== 'read') { watch.stop(); replace(box, notice('warn', `This request is ${state.status === 'expired' ? 'over: nobody approved it in time' : `already ${state.status}`}.`), again('Add a device')); }
         else if (!drawn) { drawn = true; name.value = await suggestedName(state.device?.name); replace(facts, review(state, name)); }
         passkey = !state.ready && passkeyHere(state.confirmation);
