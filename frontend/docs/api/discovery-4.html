@@ -18,7 +18,115 @@
 <h1>Discovery, keys and status (4 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <a href="discovery-3.html">3</a> <strong>4</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_audience_delegates_name_accept"><code>POST /api/v1/audience-delegates/{name}/accept</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#get_api_v1_audience_delegates"><code>GET /api/v1/audience-delegates</code></a></li><li><a href="#post_api_v1_audience_delegates_name"><code>POST /api/v1/audience-delegates/{name}</code></a></li><li><a href="#delete_api_v1_audience_delegates_name"><code>DELETE /api/v1/audience-delegates/{name}</code></a></li><li><a href="#post_api_v1_audience_delegates_name_accept"><code>POST /api/v1/audience-delegates/{name}/accept</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_audience_takeovers" data-op="dba:op/get_api_v1_audience_takeovers">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audience-takeovers</code></h2>
+<p>Requests to take over a site: those this account made and those made for its sites. state is waiting, ready (the wait is over), refused, withdrawn or expired.</p>
+<p>Requires scope <code>audiences:read</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:read (API key), a session, or a device credential with dba:audiences:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audience_takeovers</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audience-takeovers">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_audience_takeovers_name" data-op="dba:op/get_api_v1_audience_takeovers_name">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audience-takeovers/{name}</code></h2>
+<p>One request to take over a site, by hostname, as the account that asked or the one that owns the site.</p>
+<p>Requires scope <code>audiences:read</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:read (API key), a session, or a device credential with dba:audiences:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audience_takeovers_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audience-takeovers/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audience_takeovers_name" data-op="dba:op/post_api_v1_audience_takeovers_name">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-takeovers/{name}</code></h2>
+<p>Take over a site another account registered, by proving you run its domain. Publish the document from POST /api/v1/audiences/{name}/domain-proof, then call this: its owner is told and may refuse, and you wait 7 days. Then publish a new proof and call again within 7 days, and the site moves to this account with its namespace, catalog and settings. Its webhook, address lists, server keys, listed issuing accounts and redirect URIs on other hosts are removed, and every credential the old owner issued for it is revoked. Answers outcome: unproven (with reason and url), waiting (free while it lasts) or moved. Each proof check charges the read price; asking adds the audience price and three notices, and moving adds the audience price. After a refusal nobody can ask again for 7 days.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#audience">47 µ$</a> (<code>audience</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_audience_takeovers_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-takeovers/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_audience_takeovers_name" data-op="dba:op/delete_api_v1_audience_takeovers_name">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/audience-takeovers/{name}</code></h2>
+<p>End a request to take over a site: its owner refuses it, or the account that asked withdraws it. Free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_audience_takeovers_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/audience-takeovers/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audience_takeovers_name_allow" data-op="dba:op/post_api_v1_audience_takeovers_name_allow">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-takeovers/{name}/allow</code></h2>
+<p>Hand your site over to the account that asked, without the rest of the wait. Needs a recent sign-in; a device asks with a change request (kind audience_handover). The other account still proves the domain once more. Free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_audience_takeovers_name_allow</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-takeovers/{name}/allow">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_audience_delegates" data-op="dba:op/get_api_v1_audience_delegates">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audience-delegates</code></h2>
+<p>Accounts named to act for a site: for the sites this account owns, and the sites it was asked to act for. state is asked, waiting (accepted; it may act from since), active, or how it ended: declined, withdrawn, stopped or expired.</p>
+<p>Requires scope <code>audiences:read</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:read (API key), a session, or a device credential with dba:audiences:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audience_delegates</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audience-delegates">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audience_delegates_name" data-op="dba:op/post_api_v1_audience_delegates_name">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-delegates/{name}</code></h2>
+<p>Name one other account that may act for a site you own: { account }. Once it accepts and 7 days have passed it may ask for its online decisions, bind circles and send its events. That account pays for what it asks, and cannot change the site&#39;s settings. Both accounts are told at each step. Needs a recent sign-in; a device asks with a change request (kind audience_delegate). Charges the audience price and 8 notices; asking again while it waits for an answer is free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#audience">47 µ$</a> (<code>audience</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_audience_delegates_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audience-delegates/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_audience_delegates_name" data-op="dba:op/delete_api_v1_audience_delegates_name">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/audience-delegates/{name}</code></h2>
+<p>End it at once, as the owner or as the account named: decline, withdraw or stop. The next request that account makes for the site is refused; an event token it already holds lasts its five minutes. Free.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_audience_delegates_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/audience-delegates/{name}">Try it</a></p>
+</section>
 <section class="docs-op" id="post_api_v1_audience_delegates_name_accept" data-op="dba:op/post_api_v1_audience_delegates_name_accept">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audience-delegates/{name}/accept</code></h2>
 <p>Accept to act for a site whose owner asked this account. It starts 7 days later, and this account pays for the decisions and events it asks for. Needs a recent sign-in; a device asks with a change request (kind audience_delegate_accept). Free.</p>

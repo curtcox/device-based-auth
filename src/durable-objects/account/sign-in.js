@@ -9,6 +9,7 @@ import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { ACR, FACTOR_KINDS, gateActive, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims, signInGateLists } from '../gates.js';
+import { canMeet } from '../circle-people.js';
 import { answerRequest, findRequest, gateSignature, howPassed, requestKey } from '../gate-requests.js';
 import { askGates, newAsking, openAsk, sendAsked, waitingFor } from './gate-asking.js';
 import { dashboardState } from './shared.js';
@@ -396,6 +397,10 @@ async function requireUsableGates(tx, current, merged) {
   // and keeping it is no reason to refuse an unrelated change (it still approves nothing).
   const before = new Set(signInGateLists(current).flatMap(([, entries]) => entries.flatMap(e => e.any)));
   for (const id of new Set(named)) assert(before.has(id) || gateActive(gates.get(id)), 'unknown_gate', `Gate ${id} does not exist or is not set up yet`, 400);
+  for (const [id, gate] of gates) {
+    if (before.has(id) || !gate.owner_votes) continue;
+    assert(canMeet(gate, gate.members.filter(m => m.approval_announced !== false), true), 'circle_not_ready', `Your own vote does not count for a sign-in, and the others in circle ${id} cannot meet its rule alone`, 409);
+  }
   // A group gate in the dashboard's own gate would lock the owner out when the team is away
   // (todo/group_gate.md decision 6).
   assert(!merged.dashboard?.some(e => e.any.some(id => gates.get(id)?.kind === 'group')), 'invalid_gates', 'A group gate cannot guard your own dashboard sign-in', 400);

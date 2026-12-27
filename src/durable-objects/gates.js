@@ -19,6 +19,7 @@ import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify
 import { flagEnabled } from '../providers/registry.js';
 import { cleanDigitalCredentialGate } from '../services/digital-credentials.js';
 import { applyDueCircleChange } from './circle-policy.js';
+import { canMeet } from './circle-people.js';
 import { cleanCircleInput, visibleCircle, newCircle } from './circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 
@@ -209,7 +210,7 @@ export async function activateGate(tx, id, body, now, { env, account }) {
   assert(gate, 'not_found', 'Gate not found', 404);
   assert(gate.state === 'pending', 'gate_active', 'This gate is already set up', 409);
   if (gate.kind === 'circle') {
-    assert(gate.members.filter(m => m.sharing && m.approve_after <= now).length >= gate.n, 'circle_not_ready', 'Enough chosen people must accept before activation', 409);
+    assert(canMeet(gate, gate.members.filter(m => m.sharing && m.approve_after <= now)), 'circle_not_ready', 'Enough chosen people must accept before activation', 409);
     gate.state = 'active'; gate.activated_at = now;
     await tx.put(gateKey(id), gate); return gate;
   }

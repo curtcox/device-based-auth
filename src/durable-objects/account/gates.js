@@ -4,6 +4,7 @@ import { price } from '../../utils/pricing.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { noticeText } from '../../services/push.js';
 import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateKey, loadGates, signInGateLists, visibleGate } from '../gates.js';
+import { ownerVoteView } from '../circle-owner-vote.js';
 import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, liveRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
 
@@ -91,7 +92,7 @@ export class AccountGates {
    * owner's browsers (factor gates with a link to the approval page); dba-device gates poll.
    */
   async announceGateRequest(req, now, account) {
-    const pushed = req.entries.filter(e => e.gates.some(g => g.state === 'sent' && (g.id === 'owner' || FACTOR_KINDS.includes(g.kind))));
+    const pushed = req.entries.filter(e => e.gates.some(g => g.state === 'sent' && (g.id === 'owner' || FACTOR_KINDS.includes(g.kind) || g.owner_votes)));
     if (req.unpaid || !pushed.length) return;
     const wait = Math.max(...pushed.map(e => e.timeout_s));
     const minutes = Math.round(wait / 60);
@@ -248,7 +249,13 @@ export class AccountGates {
     if (gates) return { items: live.filter(req => req.entries.some(e => e.gates.some(g => gates.has(g.id)))).map(req => withAnswerAs(visibleRequest(req, now), gates)) };
     // The owner's dashboard links each waiting request that a code or security key answers to its
     // approval page (the owner's session cannot stand in for the factor, plan §4.3).
-    return { items: await Promise.all(live.map(async req => ({ ...visibleRequest(req, now), ...(account && !req.outcome && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) }))) };
+    return { items: await Promise.all(live.map(async req => ({ ...await this.ownersView(this.storage, req, now), ...(account && !req.outcome && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) }))) };
+  }
+
+  /** A request as its account's owner sees it: with what their own vote is signed over, where it counts. */
+  async ownersView(storage, req, now) {
+    const factors = await ownerVoteView(storage, req, this.env);
+    return { ...visibleRequest(req, now), ...(factors ? { factors } : {}) };
   }
 
   async op_get_gate_request({ id, device_id }, now) {
@@ -256,12 +263,10 @@ export class AccountGates {
     const found = await this.tx(async tx => {
       byTimeout.length = 0;
       const req = await liveRequest(tx, id, now);
-      let mine = null;
-      if (device_id) {
-        const ids = req.entries.flatMap(e => e.gates.map(g => g.id)).filter(g => g !== 'owner');
-        mine = new Set([...(await loadGates(tx, ids)).values()].filter(g => g.kind === 'dba-device' && g.device_id === device_id).map(g => g.id));
-        assert(mine.size || req.device_id === device_id, 'not_found', 'Gate request not found or expired', 404);
-      }
+      if (!device_id) return this.ownersView(tx, await this.refreshed(tx, req, now, byTimeout), now);
+      const ids = req.entries.flatMap(e => e.gates.map(g => g.id)).filter(g => g !== 'owner');
+      const mine = new Set([...(await loadGates(tx, ids)).values()].filter(g => g.kind === 'dba-device' && g.device_id === device_id).map(g => g.id));
+      assert(mine.size || req.device_id === device_id, 'not_found', 'Gate request not found or expired', 404);
       return withAnswerAs(visibleRequest(await this.refreshed(tx, req, now, byTimeout), now), mine);
     });
     this.announceTimeouts(byTimeout, now);

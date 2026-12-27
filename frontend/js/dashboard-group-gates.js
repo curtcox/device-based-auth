@@ -14,7 +14,7 @@ const PROVIDERS = { github: 'GitHub', entra: 'Microsoft Entra', google: 'Google'
 const who = a => `${{ github: 'GitHub', microsoft: 'Microsoft', google: 'Google' }[a?.provider] ?? a?.provider} ${a?.display?.login ?? a?.display?.upn ?? a?.display?.email ?? a?.subject}`;
 
 /** What a request needs, before you answer it. */
-const ruleOf = i => `${i.n}${i.of ? ` of the ${i.of} asked` : ''} must approve; ${i.on_deny === 'vote' ? 'votes are counted' : 'one refusal stops it'}`;
+const ruleOf = i => `${i.n}${i.of ? ` of the ${i.of} asked` : ''} must approve${i.owner_votes ? ' (the one who asks can be one of them)' : ''}${i.min_people ? `, at least ${i.min_people} of them people` : ''}; ${i.on_deny === 'vote' ? 'votes are counted' : 'one refusal stops it'}`;
 
 /** The Group invites section: listed, answered (with the number for sign-ins), muted; on or off. */
 export function groupInvitesSection(current) {

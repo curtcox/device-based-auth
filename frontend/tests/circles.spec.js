@@ -51,7 +51,7 @@ test('separate people explicitly join, then see announced removal and immediate 
   await fund(request, owner); await fund(request, helper);
   await signIn(page, owner); await page.getByRole('link', { name: 'My circle', exact: true }).click();
   await page.locator('#circle-create').getByLabel('Circle name').fill('My family <img src=x onerror=alert(1)>');
-  await page.locator('#circle-create').getByLabel('People who must approve').fill('1');
+  await page.locator('#circle-create').getByLabel('Approvals needed').fill('1');
   await page.getByRole('button', { name: 'Create circle', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'My family <img src=x onerror=alert(1)>', exact: true })).toBeVisible();
   await expect(page.locator('#owned-circle img')).toHaveCount(0);

@@ -1,9 +1,10 @@
 /**
  * Counted votes (^mp-votes): in a circle whose `on_deny` is "vote", a refusal is one vote against
- * and not a veto. The entry is refused once `n` approvals can no longer be reached. The voters are
+ * and not a veto. The entry is refused once its rule (`n`, `min_people`) can no longer be met. The voters are
  * the members who were asked, may approve and still share; the request keeps who voted how.
  */
 import { mayApprove } from './circle-gates.js';
+import { approvalsMeet, canStillMeet } from './circle-people.js';
 import { assert } from '../utils/errors.js';
 
 /** Does this gate of a request count votes? Set when the request opens: a change of rule ends the request. */
@@ -20,10 +21,13 @@ export function castVote(slot, member, decision) {
   slot.refusals.push(member);
 }
 
-/** How many of those asked have not voted and still can. */
+/** Who has not voted and still can: members who were asked, and the owner (0 or 1) where theirs is a vote. */
 function undecided(slot, gate, now) {
-  return slot.invites.invitees.filter(i => !voted(slot.approvals, i.identity) && !voted(slot.refusals, i.identity) &&
-    gate.members.some(m => m.account === i.account && mayApprove(m, now))).length;
+  const cast = [...slot.approvals, ...slot.refusals];
+  return {
+    members: gate.members.filter(m => mayApprove(m, now) && slot.invites.invitees.some(i => i.account === m.account && !voted(cast, i.identity))),
+    owner: slot.owner_votes && !cast.some(m => m.owner) ? 1 : 0
+  };
 }
 
 /**
@@ -31,8 +35,11 @@ function undecided(slot, gate, now) {
  * possible. Where nobody refused but too few can be reached, another gate of the entry may still answer.
  */
 function verdict(slot, gate, { now, others, publicMember }) {
-  if (slot.approvals.length >= gate.n) return { gate: slot.id, decision: 'allow', at: slot.approvals[gate.n - 1].at, by: 'member', approvers: slot.approvals.map(publicMember) };
-  if (slot.approvals.length + undecided(slot, gate, now) >= gate.n || (!slot.refusals.length && others)) return null;
+  if (approvalsMeet(gate, slot.approvals)) {
+    const last = slot.approvals.findIndex((_, i) => approvalsMeet(gate, slot.approvals.slice(0, i + 1)));
+    return { gate: slot.id, decision: 'allow', at: slot.approvals[last].at, by: 'member', approvers: slot.approvals.map(publicMember) };
+  }
+  if (canStillMeet(gate, slot.approvals, undecided(slot, gate, now)) || (!slot.refusals.length && others)) return null;
   return { gate: slot.id, decision: 'deny', at: now, by: 'votes', refusals: slot.refusals.map(publicMember) };
 }
 

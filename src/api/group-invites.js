@@ -9,7 +9,8 @@ import { rosterName } from '../services/rosters.js';
  * invites on or off; POST …/:id/mute mutes the account that sent an invite; DELETE
  * …/mutes/:id unmutes; POST …/:id/answer { decision, number? } answers (G4). Listing and answering
  * are for the owner or a device holding dba:approvals:answer (CLI `dba approvals`, MCP); settings and
- * mutes for the signed-in owner. API keys never: an approver is a person, not a script.
+ * mutes for the signed-in owner. API keys never: an approver is a person, or in a circle an agent
+ * both sides called one (circle-people.js), and answers with a device's own key.
  */
 export async function groupInvites(route, request, env, auth) {
   const path = new URL(request.url).pathname;

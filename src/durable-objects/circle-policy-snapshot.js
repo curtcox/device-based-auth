@@ -1,6 +1,7 @@
 /** Aggregate policy only. A snapshot never approves an action or discloses a private roster. */
 import { assert } from '../utils/errors.js';
 import { circleChangeKey, projectDueCircleChange } from './circle-policy.js';
+import { kindOf } from './circle-people.js';
 import { CIRCLE_LIMITS, circleSettings, mayApprove } from './circle-gates.js';
 
 const changeSummary = row => row ? { id: row.id, status: row.status, weakening: row.weakening,
@@ -36,6 +37,7 @@ export async function circlePolicySnapshot(tx, id, now) {
     policy_version: gate.policy_version ?? 1, ...circleSettings(gate),
     member_count: members.length, approval_authority_count: approving.length,
     receiving_approver_count: members.filter(m => mayApprove(m, now)).length,
+    receiving_person_count: members.filter(m => mayApprove(m, now) && kindOf(m) === 'person').length,
     // Where refusals are votes, nobody holds a veto.
     receiving_veto_count: circleSettings(gate).on_deny === 'veto' ? members.filter(receiving).length : 0 },
   pending_change: changeSummary(changes.get(gate.pending_change)), pending_notice: changeSummary(changes.get(gate.pending_notice)) };

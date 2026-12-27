@@ -8,13 +8,13 @@ export function circleHelpers(getEnv) {
   const create = (settings = {}) => as('alice', 'POST', '/api/v1/gates', { kind: 'circle', label: 'My chosen people', n: 2, min_wait_s: 60, ...settings });
   const ok = r => { expect(r.status, JSON.stringify(r.body)).toBe(200); return r.body; };
 
-  /** A link for `member`, with the token it carries. */
-  async function invite(gate, member) {
-    const made = ok(await as('alice', 'POST', `/api/v1/circles/${gate}/invitations`, { account: member, label: member }, { 'Idempotency-Key': `${gate}-${member}` }));
+  /** A link for `member` (`kind`: a person or an agent, or not said), with the token it carries. */
+  async function invite(gate, member, kind, operation = `${gate}-${member}`) {
+    const made = ok(await as('alice', 'POST', `/api/v1/circles/${gate}/invitations`, { account: member, label: member, as: kind }, { 'Idempotency-Key': operation }));
     return { ...made, token: decodeURIComponent(new URL(made.join_url).hash.slice('#circle-join/'.length)) };
   }
-  const accept = (token, auth) => as(auth, 'POST', '/api/v1/circle-invitations/accept', { token });
-  const join = async (gate, member) => ok(await accept((await invite(gate, member)).token, member));
+  const accept = (token, auth, kind) => as(auth, 'POST', '/api/v1/circle-invitations/accept', { token, as: kind });
+  const join = async (gate, member, kind) => ok(await accept((await invite(gate, member, kind)).token, member, kind));
   const activate = async gate => ok(await as('alice', 'POST', `/api/v1/gates/${gate}/activate`, {}));
 
   /** A circle of `members`, turned on. */
@@ -33,5 +33,7 @@ export function circleHelpers(getEnv) {
   }
   const inbox = async auth => (await as(auth, 'GET', '/api/v1/group-invites')).body.items;
   const answer = (auth, id, decision) => as(auth, 'POST', `/api/v1/group-invites/${id}/answer`, { decision });
-  return { create, invite, accept, join, activate, ready, circle, propose, inbox, answer };
+  /** `who` answers the newest request that asks them; how the request then stands. */
+  const vote = async (who, decision = 'allow') => (await answer(who, (await inbox(who))[0].id, decision)).body.status;
+  return { create, invite, accept, join, activate, ready, circle, propose, inbox, answer, vote };
 }

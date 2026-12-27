@@ -6,15 +6,15 @@ import { call, setFunds, settle, testEnv } from '../../test-utils/env.js';
 import { circleHelpers } from '../../test-utils/circles.js';
 
 let env;
-const { create, ready, propose } = circleHelpers(() => env);
+const { create, invite, join, ready, circle, propose } = circleHelpers(() => env);
 beforeEach(async () => {
   env = await testEnv();
-  for (const who of ['alice', 'bob', 'carol']) await setFunds(env, who, 5_000_000);
+  for (const who of ['alice', 'bob', 'carol', 'dave']) await setFunds(env, who, 5_000_000);
 });
 afterEach(closePage);
 
-async function open(at = '#circle') {
-  localStorage.setItem('dba-local-user', 'alice');
+async function open(at = '#circle', who = 'alice') {
+  localStorage.setItem('dba-local-user', who);
   const page = openPage({ at: `/app.html${at}`, worker: async (method, path, sent) => { const { status, body } = await call(env, method, path, sent); return Response.json(body, { status }); } });
   await import('./app.js');
   return page;
@@ -44,7 +44,7 @@ it('lists several with their rule and state', async () => {
   await appears('#owned-circles');
   expect([...document.querySelectorAll('#owned-circles a')].map(a => a.textContent)).toEqual(['My chosen people', 'Recovery']);
   const [mine, recovery] = [...document.querySelectorAll('#owned-circles .card')].map(card => card.textContent);
-  expect(mine).toContain('2 people must approve. One refusal stops a request. Minimum wait: 1 minute.'); expect(mine).toContain('Protection is on. 2 people have joined. A change is announced.');
+  expect(mine).toContain('2 approvals are needed. One refusal stops a request. Minimum wait: 1 minute.'); expect(mine).toContain('Protection is on. 2 people have joined. A change is announced.');
   expect(recovery).toContain('Not on yet. 0 people have joined.');
   expect(document.querySelector('#owned-circle')).toBeNull();
 });
@@ -84,4 +84,35 @@ it('counts votes instead of vetoes where the owner chooses so, and asks each hel
   await appears('#circle-pending');
   const [change] = (await env.ACCOUNTS.get('alice').storage.list({ prefix: 'circle-change:' })).values();
   expect(change).toMatchObject({ weakening: true, change: { on_deny: 'vote', n: 2, min_wait_s: 60 } });
+});
+
+it('says what counting your own vote means before announcing it', async () => {
+  const id = await ready(['bob', 'carol'], { n: 2 });
+  await open(`#circle/${id}`);
+  await appears('#circle-policy');
+  shown('#circle-policy [name="owner_votes"]').click();
+  press(named('Review protection change'));
+  await until(() => expect(shown('#circle-review').textContent).toContain('2 approvals are needed. The protected person’s own vote counts.'));
+  expect(shown('#circle-review').textContent).toContain('The others can also reach 2 without you.');
+});
+
+it('shows who is a person and who an agent, and lets a helper from before say which', async () => {
+  const { id } = (await create()).body;
+  await join(id, 'bob'); await join(id, 'carol', 'agent');
+  await open(`#circle/${id}`);
+  await appears('[data-member="bob"]');
+  expect(shown('[data-member="carol"]').textContent).toContain('Counts as a software agent.');
+  expect(shown('[data-member="bob"]').textContent).toContain('Does not count as a person: neither of you has said it is one.');
+  press(named('Say it is a person'));
+  await until(() => expect(shown('[data-member="bob"]').textContent).toContain('It counts as one once they say so too'));
+});
+
+it('joins as what the invitation says', async () => {
+  const { id } = (await create()).body;
+  const { token } = await invite(id, 'dave', 'agent');
+  await open(`#circle-join/${encodeURIComponent(token)}`, 'dave');
+  await appears('#join-as');
+  expect(shown('#join-as').textContent).toContain('You join as a software agent');
+  press(named('Join this circle'));
+  await until(async () => expect((await circle(id)).members).toMatchObject([{ account: 'dave', as: 'agent' }]));
 });

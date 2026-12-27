@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { h, replace, usd, date, relative, copyButton, badge, notice, table } from './html.js';
 import { addGateForms } from './dashboard-gate-forms.js';
 import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
+import { ownerVote, VOTE_HELP } from './dashboard-owner-vote.js';
 import { changesSection } from './dashboard-changes.js';
 import { dashboardNetSection } from './dashboard-net.js';
 import { signInNetSection } from './dashboard-signin-net.js';
@@ -49,8 +50,8 @@ function entryStatus(e, { waiting, waitingForTime }, labels) {
     if (e.by === 'by_timeout_refused') return 'Denied: nobody answered, and the site refuses allows by timeout';
     return allowedOrDenied(e.outcome);
   }
-  const votes = e.gates.find(g => g.on_deny === 'vote' && g.approvals);
-  const count = votes ? ` So far ${votes.approvals.length} for, ${votes.refusals.length} against.` : '';
+  const votes = e.gates.find(g => (g.on_deny === 'vote' || g.owner_votes) && g.approvals);
+  const count = votes ? ` So far ${votes.approvals.length} for${votes.refusals ? `, ${votes.refusals.length} against` : ''}.` : '';
   return waiting ? `${allowedOrDenied(e.on_timeout)} ${relative(Math.floor(Date.now() / 1000) + e.expires_in)} unless answered.${count}` : 'No longer waiting';
 }
 
@@ -62,7 +63,8 @@ export async function approvals(_arg, current) {
   const approveHelp = item('Approve', 'answers yes for you (the built-in owner gate). The request goes ahead once every one of its entries is approved and any mandatory wait is over. Approve only if you recognize the device, the action and the site.');
   const denyHelp = item('Deny', 'refuses it: the device or site is told no, and the same request stays refused until its time runs out. During a mandatory wait it also takes back your approval.');
   const factorHelp = item('Answer with a code or security key', 'opens the request\'s approval page, where you type your authenticator code or touch your security key. This dashboard cannot answer for those gates.');
-  const rowHelp = h('ul', { class: 'button-help' }, approveHelp, denyHelp, factorHelp);
+  const voteHelp = item(...VOTE_HELP);
+  const rowHelp = h('ul', { class: 'button-help' }, approveHelp, denyHelp, factorHelp, voteHelp);
   let labels = new Map();
   const gateName = g => g.id === 'owner' ? 'You (this dashboard)' : `${labels.get(g.id) || g.id} (${GATE_KINDS[g.kind] || g.kind})`;
   const entryCell = (r, e, index) => {
@@ -76,6 +78,7 @@ export async function approvals(_arg, current) {
       (waiting || waitingForTime) && owner ? h('div', { class: 'actions' },
         waiting ? describe(h('button', { type: 'button', class: 'small', onclick: () => decide(r, index, true) }, 'Approve'), approveHelp) : null,
         describe(h('button', { type: 'button', class: 'secondary small', onclick: () => decide(r, index, false) }, 'Deny'), denyHelp)) : null,
+      waiting || waitingForTime ? ownerVote(r, e, index, voteHelp, load) : null,
       waiting && factor && r.approve_url ? describe(h('a', { href: r.approve_url, class: 'button small secondary' }, 'Answer with a code or security key'), factorHelp) : null);
   };
   const load = async () => {
@@ -110,7 +113,7 @@ export async function approvals(_arg, current) {
       why: 'When a device, a site or a sign-in says it is waiting for approval, this is where you see what it asks for and answer it. The list refreshes every 10 seconds.',
       more: [
         'Requests come from grants with require.gates or require.step_up, periodic confirmations of credentials, sign-ins with sign-in gates (to sites and to this dashboard), changes that loosen your sign-in gates, and recoveries of your account onto a new device.',
-        'You answer here only for entries that name you (the built-in owner gate). Authenticator codes and security keys answer on the request\'s approval page; devices, approval services, Duo, Okta Verify and group members answer on their own. If nobody answers in time, an entry allows or denies as its grant or setting says.',
+        'You answer here only for entries that name you (the built-in owner gate). Authenticator codes and security keys answer on the request\'s approval page; devices, approval services, Duo, Okta Verify and group members answer on their own. Where a circle counts your own vote, you give it here with a passkey. If nobody answers in time, an entry allows or denies as its grant or setting says.',
         h('p', {}, `Each gate a request contacts is charged to your balance once, when the request opens (${usd(state.config.prices.gate)} for most gates; see `, h('a', { href: '/pricing.html' }, 'pricing'), '). Read more in ', h('a', { href: '/docs/concepts/gate.html' }, 'Gate'), '.')
       ]
     }),

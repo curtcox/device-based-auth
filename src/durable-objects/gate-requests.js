@@ -16,6 +16,8 @@ import { matchStep } from '../services/totp.js';
 import { verifyAssertion, answerChallenge, rpIdFor, WebAuthnError } from '../services/webauthn.js';
 import { verifyDigitalCredential, digitalCredentialRequest, DigitalCredentialError } from '../services/digital-credentials.js';
 import { mayApprove } from './circle-gates.js';
+import { approvalsMeet, kindOf } from './circle-people.js';
+import { ownerMayVote, votingPasskey } from './circle-owner-vote.js';
 import { castVote, countsVotes, countVotes } from './circle-votes.js';
 import { OWNER_GATE, VENDOR_KINDS, FACTOR_KINDS, gateKey, gateActive, loadGates } from './gates.js';
 import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
@@ -185,7 +187,7 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
       const gate = gates.get(id);
       if (!gateActive(gate)) return { id, kind: gate?.kind ?? null, state: 'deleted' };
       if (gate.kind === 'dba-device' && gate.device_id === cred.device_id) return { id, kind: gate.kind, state: 'self' };
-      return { id, kind: gate.kind, state: delivery(gate), ...(gate.kind === 'circle' ? { policy_version: gate.policy_version ?? 1, ...(gate.on_deny === 'vote' ? { on_deny: 'vote' } : {}) } : {}) };
+      return { id, kind: gate.kind, state: delivery(gate), ...(gate.kind === 'circle' ? { policy_version: gate.policy_version ?? 1, ...(gate.on_deny === 'vote' ? { on_deny: 'vote' } : {}), ...(ownerMayVote(gate, purpose) ? { owner_votes: true, approvals: [], ...(gate.on_deny === 'vote' ? { refusals: [] } : {}) } : {}) } : {}) };
     }),
     answer: null, outcome: null
     });
@@ -211,7 +213,7 @@ export function howPassed(req) {
   return req.entries.map(e => ({
     kind: e.answer ? (e.gates.find(g => g.id === e.answer.gate)?.kind ?? 'owner') : null, by: e.by === 'timeout' ? 'timeout' : 'answer',
     // Who approved a group gate, by immutable vendor id, so a site can audit it (decision 9).
-    ...(e.answer?.approvers ? { approvers: e.answer.approvers.map(a => ({ provider: a.provider, subject: a.subject })) } : {}),
+    ...(e.answer?.approvers ? { approvers: e.answer.approvers.map(a => ({ provider: a.provider, subject: a.subject, ...(a.owner ? { owner: true } : {}) })) } : {}),
     // Which trusted issuer backed a digital_credential gate (never the document or claim values).
     ...(e.answer?.issuer ? { issuer: e.answer.issuer } : {})
   }));
@@ -229,7 +231,7 @@ export function visibleRequest(req, now) {
     entries: req.entries.map(e => ({
       any: e.any, timeout_s: e.timeout_s, on_timeout: e.on_timeout, deadline: e.deadline, expires_in: Math.max(0, Math.ceil((e.deadline - now) / 1000)),
       ...(e.not_before ? { min_wait_s: e.min_wait_s, not_before: e.not_before, wait_remaining_s: Math.max(0, Math.ceil((e.not_before - now) / 1000)) } : {}),
-      gates: e.gates.map(g => ({ id: g.id, kind: g.kind, delivery: g.state, ...(g.approvals ? { approvals: g.approvals.map(publicMember) } : {}), ...(countsVotes(g) ? { on_deny: 'vote', refusals: (g.refusals ?? []).map(publicMember) } : {}) })), outcome: e.outcome, by: e.by ?? null,
+      gates: e.gates.map(g => ({ id: g.id, kind: g.kind, delivery: g.state, ...(g.owner_votes ? { owner_votes: true } : {}), ...(g.approvals ? { approvals: g.approvals.map(publicMember) } : {}), ...(countsVotes(g) ? { on_deny: 'vote', refusals: (g.refusals ?? []).map(publicMember) } : {}) })), outcome: e.outcome, by: e.by ?? null,
       answer: e.answer ? { gate: e.answer.gate, decision: e.answer.decision, at: e.answer.at, ...(e.answer.member ? { member: e.answer.member } : {}), ...(e.answer.approvers ? { approvers: e.answer.approvers } : {}), ...(e.answer.refusals ? { refusals: e.answer.refusals } : {}), ...(e.answer.issuer ? { issuer: e.answer.issuer, doctype: e.answer.doctype } : {}) } : null
     }))
   };
@@ -237,11 +239,9 @@ export function visibleRequest(req, now) {
 
 /**
  * Add answer_as to a request shown to a device: per entry still waiting, the device's own gates
- * that may answer it ([{ entry, gate }]). `mine` is the set of the device's gate ids (null: the
- * owner, who is not given it).
+ * that may answer it ([{ entry, gate }]). `mine` is the set of the device's gate ids.
  */
 export function withAnswerAs(visible, mine) {
-  if (!mine) return visible;
   const answerAs = visible.status !== 'pending' ? [] : visible.entries.flatMap((e, entry) => e.answer || e.outcome || e.expires_in <= 0 ? [] : e.gates.filter(g => mine.has(g.id) && ANSWERABLE.has(g.delivery)).map(g => ({ entry, gate: g.id })));
   return { ...visible, answer_as: answerAs };
 }
@@ -285,7 +285,7 @@ function requireAnswerer(gate, answerer, decision, now) {
     assert(answerer.kind === 'webhook' && answerer.gate === gate.id, 'not_the_gate', `Only the service behind gate ${gate.id} answers for it`, 403);
   } else {
     assert(gate.kind === 'group' || gate.kind === 'circle', 'not_the_gate', `Gate ${gate.id} (${gate.kind}) cannot be answered this way`, 403);
-    assert(answerer.kind === 'member', 'not_the_gate', `Gate ${gate.id} is answered by members of its group, from their own accounts`, 403);
+    assert(answerer.kind === 'member', 'not_the_gate', gate.owner_votes && answerer.kind === 'owner' ? 'Your own vote does not count for this request: it asks who you are, so only the others in your circle answer it' : `Gate ${gate.id} is answered by members of its group, from their own accounts`, 403);
     if (gate.kind === 'circle') requireCircleMember(gate, answerer.account, decision, now);
   }
 }
@@ -311,6 +311,8 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
   const e = req.entries[index];
   const gate = gateId === 'owner' ? OWNER_GATE : await tx.get(gateKey(gateId));
   assert(gate, 'not_a_gate', `Gate ${gateId} no longer exists`, 403);
+  const slot = e.gates.find(g => g.id === gateId);
+  if (slot.owner_votes && answerer.kind === 'owner') return answerAsOwner(tx, req, { index, slot, gate, decision, answerer, proof }, now, factors);
   if (gate.kind === 'dba-device') answerer = gateDevice(gate, answerer);
   else if (!FACTOR_KINDS.includes(gate.kind)) requireAnswerer(gate, answerer, decision, now);
   // The factor is the authentication: whoever holds the authenticator app, security key, or
@@ -337,13 +339,26 @@ async function answerAsMember(tx, req, { e, gate, decision, answerer }, now) {
   const slot = e.gates.find(g => g.id === gate.id);
   assert(slot?.invites?.invitees.some(i => i.account === answerer.account && i.identity === answerer.identity), 'not_invited', 'You were not asked to approve this request', 403);
   assert(!gate.exclude_owner || !answerer.owner, 'not_the_gate', 'The account that asks cannot approve its own group gate', 403);
-  const member = { identity: answerer.identity, provider: answerer.provider, subject: answerer.subject, display: answerer.display ?? {}, at: now };
+  const member = { identity: answerer.identity, provider: answerer.provider, subject: answerer.subject, display: answerer.display ?? {}, ...(gate.kind === 'circle' ? { as: kindOf(gate.members.find(m => m.account === answerer.account)) } : {}), at: now };
+  return recordMember(tx, req, { e, slot, gate, decision, member }, now);
+}
+
+/** The owner's own vote (circle-owner-vote.js): signed by a passkey, and never from the device that asks. */
+async function answerAsOwner(tx, req, { index, slot, gate, decision, answerer, proof }, now, factors) {
+  assert(decision === 'deny' || !answerer.device_id || answerer.device_id !== req.device_id, 'self_approval', 'A device cannot approve its own request; vote from another device or a signed-in browser', 403);
+  await checkFactor(tx, await votingPasskey(tx, proof), { req, index, decision, proof, requireUV: true }, now, factors);
+  const member = { identity: `dba:${factors.account}`, provider: 'dba', subject: factors.account, display: {}, owner: true, as: 'person', at: now };
+  return recordMember(tx, req, { e: req.entries[index], slot, gate, decision, member }, now);
+}
+
+/** Count one person's answer to a group gate, and settle the entry when it decides it. */
+async function recordMember(tx, req, { e, slot, gate, decision, member }, now) {
   if (countsVotes(slot)) castVote(slot, member, decision);
   else if (decision === 'deny') e.answer = { gate: gate.id, decision, at: now, by: 'member', member: publicMember(member) };
   else {
-    assert(!slot.approvals.some(a => a.identity === answerer.identity), 'already_answered', 'You have already approved this request', 409);
+    assert(!slot.approvals.some(a => a.identity === member.identity), 'already_answered', 'You have already approved this request', 409);
     slot.approvals.push(member);
-    if (slot.approvals.length >= gate.n) e.answer = { gate: gate.id, decision, at: now, by: 'member', approvers: slot.approvals.map(publicMember) };
+    if (approvalsMeet(gate, slot.approvals)) e.answer = { gate: gate.id, decision, at: now, by: 'member', approvers: slot.approvals.map(publicMember) };
   }
   await refreshRequest(tx, req, now);
   await tx.put(requestKey(req.id), req);
@@ -351,10 +366,10 @@ async function answerAsMember(tx, req, { e, gate, decision, answerer }, now) {
 }
 
 /** A member as the asking account and audiences see them: the vendor identity, never an account id. */
-const publicMember = m => ({ provider: m.provider, subject: m.subject, ...(m.display && Object.keys(m.display).length ? { display: m.display } : {}), at: m.at });
+const publicMember = m => ({ provider: m.provider, subject: m.subject, ...(m.display && Object.keys(m.display).length ? { display: m.display } : {}), ...(m.owner ? { owner: true } : {}), ...(m.as ? { as: m.as } : {}), at: m.at });
 
 /** Check a TOTP code, security-key assertion, or digital-credential presentation for one answer. */
-async function checkFactor(tx, gate, { req, index, decision, proof }, now, { env, account, failures }) {
+async function checkFactor(tx, gate, { req, index, decision, proof, requireUV = gate.user_verification === 'required' }, now, { env, account, failures }) {
   const key = `${gate.id}`;
   const recent = (failures?.get(key) || []).filter(at => at > now - 15 * MINUTE);
   assert(recent.length < FACTOR_FAILURES, 'too_many_attempts', 'Too many wrong answers for this gate; wait 15 minutes', 429);
@@ -374,7 +389,7 @@ async function checkFactor(tx, gate, { req, index, decision, proof }, now, { env
   }
   const challenge = await answerChallenge({ requestId: req.id, entry: index, decision, salt: req.salt });
   try {
-    const result = await verifyAssertion(proof?.webauthn, { challenge, origin: env.APP_ORIGIN, rpId: rpIdFor(env.APP_ORIGIN), credential: gate.credential, requireUV: gate.user_verification === 'required' });
+    const result = await verifyAssertion(proof?.webauthn, { challenge, origin: env.APP_ORIGIN, rpId: rpIdFor(env.APP_ORIGIN), credential: gate.credential, requireUV });
     gate.credential.sign_count = result.sign_count;
   } catch (error) { if (error instanceof WebAuthnError) wrong('invalid_webauthn', error.message); throw error; }
   await tx.put(gateKey(gate.id), gate);

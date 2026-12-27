@@ -4,6 +4,7 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { rpc } from '../../utils/rpc.js';
 import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
+import { signInGateLists } from '../gates.js';
 import { circleConsentKey, circleSettings, CIRCLE_LIMITS } from '../circle-gates.js';
 import { applyDueCircleChange, cleanCircleChange, circleChangeKey, circleNoticeKey, circleRecipients, visibleCircleChange, NOTICE_ATTEMPTS, NOTICE_RETRY_MS } from '../circle-policy.js';
 import { DAY, DAY_SECONDS } from '../../utils/time.js';
@@ -57,7 +58,7 @@ export class AccountCircleChanges {
       const gate = await this.circleForChange(tx, id, now);
       assert(!gate.pending_change && !gate.pending_notice, 'circle_change_pending', 'Finish or cancel the current announced change first', 409);
       assert(body.version === (gate.policy_version ?? 1), 'stale_circle', 'Circle changed; read it and review a fresh quote', 409);
-      const { change, weakening } = cleanCircleChange(body, gate);
+      const { change, weakening } = cleanCircleChange(body, gate, { signsIn: signInGateLists(await tx.get('signin_gates')).some(([, entries]) => entries.some(e => e.any.includes(id))) });
       if (change.detach_service) {
         const binding = await tx.get(`service-circle:${change.detach_service}`);
         assert(binding?.gate === id && binding.state === 'active', 'not_found', 'Active service binding not found', 404);

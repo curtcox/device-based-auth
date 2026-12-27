@@ -2,6 +2,7 @@
  * On everywhere since the owner's 2026-12-17 decision; the `circles` flag turns it off.
  */
 import { assert } from '../utils/errors.js';
+import { kindOf } from './circle-people.js';
 import { flagEnabled } from '../providers/registry.js';
 import { DAY, DAY_SECONDS } from '../utils/time.js';
 
@@ -19,7 +20,9 @@ const isWhole = (value, min, max) => Number.isSafeInteger(value) && value >= min
 const CIRCLE_SETTINGS = Object.freeze({
   n: { initial: 1, allows: v => isWhole(v, 1, CIRCLE_LIMITS.threshold), says: `Circle threshold must be 1–${CIRCLE_LIMITS.threshold}`, weakens: (from, to) => to < from },
   min_wait_s: { initial: 300, allows: v => isWhole(v, 0, DAY_SECONDS), says: `Circle minimum wait must be 0–${DAY_SECONDS} seconds`, weakens: (from, to) => to < from },
-  on_deny: { initial: 'veto', allows: v => v === 'veto' || v === 'vote', says: 'on_deny must be "veto" (one refusal is enough) or "vote" (a refusal is one vote)', weakens: (_from, to) => to === 'vote' }
+  on_deny: { initial: 'veto', allows: v => v === 'veto' || v === 'vote', says: 'on_deny must be "veto" (one refusal is enough) or "vote" (a refusal is one vote)', weakens: (_from, to) => to === 'vote' },
+  owner_votes: { initial: false, allows: v => typeof v === 'boolean', says: 'owner_votes must be true or false', weakens: (_from, to) => to === true },
+  min_people: { initial: 0, allows: v => isWhole(v, 0, CIRCLE_LIMITS.threshold), says: `min_people must be 0–${CIRCLE_LIMITS.threshold}`, weakens: (from, to) => to < from }
 });
 
 export const isCircleSetting = name => Object.hasOwn(CIRCLE_SETTINGS, name);
@@ -31,6 +34,8 @@ export const circleSettings = (source, before = {}) => Object.fromEntries(Object
 export function cleanCircleSettings(body, before, code) {
   const settings = circleSettings(body, before);
   for (const [name, { allows, says }] of Object.entries(CIRCLE_SETTINGS)) assert(allows(settings[name]), code, says);
+  assert(!settings.owner_votes || settings.n >= 2, code, 'With owner_votes at least 2 must approve, so that someone else always does');
+  assert(settings.min_people <= settings.n, code, 'min_people cannot be more than n, the number who must approve');
   return settings;
 }
 
@@ -73,7 +78,7 @@ export function visibleCircle(gate, owner = true) {
   return {
     id: gate.id, policy_version: gate.policy_version ?? 1, pending_change: gate.pending_change ?? null, pending_notice: gate.pending_notice ?? null, last_change: gate.last_change ?? null, label: gate.label, state: gate.state, ...circleSettings(gate),
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {}),
-    ...(owner ? { members: gate.members.map(m => ({ account: m.account, label: m.label, joined_at: m.joined_at, approve_after: m.approve_after, approval_announced: m.approval_announced !== false, sharing: m.sharing, receiving: m.receiving !== false })),
-      invitations: (gate.invitations || []).map(i => ({ id: i.id, account: i.account, label: i.label, expires_at: i.expires_at })) } : {}),
+    ...(owner ? { members: gate.members.map(m => ({ account: m.account, label: m.label, as: kindOf(m), stated: m.stated ?? {}, joined_at: m.joined_at, approve_after: m.approve_after, approval_announced: m.approval_announced !== false, sharing: m.sharing, receiving: m.receiving !== false })),
+      invitations: (gate.invitations || []).map(i => ({ id: i.id, account: i.account, label: i.label, as: i.as ?? null, expires_at: i.expires_at })) } : {}),
   };
 }

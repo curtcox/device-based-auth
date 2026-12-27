@@ -59,8 +59,9 @@ export class AccountGroupInvites {
       if (eligible.length && !paid) { results.push({ entry, gate: gateId, invitees: [], reason: 'unpaid' }); continue; }
       const chosen = eligible.slice(0, paid);
       const e = req.entries[entry];
+      const ownerVotes = e.gates.some(g => g.id === gateId && g.owner_votes);
       const invite = {
-        from_account: account, request: req.id, entry, gate: gateId, asker, label: gate.label, provider: gate.kind === 'circle' ? 'dba' : gate.provider, org: gate.kind === 'circle' ? account : gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, of: chosen.length, on_deny: gate.on_deny ?? 'veto',
+        from_account: account, request: req.id, entry, gate: gateId, asker, label: gate.label, provider: gate.kind === 'circle' ? 'dba' : gate.provider, org: gate.kind === 'circle' ? account : gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, of: chosen.length + (ownerVotes ? 1 : 0), on_deny: gate.on_deny ?? 'veto', ...(ownerVotes ? { owner_votes: true } : {}), ...(gate.min_people ? { min_people: gate.min_people } : {}),
         purpose: req.purpose, action: req.action, resource: req.resource, audience: req.audience, device_name: req.device_name, deadline: e.deadline, ...(e.not_before ? { not_before: e.not_before } : {})
       };
       const sent = await Promise.all(chosen.map(c => rpc(this.env.ACCOUNTS, c.account, 'group-invite', { ...invite, identity: c.identity }).then(r => r.invite ? { account: c.account, identity: c.identity, invite: r.invite } : null, () => null)));
@@ -76,8 +77,9 @@ export class AccountGroupInvites {
         if (!g || g.state !== 'sent') continue;
         // Kept for G4 (counting answers, settle notices); never shown to A (visibleRequest).
         g.invites = { invitees: r.invitees, dropped: r.dropped ?? 0 };
-        g.approvals = [];
-        if (countsVotes(g)) g.refusals = [];
+        // The owner may have voted before anyone was asked.
+        g.approvals ??= [];
+        if (countsVotes(g)) g.refusals ??= [];
         if (!r.invitees.length) { g.state = 'failed'; g.reason = r.reason; }
       }
       await tx.put(requestKey(id), fresh);
@@ -275,14 +277,14 @@ export class AccountGroupInvites {
 function cleanInvite(i) {
   return {
     from_account: i.from_account, request: i.request, entry: i.entry, gate: i.gate, identity: i.identity, asker: i.asker,
-    label: i.label, provider: i.provider, org: i.org, ...(i.group ? { group: i.group } : {}), n: i.n, of: i.of, on_deny: i.on_deny, purpose: i.purpose,
+    label: i.label, provider: i.provider, org: i.org, ...(i.group ? { group: i.group } : {}), n: i.n, of: i.of, on_deny: i.on_deny, ...(i.owner_votes ? { owner_votes: true } : {}), ...(i.min_people ? { min_people: i.min_people } : {}), purpose: i.purpose,
     action: i.action, resource: i.resource ?? null, audience: i.audience, device_name: i.device_name ?? null, deadline: i.deadline, ...(i.not_before ? { not_before: i.not_before } : {})
   };
 }
 
 /** What B sees: who asks (their vendor identity), for what, until when. Not A's account id. */
 const visibleInvite = r => ({
-  id: r.id, asker: r.asker, label: r.label, provider: r.provider, org: r.org, ...(r.group ? { group: r.group } : {}), n: r.n, ...(r.of ? { of: r.of } : {}), on_deny: r.on_deny ?? 'veto',
+  id: r.id, asker: r.asker, label: r.label, provider: r.provider, org: r.org, ...(r.group ? { group: r.group } : {}), n: r.n, ...(r.of ? { of: r.of } : {}), on_deny: r.on_deny ?? 'veto', ...(r.owner_votes ? { owner_votes: true } : {}), ...(r.min_people ? { min_people: r.min_people } : {}),
   purpose: r.purpose, action: r.action, resource: r.resource, audience: r.audience, device_name: r.device_name, created_at: r.created_at, deadline: r.deadline,
   ...(r.not_before ? { not_before: r.not_before } : {}),
   ...(r.answered ? { answered: r.answered } : {})

@@ -1,5 +1,6 @@
 import { assert } from '../utils/errors.js';
 import { CIRCLE_LIMITS, circleSettings, cleanCircleSettings, isCircleSetting, settingsEffect } from './circle-gates.js';
+import { canMeet } from './circle-people.js';
 import { MINUTE } from '../utils/time.js';
 
 export const circleChangeKey = id => `circle-change:${id}`;
@@ -37,14 +38,17 @@ function changeEffect(change, gate) {
   };
 }
 
-/** Whether the members who may approve once the change applies can still meet its threshold. */
-function thresholdHolds(change, gate) {
+/** Whether the members who may approve once the change applies can still meet its rule. */
+function thresholdHolds(change, gate, signsIn) {
   const approving = gate.members.filter(m => !change.remove_members.includes(m.account) && (m.approval_announced !== false || change.enable_members.includes(m.account)));
-  return change.n <= approving.length;
+  return canMeet(change, approving, signsIn);
 }
 
-/** Only explicit, versioned edits can change active approval authority. */
-export function cleanCircleChange(body, gate) {
+/**
+ * Only explicit, versioned edits can change active approval authority.
+ * @param {{ signsIn?: boolean }} [use] whether the account's sign-in settings name this circle
+ */
+export function cleanCircleChange(body, gate, { signsIn = false } = {}) {
   assert(body && typeof body === 'object' && !Array.isArray(body), 'invalid_change', 'Send a circle change');
   assert(Object.keys(body).every(k => CHANGE_FIELDS.includes(k) || isCircleSetting(k)), 'invalid_change', 'Unknown circle change field');
   const settings = cleanCircleSettings(body, gate, 'invalid_change');
@@ -56,7 +60,7 @@ export function cleanCircleChange(body, gate) {
     assert(typeof body.detach_service === 'string' && SERVICE_ID.test(body.detach_service) && !effect.changes, 'invalid_change', 'Detach one service separately from other circle changes');
     change.detach_service = body.detach_service;
   }
-  assert(change.delete || thresholdHolds(change, gate), 'circle_not_ready', 'The remaining approving members cannot meet this threshold', 409);
+  assert(change.delete || thresholdHolds(change, gate, signsIn), 'circle_not_ready', signsIn && thresholdHolds(change, gate) ? 'Your sign-in gates name this circle, and there your own vote does not count: the other members must meet this rule alone' : 'The remaining approving members cannot meet this rule', 409);
   assert(change.detach_service || effect.changes, 'unchanged', 'No circle change requested', 409);
   const weakening = !!change.detach_service || effect.weakens;
   assert(!weakening || !effect.strengthens, 'mixed_change', 'Apply increases in protection before proposing a delayed weakening');

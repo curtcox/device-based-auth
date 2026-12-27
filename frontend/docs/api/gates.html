@@ -173,7 +173,7 @@
 </section>
 <section class="docs-op" id="get_api_v1_gate_requests" data-op="dba:op/get_api_v1_gate_requests">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gate-requests</code></h2>
-<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. Its asker may read or cancel it.</p>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. In a circle with owner_votes the vote of the owner also carries webauthn, an assertion by one of the passkeys of the account over factors (rp_id, salt, passkeys), which the owner is shown; else owner_vote_needs_passkey. Its asker may read or cancel it.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gate_requests</code></dd></dl>
 <h3>Errors</h3>
 <p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
@@ -183,7 +183,7 @@
 </section>
 <section class="docs-op" id="get_api_v1_gate_requests_id" data-op="dba:op/get_api_v1_gate_requests_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gate-requests/{id}</code></h2>
-<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. Its asker may read or cancel it.</p>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. In a circle with owner_votes the vote of the owner also carries webauthn, an assertion by one of the passkeys of the account over factors (rp_id, salt, passkeys), which the owner is shown; else owner_vote_needs_passkey. Its asker may read or cancel it.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gate_requests_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
@@ -196,7 +196,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_gate_requests_id_answer" data-op="dba:op/post_api_v1_gate_requests_id_answer">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gate-requests/{id}/answer</code></h2>
-<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. Its asker may read or cancel it.</p>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. In a circle with owner_votes the vote of the owner also carries webauthn, an assertion by one of the passkeys of the account over factors (rp_id, salt, passkeys), which the owner is shown; else owner_vote_needs_passkey. Its asker may read or cancel it.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gate_requests_id_answer</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
@@ -209,7 +209,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_gate_requests_id_cancel" data-op="dba:op/post_api_v1_gate_requests_id_cancel">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gate-requests/{id}/cancel</code></h2>
-<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. Its asker may read or cancel it.</p>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. In a circle with owner_votes the vote of the owner also carries webauthn, an assertion by one of the passkeys of the account over factors (rp_id, salt, passkeys), which the owner is shown; else owner_vote_needs_passkey. Its asker may read or cancel it.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gate_requests_id_cancel</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>

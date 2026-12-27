@@ -52,12 +52,19 @@
 <table>
 <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>n</code></td><td>How many must approve, 1 to 5. You never count as one of them.</td></tr>
+<tr><td><code>n</code></td><td>How many must approve, 1 to 5. You are not one of them unless <code>owner_votes</code> is on.</td></tr>
 <tr><td><code>min_wait_s</code></td><td>Every request waits at least this long before an approval lets it through, up to a day.</td></tr>
 <tr><td><code>on_deny</code></td><td><code>"veto"</code> (default): one refusal stops the request. <code>"vote"</code>: a refusal is one vote against, and final; the request is refused once too few are left who could still approve.</td></tr>
+<tr><td><code>owner_votes</code></td><td><code>false</code> (default), or <code>true</code>: you are one of the <code>n</code>, which is then at least 2. The others can also reach <code>n</code> without you.</td></tr>
+<tr><td><code>min_people</code></td><td>How many of the approvals must come from people rather than software agents, 0 (default) to <code>n</code>.</td></tr>
 </tbody>
 </table>
-<p>A circle always refuses when nobody answers. Making it stronger takes effect at once. Making it weaker (a lower <code>n</code>, a shorter wait, votes instead of vetoes, removing someone, or removing the circle) is announced to its members and takes effect 24 hours later, so a thief in your account cannot switch it off quietly. Two accounts of one person are two votes: devicebasedauth.org cannot tell, so choose people you know. The exact rules are in <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/circles.md">spec/circles.md</a>.</p>
+<p>A circle always refuses when nobody answers. Making it stronger takes effect at once. Making it weaker (a lower <code>n</code>, a shorter wait, votes instead of vetoes, counting your own vote, a lower <code>min_people</code>, removing someone, or removing the circle) is announced to its members and takes effect 24 hours later, so a thief in your account cannot switch it off quietly. Two accounts of one person are two votes: devicebasedauth.org cannot tell, so choose people you know. The exact rules are in <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/circles.md">spec/circles.md</a>.</p>
+<h3 id="owner-vote">Your own vote</h3>
+<p>With <code>owner_votes</code>, vote on the dashboard's <a href="/app.html#approvals">Approvals</a> page with one of your account's passkeys or security keys and its PIN, fingerprint or face check. Being signed in, an authenticator code, or a device's key is not enough (<code>owner_vote_needs_passkey</code>), and the device that asks cannot vote for its own request. Your vote never counts for signing in, recovering your account or changing its sign-in gates: there the question is whether you are you, so <code>n</code> others must approve. What devicebasedauth.org cannot see is where a passkey is kept. One that is on the phone that asks, or synced to it, lets whoever holds the unlocked phone cast your vote, so use a separate security key.</p>
+<h3 id="agents">Software agents as members</h3>
+<p>A member may be a program that answers from its own account, through a device holding <code>dba:approvals:answer</code> (<code>dba approvals</code>, or the MCP tools). The invitation says whether it is for <code>"person"</code> or <code>"agent"</code>, and whoever accepts it accepts exactly that. An agent's approval counts toward <code>n</code> and never toward <code>min_people</code>. Either of you can later say that a person is an agent, which counts at once; the way back is to remove the member and invite it again. Members from before invitations said this count as people once you both say so on <a href="/app.html#circle">My circle</a>.</p>
+<p>devicebasedauth.org records what the two of you said and cannot check it. Agents that share a model, a host or an owner tend to make the same mistake, so three of them are not three independent votes. An agent may also be talked into approving by the text of a request; keep <code>min_people</code> at 1 or more where that matters.</p>
 </section>
 <section id="confirmation">
 <h2>Periodic confirmation</h2>

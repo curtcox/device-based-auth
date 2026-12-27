@@ -38,10 +38,12 @@ export const CIRCLE_ROUTES = [
   { method: 'POST', path: '/api/v1/circles/:id/invitations', access: SESSION, handler: 'circle-invite', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: '/api/v1/circles/:id/invitations/:invitation', access: SESSION, handler: 'circle-invitation-cancel' },
   { method: 'PUT', path: '/api/v1/circles/:id/members/:member/sharing', access: SESSION, handler: 'circle-member-sharing' },
+  { method: 'PUT', path: '/api/v1/circles/:id/members/:member/kind', access: SESSION, handler: 'circle-member-kind' },
   { method: 'POST', path: '/api/v1/circle-invitations/inspect', access: SESSION, handler: 'circle-invitation-inspect' },
   { method: 'POST', path: '/api/v1/circle-invitations/accept', access: SESSION, handler: 'circle-invitation-accept' },
   { method: 'GET', path: '/api/v1/circle-memberships', access: SESSION, handler: 'circle-memberships' },
   { method: 'PUT', path: '/api/v1/circle-memberships/:owner/:gate/sharing', access: SESSION, handler: 'circle-membership-sharing' },
+  { method: 'PUT', path: '/api/v1/circle-memberships/:owner/:gate/kind', access: SESSION, handler: 'circle-membership-kind' },
 ].map(route => ({ ...route, dashboard: DASHBOARD_UNLOCKED }));
 
 /** POST /api/v1/service-circles/bind: an audience operator attaches a service account to a circle. */
@@ -66,6 +68,13 @@ async function sharingChange(request, auth) {
   return enabled;
 }
 
+/** What a member is said to be: "agent" only takes away, so it needs no fresh sign-in; "person" gives. */
+async function statedKind(request, auth) {
+  const { as } = await readJson(request, 1024);
+  if (as !== 'agent') requireRecentSignIn(auth, 'say that a circle member is a person');
+  return as;
+}
+
 async function changeCircle({ params: { id } }, request, env, auth) {
   const body = await readJson(request, 4096);
   // Owner decision 2026-12-02: a valid dashboard device may announce a bounded exit even
@@ -74,26 +83,28 @@ async function changeCircle({ params: { id } }, request, env, auth) {
   return rpc(env.ACCOUNTS, auth.account, 'circle-change', { id, body, operation: request.headers.get('Idempotency-Key') });
 }
 
-/** The invitation a link's token names, for this account: { link, args, info }. */
+/** The invitation a link's token names, for this account: { link, args, as (what its body accepts to be), info }. */
 async function openInvitation(request, env, auth) {
   requireRecentSignIn(auth, 'change your circle');
-  const { token } = await readJson(request, 4096);
+  const { token, as } = await readJson(request, 4096);
   const link = await verifyToken(token, 'dbac_', env.TOKEN_SIGNING_KEY, 2048);
   assert(link && link.b === auth.account && [link.a, link.g, link.i].every(v => typeof v === 'string'), 'invalid_invitation', 'Invitation is invalid, expired, or for another account', 403);
   const args = { id: link.g, invitation: link.i, member: auth.account, token };
-  return { link, args, info: await rpc(env.ACCOUNTS, link.a, 'circle-invitation', args) };
+  return { link, args, as, info: await rpc(env.ACCOUNTS, link.a, 'circle-invitation', args) };
 }
 
 async function acceptInvitation(route, request, env, auth) {
-  const { link, args, info } = await openInvitation(request, env, auth);
-  await rpc(env.ACCOUNTS, auth.account, 'circle-consent', { owner: link.a, gate: link.g, label: info.circle.label });
+  const { link, args, as, info } = await openInvitation(request, env, auth);
+  // Whoever accepts says what they accept to be, so a page that does not show it cannot accept for them.
+  assert(info.joined || !info.as || as === info.as, 'member_kind_mismatch', `This invitation is for ${info.as === 'agent' ? 'a software agent' : 'a person'}; accept it as that (as: "${info.as}")`, 409);
+  await rpc(env.ACCOUNTS, auth.account, 'circle-consent', { owner: link.a, gate: link.g, label: info.circle.label, as: info.as ?? undefined });
   return rpc(env.ACCOUNTS, link.a, 'circle-join', args);
 }
 
 async function invite({ params: { id } }, request, env, auth) {
   requireRecentSignIn(auth, 'change your circle');
   const body = await readJson(request, 1024);
-  return rpc(env.ACCOUNTS, auth.account, 'circle-invite', { id, member: body.account, label: body.label, operation: request.headers.get('Idempotency-Key') });
+  return rpc(env.ACCOUNTS, auth.account, 'circle-invite', { id, member: body.account, label: body.label, as: body.as, operation: request.headers.get('Idempotency-Key') });
 }
 
 /** Handlers for the signed-in person only. No token in a URL: membership links use a fragment and send theirs in the body. */
@@ -110,6 +121,8 @@ const PERSONAL_HANDLERS = {
   'circle-change-cancel': ({ params }, request, env, auth) => { requireRecentSignIn(auth, 'change your circle'); return rpc(env.ACCOUNTS, auth.account, 'circle-change-cancel', params); },
   'circle-member-sharing': async ({ params }, request, env, auth) => rpc(env.ACCOUNTS, auth.account, 'circle-sharing', { ...params, enabled: await sharingChange(request, auth) }),
   'circle-membership-sharing': async ({ params }, request, env, auth) => rpc(env.ACCOUNTS, auth.account, 'circle-consent-sharing', { ...params, enabled: await sharingChange(request, auth) }),
+  'circle-member-kind': async ({ params }, request, env, auth) => rpc(env.ACCOUNTS, auth.account, 'circle-member-kind', { ...params, as: await statedKind(request, auth), by: 'owner' }),
+  'circle-membership-kind': async ({ params }, request, env, auth) => rpc(env.ACCOUNTS, auth.account, 'circle-membership-kind', { ...params, as: await statedKind(request, auth) }),
   'circle-invite': invite,
   'circle-invitation-cancel': ({ params }, request, env, auth) => { requireRecentSignIn(auth, 'change your circle'); return rpc(env.ACCOUNTS, auth.account, 'circle-cancel-invitation', params); },
   'circle-invitation-inspect': async (route, request, env, auth) => (await openInvitation(request, env, auth)).info,

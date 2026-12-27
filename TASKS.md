@@ -351,10 +351,10 @@ action policy is met by one gate entry (evaluation.md §3.8), so it cannot ask f
     Up to 8 per account; src/circle-several.test.js, frontend/js/dashboard-circle.test.js, docs/gates.html#circles; e2e 255 passed
   - [x] Let a circle count votes instead of giving each member a veto ^mp-votes needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
     on_deny vote: src/circle-votes.test.js (15 tests), spec/circles.md Refusals; unit, samples, conformance and e2e pass
-  - [/] Let the owner be one of the counted approvers ^mp-owner-vote needs:js,tests,docs after:mp-plan who:claude
-    Opt-in per circle, for "any 3 of these 5, me included". The owner's vote needs a passkey, never only a signed-in browser, and never comes from the requesting device. Turning it on is a weakening. The docs say plainly that the others can then approve without the owner.
-  - [/] Members that are software agents, shown as agents ^mp-agent-members needs:js,tests,docs after:mp-plan who:claude
-    An agent with its own account can already answer through a device holding dba:approvals:answer, but src/api/group-invites.js calls every approver a person. Record each member as `person` or `agent` with both sides' consent, show it to the owner, and let a circle or site require a number of people. Say in the docs that agents which share a model, a host or an owner are not independent votes.
+  - [x] Let the owner be one of the counted approvers ^mp-owner-vote needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
+    owner_votes on a circle; Approvals page vote with a passkey; spec/circles.md 'The owner's vote'; src/circle-owner-vote.test.js
+  - [x] Members that are software agents, shown as agents ^mp-agent-members needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
+    as person/agent stated by both sides, min_people; spec/circles.md 'People and agents'; src/circle-people.test.js
   - [ ] Let a site's action policy require several separate entries ^mp-policy-all needs:js,python,tests,docs after:mp-plan
     Today one entry whose kinds are all listed meets the policy. Add a form that needs each of several, such as a passkey AND a circle of at least 3, with a minimum of people. Same answer in the JS, Python and Go verifiers, with vectors; an older verifier must refuse, not ignore it. Account owners can add but never remove, as now.
   - [ ] Say in each decision which gate passed, by whom and by what rule ^mp-decision-evidence needs:js,tests,docs after:mp-plan

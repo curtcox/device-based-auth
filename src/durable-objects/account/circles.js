@@ -7,6 +7,7 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { charge } from '../ledger.js';
 import { gateKey } from '../gates.js';
 import { applyDueCircleChange } from '../circle-policy.js';
+import { isMemberKind, kindOf } from '../circle-people.js';
 import { CIRCLE_LIMITS, circleConsentKey, mayApprove, visibleCircle } from '../circle-gates.js';
 
 const accountId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -33,13 +34,14 @@ export class AccountCircles {
   }
 
   /** Invitations are target-bound private links, shared manually; no unsolicited message. */
-  async op_circle_invite({ id, member, label, operation }, now) {
+  async op_circle_invite({ id, member, label, as, operation }, now) {
+    assert(as === undefined || isMemberKind(as), 'invalid_member', 'as must be "person" or "agent"');
     assert(accountId(member) && cleanLabel(label), 'invalid_member', 'A known DBA account id and a label are required');
     assert(typeof operation === 'string' && /^[\x21-\x7e]{1,128}$/.test(operation), 'idempotency_required', 'Send an Idempotency-Key of at most 128 visible ASCII characters');
     const owner = (await this.storage.get('profile')).account;
     assert(member !== owner, 'self_approval', 'Choose someone on another DBA account');
     const chargeId = await derivedId('circle-invite', id, operation);
-    const intent = await sha256b64u(JSON.stringify({ member, label: cleanLabel(label) }));
+    const intent = await sha256b64u(JSON.stringify({ member, label: cleanLabel(label), as }));
     const result = await this.tx(async tx => {
       const gate = await tx.get(gateKey(id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
       assert(['pending', 'active'].includes(gate.state), 'circle_deleted', 'This circle was removed', 409);
@@ -51,7 +53,7 @@ export class AccountCircles {
       gate.invitations = (gate.invitations || []).filter(i => i.expires_at > now);
       assert(!gate.members.some(m => m.account === member) && !gate.invitations.some(i => i.account === member), 'already_invited', 'This person is already a member or has an invitation', 409);
       assert(gate.members.length < CIRCLE_LIMITS.members && gate.invitations.length < CIRCLE_LIMITS.invitations, 'circle_limit', 'Circle member or invitation limit reached', 409);
-      const invitation = { id: randomId('cinv', 16), account: member, label: cleanLabel(label), expires_at: now + CIRCLE_LIMITS.invitationMs };
+      const invitation = { id: randomId('cinv', 16), account: member, label: cleanLabel(label), ...(as ? { as } : {}), expires_at: now + CIRCLE_LIMITS.invitationMs };
       const token = await this.circleInvitationToken(owner, id, invitation);
       await charge(tx, { id: chargeId, kind: 'trust_change', amount: price('trust_change'), receipt: { circle_intent: intent, circle_invitation: invitation } }, now);
       gate.invitations.push({ ...invitation, token_hash: await sha256b64u(token) });
@@ -61,7 +63,7 @@ export class AccountCircles {
     });
     const invitation = result.invitation;
     const token = await this.circleInvitationToken(owner, id, invitation);
-    return { id: invitation.id, member: invitation.account, expires_at: invitation.expires_at, join_url: `${this.env.APP_ORIGIN}/app.html#circle-join/${encodeURIComponent(token)}`, cost_microdollars: result.cost };
+    return { id: invitation.id, member: invitation.account, as: invitation.as ?? null, expires_at: invitation.expires_at, join_url: `${this.env.APP_ORIGIN}/app.html#circle-join/${encodeURIComponent(token)}`, cost_microdollars: result.cost };
   }
 
   circleInvitationToken(owner, gate, invitation) {
@@ -77,7 +79,7 @@ export class AccountCircles {
     }
     const found = gate.invitations.find(i => i.id === invitation && i.account === member && i.expires_at > now);
     assert(found && found.token_hash === await sha256b64u(token), 'invalid_invitation', 'Invitation expired, cancelled, or for another account', 403);
-    return { circle: visibleCircle(gate, false), member_label: found.label, account: (await this.storage.get('profile')).account };
+    return { circle: visibleCircle(gate, false), member_label: found.label, as: found.as ?? null, account: (await this.storage.get('profile')).account };
   }
 
   /** Called only after a signed-in recipient explicitly accepts their target-bound link. */
@@ -96,7 +98,7 @@ export class AccountCircles {
       gate.policy_version = (gate.policy_version ?? 1) + 1;
       assert(gate.members.length < CIRCLE_LIMITS.members, 'circle_limit', 'Circle member limit reached', 409);
       // After activation a new approving coalition is a weakening, so new approval power waits.
-      gate.members.push({ account: args.member, label: found.label, invitation: found.id, invitation_hash: found.token_hash, joined_at: now, approve_after: gate.state === 'active' ? now + CIRCLE_LIMITS.weakeningMs : now, approval_announced: gate.state !== 'active', sharing: true });
+      gate.members.push({ account: args.member, label: found.label, invitation: found.id, invitation_hash: found.token_hash, ...(found.as ? { stated: { owner: found.as, member: found.as } } : {}), joined_at: now, approve_after: gate.state === 'active' ? now + CIRCLE_LIMITS.weakeningMs : now, approval_announced: gate.state !== 'active', sharing: true });
       gate.invitations = gate.invitations.filter(i => i.id !== found.id);
       await tx.put(gateKey(gate.id), gate); await this.audit(tx, now, 'circle.joined', { gate: gate.id, member: args.member });
       return { circle: visibleCircle(gate, false), joined: true };
@@ -104,13 +106,15 @@ export class AccountCircles {
   }
 
   /** Local consent prevents unsolicited gate invites even if someone guesses this account id. */
-  async op_circle_consent({ owner, gate, label }, now) {
+  async op_circle_consent({ owner, gate, label, as }, now) {
     assert(accountId(owner) && typeof gate === 'string' && /^gate_[A-Za-z0-9]{8,64}$/.test(gate), 'invalid_invitation', 'Invalid circle');
     return this.tx(async tx => {
       const key = circleConsentKey(owner, gate);
-      if (!await tx.get(key)) {
+      const known = await tx.get(key);
+      if (known) { if (as && known.as !== as) await tx.put(key, { ...known, as }); }
+      else {
         assert((await tx.list({ prefix: 'circle-consent:' })).size < 100, 'circle_limit', 'At most 100 circle memberships', 409);
-        await tx.put(key, { owner, gate, label: cleanLabel(label), sharing: true, accepted_at: now });
+        await tx.put(key, { owner, gate, label: cleanLabel(label), ...(as ? { as } : {}), sharing: true, accepted_at: now });
       }
       return { ok: true };
     });
@@ -153,6 +157,35 @@ export class AccountCircles {
       const found = gate.members.find(m => m.account === member); assert(found, 'not_a_member', 'Member not found', 404);
       found.receiving = enabled; await tx.put(gateKey(id), gate); return { ok: true };
     });
+  }
+
+  /**
+   * One side (`by`: 'owner' or 'member') states what a member is. Saying "agent" only takes away and
+   * counts at once, also for requests that wait. "person" counts once both sides have said it, and
+   * never for one already called an agent: that needs a new invitation, with its day of waiting.
+   */
+  async op_circle_member_kind({ id, member, as, by }, now) {
+    assert(isMemberKind(as), 'invalid_member', 'as must be "person" or "agent"');
+    return this.tx(async tx => {
+      const gate = await applyDueCircleChange(tx, await tx.get(gateKey(id)), now);
+      assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      const found = gate.members.find(m => m.account === member); assert(found, 'not_a_member', 'Circle member not found', 404);
+      assert(as === 'agent' || kindOf(found) !== 'agent', 'circle_invitation_needed', 'An agent counts as a person only after it is removed and invited again as one', 409);
+      found.stated = { ...found.stated, [by]: as };
+      await tx.put(gateKey(id), gate);
+      await this.audit(tx, now, 'circle.member_stated', { gate: id, member, as, by });
+      return { as: kindOf(found), stated: found.stated };
+    });
+  }
+
+  /** The member's own statement, kept beside their consent so that they see it. */
+  async op_circle_membership_kind({ owner, gate, as }) {
+    const member = (await this.storage.get('profile')).account;
+    const key = circleConsentKey(owner, gate);
+    assert(await this.storage.get(key), 'not_found', 'Circle membership not found', 404);
+    const result = await rpc(this.env.ACCOUNTS, owner, 'circle-member-kind', { id: gate, member, as, by: 'member' });
+    await this.tx(async tx => { const row = await tx.get(key); if (row) await tx.put(key, { ...row, as }); });
+    return { as: result.as };
   }
 
   /** Re-check membership and delayed approval power on the authoritative asking account. */

@@ -79,7 +79,7 @@ export const ACCOUNT_OPERATIONS = Object.freeze({
     'unmute-group-invites', 'set-group-invites'],
   AccountCircles: ['circles', 'circle', 'circle-invite', 'circle-invitation', 'circle-join',
     'circle-consent', 'circle-memberships', 'circle-cancel-invitation', 'circle-consent-sharing',
-    'circle-recipient-sharing', 'circle-answerer', 'circle-sharing', 'circle-sharing-block'],
+    'circle-recipient-sharing', 'circle-member-kind', 'circle-membership-kind', 'circle-answerer', 'circle-sharing', 'circle-sharing-block'],
   AccountCirclePolicyRead: ['circle-policy'],
   AccountServiceCircles: ['service-circle-status', 'service-circle-list'],
   AccountCircleChanges: ['circle-change-quote', 'circle-change', 'circle-change-cancel',

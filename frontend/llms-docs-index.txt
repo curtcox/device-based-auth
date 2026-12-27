@@ -104,8 +104,8 @@
 - dba:op/delete_api_v1_address_lists_id: DELETE /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_address_lists_id
 - dba:op/delete_api_v1_area_lists_id: DELETE /api/v1/area-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#delete_api_v1_area_lists_id
 - dba:op/delete_api_v1_assertion_issuers_id: DELETE /api/v1/assertion-issuers/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_assertion_issuers_id
-- dba:op/delete_api_v1_audience_delegates_name: DELETE /api/v1/audience-delegates/{name} https://devicebasedauth.org/docs/api/discovery-3.html#delete_api_v1_audience_delegates_name
-- dba:op/delete_api_v1_audience_takeovers_name: DELETE /api/v1/audience-takeovers/{name} https://devicebasedauth.org/docs/api/discovery-3.html#delete_api_v1_audience_takeovers_name
+- dba:op/delete_api_v1_audience_delegates_name: DELETE /api/v1/audience-delegates/{name} https://devicebasedauth.org/docs/api/discovery-4.html#delete_api_v1_audience_delegates_name
+- dba:op/delete_api_v1_audience_takeovers_name: DELETE /api/v1/audience-takeovers/{name} https://devicebasedauth.org/docs/api/discovery-4.html#delete_api_v1_audience_takeovers_name
 - dba:op/delete_api_v1_cas_id: DELETE /api/v1/cas/{id} https://devicebasedauth.org/docs/api/credentials.html#delete_api_v1_cas_id
 - dba:op/delete_api_v1_circles_id_changes_change: DELETE /api/v1/circles/{id}/changes/{change} https://devicebasedauth.org/docs/api/discovery.html#delete_api_v1_circles_id_changes_change
 - dba:op/delete_api_v1_circles_id_invitations_invitation: DELETE /api/v1/circles/{id}/invitations/{invitation} https://devicebasedauth.org/docs/api/discovery.html#delete_api_v1_circles_id_invitations_invitation
@@ -124,7 +124,7 @@
 - dba:op/delete_api_v1_google_proxy_path: DELETE /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#delete_api_v1_google_proxy_path
 - dba:op/delete_api_v1_google_routes_id: DELETE /api/v1/google/routes/{id} https://devicebasedauth.org/docs/api/google.html#delete_api_v1_google_routes_id
 - dba:op/delete_api_v1_group_invites_mutes_id: DELETE /api/v1/group-invites/mutes/{id} https://devicebasedauth.org/docs/api/gates.html#delete_api_v1_group_invites_mutes_id
-- dba:op/delete_api_v1_held_acct_cid: DELETE /api/v1/held/{acct}/{cid} https://devicebasedauth.org/docs/api/discovery.html#delete_api_v1_held_acct_cid
+- dba:op/delete_api_v1_held_acct_cid: DELETE /api/v1/held/{acct}/{cid} https://devicebasedauth.org/docs/api/discovery-2.html#delete_api_v1_held_acct_cid
 - dba:op/delete_api_v1_home_rules_audience: DELETE /api/v1/home-rules/{audience} https://devicebasedauth.org/docs/api/discovery-2.html#delete_api_v1_home_rules_audience
 - dba:op/delete_api_v1_hours_lists_id: DELETE /api/v1/hours-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#delete_api_v1_hours_lists_id
 - dba:op/delete_api_v1_identities_id: DELETE /api/v1/identities/{id} https://devicebasedauth.org/docs/api/account-2.html#delete_api_v1_identities_id
@@ -153,24 +153,24 @@
 - dba:op/get_api_v1_address_lists: GET /api/v1/address-lists https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_address_lists
 - dba:op/get_api_v1_address_lists_id: GET /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_address_lists_id
 - dba:op/get_api_v1_agent_keys: GET /api/v1/agent-keys https://devicebasedauth.org/docs/api/providers.html#get_api_v1_agent_keys
-- dba:op/get_api_v1_area_lists: GET /api/v1/area-lists https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_area_lists
-- dba:op/get_api_v1_area_lists_id: GET /api/v1/area-lists/{id} https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_area_lists_id
+- dba:op/get_api_v1_area_lists: GET /api/v1/area-lists https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_area_lists
+- dba:op/get_api_v1_area_lists_id: GET /api/v1/area-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_area_lists_id
 - dba:op/get_api_v1_assertion_issuers: GET /api/v1/assertion-issuers https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_assertion_issuers
-- dba:op/get_api_v1_audience_delegates: GET /api/v1/audience-delegates https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_audience_delegates
-- dba:op/get_api_v1_audience_takeovers: GET /api/v1/audience-takeovers https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_audience_takeovers
-- dba:op/get_api_v1_audience_takeovers_name: GET /api/v1/audience-takeovers/{name} https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_audience_takeovers_name
+- dba:op/get_api_v1_audience_delegates: GET /api/v1/audience-delegates https://devicebasedauth.org/docs/api/discovery-4.html#get_api_v1_audience_delegates
+- dba:op/get_api_v1_audience_takeovers: GET /api/v1/audience-takeovers https://devicebasedauth.org/docs/api/discovery-4.html#get_api_v1_audience_takeovers
+- dba:op/get_api_v1_audience_takeovers_name: GET /api/v1/audience-takeovers/{name} https://devicebasedauth.org/docs/api/discovery-4.html#get_api_v1_audience_takeovers_name
 - dba:op/get_api_v1_audiences: GET /api/v1/audiences https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences
 - dba:op/get_api_v1_audiences_name: GET /api/v1/audiences/{name} https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences_name
 - dba:op/get_api_v1_audiences_name_usage: GET /api/v1/audiences/{name}/usage https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences_name_usage
 - dba:op/get_api_v1_audit: GET /api/v1/audit https://devicebasedauth.org/docs/api/account.html#get_api_v1_audit
 - dba:op/get_api_v1_authorizations: GET /api/v1/authorizations https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_authorizations
 - dba:op/get_api_v1_azure_usage: GET /api/v1/azure/usage https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_azure_usage
-- dba:op/get_api_v1_books: GET /api/v1/books https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_books
+- dba:op/get_api_v1_books: GET /api/v1/books https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_books
 - dba:op/get_api_v1_cas: GET /api/v1/cas https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_cas
 - dba:op/get_api_v1_cas_id: GET /api/v1/cas/{id} https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_cas_id
 - dba:op/get_api_v1_change_requests: GET /api/v1/change-requests https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_change_requests
 - dba:op/get_api_v1_change_requests_id: GET /api/v1/change-requests/{id} https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_change_requests_id
-- dba:op/get_api_v1_circle_memberships: GET /api/v1/circle-memberships https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_circle_memberships
+- dba:op/get_api_v1_circle_memberships: GET /api/v1/circle-memberships https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_circle_memberships
 - dba:op/get_api_v1_circle_notices: GET /api/v1/circle-notices https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_circle_notices
 - dba:op/get_api_v1_circle_notices_owner_gate_change: GET /api/v1/circle-notices/{owner}/{gate}/{change} https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_circle_notices_owner_gate_change
 - dba:op/get_api_v1_circles: GET /api/v1/circles https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_circles
@@ -197,7 +197,7 @@
 - dba:op/get_api_v1_docs_feedback: GET /api/v1/docs/feedback https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_docs_feedback
 - dba:op/get_api_v1_enrollment_tokens: GET /api/v1/enrollment-tokens https://devicebasedauth.org/docs/api/enrollment.html#get_api_v1_enrollment_tokens
 - dba:op/get_api_v1_enrollments_id: GET /api/v1/enrollments/{id} https://devicebasedauth.org/docs/api/enrollment.html#get_api_v1_enrollments_id
-- dba:op/get_api_v1_export: GET /api/v1/export https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_export
+- dba:op/get_api_v1_export: GET /api/v1/export https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_export
 - dba:op/get_api_v1_gate_links_token: GET /api/v1/gate-links/{token} https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gate_links_token
 - dba:op/get_api_v1_gate_requests: GET /api/v1/gate-requests https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gate_requests
 - dba:op/get_api_v1_gate_requests_id: GET /api/v1/gate-requests/{id} https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gate_requests_id
@@ -216,8 +216,8 @@
 - dba:op/get_api_v1_google_proxy_path: GET /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_proxy_path
 - dba:op/get_api_v1_google_routes: GET /api/v1/google/routes https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_routes
 - dba:op/get_api_v1_group_invites: GET /api/v1/group-invites https://devicebasedauth.org/docs/api/gates.html#get_api_v1_group_invites
-- dba:op/get_api_v1_held: GET /api/v1/held https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_held
-- dba:op/get_api_v1_home_rules: GET /api/v1/home-rules https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_home_rules
+- dba:op/get_api_v1_held: GET /api/v1/held https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_held
+- dba:op/get_api_v1_home_rules: GET /api/v1/home-rules https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_home_rules
 - dba:op/get_api_v1_hours_lists: GET /api/v1/hours-lists https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_hours_lists
 - dba:op/get_api_v1_hours_lists_id: GET /api/v1/hours-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_hours_lists_id
 - dba:op/get_api_v1_identities: GET /api/v1/identities https://devicebasedauth.org/docs/api/account-2.html#get_api_v1_identities
@@ -233,7 +233,7 @@
 - dba:op/get_api_v1_microsoft_installations: GET /api/v1/microsoft/installations https://devicebasedauth.org/docs/api/microsoft.html#get_api_v1_microsoft_installations
 - dba:op/get_api_v1_microsoft_proxy_path: GET /api/v1/microsoft/proxy/{path} https://devicebasedauth.org/docs/api/microsoft.html#get_api_v1_microsoft_proxy_path
 - dba:op/get_api_v1_microsoft_routes: GET /api/v1/microsoft/routes https://devicebasedauth.org/docs/api/microsoft.html#get_api_v1_microsoft_routes
-- dba:op/get_api_v1_net_test: GET /api/v1/net-test https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_net_test
+- dba:op/get_api_v1_net_test: GET /api/v1/net-test https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_net_test
 - dba:op/get_api_v1_oauth_clients: GET /api/v1/oauth-clients https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_oauth_clients
 - dba:op/get_api_v1_oauth_site_link: GET /api/v1/oauth/site-link https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_oauth_site_link
 - dba:op/get_api_v1_openai_batches: GET /api/v1/openai/batches https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_batches
@@ -243,7 +243,7 @@
 - dba:op/get_api_v1_openai_vector_stores_id: GET /api/v1/openai/vector_stores/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_vector_stores_id
 - dba:op/get_api_v1_openai_vector_stores_id_files: GET /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_vector_stores_id_files
 - dba:op/get_api_v1_openai_webhooks: GET /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_webhooks
-- dba:op/get_api_v1_prices: GET /api/v1/prices https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_prices
+- dba:op/get_api_v1_prices: GET /api/v1/prices https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_prices
 - dba:op/get_api_v1_providers: GET /api/v1/providers https://devicebasedauth.org/docs/api/providers.html#get_api_v1_providers
 - dba:op/get_api_v1_push_subscriptions: GET /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#get_api_v1_push_subscriptions
 - dba:op/get_api_v1_quote: GET /api/v1/quote https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_quote
@@ -297,12 +297,12 @@
 - dba:op/post_api_v1_agent_keys: POST /api/v1/agent-keys https://devicebasedauth.org/docs/api/providers.html#post_api_v1_agent_keys
 - dba:op/post_api_v1_agent_keys_cid_renew: POST /api/v1/agent-keys/{cid}/renew https://devicebasedauth.org/docs/api/providers.html#post_api_v1_agent_keys_cid_renew
 - dba:op/post_api_v1_agent_keys_exchange: POST /api/v1/agent-keys/exchange https://devicebasedauth.org/docs/api/providers.html#post_api_v1_agent_keys_exchange
-- dba:op/post_api_v1_area_lists: POST /api/v1/area-lists https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_area_lists
+- dba:op/post_api_v1_area_lists: POST /api/v1/area-lists https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_area_lists
 - dba:op/post_api_v1_assertion_issuers: POST /api/v1/assertion-issuers https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_assertion_issuers
-- dba:op/post_api_v1_audience_delegates_name: POST /api/v1/audience-delegates/{name} https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_audience_delegates_name
+- dba:op/post_api_v1_audience_delegates_name: POST /api/v1/audience-delegates/{name} https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_audience_delegates_name
 - dba:op/post_api_v1_audience_delegates_name_accept: POST /api/v1/audience-delegates/{name}/accept https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_audience_delegates_name_accept
-- dba:op/post_api_v1_audience_takeovers_name: POST /api/v1/audience-takeovers/{name} https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_audience_takeovers_name
-- dba:op/post_api_v1_audience_takeovers_name_allow: POST /api/v1/audience-takeovers/{name}/allow https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_audience_takeovers_name_allow
+- dba:op/post_api_v1_audience_takeovers_name: POST /api/v1/audience-takeovers/{name} https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_audience_takeovers_name
+- dba:op/post_api_v1_audience_takeovers_name_allow: POST /api/v1/audience-takeovers/{name}/allow https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_audience_takeovers_name_allow
 - dba:op/post_api_v1_audiences: POST /api/v1/audiences https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences
 - dba:op/post_api_v1_audiences_name_domain_proof: POST /api/v1/audiences/{name}/domain-proof https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_domain_proof
 - dba:op/post_api_v1_audiences_name_domain_proof_verify: POST /api/v1/audiences/{name}/domain-proof/verify https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_domain_proof_verify
@@ -430,7 +430,7 @@
 - dba:op/post_api_v1_revoke_all: POST /api/v1/revoke-all https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_revoke_all
 - dba:op/post_api_v1_revoke_app: POST /api/v1/revoke-app https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_revoke_app
 - dba:op/post_api_v1_roles: POST /api/v1/roles https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_roles
-- dba:op/post_api_v1_rtt: POST /api/v1/rtt https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_rtt
+- dba:op/post_api_v1_rtt: POST /api/v1/rtt https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_rtt
 - dba:op/post_api_v1_self_revoke: POST /api/v1/self/revoke https://devicebasedauth.org/docs/api/account.html#post_api_v1_self_revoke
 - dba:op/post_api_v1_service_circles_bind: POST /api/v1/service-circles/bind https://devicebasedauth.org/docs/api/discovery.html#post_api_v1_service_circles_bind
 - dba:op/post_api_v1_service_circles_status: POST /api/v1/service-circles/status https://devicebasedauth.org/docs/api/discovery.html#post_api_v1_service_circles_status
@@ -456,14 +456,16 @@
 - dba:op/put_api_v1_address_lists_id: PUT /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#put_api_v1_address_lists_id
 - dba:op/put_api_v1_area_lists_id: PUT /api/v1/area-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#put_api_v1_area_lists_id
 - dba:op/put_api_v1_cas_id_certificate: PUT /api/v1/cas/{id}/certificate https://devicebasedauth.org/docs/api/credentials.html#put_api_v1_cas_id_certificate
-- dba:op/put_api_v1_circle_memberships_owner_gate_sharing: PUT /api/v1/circle-memberships/{owner}/{gate}/sharing https://devicebasedauth.org/docs/api/discovery.html#put_api_v1_circle_memberships_owner_gate_sharing
+- dba:op/put_api_v1_circle_memberships_owner_gate_kind: PUT /api/v1/circle-memberships/{owner}/{gate}/kind https://devicebasedauth.org/docs/api/discovery-2.html#put_api_v1_circle_memberships_owner_gate_kind
+- dba:op/put_api_v1_circle_memberships_owner_gate_sharing: PUT /api/v1/circle-memberships/{owner}/{gate}/sharing https://devicebasedauth.org/docs/api/discovery-2.html#put_api_v1_circle_memberships_owner_gate_sharing
+- dba:op/put_api_v1_circles_id_members_member_kind: PUT /api/v1/circles/{id}/members/{member}/kind https://devicebasedauth.org/docs/api/discovery.html#put_api_v1_circles_id_members_member_kind
 - dba:op/put_api_v1_circles_id_members_member_sharing: PUT /api/v1/circles/{id}/members/{member}/sharing https://devicebasedauth.org/docs/api/discovery.html#put_api_v1_circles_id_members_member_sharing
 - dba:op/put_api_v1_ema_issuer: PUT /api/v1/ema/issuer https://devicebasedauth.org/docs/api/account-2.html#put_api_v1_ema_issuer
 - dba:op/put_api_v1_github_directory_installation: PUT /api/v1/github/directory/{installation} https://devicebasedauth.org/docs/api/github.html#put_api_v1_github_directory_installation
 - dba:op/put_api_v1_github_proxy_path: PUT /api/v1/github/proxy/{path} https://devicebasedauth.org/docs/api/github.html#put_api_v1_github_proxy_path
 - dba:op/put_api_v1_google_directory_link: PUT /api/v1/google/directory/{link} https://devicebasedauth.org/docs/api/google.html#put_api_v1_google_directory_link
 - dba:op/put_api_v1_google_proxy_path: PUT /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#put_api_v1_google_proxy_path
-- dba:op/put_api_v1_home_rules_audience: PUT /api/v1/home-rules/{audience} https://devicebasedauth.org/docs/api/discovery.html#put_api_v1_home_rules_audience
+- dba:op/put_api_v1_home_rules_audience: PUT /api/v1/home-rules/{audience} https://devicebasedauth.org/docs/api/discovery-2.html#put_api_v1_home_rules_audience
 - dba:op/put_api_v1_hours_lists_id: PUT /api/v1/hours-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#put_api_v1_hours_lists_id
 - dba:op/put_api_v1_microsoft_directory_link: PUT /api/v1/microsoft/directory/{link} https://devicebasedauth.org/docs/api/microsoft.html#put_api_v1_microsoft_directory_link
 - dba:op/put_api_v1_microsoft_proxy_path: PUT /api/v1/microsoft/proxy/{path} https://devicebasedauth.org/docs/api/microsoft.html#put_api_v1_microsoft_proxy_path
@@ -529,6 +531,7 @@
 - dba:error/circle_change_pending: circle_change_pending https://devicebasedauth.org/docs/api/errors.html#circle_change_pending
 - dba:error/circle_change_required: circle_change_required https://devicebasedauth.org/docs/api/errors.html#circle_change_required
 - dba:error/circle_deleted: circle_deleted https://devicebasedauth.org/docs/api/errors.html#circle_deleted
+- dba:error/circle_invitation_needed: circle_invitation_needed https://devicebasedauth.org/docs/api/errors.html#circle_invitation_needed
 - dba:error/circle_limit: circle_limit https://devicebasedauth.org/docs/api/errors.html#circle_limit
 - dba:error/circle_not_ready: circle_not_ready https://devicebasedauth.org/docs/api/errors.html#circle_not_ready
 - dba:error/circle_policy_unavailable: circle_policy_unavailable https://devicebasedauth.org/docs/api/errors.html#circle_policy_unavailable
@@ -559,7 +562,7 @@
 - dba:error/email_in_use: email_in_use https://devicebasedauth.org/docs/api/errors.html#email_in_use
 - dba:error/email_mismatch: email_mismatch https://devicebasedauth.org/docs/api/errors.html#email_mismatch
 - dba:error/email_unavailable: email_unavailable https://devicebasedauth.org/docs/api/errors.html#email_unavailable
-- dba:error/enrollment_token_inactive: enrollment_token_inactive https://devicebasedauth.org/docs/api/errors.html#enrollment_token_inactive
+- dba:error/enrollment_token_inactive: enrollment_token_inactive https://devicebasedauth.org/docs/api/errors-2.html#enrollment_token_inactive
 - dba:error/entra_mfa_unconfigured: entra_mfa_unconfigured https://devicebasedauth.org/docs/api/errors-2.html#entra_mfa_unconfigured
 - dba:error/events_keys_unavailable: events_keys_unavailable https://devicebasedauth.org/docs/api/errors-2.html#events_keys_unavailable
 - dba:error/events_paused: events_paused https://devicebasedauth.org/docs/api/errors-2.html#events_paused
@@ -643,7 +646,7 @@
 - dba:error/invalid_days: invalid_days https://devicebasedauth.org/docs/api/errors-2.html#invalid_days
 - dba:error/invalid_deposit: invalid_deposit https://devicebasedauth.org/docs/api/errors-2.html#invalid_deposit
 - dba:error/invalid_directory: invalid_directory https://devicebasedauth.org/docs/api/errors-2.html#invalid_directory
-- dba:error/invalid_email: invalid_email https://devicebasedauth.org/docs/api/errors-2.html#invalid_email
+- dba:error/invalid_email: invalid_email https://devicebasedauth.org/docs/api/errors-3.html#invalid_email
 - dba:error/invalid_enrollment: invalid_enrollment https://devicebasedauth.org/docs/api/errors-3.html#invalid_enrollment
 - dba:error/invalid_enrollment_token: invalid_enrollment_token https://devicebasedauth.org/docs/api/errors-3.html#invalid_enrollment_token
 - dba:error/invalid_environment: invalid_environment https://devicebasedauth.org/docs/api/errors-3.html#invalid_environment
@@ -724,7 +727,7 @@
 - dba:error/invalid_site: invalid_site https://devicebasedauth.org/docs/api/errors-3.html#invalid_site
 - dba:error/invalid_sites: invalid_sites https://devicebasedauth.org/docs/api/errors-3.html#invalid_sites
 - dba:error/invalid_source: invalid_source https://devicebasedauth.org/docs/api/errors-3.html#invalid_source
-- dba:error/invalid_sources: invalid_sources https://devicebasedauth.org/docs/api/errors-3.html#invalid_sources
+- dba:error/invalid_sources: invalid_sources https://devicebasedauth.org/docs/api/errors-4.html#invalid_sources
 - dba:error/invalid_state: invalid_state https://devicebasedauth.org/docs/api/errors-4.html#invalid_state
 - dba:error/invalid_subscription: invalid_subscription https://devicebasedauth.org/docs/api/errors-4.html#invalid_subscription
 - dba:error/invalid_summary: invalid_summary https://devicebasedauth.org/docs/api/errors-4.html#invalid_summary
@@ -767,6 +770,7 @@
 - dba:error/manifest_unavailable: manifest_unavailable https://devicebasedauth.org/docs/api/errors-4.html#manifest_unavailable
 - dba:error/mcp_url_taken: mcp_url_taken https://devicebasedauth.org/docs/api/errors-4.html#mcp_url_taken
 - dba:error/media_refused: media_refused https://devicebasedauth.org/docs/api/errors-4.html#media_refused
+- dba:error/member_kind_mismatch: member_kind_mismatch https://devicebasedauth.org/docs/api/errors-4.html#member_kind_mismatch
 - dba:error/microsoft_502: microsoft_502 https://devicebasedauth.org/docs/api/errors-4.html#microsoft_502
 - dba:error/microsoft_invalid_grant: microsoft_invalid_grant https://devicebasedauth.org/docs/api/errors-4.html#microsoft_invalid_grant
 - dba:error/microsoft_oauth_failed: microsoft_oauth_failed https://devicebasedauth.org/docs/api/errors-4.html#microsoft_oauth_failed
@@ -810,8 +814,8 @@
 - dba:error/openai_unreachable: openai_unreachable https://devicebasedauth.org/docs/api/errors-4.html#openai_unreachable
 - dba:error/openai_upstream_error: openai_upstream_error https://devicebasedauth.org/docs/api/errors-4.html#openai_upstream_error
 - dba:error/operation_not_allowed: operation_not_allowed https://devicebasedauth.org/docs/api/errors-4.html#operation_not_allowed
-- dba:error/operation_not_handed_out: operation_not_handed_out https://devicebasedauth.org/docs/api/errors-4.html#operation_not_handed_out
-- dba:error/operator_not_allowed: operator_not_allowed https://devicebasedauth.org/docs/api/errors-4.html#operator_not_allowed
+- dba:error/operation_not_handed_out: operation_not_handed_out https://devicebasedauth.org/docs/api/errors-5.html#operation_not_handed_out
+- dba:error/operator_not_allowed: operator_not_allowed https://devicebasedauth.org/docs/api/errors-5.html#operator_not_allowed
 - dba:error/operator_unavailable: operator_unavailable https://devicebasedauth.org/docs/api/errors-5.html#operator_unavailable
 - dba:error/other_account_gated: other_account_gated https://devicebasedauth.org/docs/api/errors-5.html#other_account_gated
 - dba:error/other_account_needs_way_in: other_account_needs_way_in https://devicebasedauth.org/docs/api/errors-5.html#other_account_needs_way_in
@@ -819,6 +823,7 @@
 - dba:error/other_way_in: other_way_in https://devicebasedauth.org/docs/api/errors-5.html#other_way_in
 - dba:error/output_limit_exceeded: output_limit_exceeded https://devicebasedauth.org/docs/api/errors-5.html#output_limit_exceeded
 - dba:error/own_change_request: own_change_request https://devicebasedauth.org/docs/api/errors-5.html#own_change_request
+- dba:error/owner_vote_needs_passkey: owner_vote_needs_passkey https://devicebasedauth.org/docs/api/errors-5.html#owner_vote_needs_passkey
 - dba:error/pair_code_expired: pair_code_expired https://devicebasedauth.org/docs/api/errors-5.html#pair_code_expired
 - dba:error/pair_code_taken: pair_code_taken https://devicebasedauth.org/docs/api/errors-5.html#pair_code_taken
 - dba:error/pair_code_used: pair_code_used https://devicebasedauth.org/docs/api/errors-5.html#pair_code_used
@@ -896,9 +901,9 @@
 - dba:error/too_many_address_lists: too_many_address_lists https://devicebasedauth.org/docs/api/errors-5.html#too_many_address_lists
 - dba:error/too_many_agent_keys: too_many_agent_keys https://devicebasedauth.org/docs/api/errors-5.html#too_many_agent_keys
 - dba:error/too_many_attempts: too_many_attempts https://devicebasedauth.org/docs/api/errors-5.html#too_many_attempts
-- dba:error/too_many_cas: too_many_cas https://devicebasedauth.org/docs/api/errors-5.html#too_many_cas
-- dba:error/too_many_change_requests: too_many_change_requests https://devicebasedauth.org/docs/api/errors-5.html#too_many_change_requests
-- dba:error/too_many_clients: too_many_clients https://devicebasedauth.org/docs/api/errors-5.html#too_many_clients
+- dba:error/too_many_cas: too_many_cas https://devicebasedauth.org/docs/api/errors-6.html#too_many_cas
+- dba:error/too_many_change_requests: too_many_change_requests https://devicebasedauth.org/docs/api/errors-6.html#too_many_change_requests
+- dba:error/too_many_clients: too_many_clients https://devicebasedauth.org/docs/api/errors-6.html#too_many_clients
 - dba:error/too_many_connectors: too_many_connectors https://devicebasedauth.org/docs/api/errors-6.html#too_many_connectors
 - dba:error/too_many_gates: too_many_gates https://devicebasedauth.org/docs/api/errors-6.html#too_many_gates
 - dba:error/too_many_handoffs: too_many_handoffs https://devicebasedauth.org/docs/api/errors-6.html#too_many_handoffs

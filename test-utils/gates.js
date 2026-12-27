@@ -27,11 +27,11 @@ export function gateHelpers(getEnv) {
     return { gate: created.body.id, deviceId, as };
   }
 
-  /** A device whose credential holds `grants` for hashbin.org, and an audience key to ask with. */
-  async function asker(grants, owner = 'alice') {
+  /** A device (a new one, or `device`) whose credential holds `grants` for hashbin.org, and an audience key to ask with. */
+  async function asker(grants, owner = 'alice', device = null) {
     const env = getEnv();
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'verifier', scopes: ['authorize'] } })).body.secret;
-    const device = await newDevice();
+    device ??= await newDevice();
     const issued = (await enroll(env, owner, device, { grants })).approve;
     expect(issued.status, JSON.stringify(issued.body)).toBe(200);
     const credential = issued.body.credential;

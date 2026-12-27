@@ -18,7 +18,97 @@
 <h1>Discovery, keys and status (2 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <strong>2</strong> <a href="discovery-3.html">3</a> <a href="discovery-4.html">4</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#delete_api_v1_home_rules_audience"><code>DELETE /api/v1/home-rules/{audience}</code></a></li><li><a href="#post_api_v1_invitations"><code>POST /api/v1/invitations</code></a></li><li><a href="#post_api_v1_device_sign_in"><code>POST /api/v1/device-sign-in</code></a></li><li><a href="#get_api_v1_change_requests"><code>GET /api/v1/change-requests</code></a></li><li><a href="#post_api_v1_change_requests"><code>POST /api/v1/change-requests</code></a></li><li><a href="#get_api_v1_change_requests_id"><code>GET /api/v1/change-requests/{id}</code></a></li><li><a href="#post_api_v1_change_requests_id_collect"><code>POST /api/v1/change-requests/{id}/collect</code></a></li><li><a href="#post_api_v1_change_requests_id_approve"><code>POST /api/v1/change-requests/{id}/approve</code></a></li><li><a href="#post_api_v1_change_requests_id_deny"><code>POST /api/v1/change-requests/{id}/deny</code></a></li><li><a href="#post_api_v1_location_handoffs"><code>POST /api/v1/location-handoffs</code></a></li><li><a href="#get_api_v1_location_handoffs_id"><code>GET /api/v1/location-handoffs/{id}</code></a></li><li><a href="#post_api_v1_location_handoffs_upload"><code>POST /api/v1/location-handoffs/upload</code></a></li><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_api_v1_net_test"><code>GET /api/v1/net-test</code></a></li><li><a href="#post_api_v1_rtt"><code>POST /api/v1/rtt</code></a></li><li><a href="#get_api_v1_prices"><code>GET /api/v1/prices</code></a></li><li><a href="#get_api_v1_books"><code>GET /api/v1/books</code></a></li><li><a href="#get_api_v1_export"><code>GET /api/v1/export</code></a></li><li><a href="#get_api_v1_area_lists"><code>GET /api/v1/area-lists</code></a></li><li><a href="#post_api_v1_area_lists"><code>POST /api/v1/area-lists</code></a></li><li><a href="#get_api_v1_area_lists_id"><code>GET /api/v1/area-lists/{id}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_circle_memberships"><code>GET /api/v1/circle-memberships</code></a></li><li><a href="#put_api_v1_circle_memberships_owner_gate_sharing"><code>PUT /api/v1/circle-memberships/{owner}/{gate}/sharing</code></a></li><li><a href="#put_api_v1_circle_memberships_owner_gate_kind"><code>PUT /api/v1/circle-memberships/{owner}/{gate}/kind</code></a></li><li><a href="#get_api_v1_held"><code>GET /api/v1/held</code></a></li><li><a href="#delete_api_v1_held_acct_cid"><code>DELETE /api/v1/held/{acct}/{cid}</code></a></li><li><a href="#get_api_v1_home_rules"><code>GET /api/v1/home-rules</code></a></li><li><a href="#put_api_v1_home_rules_audience"><code>PUT /api/v1/home-rules/{audience}</code></a></li><li><a href="#delete_api_v1_home_rules_audience"><code>DELETE /api/v1/home-rules/{audience}</code></a></li><li><a href="#post_api_v1_invitations"><code>POST /api/v1/invitations</code></a></li><li><a href="#post_api_v1_device_sign_in"><code>POST /api/v1/device-sign-in</code></a></li><li><a href="#get_api_v1_change_requests"><code>GET /api/v1/change-requests</code></a></li><li><a href="#post_api_v1_change_requests"><code>POST /api/v1/change-requests</code></a></li><li><a href="#get_api_v1_change_requests_id"><code>GET /api/v1/change-requests/{id}</code></a></li><li><a href="#post_api_v1_change_requests_id_collect"><code>POST /api/v1/change-requests/{id}/collect</code></a></li><li><a href="#post_api_v1_change_requests_id_approve"><code>POST /api/v1/change-requests/{id}/approve</code></a></li><li><a href="#post_api_v1_change_requests_id_deny"><code>POST /api/v1/change-requests/{id}/deny</code></a></li><li><a href="#post_api_v1_location_handoffs"><code>POST /api/v1/location-handoffs</code></a></li><li><a href="#get_api_v1_location_handoffs_id"><code>GET /api/v1/location-handoffs/{id}</code></a></li><li><a href="#post_api_v1_location_handoffs_upload"><code>POST /api/v1/location-handoffs/upload</code></a></li><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_circle_memberships" data-op="dba:op/get_api_v1_circle_memberships">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circle-memberships</code></h2>
+<p>Person-owned circle (B19): consented circle roster; up to 8 circles an account, made with POST /gates { kind: &quot;circle&quot;, label, n?, min_wait_s?, on_deny?, owner_votes?, min_people? }, where on_deny is &quot;veto&quot; (default, one refusal stops a request) or &quot;vote&quot; (a refusal is one vote), and owner_votes true counts the owner as one of the n, by passkey; min_people is how many approvals must come from people. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label, as? } (as &quot;person&quot; or &quot;agent&quot;, a software agent) needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token, as? } inspects or explicitly accepts a target-bound link; accepting repeats its as, else member_kind_mismatch. PUT the member or membership kind route { as } states it later: agent counts at once, person once both sides said so. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, on_deny?, owner_votes?, min_people?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circle_memberships</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circle-memberships">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_circle_memberships_owner_gate_sharing" data-op="dba:op/put_api_v1_circle_memberships_owner_gate_sharing">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/circle-memberships/{owner}/{gate}/sharing</code></h2>
+<p>Person-owned circle (B19): consented circle roster; up to 8 circles an account, made with POST /gates { kind: &quot;circle&quot;, label, n?, min_wait_s?, on_deny?, owner_votes?, min_people? }, where on_deny is &quot;veto&quot; (default, one refusal stops a request) or &quot;vote&quot; (a refusal is one vote), and owner_votes true counts the owner as one of the n, by passkey; min_people is how many approvals must come from people. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label, as? } (as &quot;person&quot; or &quot;agent&quot;, a software agent) needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token, as? } inspects or explicitly accepts a target-bound link; accepting repeats its as, else member_kind_mismatch. PUT the member or membership kind route { as } states it later: agent counts at once, person once both sides said so. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, on_deny?, owner_votes?, min_people?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>put_api_v1_circle_memberships_owner_gate_sharing</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>owner</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>gate</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/circle-memberships/{owner}/{gate}/sharing">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_circle_memberships_owner_gate_kind" data-op="dba:op/put_api_v1_circle_memberships_owner_gate_kind">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/circle-memberships/{owner}/{gate}/kind</code></h2>
+<p>Person-owned circle (B19): consented circle roster; up to 8 circles an account, made with POST /gates { kind: &quot;circle&quot;, label, n?, min_wait_s?, on_deny?, owner_votes?, min_people? }, where on_deny is &quot;veto&quot; (default, one refusal stops a request) or &quot;vote&quot; (a refusal is one vote), and owner_votes true counts the owner as one of the n, by passkey; min_people is how many approvals must come from people. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label, as? } (as &quot;person&quot; or &quot;agent&quot;, a software agent) needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token, as? } inspects or explicitly accepts a target-bound link; accepting repeats its as, else member_kind_mismatch. PUT the member or membership kind route { as } states it later: agent counts at once, person once both sides said so. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, on_deny?, owner_votes?, min_people?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>put_api_v1_circle_memberships_owner_gate_kind</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>owner</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>gate</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/circle-memberships/{owner}/{gate}/kind">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_held" data-op="dba:op/get_api_v1_held">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/held</code></h2>
+<p>Credentials other accounts issued to devices linked to this account (link_home, spec/home-links.md): issuer account, cid, dk, device name, aud, actions, exp. ?dk= filters to one device; ?cursor= pages.</p>
+<p>Requires scope <code>credentials:read</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:read (API key), a session, or a device credential with dba:credentials:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_held</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/held">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_held_acct_cid" data-op="dba:op/delete_api_v1_held_acct_cid">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/held/{acct}/{cid}</code></h2>
+<p>Make a linked device give up a credential another account issued it: revoked in the issuing account, at once and for good.</p>
+<p>Requires scope <code>credentials:revoke</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:revoke</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:revoke (API key), a session, or a device credential with dba:credentials:revoke.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_held_acct_cid</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>acct</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>cid</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/held/{acct}/{cid}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_home_rules" data-op="dba:op/get_api_v1_home_rules">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/home-rules</code></h2>
+<p>Home rules: per audience (and optionally actions), which linked devices (by dk) may accept credentials for it from other accounts.</p>
+<p>Requires scope <code>credentials:read</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:read (API key), a session, or a device credential with dba:credentials:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_home_rules</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/home-rules">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_home_rules_audience" data-op="dba:op/put_api_v1_home_rules_audience">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/home-rules/{audience}</code></h2>
+<p>Set the home rule for an audience: { devices: [dk…], actions?: [action…] }. Linked devices not listed are refused such credentials from other accounts, and those they hold are revoked.</p>
+<p>Requires scope <code>credentials:issue</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:issue</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:issue (API key), a session, or a device credential with dba:credentials:issue.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">67 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>put_api_v1_home_rules_audience</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>audience</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/home-rules/{audience}">Try it</a></p>
+</section>
 <section class="docs-op" id="delete_api_v1_home_rules_audience" data-op="dba:op/delete_api_v1_home_rules_audience">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/home-rules/{audience}</code></h2>
 <p>Remove the home rule for an audience: any linked device may accept it from other accounts again.</p>
@@ -333,98 +423,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dpop-nonce">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_net_test" data-op="dba:op/get_api_v1_net_test">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/net-test</code></h2>
-<p>What devicebasedauth.org sees of this device&#39;s network (B10 N9, `dba net test`): its address, where the network places it (network: { country, region, lat, lon }, or null) and a timed round trip, and each grant&#39;s net.client checked against them (lists and DNS names looked up; webhooks and relays not asked). The first call answers 401 use_dpop_nonce with rtt.samples_left; answer it at once with a proof carrying that nonce (?samples=1–5 asks for more). Answers { address, rtt_ms, samples, grants: [{ index, actions, net, ok, reasons }] }.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>A device credential with a DPoP proof.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_net_test</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/net-test">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_rtt" data-op="dba:op/post_api_v1_rtt">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/rtt</code></h2>
-<p>One more round-trip sample for a timed sign-in (done/signin_latency.md): { key, nonce } with the nonce from 401 use_rtt_nonce (or the last call), sent at once from the same address; returns the next nonce with the samples taken and the best rtt_ms. Measures only: /oauth/authorize decides.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_rtt</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/rtt">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_prices" data-op="dba:op/get_api_v1_prices">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/prices</code></h2>
-<p>The price list generated from the cost model, labeled with operator and platform: per operation its price, worst-case cost, floor, 50% ceiling, margin and status (PRINCIPLES.md §4.1.6, §4.2.4; pricing/prices.json).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_prices</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/prices">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_books" data-op="dba:op/get_api_v1_books">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/books</code></h2>
-<p>Aggregate books for the last twelve months (format dba-books/1): revenue, the share kept, measured infrastructure cost, fixed costs, surplus and margin per month, and the reserve target. Totals only; no account appears (PRINCIPLES.md §4.3.3, §4.3.4).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_books</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/books">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_export" data-op="dba:op/get_api_v1_export">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/export</code></h2>
-<p>Account-wide export (format dba-account-export/1, spec/account-export.md): every section the account keeps, paged; follow next_cursor until null. Each page is charged the export price.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#export">25 µ$</a> (<code>export</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_export</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/export">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_area_lists" data-op="dba:op/get_api_v1_area_lists">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/area-lists</code></h2>
-<p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
-<p>Requires scope <code>networks:read</code> (API key), a signed-in session, or a device credential with <code>dba:networks:read</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:read (API key), a session, or a device credential with dba:networks:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_area_lists</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/named-lists.html" data-ref="dba:example/named-lists">Named area and hours lists: what you have and what one costs</a> — List the account&#39;s named area and hours lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 16 KiB of body plus a day of published life for each day a change extends it.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/area-lists">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_area_lists" data-op="dba:op/post_api_v1_area_lists">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/area-lists</code></h2>
-<p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
-<p>Requires scope <code>networks:write</code> (API key), a signed-in session, or a device credential with <code>dba:networks:write</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:write (API key), a session, or a device credential with dba:networks:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#address_list">245 µ$</a> (<code>address_list</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_area_lists</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/area-lists">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_area_lists_id" data-op="dba:op/get_api_v1_area_lists_id">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/area-lists/{id}</code></h2>
-<p>Named area lists (/api/v1/area-lists, arl_…, named in where.lists) and hours lists (/api/v1/hours-lists, hrl_…, named in when.lists), spec/lists.md §2, and roles (/api/v1/roles, role_…: { name, max_members, members: [dk_…] }, named as role:&lt;id&gt; in resources and device messages, spec/roles.md): GET lists the account&#39;s lists of that kind (or one, with its body and used_by: the live credentials naming it); POST { name, areas } or { name, tz, windows } creates one (1–256 areas with at most 2,048 polygon corners, or 1–64 windows; 50 lists of each kind per account) and publishes it at its uri within a minute; PUT { name?, areas } or { name?, tz, windows } replaces its body; DELETE publishes a tombstone, so every grant naming it stops matching that list. A create or replace charges the address_list price per started 16 KiB of body plus address_list_day for each day it extends the published life to 13 months from now (cost_microdollars in the answer). A replace that only removes entries needs nothing more; any other replace, and a delete, need a recent sign-in. Lists are public to anyone holding their URI.</p>
-<p>Requires scope <code>networks:read</code> (API key), a signed-in session, or a device credential with <code>dba:networks:read</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:read (API key), a session, or a device credential with dba:networks:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_area_lists_id</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/area-lists/{id}">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

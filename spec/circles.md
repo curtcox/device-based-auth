@@ -7,14 +7,16 @@ who may recover it. Each has its own members, invitations, policy version, annou
 credential's grant, a sign-in setting and a service attachment each name one circle's gate id, and
 putting another circle in its place in the sign-in settings needs the approval of the one named.
 The threshold `n` is 1–5; the action wait `min_wait_s` is 0–86400 seconds; `on_deny` says what a
-refusal does (see [Refusals](#refusals)). Invitations are private,
+refusal does (see [Refusals](#refusals)); `owner_votes` counts the owner as one of the `n` (see
+[The owner's vote](#the-owners-vote)); `min_people` is how many approvals must come from people (see
+[People and agents](#people-and-agents)). Invitations are private,
 target-bound fragment links, expire after two days and require explicit recipient consent.
 Invitation creation needs an Idempotency-Key and prepays trust_change. The source stores only
 an invitation digest; retries regenerate the original link. Cancelled links stay cancelled.
 
 Circle entries always deny on timeout and never reuse an approval for another action.
 Server not_before includes the circle's minimum wait. Each member counts once, the owner
-cannot approve, and a helper may refuse while an approval is waiting. A circle gate
+cannot approve unless `owner_votes` is on, and a helper may refuse while an approval is waiting. A circle gate
 protects only operations whose server-side policy requires it; it cannot stop a bank payment.
 
 ## Refusals
@@ -39,6 +41,62 @@ many were asked) and `on_deny`. The owner sees who voted how; a site's decision 
 request was allowed, with its approvers, or denied. Going from `"veto"` to `"vote"` is a weakening
 (announced, 24 hours) and back is a strengthening (at once).
 
+## The owner's vote
+
+With `owner_votes: true` the protected account is one of the `n`, which must then be at least 2, so
+that somebody else always approves too. The others can also reach `n` without the owner. The
+default is `false`.
+
+- The vote is `POST /api/v1/gate-requests/:id/answer` `{ entry, gate, decision, webauthn }` by the
+  signed-in owner, where `webauthn` is an assertion with user verification by one of the account's
+  own active `webauthn` gates, over the challenge of that request, entry and decision
+  (`factors` in the owner's view of the request gives `rp_id`, `salt` and the `passkeys`). A signed-in
+  browser, an authenticator code or a device key alone answers `owner_vote_needs_passkey`.
+- It is never an approval from the device that asks (`self_approval`); that device may refuse.
+  DBA knows which device votes when the page that votes is signed in as a device. It **cannot see**
+  where a passkey is kept: one synced to, or stored on, the asking phone passes. A separate security
+  key is the safe choice.
+- It counts like a member's answer: a refusal is a veto, or a vote against.
+- It does not count for a request that asks who the owner is or changes the account's own gates:
+  signing in, the dashboard, confirming it is you, recovery, changes to sign-in gates and requested
+  account changes. There `n` others must approve, so a circle that the sign-in settings name keeps at
+  least `n` other approving members (`circle_not_ready` otherwise).
+- Members see `owner_votes` in the invitation to join and in each request, and `of` counts the owner.
+  Approvals and decisions mark the owner's with `owner: true`.
+- Turning it on is a weakening (announced, 24 hours), since `n − 1` others are then enough. Turning it
+  off is a strengthening.
+
+A service attachment ([service-circles.md](service-circles.md)) needs two approvers other than the
+owner whether or not the owner votes.
+
+## People and agents
+
+A member's account may be answered by a person or by a software agent. Both sides state which, and
+DBA checks neither statement.
+
+- `POST /api/v1/circles/:id/invitations` takes `as`: `"person"` or `"agent"`. Inspecting the invitation shows it,
+  and accepting must repeat it (`{ token, as }`), else `member_kind_mismatch`: a page that does not show
+  it cannot accept it. An invitation without `as` states nothing.
+- `PUT /api/v1/circles/:id/members/:member/kind` `{ as }` is the owner's statement and
+  `PUT /api/v1/circle-memberships/:owner/:gate/kind` `{ as }` the member's own.
+- A member is an `agent` as soon as either side says so, at once, also for requests that wait. It is a
+  `person` when both sides say so. Else it is `unstated`, as every member from before the statement
+  existed: it votes as before and does not count as a person.
+- An agent does not become a person by a statement (`circle_invitation_needed`): it is removed, which is
+  announced and takes a day, and invited again, with a new member's wait for the approval role.
+
+`min_people` (0 by default, at most `n`) is how many of the approvals must come from members that are
+people at the time it is decided. Approvals beyond `n` are taken until it is met. The owner's vote,
+where it counts, is a person's, since it needs a passkey with user verification. With
+`on_deny: "vote"` a request is also refused as soon as `min_people` is out of reach. A change that
+would leave too few people is refused (`circle_not_ready`); a member who turns out to be an agent is
+not held back, and requests are then denied until the owner fixes the circle. Lowering `min_people` is
+a weakening, raising it a strengthening.
+
+Agents that share a model, a host or an owner are not independent votes, and DBA cannot tell. The
+request an agent sees has fixed fields; texts chosen by the device or site are marked as third-party
+in MCP and are never instructions.
+
 ## Aggregate policy reads
 
 `GET /api/v1/circles/:id/policy` requires `circles:read` (or a dashboard session).
@@ -48,8 +106,8 @@ their own account's circles. No caller supplies a different owner account.
 The scope grants no roster, invitation, dashboard, approval, credential or policy-edit powers.
 
 The version-1 response contains `account`, server milliseconds `checked_at`, and `gate`:
-`id`, `kind`, `state`, `policy_version`, `n`, `min_wait_s`, `on_deny`, `member_count`,
-`approval_authority_count`, `receiving_approver_count`, `receiving_veto_count`.
+`id`, `kind`, `state`, `policy_version`, `n`, `min_wait_s`, `on_deny`, `owner_votes`,
+`min_people`, `member_count`, `approval_authority_count`, `receiving_approver_count`, `receiving_person_count`, `receiving_veto_count`.
 Authority counts distinct non-owner members whose announced approval delay has elapsed;
 receiving counts additionally require both disclosure settings to remain on. A newly
 consented veto-only helper counts toward receiving vetoes but not approval authority. With
@@ -84,7 +142,7 @@ consenting recipient. Existing prices apply; no third party receives a bill.
 
 Increasing the threshold or action wait applies immediately. Apply such increases before
 proposing a change that also weakens another protection; mixed changes are refused. Removing a member, reducing a
-threshold or wait, turning vetoes into votes, enabling a newly joined member's approval power, or deleting the circle
+threshold or wait, turning vetoes into votes, counting the owner's vote, needing fewer people, enabling a newly joined member's approval power, or deleting the circle
 requires an announcement followed by 24 hours. No member approves or vetoes their own removal.
 Canceling a pending change preserves the stronger policy and is immediate. A new helper may
 receive requests and veto after consenting, but gains approval power only after this delay.

@@ -1,16 +1,16 @@
 /** B19: person-owned circles. All remote text is rendered with h(), never HTML. */
 import { api } from './api.js';
-import { h, replace, field, money, copyButton } from './html.js';
+import { h, replace, field, money } from './html.js';
 import { state, enc, busy, render, confirmButton, flashError } from './dashboard.js';
-import { pageIntro, labeled, withHelp, describe } from './help.js';
+import { pageIntro, labeled, checkLabel, withHelp } from './help.js';
+import { at, input, invitationForm, memberCard, membershipCard, path } from './dashboard-circle-members.js';
 
-const path = id => `/api/v1/circles/${enc(id)}`;
-const at = value => value ? new Date(value).toLocaleString() : 'Not scheduled';
-const input = (name, label, value, help, attrs = {}) => labeled(label, h('input', { name, value, required: true, ...attrs }), help);
 const number = (name, label, value, min, max, help) => input(name, label, value, help, { type: 'number', min, max, step: 1 });
 const HELP = {
-  n: 'How many of your helpers must approve a request before it goes ahead, 1 to 5. You never count as one of them.',
+  n: 'How many of your helpers must approve a request before it goes ahead, 1 to 5. You are one of them only if you count your own vote below.',
   on_deny: 'What it takes to stop a request. With counted votes, one person who says no does not stop it alone: it is refused once too few are left who could still approve. Each vote against is final.',
+  owner_votes: 'Ticked, you are one of the people who must approve, so one fewer of the others is needed; they can also reach the number without you. At least 2 must approve. You vote on the Approvals page with a passkey or security key, not from the device that asks; best is a separate security key, since a passkey may be on that same phone. It never counts for signing in to or recovering your account.',
+  min_people: 'How many of the approvals must come from people rather than software agents, 0 to 5. A member counts as a person once you both said so. 0 lets agents approve alone.',
   minutes: 'Every request waits at least this long before an approval lets it through, so your helpers have time to refuse. 0 to 1440 (one day).'
 };
 
@@ -19,7 +19,7 @@ const circleIntro = () => pageIntro({
   what: 'Choose people you trust, on their own devicebasedauth.org accounts, who must approve before certain actions on your account go ahead, and see the circles you help in.',
   why: 'Set one up if you want a second pair of eyes on risky actions, for example in case someone pressures you or takes over your devices. Services that support it then wait for your circle.',
   more: [
-    'Your helpers see each request (who asks, what they want to do, and the service and device involved) and can approve or refuse it. You choose whether one refusal stops it or the votes are counted. A request nobody approves in time is refused. Making protection stronger takes effect at once; making it weaker (fewer approvers, a shorter wait, counting votes instead of letting one refusal stop a request, removing someone or the whole circle) is announced to your helpers and takes effect 24 hours later, so nobody can quietly switch it off.',
+    'Your helpers see each request (who asks, what they want to do, and the service and device involved) and can approve or refuse it. You choose whether one refusal stops it or the votes are counted. A request nobody approves in time is refused. Making protection stronger takes effect at once; making it weaker (fewer approvers, a shorter wait, counting votes instead of letting one refusal stop a request, counting your own vote, needing fewer people, removing someone or the whole circle) is announced to your helpers and takes effect 24 hours later, so nobody can quietly switch it off.',
     'You can have up to 8 circles, each with its own people and its own rule: say, one for spending and another for who may recover your account. One circle never stands in for another.',
     'A circle protects only actions that a service requires your circle to approve. It cannot pause a bank payment. Each invitation and each announced change is charged to your balance.',
     h('p', {}, 'Read more in ', h('a', { href: '/docs/concepts/gate.html' }, 'Gate'), ' and ', h('a', { href: '/docs/concepts/approval.html' }, 'Approval'), '; prices are on the ', h('a', { href: '/pricing.html' }, 'pricing'), ' page.')
@@ -27,10 +27,12 @@ const circleIntro = () => pageIntro({
 });
 
 const minutes = seconds => `${seconds / 60} ${seconds === 60 ? 'minute' : 'minutes'}`;
-const rule = gate => `${gate.n} ${gate.n === 1 ? 'person' : 'people'} must approve. ${gate.on_deny === 'vote' ? 'Votes are counted: a refusal is one vote against.' : 'One refusal stops a request.'} Minimum wait: ${minutes(gate.min_wait_s)}.`;
+const rule = gate => `${gate.n} ${gate.n === 1 ? 'approval is' : 'approvals are'} needed${gate.min_people ? `, at least ${gate.min_people} from people and not software agents` : ''}.${gate.owner_votes ? ' The protected person’s own vote counts.' : ''} ${gate.on_deny === 'vote' ? 'Votes are counted: a refusal is one vote against.' : 'One refusal stops a request.'} Minimum wait: ${minutes(gate.min_wait_s)}.`;
 const refusals = value => labeled('A refusal', h('select', { name: 'on_deny' }, [['veto', 'Stops the request at once'], ['vote', 'Is one vote against']].map(([v, text]) => h('option', { value: v, selected: v === value }, text))), HELP.on_deny);
+const ownVote = checked => checkLabel(h('input', { name: 'owner_votes', type: 'checkbox', checked }), ' Count my own vote', HELP.owner_votes);
 /** The settings the two forms share, as the API takes them. */
-const settingsIn = form => ({ n: Number(field(form, 'n')), min_wait_s: Number(field(form, 'minutes')) * 60, on_deny: field(form, 'on_deny') });
+const settingsIn = form => ({ n: Number(field(form, 'n')), min_wait_s: Number(field(form, 'minutes')) * 60, on_deny: field(form, 'on_deny'), owner_votes: form.querySelector('[name=owner_votes]').checked, min_people: Number(field(form, 'min_people')) });
+const people = value => number('min_people', 'Approvals from people', value, 0, 5, HELP.min_people);
 const refresh = () => withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => render() }, 'Refresh circle'), 'Reloads this page to show who has joined, new notices and how announced changes are going.');
 
 /** Show the page at `hash`: again, when it is the one shown. */
@@ -59,25 +61,16 @@ export async function circleView(id, current) {
   return [h('h1', {}, 'My circle'), circleIntro(), h('p', {}, 'People you choose can help you slow down and check a request. You can stop sharing at any time.'),
     h('p', { class: 'muted' }, 'Development preview. This protects only actions that a service requires your circle to approve. It cannot pause a bank payment.'), owned,
     circles.length ? h('details', {}, h('summary', {}, 'Add another circle'), createForm()) : createForm(),
-    h('h2', {}, 'Circles I help'), memberships.items.length ? memberships.items.map(m => h('section', { class: 'card stack' },
-      h('h3', {}, m.label), h('p', {}, `Account: ${m.owner}`),
-      h('p', {}, m.owner_blocked ? 'The protected person has stopped sharing with you.' : m.sharing ? 'You receive requests and circle change notices.' : 'You have stopped receiving requests and notices.'),
-      h('p', {}, 'Stopping messages does not remove your approval role. Ask the person to announce your removal if you want to leave.'),
-      withHelp(h('button', { type: 'button', class: 'secondary', onclick: async () => {
-        try { await api(`/api/v1/circle-memberships/${enc(m.owner)}/${enc(m.gate)}/sharing`, { method: 'PUT', body: { enabled: !m.sharing } }); await render(); }
-        catch (error) { flashError(error); }
-      } }, m.sharing ? 'Stop receiving' : 'Receive again'), m.sharing
-        ? `Stops sending you ${m.owner}’s requests and circle notices at once. You keep your approval role, and their requests that need you may be refused while you are not receiving them.`
-        : `Starts sending you ${m.owner}’s requests and notices again, if they still share with you. You may be asked to confirm your sign-in.`))) : h('p', {}, 'You have not accepted a circle invitation.'),
+    h('h2', {}, 'Circles I help'), memberships.items.length ? memberships.items.map(membershipCard) : h('p', {}, 'You have not accepted a circle invitation.'),
     h('h2', {}, 'Circle change notices'), notices.items.length ? await Promise.all(notices.items.map(noticePanel)) : h('p', {}, 'No change notices.'),
     h('p', {}, h('a', { href: '#approvals' }, 'Open approval requests')), refresh()];
 }
 
 function createForm() {
   const form = h('form', { class: 'stack', id: 'circle-create' }, h('h2', {}, 'Choose your circle'),
-    input('label', 'Circle name', 'My chosen people', 'A name for your circle, up to 80 characters. The people you invite see it.', { maxlength: 80 }), number('n', 'People who must approve', 2, 1, 5, HELP.n),
-    refusals('veto'), number('minutes', 'Minimum wait in minutes', 5, 0, 1440, HELP.minutes),
-    h('p', {}, 'Each person joins from their own account. You cannot count as one of your own approvers. Invite people before turning protection on.'),
+    input('label', 'Circle name', 'My chosen people', 'A name for your circle, up to 80 characters. The people you invite see it.', { maxlength: 80 }), number('n', 'Approvals needed', 2, 1, 5, HELP.n),
+    refusals('veto'), people(0), ownVote(false), number('minutes', 'Minimum wait in minutes', 5, 0, 1440, HELP.minutes),
+    h('p', {}, 'Each person joins from their own account. Invite people before turning protection on.'),
     withHelp(h('button', { type: 'submit' }, 'Create circle'), 'Creates a draft circle. Nothing is protected yet: invite people next, then turn protection on once enough have joined.'));
   form.addEventListener('submit', event => { event.preventDefault(); busy(form, async () => {
     try { const made = await api('/api/v1/gates', { method: 'POST', body: { kind: 'circle', label: field(form, 'label'), ...settingsIn(form) } }); await go(`#circle/${enc(made.id)}`); }
@@ -95,11 +88,7 @@ async function circlePanel(gate) {
       h('p', {}, `${s.audience} account ${s.service_account}: ${s.state === 'active' ? 'circle required' : 'released'}.`),
       s.state === 'active' ? withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => propose({ detach_service: s.id }) }, 'Review releasing this service'),
         'Shows what releasing this service would mean and cost. Nothing changes until you announce it; the service then stops requiring your circle 24 hours later.') : null)) : h('p', {}, 'No service has attached this circle yet.'));
-  const rows = gate.members.map(m => h('section', { class: 'card stack', dataset: { member: m.account } },
-    h('h3', {}, m.label), h('p', { class: 'small' }, `Account: ${m.account}`),
-    h('p', {}, m.approval_announced ? 'Can approve or refuse.' : gate.on_deny === 'vote' ? 'Has no vote yet, and is not asked.' : 'Can watch and veto. Approval power is not on yet.'),
-    h('p', {}, m.sharing && m.receiving ? 'Sharing is on.' : m.sharing ? 'This person stopped receiving.' : 'You stopped sharing with this person.'),
-    memberActions(gate, m, propose)));
+  const rows = gate.members.map(m => memberCard(gate, m, propose));
   let pending = null;
   const pendingId = gate.pending_change || gate.pending_notice;
   if (pendingId) {
@@ -109,8 +98,9 @@ async function circlePanel(gate) {
         await api(`${path(gate.id)}/changes/${enc(change.id)}`, { method: 'DELETE' }); await render();
       }, { confirmLabel: 'Keep current protection', help: 'Calls off this announced change at once and keeps your current protection. What you paid to announce it is not refunded.' }) : null);
   }
+  const others = gate.n - (gate.owner_votes ? 1 : 0);
   const policy = h('form', { class: 'stack', id: 'circle-policy' }, h('h3', {}, 'Change protection'),
-    number('n', 'People who must approve', gate.n, 1, 5, HELP.n), refusals(gate.on_deny), number('minutes', 'Minimum wait in minutes', gate.min_wait_s / 60, 0, 1440, HELP.minutes),
+    number('n', 'Approvals needed', gate.n, 1, 5, HELP.n), refusals(gate.on_deny), people(gate.min_people), ownVote(gate.owner_votes), number('minutes', 'Minimum wait in minutes', gate.min_wait_s / 60, 0, 1440, HELP.minutes),
     h('p', {}, 'Adding protection takes effect now. Reducing it takes effect after an announced 24-hour wait.'),
     withHelp(h('button', { type: 'submit' }, 'Review protection change'), 'Shows the change and its price. Nothing changes until you announce it.'));
   policy.addEventListener('submit', event => { event.preventDefault(); propose(settingsIn(policy)); });
@@ -124,48 +114,11 @@ async function circlePanel(gate) {
     gate.state === 'pending' ? h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', onclick: async () => {
       try { await api(`/api/v1/gates/${enc(gate.id)}/activate`, { method: 'POST', body: {} }); await render(); }
       catch (error) { flashError(error); }
-    } }, 'Turn circle protection on'), `Starts protection for services that require this circle. Needs at least ${gate.n} joined ${gate.n === 1 ? 'person' : 'people'}. Afterwards, weakening it or adding approvers takes an announced 24-hour wait.`),
+    } }, 'Turn circle protection on'), `Starts protection for services that require this circle. Needs at least ${others} joined ${others === 1 ? 'person' : 'people'}. Afterwards, weakening it or adding approvers takes an announced 24-hour wait.`),
     confirmButton('Discard draft circle', 'Discard this circle before it is turned on?', async () => { await api(`/api/v1/gates/${enc(gate.id)}`, { method: 'DELETE' }); await go('#circle'); },
       { help: 'Deletes this draft circle, its invitations and its list of members. Invitation fees are not refunded.' }))
       : [policy, withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => propose({ delete: true }) }, 'Review removing this circle'),
         'Shows what removing the whole circle would mean and cost. Nothing changes until you announce it; the circle is removed 24 hours later.')], review);
-}
-
-/** A member's buttons, each with what it does and when it takes effect. */
-function memberActions(gate, m, propose) {
-  return h('div', { class: 'actions' },
-    withHelp(h('button', { type: 'button', class: 'secondary', onclick: async () => {
-      try { await api(`${path(gate.id)}/members/${enc(m.account)}/sharing`, { method: 'PUT', body: { enabled: !m.sharing } }); await render(); }
-      catch (error) { flashError(error); }
-    } }, m.sharing ? 'Stop sharing now' : 'Share again'), m.sharing
-      ? `Stops sending ${m.label} your requests and circle notices at once, and withdraws ones waiting for them. They keep their approval role and still count, so requests may be refused if too few helpers still receive them.`
-      : `Starts sending ${m.label} your requests and circle notices again. You may be asked to confirm your sign-in.`),
-    gate.state === 'active' && !m.approval_announced ? withHelp(h('button', { type: 'button', onclick: () => propose({ enable_members: [m.account] }) }, 'Give approval role after a day'),
-      `Shows what letting ${m.label} approve requests would cost. Nothing changes until you announce it; they can approve 24 hours later.`) : null,
-    gate.state === 'active' && gate.members.length > 1 ? withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => propose({ remove_members: [m.account], n: Math.min(gate.n, gate.members.filter(p => p.account !== m.account && p.approval_announced).length) }) }, 'Remove after a day'),
-      `Shows what removing ${m.label} would mean and cost. Nothing changes until you announce it; they are removed 24 hours later. If too few approvers would remain, the number who must approve drops to match.`) : null);
-}
-
-function invitationForm(gate) {
-  let attempt = null;
-  const output = h('div', { id: 'circle-invitation', 'aria-live': 'polite' });
-  const form = h('form', { class: 'stack', id: 'circle-invite' }, h('h3', {}, 'Invite someone you know'),
-    input('account', 'Their DBA account', '', 'The devicebasedauth.org account id of the person you want to invite; ask them for it. The link works only for that account.', { maxlength: 128 }),
-    input('label', 'Their name', '', 'What you call them, up to 80 characters. You see it in your circle, and their invitation shows it to them.', { maxlength: 80 }),
-    h('p', {}, `An invitation costs ${money(state.config.prices.trust_change)}. You share the private link yourself. It sends no message until they accept.`),
-    withHelp(h('button', { type: 'submit' }, 'Make invitation link'), `Charges ${money(state.config.prices.trust_change)} and makes a private link that expires in two days. Once they join, ${gate.on_deny === 'vote' ? 'they receive circle notices, and your requests with a vote on them' : 'they receive your requests and circle notices and can veto them, and can approve them'} ${gate.state === 'active' ? 'after an announced 24-hour wait' : 'once protection is on'}.`), output);
-  form.addEventListener('submit', event => { event.preventDefault(); busy(form, async () => {
-    const body = { account: field(form, 'account').trim(), label: field(form, 'label').trim() };
-    const intent = JSON.stringify(body); if (attempt?.intent !== intent) attempt = { intent, key: crypto.randomUUID() };
-    try {
-      const r = await api(`${path(gate.id)}/invitations`, { method: 'POST', body, idempotencyKey: attempt.key });
-      const told = h('p', { id: `invite-${crypto.randomUUID()}` }, 'Share this link with the person you chose. It works only on their account.');
-      replace(output, told,
-        describe(h('textarea', { readonly: true, 'aria-label': 'Private invitation link', rows: 4 }, r.join_url), told),
-        withHelp(copyButton('Copy invitation link', () => r.join_url), 'Copies the link, to send to them through a way you already trust.'), h('p', {}, `Expires ${at(r.expires_at)}.`));
-    } catch (error) { flashError(error); }
-  }); });
-  return form;
 }
 
 async function reviewChange(gate, change, box, service) {
@@ -183,6 +136,7 @@ async function reviewChange(gate, change, box, service) {
     });
     replace(box, h('section', { class: 'card stack' }, h('h3', {}, 'Review circle change'),
       h('p', {}, change.delete ? 'Remove this circle and release its attached services after the announced day. Other services still requiring its old reference will deny.' : change.detach_service ? 'Release the chosen service from this circle after the announced day. Your circle stays in place.' : rule({ ...gate, ...change })),
+      change.owner_votes && !gate.owner_votes ? h('p', {}, `Your own vote will count, by passkey. The others can also reach ${change.n} without you.`) : null,
       service ? h('p', {}, `Service: ${service.audience}. Account: ${service.service_account}.`) : null,
       change.remove_members?.length ? h('p', {}, 'Remove: ', change.remove_members.map(a => gate.members.find(m => m.account === a)?.label || a).join(', ')) : null,
       change.enable_members?.length ? h('p', {}, 'Give approval power to: ', change.enable_members.map(a => gate.members.find(m => m.account === a)?.label || a).join(', ')) : null,
@@ -217,7 +171,7 @@ export async function circleJoinView(token, current) {
   if (!current()) return [];
   const join = h('button', { type: 'button', onclick: async () => {
     join.disabled = true;
-    try { await api('/api/v1/circle-invitations/accept', { method: 'POST', body: { token } }); location.replace('#circle'); }
+    try { await api('/api/v1/circle-invitations/accept', { method: 'POST', body: { token, ...(info.as ? { as: info.as } : {}) } }); location.replace('#circle'); }
     catch (error) { flashError(error); join.disabled = false; }
   } }, 'Join this circle');
   return [h('h1', {}, 'Join a circle'), pageIntro({
@@ -225,6 +179,7 @@ export async function circleJoinView(token, current) {
     why: 'You are here because someone made you a private invitation link. Join only if you know them and they asked you.',
     more: ['Joining gives you a role, not access: you cannot act on their account. You can stop receiving their requests at any time on My circle; leaving the circle altogether is something they do, with an announced 24-hour wait. Joining costs you nothing.']
   }), h('h2', {}, info.circle.label), h('p', {}, `Protected account: ${info.account}. They know you as ${info.member_label}.`),
+    info.as ? h('p', { id: 'join-as' }, info.as === 'agent' ? 'You join as a software agent: what answers from this account is a program, not you.' : 'You join as a person: you answer yourself, not a program.') : null,
     h('p', {}, rule(info.circle)),
     h('p', {}, 'You may receive who asks, what they want to do, the affected service and device, and protection change notices. You can stop receiving at any time.'),
     h('p', {}, info.circle.on_deny === 'vote' ? 'Your answer is one vote for or against, and a vote against is final.' : 'You can approve a request, or stop it by refusing.', ' If the circle is already on, a new approval role needs a separate announced 24-hour wait. The person can remove you after the same wait.'),
