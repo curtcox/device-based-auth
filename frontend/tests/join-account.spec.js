@@ -3,7 +3,7 @@
 // app through the SDK in enrollment.spec.js; the command line and the server's side of the emailed
 // link in packages/cli/account.test.js and src/email-recovery.test.js.
 import { test, expect } from './test.js';
-import { asLocal, becomeDashboardDevice, fund, passkeysIn, registerPasskey, separateVisitors, signIn, uniqueName } from './helpers.js';
+import { asLocal, becomeDashboardDevice, fund, passkeysIn, registerPasskey, separateVisitors, signIn, uniqueName, sendsEmail } from './helpers.js';
 import { googleSession } from './google.js';
 
 separateVisitors();
@@ -46,6 +46,7 @@ const WAYS = {
   'a verified email address, after its wait': {
     enter: async ({ second, owner, request }) => {
       const code = await recoveryCode(request, owner);
+      await sendsEmail(second);
       let recovered; let stage = 'waiting_for_link';
       await second.route('**/api/v1/recover', async route => {
         const { request: signed, via, email } = route.request().postDataJSON();

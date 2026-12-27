@@ -2,8 +2,27 @@
 import { api } from './api.js';
 import { getConfig } from './auth.js';
 import { h, $, replace, usd, money, num, table } from './html.js';
-import { OPERATIONS, FREE } from './prices.js';
+import { EVERYDAY, OPERATIONS, FREE } from './prices.js';
 import { errorNotice } from './errors.js';
+
+/** One table of prices. `missing` are the operations this server does not offer yet. */
+const priceTable = (id, rows, missing = new Set()) => table(['Operation', 'Price', 'Worst-case cost', 'Floor'], rows.map(row => {
+  const { label, detail } = OPERATIONS[row.op];
+  return [
+    [h('strong', {}, label), missing.has(row.op) ? [' ', h('span', { class: 'badge' }, 'Not offered yet')] : null, h('div', { class: 'small muted' }, detail)],
+    h('span', { dataset: { op: row.op } }, money(row.price_microdollars)),
+    money(row.worst_case_cost_microdollars),
+    money(row.floor_microdollars)
+  ];
+}), { id });
+
+/** The operations behind features that are off here. When the service cannot say, none is marked. */
+async function notOffered() {
+  const { flags } = await api('/api/v1/providers', { auth: false }).catch(() => ({ flags: null }));
+  if (!flags) return new Set();
+  const on = new Set(flags.filter(flag => flag.enabled).map(flag => flag.id));
+  return new Set(Object.entries(OPERATIONS).filter(([, { needs }]) => needs && !needs.some(id => on.has(id))).map(([op]) => op));
+}
 
 /** Monthly line items for the calculator. */
 function estimate(prices, input) {
@@ -31,12 +50,12 @@ async function main() {
     $('#fee-parts').textContent = `${usd(q.card_cost_cents * 10000)} card cost${q.topup_fee_cents ? ` and ${usd(q.topup_fee_cents * 10000)} tally fee` : ''}`;
     $('#fee-example').hidden = false;
   }).catch(() => {});
-  replace($('#price-table'), table(['Operation', 'Price', 'Worst-case cost', 'Floor'], config.price_table.map(row => [
-    [h('strong', {}, OPERATIONS[row.op]?.label || row.op), h('div', { class: 'small muted' }, OPERATIONS[row.op]?.detail || '')],
-    h('span', { dataset: { op: row.op } }, money(row.price_microdollars)),
-    money(row.worst_case_cost_microdollars),
-    money(row.floor_microdollars)
-  ]), { id: 'prices' }));
+  const rows = new Map(config.price_table.map(row => [row.op, row]));
+  const rest = Object.keys(OPERATIONS).filter(op => !(op in EVERYDAY)).map(op => rows.get(op));
+  const more = missing => priceTable('more-prices', rest, missing);
+  const less = h('details', {}, h('summary', {}, `Everything else (${rest.length} more prices)`), more());
+  replace($('#price-table'), priceTable('prices', Object.keys(EVERYDAY).map(op => rows.get(op))), less);
+  notOffered().then(missing => { if (missing.size) less.lastChild.replaceWith(more(missing)); });
   replace($('#free-table'), table(['What', 'Why it is free'], FREE.map(([what, why]) => [h('strong', {}, what), why])));
   const form = $('#calculator-form');
   const calculate = () => {

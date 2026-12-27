@@ -76,6 +76,13 @@ describe('choosing a way back', () => {
   });
 });
 
+it('offers no email where the server sends none', async () => {
+  const { text } = await start({ config: { security_email: false } });
+  expect(shown('#recover-email')).toBeNull();
+  expect(document.querySelectorAll('#recover-root form')).toHaveLength(2);
+  expect(text()).toContain('Without codes or a gate the account cannot be recovered');
+});
+
 describe('coming back to the page', () => {
   it('goes on with a recovery that waits', async () => {
     const { dashboard, wait } = await start({ device: { pending: { kind: 'recover-email' } } });

@@ -41,7 +41,7 @@
 <tr><td>Everyday sign-in</td><td>Google or GitHub, or a browser you made a device</td><td>A device's own key</td></tr>
 <tr><td><a href="#confirm">Confirming it is you</a></td><td>Sign in again, or one of your gates from a browser you made a device</td><td>One of your gates, or the ten minutes after paying or recovering</td></tr>
 <tr><td><a href="#recover">If you lose your devices</a></td><td>Sign in from another one</td><td>Recovery codes, a passkey or another device, or an email address you verified</td></tr>
-<tr><td>Security email</td><td>The address of the account you signed in with, unless you verify another</td><td>An address you verify</td></tr>
+<tr><td><a href="#no-email-yet">Security email</a></td><td>The address of the account you signed in with, unless you verify another</td><td>An address you verify</td></tr>
 <tr><td>What you depend on</td><td>Keeping the Google or GitHub account. If you lose it, the ways in the next column still work, if you set them up.</td><td>Setting up a passkey and recovery codes at the start. Without them, losing the device loses the account.</td></tr>
 <tr><td>Balance, credentials, devices, audiences, gates, API keys, Sign in with devicebasedauth.org</td><td colspan="2">The same. The account's id is opaque either way.</td></tr>
 </tbody></table>
@@ -64,7 +64,7 @@
 <li><strong>From your own page:</strong> the <a href="/docs/#browser">browser SDK</a> (v1.3.0+) has <code>signUp({ creditCents, acceptTerms })</code>, then <code>finish()</code> after Checkout.</li>
 </ul>
 <p>The first deposit is $5 to $20 (new accounts may deposit at most $20 per payment in their first week); the card fee is itemized on top, and the credit never expires. Nothing is stored until the payment arrives: Stripe's signed notice creates the account. The device's credential (<code>dba:session</code>, the dashboard) costs the usual issue price from the new balance.</p>
-<p><strong>Finish the security setup on the signup page as soon as your browser is signed in.</strong> Register a passkey that requires a PIN or biometric and save the recovery sheet somewhere separate from your browser. You have ten minutes after signup to set these up; a first passkey added later <a href="#first-passkey">starts only after 72 hours</a>. You can also verify a recovery email in the dashboard.</p>
+<p><strong>Finish the security setup on the signup page as soon as your browser is signed in.</strong> Register a passkey that requires a PIN or biometric and save the recovery sheet somewhere separate from your browser. You have ten minutes after signup to set these up; a first passkey added later <a href="#first-passkey">starts only after 72 hours</a>. Once <a href="#no-email-yet">email works here</a>, you can also verify a recovery address in the dashboard.</p>
 </section>
 <section id="add-device">
 <h2>Adding a device</h2>
@@ -117,7 +117,7 @@
 <li>Open a private window or another browser profile and get into the same account there, in one of these ways:
 <ul>
 <li><a href="/recover.html">Recover the account</a> with an unused recovery code.</li>
-<li><a href="/recover.html">Recover the account</a> by email, if you verified an address here. This takes 72 hours.</li>
+<li><a href="/recover.html">Recover the account</a> by email, if you verified an address here (<a href="#no-email-yet">not possible yet</a>). This takes 72 hours.</li>
 </ul></li>
 <li>Check that the Account page shows the same account id in both windows.</li>
 <li>In the second window, within ten minutes, open <a href="/app.html#gates">Gates</a> and add a passkey, a security key or an authenticator app. Save recovery codes there as well.</li>
@@ -161,6 +161,7 @@
 <tr><td>An email address verified here</td><td>We email a link; once it is used, the new device gets in after <strong>72 hours</strong>, unless any signed-in device cancels it.</td><td>The weakest: whoever controls the mailbox can start it, so the wait gives you time to notice and cancel.</td></tr>
 <tr><td>None</td><td>You accept, on the Account page, that losing every device loses the account.</td><td>Nothing to steal, and nothing to fall back on: the account and its balance are gone with your last device.</td></tr>
 </tbody></table>
+<p id="no-email-yet">devicebasedauth.org does not send email yet, so an address cannot be verified here or used to recover an account, and no security email is sent. Notices still reach your browsers. The recovery page and the Account page offer email once it works.</p>
 <p>Authenticator-app codes confirm it is you but do not recover an account: the app usually lives on the phone that was lost. The Account page shows which ways you have and warns while there are none.</p>
 </section>
 <section id="password">

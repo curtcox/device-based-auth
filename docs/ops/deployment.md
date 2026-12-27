@@ -196,6 +196,8 @@ Web Push notices still work.
 4. Set an AWS Budgets alert on the AWS account, so [loss-budget.md](loss-budget.md) covers email too.
 5. Check after deploying: with a funded account, create an API key and expect an email within a
    minute; the ledger shows a `notice` charge and the audit trail `email.sent`.
+6. The pages offer email by themselves then. Take out what `frontend/docs/accounts.html` says about
+   none being sent (`#no-email-yet` and the two links to it).
 
 ## 4. Money: tally
 

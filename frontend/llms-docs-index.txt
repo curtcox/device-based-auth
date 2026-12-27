@@ -960,53 +960,53 @@
 ### Prices
 
 - dba:price/account_event: Account change sent to your site https://devicebasedauth.org/docs/api/prices.html#account_event
-- dba:price/address_check: address_check https://devicebasedauth.org/docs/api/prices.html#address_check
-- dba:price/address_list: Address list https://devicebasedauth.org/docs/api/prices.html#address_list
-- dba:price/address_list_day: Address list day https://devicebasedauth.org/docs/api/prices.html#address_list_day
+- dba:price/address_check: Address question to your own service https://devicebasedauth.org/docs/api/prices.html#address_check
+- dba:price/address_list: Address, area or hours list, or role https://devicebasedauth.org/docs/api/prices.html#address_list
+- dba:price/address_list_day: A day of publishing a list https://devicebasedauth.org/docs/api/prices.html#address_list_day
 - dba:price/app_budget_check: Combined app budget check https://devicebasedauth.org/docs/api/prices.html#app_budget_check
 - dba:price/audience: Register or change an audience https://devicebasedauth.org/docs/api/prices.html#audience
-- dba:price/broker_fee: Broker fee https://devicebasedauth.org/docs/api/prices.html#broker_fee
-- dba:price/ca_create: Certificate authority https://devicebasedauth.org/docs/api/prices.html#ca_create
-- dba:price/ca_upload: CA certificate upload https://devicebasedauth.org/docs/api/prices.html#ca_upload
-- dba:price/change_request: change_request https://devicebasedauth.org/docs/api/prices.html#change_request
-- dba:price/confirm: Confirmation https://devicebasedauth.org/docs/api/prices.html#confirm
+- dba:price/broker_fee: Model call https://devicebasedauth.org/docs/api/prices.html#broker_fee
+- dba:price/ca_create: Create a certificate authority https://devicebasedauth.org/docs/api/prices.html#ca_create
+- dba:price/ca_upload: Upload a certificate authority's certificate https://devicebasedauth.org/docs/api/prices.html#ca_upload
+- dba:price/change_request: Change request https://devicebasedauth.org/docs/api/prices.html#change_request
+- dba:price/confirm: Periodic confirmation https://devicebasedauth.org/docs/api/prices.html#confirm
 - dba:price/decision: Online authorization decision https://devicebasedauth.org/docs/api/prices.html#decision
-- dba:price/directory_fact: Directory fact https://devicebasedauth.org/docs/api/prices.html#directory_fact
-- dba:price/directory_sync: Directory sync https://devicebasedauth.org/docs/api/prices.html#directory_sync
+- dba:price/directory_fact: Membership change from a directory check https://devicebasedauth.org/docs/api/prices.html#directory_fact
+- dba:price/directory_sync: Daily directory check https://devicebasedauth.org/docs/api/prices.html#directory_sync
 - dba:price/event_receipt: Site event receipt https://devicebasedauth.org/docs/api/prices.html#event_receipt
 - dba:price/event_token: Site event token https://devicebasedauth.org/docs/api/prices.html#event_token
-- dba:price/export: export https://devicebasedauth.org/docs/api/prices.html#export
+- dba:price/export: Account export, per page https://devicebasedauth.org/docs/api/prices.html#export
 - dba:price/gate: Gate request https://devicebasedauth.org/docs/api/prices.html#gate
-- dba:price/gate_vendor: Vendor gate request https://devicebasedauth.org/docs/api/prices.html#gate_vendor
-- dba:price/gate_webhook: Webhook gate request https://devicebasedauth.org/docs/api/prices.html#gate_webhook
-- dba:price/gateway_call: Gateway call https://devicebasedauth.org/docs/api/prices.html#gateway_call
-- dba:price/group_invite: Group invite https://devicebasedauth.org/docs/api/prices.html#group_invite
-- dba:price/home_link: home_link https://devicebasedauth.org/docs/api/prices.html#home_link
-- dba:price/identity_exchange: Identity exchange https://devicebasedauth.org/docs/api/prices.html#identity_exchange
+- dba:price/gate_vendor: Gate request through Duo or Okta Verify https://devicebasedauth.org/docs/api/prices.html#gate_vendor
+- dba:price/gate_webhook: Gate request to your own service https://devicebasedauth.org/docs/api/prices.html#gate_webhook
+- dba:price/gateway_call: Tool call through the MCP gateway https://devicebasedauth.org/docs/api/prices.html#gateway_call
+- dba:price/group_invite: Circle or group member asked https://devicebasedauth.org/docs/api/prices.html#group_invite
+- dba:price/home_link: Device linked to its home account https://devicebasedauth.org/docs/api/prices.html#home_link
+- dba:price/identity_exchange: Company sign-in exchange https://devicebasedauth.org/docs/api/prices.html#identity_exchange
 - dba:price/issue: Issue a credential https://devicebasedauth.org/docs/api/prices.html#issue
 - dba:price/joined_read: Joined balances https://devicebasedauth.org/docs/api/prices.html#joined_read
-- dba:price/link_call: Provider link call https://devicebasedauth.org/docs/api/prices.html#link_call
-- dba:price/link_token: Link token https://devicebasedauth.org/docs/api/prices.html#link_token
-- dba:price/location_handoff: location_handoff https://devicebasedauth.org/docs/api/prices.html#location_handoff
+- dba:price/link_call: Call through a provider link https://devicebasedauth.org/docs/api/prices.html#link_call
+- dba:price/link_token: Token through a provider link https://devicebasedauth.org/docs/api/prices.html#link_token
+- dba:price/location_handoff: Location samples from a phone https://devicebasedauth.org/docs/api/prices.html#location_handoff
 - dba:price/login: Sign in with devicebasedauth.org https://devicebasedauth.org/docs/api/prices.html#login
-- dba:price/login_device: login_device https://devicebasedauth.org/docs/api/prices.html#login_device
-- dba:price/login_timed: login_timed https://devicebasedauth.org/docs/api/prices.html#login_timed
-- dba:price/moderation: Moderation https://devicebasedauth.org/docs/api/prices.html#moderation
+- dba:price/login_device: Device sign-in to a site https://devicebasedauth.org/docs/api/prices.html#login_device
+- dba:price/login_timed: Sign-in with a round-trip check https://devicebasedauth.org/docs/api/prices.html#login_timed
+- dba:price/moderation: Text screened by OpenAI https://devicebasedauth.org/docs/api/prices.html#moderation
 - dba:price/notice: Security email https://devicebasedauth.org/docs/api/prices.html#notice
-- dba:price/operator_media: Operator-paid media https://devicebasedauth.org/docs/api/prices.html#operator_media
-- dba:price/operator_tokens: Operator-paid tokens https://devicebasedauth.org/docs/api/prices.html#operator_tokens
-- dba:price/provenance_sign: Provenance signature https://devicebasedauth.org/docs/api/prices.html#provenance_sign
-- dba:price/provider_event: Provider lifecycle event https://devicebasedauth.org/docs/api/prices.html#provider_event
-- dba:price/provider_proxy: Provider proxy call https://devicebasedauth.org/docs/api/prices.html#provider_proxy
-- dba:price/provider_proxy_mib: Provider proxy data https://devicebasedauth.org/docs/api/prices.html#provider_proxy_mib
-- dba:price/provider_token: Provider token https://devicebasedauth.org/docs/api/prices.html#provider_token
-- dba:price/provider_watch: Provider watch https://devicebasedauth.org/docs/api/prices.html#provider_watch
-- dba:price/provider_watch_event: Provider watch delivery https://devicebasedauth.org/docs/api/prices.html#provider_watch_event
+- dba:price/operator_media: Images or documents in such a call https://devicebasedauth.org/docs/api/prices.html#operator_media
+- dba:price/operator_tokens: Model call paid from your balance https://devicebasedauth.org/docs/api/prices.html#operator_tokens
+- dba:price/provenance_sign: Signed provenance statement https://devicebasedauth.org/docs/api/prices.html#provenance_sign
+- dba:price/provider_event: Provider notice or event https://devicebasedauth.org/docs/api/prices.html#provider_event
+- dba:price/provider_proxy: Request through a connected app https://devicebasedauth.org/docs/api/prices.html#provider_proxy
+- dba:price/provider_proxy_mib: Large request through a connected app https://devicebasedauth.org/docs/api/prices.html#provider_proxy_mib
+- dba:price/provider_token: Token from a connected app https://devicebasedauth.org/docs/api/prices.html#provider_token
+- dba:price/provider_watch: Watching a mailbox, calendar or drive https://devicebasedauth.org/docs/api/prices.html#provider_watch
+- dba:price/provider_watch_event: Change in a watched source https://devicebasedauth.org/docs/api/prices.html#provider_watch_event
 - dba:price/read: API read https://devicebasedauth.org/docs/api/prices.html#read
 - dba:price/renew: Renew a credential https://devicebasedauth.org/docs/api/prices.html#renew
 - dba:price/token: Access-token exchange https://devicebasedauth.org/docs/api/prices.html#token
-- dba:price/trust_change: Trust policy change https://devicebasedauth.org/docs/api/prices.html#trust_change
-- dba:price/workload_exchange: Workload exchange https://devicebasedauth.org/docs/api/prices.html#workload_exchange
+- dba:price/trust_change: Change what the account trusts https://devicebasedauth.org/docs/api/prices.html#trust_change
+- dba:price/workload_exchange: Workload token exchange https://devicebasedauth.org/docs/api/prices.html#workload_exchange
 
 ### MCP tools
 

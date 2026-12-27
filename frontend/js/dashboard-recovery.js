@@ -37,8 +37,8 @@ function addressForm(current) {
 
 /** Security email: where it goes, how much of it, and changing or removing the address. */
 export function emailSection(settings, a) {
+  if (!state.config.security_email) return [h('p', { class: 'muted' }, 'This server does not send email yet, so it cannot warn you or recover the account that way.')];
   const intro = h('p', { class: 'muted' }, `An email when something that could hand your account to someone else happens (credentials that can act on your account, API keys, enrollment tokens, gates, recovery codes, raised limits) and, if you like, one digest an hour of other issuances. Each email costs ${money(state.config.prices.notice)}, charged when it is queued; with too little balance none is sent. An address verified here can also recover the account.`);
-  if (!state.config.security_email) return [intro, h('p', { class: 'muted' }, 'Security email is not configured on this server.')];
   const address = a.security_email_address;
   const pending = a.security_email_pending ? h('p', { class: 'muted', id: 'security-email-pending' }, `Waiting for you to open the link sent to ${a.security_email_pending}.`) : null;
   if (!address) return [intro, h('p', { class: 'muted' }, 'No security email is sent: there is no address yet.'), pending, ...addressForm(false)];
@@ -78,7 +78,7 @@ export function recoverySection(r) {
   ].filter(Boolean);
   const acceptHelp = hint('“Accept that” records that you accept losing the account if you lose every device, and hides this warning. It changes nothing else.');
   const risk = r.at_risk
-    ? notice('error', h('strong', {}, 'No way back in. '), 'If you lose every signed-in device, you lose this account and its balance. Make recovery codes or add a passkey on the Gates page, verify an email address above, or ',
+    ? notice('error', h('strong', {}, 'No way back in. '), 'If you lose every signed-in device, you lose this account and its balance. Make recovery codes or add a passkey on the Gates page', state.config.security_email ? ', verify an email address above,' : '', ' or ',
       describe(h('button', { type: 'button', class: 'link', id: 'accept-no-recovery', onclick: async () => { await api('/api/v1/account/recovery', { method: 'POST', body: { acknowledge_no_recovery: true } }); await render(); } }, 'accept that'), acceptHelp), '.', h('br'), acceptHelp)
     : null;
   return [waiting, risk, h('p', { id: 'recovery-ways' }, ways.length ? `You can get back in with: ${ways.join('; ')}.` : 'You accepted having no way back in.')];

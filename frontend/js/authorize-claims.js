@@ -5,6 +5,7 @@
  * remembers the choice for each site; the server keeps none of it.
  */
 import { api } from './api.js';
+import { getConfig } from './auth.js';
 import { h } from './html.js';
 import { checkLabel, labeled, hint } from './help.js';
 import { store } from './storage.js';
@@ -15,8 +16,9 @@ function remember(site, share) { try { store()?.setItem(keyFor(site), JSON.strin
 
 const VERIFIED_BY = { verified: 'devicebasedauth.org checked that you receive mail there', clerk: 'the sign-in service checked it when you signed in with Google or GitHub' };
 const strong = text => [' ', h('strong', {}, text)];
-/** A line for something the site asked for that the account does not have. */
-const missing = (what, where, link) => ({ el: h('p', { class: 'small' }, `It also asks for your ${what}. Your account has none, so it is not sent. To share one, add it on the `, h('a', { href: `/app.html#${link}`, target: '_blank', rel: 'noopener' }, `${where} page`), ' and load this page again.') });
+/** A line for something the site asked for that the account does not have, and where to add it, if it can be. */
+const missing = (what, where, link) => ({ el: h('p', { class: 'small' }, `It also asks for your ${what}. Your account has none, so it is not sent.`,
+  where ? [' To share one, add it on the ', h('a', { href: `/app.html#${link}`, target: '_blank', rel: 'noopener' }, `${where} page`), ' and load this page again.'] : null) });
 
 /** One value that is sent as shown when its box is ticked. */
 function fixed(claim, value, label, help, before) {
@@ -26,8 +28,8 @@ function fixed(claim, value, label, help, before) {
 
 const PARTS = {
   async email(site, before) {
-    const me = await api('/api/v1/account');
-    if (!me.security_email_address) return [missing('verified email address', 'Account', 'account')];
+    const [me, { security_email: mails }] = await Promise.all([api('/api/v1/account'), getConfig()]);
+    if (!me.security_email_address) return [mails ? missing('verified email address', 'Account', 'account') : missing('verified email address')];
     return [fixed('email', me.security_email_address, 'Email', `Lets ${site} write to you there and recognize you by it at other sites. The site is told that ${VERIFIED_BY[me.security_email_source]}.`, before)];
   },
   async github(site, before) {

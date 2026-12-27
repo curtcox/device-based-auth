@@ -22,6 +22,9 @@ const ipFor = testInfo => `2001:db8::${(testInfo.workerIndex + 1).toString(16)}:
 /** Headers for an API call as a local account. */
 export const asLocal = name => ({ Authorization: `LocalDev ${name}` });
 
+/** Let a page believe that the server sends email, which the local one does not: only then is an address offered. */
+export const sendsEmail = page => page.route('**/api/public/config', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...(await response.json()), security_email: true } }); });
+
 /** Add development credit to a local account. */
 export async function fund(request, name, amount = 1_000_000) {
   const response = await request.post('/api/v1/dev/deposit', { headers: asLocal(name), data: { amount_microdollars: amount } });

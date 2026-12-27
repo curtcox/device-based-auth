@@ -20,6 +20,24 @@ function whoCan(items) {
   ])), { id: 'who-can' });
 }
 
+/** Change a role's name and how many devices may hold it. */
+function settingsForm(role) {
+  const result = h('div', { id: 'role-settings-result' });
+  const form = h('form', { class: 'stack', id: 'role-settings-form' },
+    labeled('Name', h('input', { name: 'name', value: role.name, maxlength: 100, required: true }), 'Your name for the role. Grants name it by id, so renaming changes nothing for them.'),
+    labeled('Most devices', h('input', { name: 'max_members', type: 'number', min: 1, max: 1000, value: role.max_members, required: true }), 'How many devices may hold the role at once, 1 to 1000. It cannot be fewer than hold it now: remove some first.'),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Save role'), `Keeps the devices that hold the role. Costs about ${change()}. Needs a recent sign-in.`)));
+  return onSubmit(form, result, async () => {
+    const url = `/api/v1/roles/${enc(role.id)}`;
+    // The change replaces the whole role, so it sends the members as they are now, not as this page was drawn.
+    const { members } = await api(url);
+    const most = Number(field(form, 'max_members'));
+    const saved = await api(url, { method: 'PUT', body: { name: field(form, 'name'), max_members: most, members } });
+    await render();
+    flash('success', `Saved “${saved.name}”: up to ${most} device${most === 1 ? '' : 's'}.`);
+  });
+}
+
 async function roleView(id) {
   const [role, { roles }] = await Promise.all([api(`/api/v1/roles/${enc(id)}`), api('/api/v1/authorizations')]);
   const names = new Map(roles.find(r => r.id === role.id)?.members.map(m => [m.device, m.name]));
@@ -53,6 +71,8 @@ async function roleView(id) {
       await render();
       flash('success', `${device} now holds “${role.name}”.`);
     }),
+    h('h2', {}, 'Name and size'),
+    ...settingsForm(role),
     h('h2', {}, 'Delete'),
     confirmButton('Delete role', `Delete “${role.name}”?`, async () => {
       await api(`/api/v1/roles/${enc(role.id)}`, { method: 'DELETE' });

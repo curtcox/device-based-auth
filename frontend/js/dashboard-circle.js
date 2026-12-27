@@ -63,7 +63,7 @@ export async function circleView(id, current) {
   const circles = gates.items;
   const owned = circles.length > 1 ? circleList(circles) : circles.length ? await circlePanel(await api(path(circles[0].id))) : null;
   return [h('h1', {}, 'My circle'), circleIntro(), h('p', {}, 'People you choose can help you slow down and check a request. You can stop sharing at any time.'),
-    h('p', { class: 'muted' }, 'Development preview. This protects only actions that a service requires your circle to approve. It cannot pause a bank payment.'), owned,
+    h('p', { class: 'muted' }, 'This protects only actions that a service requires your circle to approve. It cannot pause a bank payment.'), owned,
     circles.length ? h('details', {}, h('summary', {}, 'Add another circle'), createForm()) : createForm(),
     state.config.identity_gates ? h('details', { id: 'identity-add' }, h('summary', {}, 'Add people who confirm that it is you'), identityForm()) : null,
     h('h2', {}, 'Circles I help'), memberships.items.length ? memberships.items.map(membershipCard) : h('p', {}, 'You have not accepted a circle invitation.'),

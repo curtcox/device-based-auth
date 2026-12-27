@@ -1,7 +1,7 @@
 // Help on the dashboard's sign-in screen and the public pages: sign-up, recovery, email links,
 // books, landing and pricing (frontend/js/help.js). Each state a visitor can reach is checked.
 import { test, expect } from './test.js';
-import { separateVisitors } from './helpers.js';
+import { separateVisitors, sendsEmail } from './helpers.js';
 import { expectHelp } from './help-check.js';
 
 separateVisitors();
@@ -28,6 +28,8 @@ test('sign-up explains the payment, the waiting payment and the recovery setup',
 });
 
 test('recovery explains each way back in and the wait', async ({ page }) => {
+  await sendsEmail(page);
+  await page.route('**/api/v1/recover', route => route.fulfill({ json: { status: 'pending', stage: 'waiting_for_link', ticket: 'rcv_test', wait_hours: 72, complete_url: new URL('/api/v1/recover/complete', page.url()).href, interval: 60 } }));
   await page.goto('/recover.html');
   await expect(page.locator('#recover-code')).toBeVisible();
   await expectHelp(page);

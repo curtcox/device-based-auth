@@ -36,8 +36,9 @@ const device = () => ({ name: `${deviceName()}, recovered ${new Date().toISOStri
 
 async function choose() {
   // Someone who signs in with Google or GitHub has lost nothing with their devices. Offered only
-  // where the server has that sign-in; a configuration that cannot be read hides no other way.
-  const { clerk_publishable_key: signIn } = await getConfig().catch(() => ({}));
+  // where the server has that sign-in, and the email way unless the server says it sends none; a
+  // configuration that cannot be read hides no other way.
+  const { clerk_publishable_key: signIn, security_email: mails = true } = await getConfig().catch(() => ({}));
   const [here] = await deviceAccounts();
   replace(root,
     here ? notice('info', h('span', { id: 'recover-beside' }, 'This browser is already signed in to account ', h('span', { class: 'mono' }, here), '. Recovering another one here adds it; you stay signed in to this one too.')) : null,
@@ -52,11 +53,11 @@ async function choose() {
       fields: [accountField()], label: 'Ask for approval',
       help: 'Asks every passkey, security key and device gate on the account to let this browser in. One of them must approve within 10 minutes, typing the number this page then shows. At most 3 such requests an hour per account.',
       run: async form => { await dba.recover({ account: form.elements.account.value.trim(), via: 'gate', device: device(), replace: true }); waiting(); } }),
-    method({ id: 'recover-email', title: 'By email', intro: 'If your account verified this address, we email it a link. Once the link is used, this browser gets in after 72 hours unless one of your signed-in devices cancels it.',
+    mails ? method({ id: 'recover-email', title: 'By email', intro: 'If your account verified this address, we email it a link. Once the link is used, this browser gets in after 72 hours unless one of your signed-in devices cancels it.',
       fields: [labeled('Email address', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email' }), 'The address your account verified for security email. This page answers the same whether or not an account uses it.')], label: 'Email me a link',
       help: 'Emails a link to that address if an account verified it; the link works for an hour. Once it is used, this browser waits 72 hours before it gets in, and any of your signed-in devices can cancel in that time. Use it when you have no code or gate.',
-      run: async form => { await dba.recover({ email: form.elements.email.value.trim(), via: 'email', device: device(), replace: true }); waiting(); } }),
-    h('p', { class: 'muted small' }, 'No way back in? Without codes, a gate or a verified address the account cannot be recovered. ', h('a', { href: '/signup.html' }, 'Create a new account'), '.'));
+      run: async form => { await dba.recover({ email: form.elements.email.value.trim(), via: 'email', device: device(), replace: true }); waiting(); } }) : null,
+    h('p', { class: 'muted small' }, `No way back in? Without ${mails ? 'codes, a gate or a verified address' : 'codes or a gate'} the account cannot be recovered. `, h('a', { href: '/signup.html' }, 'Create a new account'), '.'));
 }
 
 /** A recovery waits for a gate or for the email's wait to end. */

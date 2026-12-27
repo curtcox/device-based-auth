@@ -1,5 +1,5 @@
 import { test, expect } from './test.js';
-import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, ORIGIN } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal, ORIGIN, sendsEmail } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
 import { makeRoot, signedChain } from '../../test-utils/ca.js';
 
@@ -34,7 +34,7 @@ test('security emails: the address and the level picker', async ({ page }) => {
   const owner = uniqueName('mail');
   // The local server sends no email and its accounts have no address, so pretend both here; the
   // setting itself is saved by the real API.
-  await page.route('**/api/public/config', async route => { const r = await route.fetch(); await route.fulfill({ response: r, json: { ...(await r.json()), security_email: true } }); });
+  await sendsEmail(page);
   await page.route('**/api/v1/account', async route => { const r = await route.fetch(); await route.fulfill({ response: r, json: { ...(await r.json()), security_email_address: 'owner@example.com' } }); });
   await signIn(page, owner);
   await page.getByRole('link', { name: 'Account', exact: true }).click();

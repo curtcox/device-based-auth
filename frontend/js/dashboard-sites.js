@@ -2,7 +2,7 @@ import { api } from './api.js';
 import { h, money, notice, replace, date } from './html.js';
 import { state, view, errorBox, busy, render, flash, reveal, flashError } from './dashboard.js';
 import { vendorTrip } from './vendor-trip.js';
-import { siteEventsForm } from './dashboard-site-events.js';
+import { siteEventsForm, siteEventsWithoutSharing } from './dashboard-site-events.js';
 import { pageIntro, labeled, checkLabel, withHelp } from './help.js';
 
 /** Joined sites: all upstream text is rendered through text nodes, never HTML. */
@@ -35,7 +35,7 @@ export async function sitesView(options = {}) {
       await busy(event.currentTarget.closest('.actions'), async () => {
         try { await api('/api/v1/joined', { method: 'DELETE' }); flash('success', 'Balance sharing stopped.'); await render(); } catch (error) { reveal(feedback, errorBox(error)); }
       });
-    } }, 'Stop sharing'), 'Takes back devicebasedauth.org’s read access to every site at once. Other sites’ balances leave this page, and your low-balance alert thresholds are deleted. Site events keep running, but their settings are shown here only while sharing is on.')));
+    } }, 'Stop sharing'), 'Takes back devicebasedauth.org’s read access to every site at once. Other sites’ balances leave this page, and your low-balance alert thresholds are deleted. Site events keep running until you stop them; changing them needs sharing on again.')));
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
@@ -56,7 +56,7 @@ export async function sitesView(options = {}) {
       });
     } }, 'Refresh site balances'), `Reads every shared site again now, instead of using a copy up to 60 seconds old. Costs ${money(state.config.prices.joined_read)}, plus what each site charges for a refresh (Hashbin 1¢).`), claudeLinked?.enabled ? claudeLinkedCard(claudeLinked, feedback) : null,
     data.state === 'active' ? thresholdsForm(data, feedback) : null,
-    data.state === 'active' ? await siteEventsForm(data, feedback) : null);
+    data.state === 'active' ? await siteEventsForm(data, feedback) : await siteEventsWithoutSharing(feedback));
 }
 
 /** What the Sites page is for, and how sharing works. */

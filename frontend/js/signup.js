@@ -5,7 +5,7 @@
  * account is created bound to that key once the payment reaches its DBA allowance. The
  * page then offers a way back in while the payment still counts as a recent sign-in (ten minutes).
  */
-import { deviceAccounts, joiningSlot, settleDevice } from './auth.js';
+import { deviceAccounts, getConfig, joiningSlot, settleDevice } from './auth.js';
 import { api, ApiError } from './api.js';
 import { registerPasskey } from './register-passkey.js';
 import { h, $, replace, notice, usd } from './html.js';
@@ -87,6 +87,9 @@ function setupError(error) {
   return (error.name === 'NotAllowedError' ? notice('error', 'The passkey did not answer. Try again when your authenticator is ready.') : errorNotice(error));
 }
 
+/** Does this server send email? Only then can an address be verified as a way back in. */
+let mails = false;
+
 /** Set up two ways back in while the payment counts as a recent sign-in. */
 function ready() {
   const account = dba.payload.acct;
@@ -134,13 +137,14 @@ function ready() {
     h('p', {}, 'You have ten minutes from completing signup; a passkey added later takes 72 hours to start. Register a passkey now so you can confirm account changes later, and save recovery codes away from this browser in case you lose the passkey.'),
     h('div', { class: 'actions' }, withHelp(add, 'Your browser or phone asks you to make a passkey, or to use a security key. It then confirms it is you before sensitive account changes, and can let a new browser in if you lose this one.')), passkey,
     h('div', { class: 'actions' }, withHelp(make, 'Shows 10 one-time codes with your account id, once. Save or print them away from this browser: with the account id, each code lets one new browser into the account on the recovery page. Making codes again later replaces these.')), codes,
-    h('p', { class: 'small' }, 'You can also ', h('a', { href: '/app.html#account' }, 'verify a recovery email on the Account page'), '.'),
+    mails ? h('p', { class: 'small' }, 'You can also ', h('a', { href: '/app.html#account' }, 'verify a recovery email on the Account page'), '.') : null,
     skip,
     h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html', id: 'open-dashboard' }, 'Open the dashboard')));
 }
 
 async function start() {
   try {
+    mails = (await getConfig().catch(() => ({}))).security_email === true;
     dba = await joiningSlot();
     await dba.ready();
     if (dba.pending?.kind === 'signup') return paying();

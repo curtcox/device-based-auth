@@ -4,7 +4,7 @@ import { jwkThumbprint } from '../../packages/verify/src/jose.js';
 import { verifyProof, VerificationError } from '../../packages/verify/src/credential.js';
 import { signToken, verifyToken, emailHash } from '../auth/tokens.js';
 import { randomId } from '../utils/ids.js';
-import { cleanEmailAddress } from '../services/email.js';
+import { cleanEmailAddress, emailConfigured } from '../services/email.js';
 import { EMAIL_LINK_MS, EMAIL_RECOVERY_WAIT_MS } from '../utils/limits.js';
 import { cleanDevice, issueCredential } from '../services/credentials.js';
 import { appAudience } from '../services/issuer.js';
@@ -35,7 +35,8 @@ const recoveredCredential = (env, account, { jwk, device, lifetime, attestation 
  *   POST /api/v1/recover/complete.
  * - via 'email': if `email` is an account's verified address, emails it a link; once the link is
  *   used, the device gets in after EMAIL_RECOVERY_WAIT_MS unless a signed-in device cancels. The
- *   answer is the same whether or not the address belongs to an account.
+ *   answer is the same whether or not the address belongs to an account. A server that sends no
+ *   email refuses every address alike.
  * Every way the credential is free (an empty balance must not lock the owner out) and counts as
  * a recent sign-in for ten minutes, so the owner can revoke the lost devices and make new codes.
  */
@@ -46,7 +47,10 @@ export async function recoverAccount(request, env) {
   const via = body.via ?? 'code';
   assert(['code', 'gate', 'email'].includes(via), 'invalid_recovery', 'via must be "code", "gate" or "email"');
   const address = via === 'email' ? cleanEmailAddress(body.email) : null;
-  if (via === 'email') assert(address, 'invalid_email', 'email must be the address your account verified');
+  if (via === 'email') {
+    assert(address, 'invalid_email', 'email must be the address your account verified');
+    assert(emailConfigured(env), 'email_unavailable', 'This server does not send email', 503);
+  }
   if (via === 'code') assert(typeof body.code === 'string' && body.code.length > 0 && body.code.length <= 40, 'invalid_recovery_code', 'code is one of your recovery codes');
   const { jwk, payload, lifetime, attestation } = await readEnrollRequest(body.request, { env, defaults: { aud: [appAudience(env)], grants: DASHBOARD_GRANTS } });
   const device = cleanDevice(payload.device);

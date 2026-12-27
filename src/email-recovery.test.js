@@ -43,6 +43,13 @@ const complete = async (device, ticket) => {
   return call(env, 'POST', path, { body: { ticket }, headers: { DPoP: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url: `${ORIGIN}${path}`, credential: ticket }) } });
 };
 
+it('refuses every address alike on a server that sends no email', async () => {
+  delete env.EMAIL_PROVIDER;
+  const asked = await askByEmail(await newDevice(), 'nobody@example.com');
+  expect([asked.status, asked.body.code]).toEqual([503, 'email_unavailable']);
+  expect(sent).toEqual([]);
+});
+
 describe('a security email address verified here (B9, phase A5)', () => {
   it('verifies an address by its link, charged as one email, and makes it the recovery address', async () => {
     const before = (await as('GET', '/api/v1/account')).body.balance_microdollars;
