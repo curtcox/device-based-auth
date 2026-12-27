@@ -176,6 +176,10 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Owner request 2026-12-26: a connection to a registered site failed with invalid_scope. We advertise `ema_issuer:manage`, so Claude shows Connect in its auto-connect setup and asks for that scope alone, with the site's MCP URL as resource (claude.com/docs/connectors/building/enterprise-managed-auth). connectorTarget (src/api/oidc.js) takes it only for our own resource. The ordinary Connect is not affected.
   Take it for any connector resource, from Claude's client and exact redirect only, as a setup consent and not a connector. Return ema_setup_endpoint in the token response, without a refresh token: today it is only in the metadata. exchangeIdJag must find registered audiences too, not only built-in sites. Until then, stop advertising the scope. Refuse a bad scope back to the app (RFC 6749 §4.1.2.1), not with a list of every action. Test a built-in and a registered site; src/ema-setup.test.js expects the refusal.
   Any connector's MCP URL, the scope alone; five-minute token, no refresh, ema_setup_endpoint; bad scopes go back to the app. ema-setup.test.js, authorize.test.js. Live check: live-checks.md 2.5
+- [x] Finish the rest of Anthropic's auto-connect checklist ^ema-checklist who:claude needs:js,tests done:2026-12-27
+  Setup replaces the trusted issuers (audited, claims released), issuer_in_use and access_denied with error_description, resource lists and spelling, jti kept through the clock skew, one-element aud. src/ema-setup.test.js, src/assertion-exchange.test.js, src/cost-counts-issuers.test.js
+- [x] Show trusted sign-in issuers on the dashboard, with a way to stop trusting one ^issuers-page who:claude needs:js,tests done:2026-12-27
+  Account page, #issuers: lists trusted issuers, stops trusting one, adds one by hand; the notice opens it. frontend/js/dashboard-issuers.test.js; seen at desktop and phone width
 
 ## Ecosystem principles
 
@@ -225,3 +229,35 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Extracted x509-verify.js, identity-key.js, provider-ids.js, google-call.js; moved shared AccountDO helpers and dashboard takeoverWarning; scripts/import-cycles.test.js keeps cycles at 0
 - [x] Provider links: build what the page offers but cannot do ^provider-links-real who:claude needs:js,tests,docs done:2026-12-27
   The form offers only vendors the server can link; Anthropic, OpenAI, Twilio and ElevenLabs links fixed against their docs and SDKs (Anthropic takes its rule id at the first Verify); GitHub and group sync hidden while off. Not yet tried live: docs/ops/live-checks.md 2.3
+
+## Several approvers and stronger proof of the person
+
+- [x] Several named approvers, and identity confirmed by more than one party ^multi-party done:2026-12-27
+  - [x] Write the plan: rules, formats, prices and failure cases, in todo/multi_party.md ^mp-plan needs:docs who:claude done:2026-12-25
+  - [x] More than one circle per account ^mp-circles needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
+    Up to 8 per account; src/circle-several.test.js, frontend/js/dashboard-circle.test.js, docs/gates.html#circles; e2e 255 passed
+  - [x] Let a circle count votes instead of giving each member a veto ^mp-votes needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
+    on_deny vote: src/circle-votes.test.js (15 tests), spec/circles.md Refusals; unit, samples, conformance and e2e pass
+  - [x] Let the owner be one of the counted approvers ^mp-owner-vote needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
+    owner_votes on a circle; Approvals page vote with a passkey; spec/circles.md 'The owner's vote'; src/circle-owner-vote.test.js
+  - [x] Members that are software agents, shown as agents ^mp-agent-members needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
+    as person/agent stated by both sides, min_people; spec/circles.md 'People and agents'; src/circle-people.test.js
+  - [x] Let a site's action policy require several separate entries ^mp-policy-all needs:js,python,tests,docs after:mp-plan who:claude done:2026-12-27
+    gates.all in a site's catalog; spec/evaluation.md §3.8 with vectors in JS, Python and Go; src/gate-policy.test.js; frontend/docs/gates.html#site-policy
+  - [x] Say in each decision which gate passed, by whom and by what rule ^mp-decision-evidence needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
+    gates[] of an allowed decision: gate, rule, as, against, times, requirement; spec/credential.md §8; src/decision-evidence.test.js; two conformance cases
+  - [x] A gate that another person answers with "I checked, it is them" ^mp-identity-gate needs:js,tests,docs after:mp-plan,mp-circles who:claude done:2026-12-27
+    Confirming who someone is differs from approving what they do, so it is its own gate and its own question. The answer says how it was checked (in person, a call back with word codes) and when, covers one exact request, and expires in minutes. "Not them" and "something is wrong" both refuse. Someone who only approves cannot be counted as having checked.
+    The signed receipt comes from P2PMFA (`^identity-receipt` there); its spec says today's signed yes is not a gate answer, so this needs the new format.
+    Owner, 2026-12-27: "Write the receipt format here"; P2PMFA adopts it
+    Engine, receipt, page, CLI, MCP, three verifiers; off in production (flag identity_gates). src/identity-gates.test.js, frontend/js/dashboard-identity.test.js, packages/cli/invites.test.js, e2e 255 of 256, the pairing one passed 5 of 5 alone
+  - [x] Signed evidence in a webhook gate's answer, for proof of place ^mp-gate-evidence needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
+    evidence in a webhook answer, dba-gate-evidence+jwt; spec/events.md §6; verifyGateEvidence; src/gate-evidence.test.js; gates.webhook.evidence
+  - [x] Let a site ask for more proof on one request ^mp-extra-gates needs:js,tests,docs after:mp-plan,mp-policy-all who:claude done:2026-12-27
+    POST /api/v1/authorize takes extra_gates, which only add; each is a request of its own, paid by the site that asks; the three verifiers refuse an allow that does not echo them. src/extra-gates.test.js and conformance case gates.extra; unit, stack, 255 browser, Go and Python tests pass
+  - [x] Tests of the ways round it ^mp-abuse-tests needs:js,tests after:mp-votes,mp-owner-vote,mp-agent-members,mp-policy-all,mp-identity-gate,mp-extra-gates who:claude done:2026-12-27
+    Two accounts under one owner; one approver answering twice; replaying an answer on a changed request; a taken-over owner account rewriting a circle; the approvers out of reach; an agent talked into approving by text in the request.
+    src/multi-party-abuse.test.js, a test for each row of done/multi_party.md §10; docs/samples/joined-circle.mjs on the real Hashbin
+  - [x] Answer the six questions of the multi-party plan (todo/multi_party.md §11), or let its assumed answers stand ^mp-answers who:curt needs:decide done:2026-12-25
+    Owner, 2026-12-25: "The assumed answers stand"
+  All 12 parts; plan in done/multi_party.md, rules in spec/circles.md and spec/identity-checks.md

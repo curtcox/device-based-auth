@@ -52,8 +52,8 @@ the members it showed, and not copy `request_sha256`: then its user signed what 
 
 ## 2. How to check
 
-The account that asks sees the same four words, in `words` of its gate request. The confirmer has to
-hear them from that person, in one of two ways:
+The account that asks sees the same four words, in `words` of its gate request; the site that asked gets
+them in `gate_request.words` of `gate_pending` and can show them there. The confirmer has to hear them from that person, in one of two ways:
 
 - `in_person`: they are in the same place, and the confirmer knows them.
 - `call_back`: on a call that the **confirmer** placed, to a number they already had. Not a call or a
@@ -106,8 +106,12 @@ import { createIdentityReceipt } from '@devicebasedauth/verify';
 const receipt = await createIdentityReceipt({ privateKey, publicJwk, credential, question, method: 'call_back' });
 ```
 
-A page that uses the browser SDK signs `identityReceiptPayload(question, { method })` with
-`dba.signStatement({ aud: 'devicebasedauth.org', payload })`.
+A page that uses the browser SDK signs the payload with it:
+
+```js
+const payload = await identityReceiptPayload(question, { method: 'call_back' });
+const receipt = await dba.signStatement({ aud: 'devicebasedauth.org', payload });
+```
 
 ## 4. How devicebasedauth.org checks a receipt
 

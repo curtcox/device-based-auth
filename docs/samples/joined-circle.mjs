@@ -30,7 +30,7 @@ export async function verifyJoinedCircle(context, control) {
     skipCheck(`skip circle acceptance: the Hashbin checkout at ${HASHBIN} has no circle binding yet`); return;
   }
   const suffix = crypto.randomUUID().slice(0, 8);
-  const owner = context.owner; const bob = `circle-bob-${suffix}`; const carol = `circle-carol-${suffix}`;
+  const owner = context.owner; const bob = `circle-bob-${suffix}`; const carol = `circle-carol-${suffix}`; const mallory = `circle-mallory-${suffix}`;
   const call = async (site, path, { method = 'GET', body, auth = `LocalDev ${owner}`, headers = {}, raw = false } = {}) => {
     const response = await fetch(`${context[site]}${path}`, { method, headers: { ...(auth ? { Authorization: auth } : {}), ...(typeof body === 'string' ? { 'Content-Type': 'text/plain' } : body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
       ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }), signal: AbortSignal.timeout(20000) });
@@ -55,11 +55,12 @@ export async function verifyJoinedCircle(context, control) {
     // 1. The protected person's circle: two chosen people, both must approve, a server-held wait.
     for (const who of [bob, carol]) await ok('dba', '/api/v1/dev/deposit', { method: 'POST', auth: `LocalDev ${who}`, body: { amount_microdollars: 1000000 } });
     const gate = (await ok('dba', '/api/v1/gates', { method: 'POST', body: { kind: 'circle', label: 'Joined acceptance circle', n: 2, min_wait_s: MIN_WAIT_S } })).id;
-    for (const who of [bob, carol]) {
-      const invitation = await ok('dba', `/api/v1/circles/${gate}/invitations`, { method: 'POST', headers: { 'Idempotency-Key': `${gate}-${who}` }, body: { account: who, label: who } });
+    const joinCircle = async (circle, who) => {
+      const invitation = await ok('dba', `/api/v1/circles/${circle}/invitations`, { method: 'POST', headers: { 'Idempotency-Key': `${circle}-${who}` }, body: { account: who, label: who } });
       const token = decodeURIComponent(new URL(invitation.join_url).hash.slice('#circle-join/'.length));
       await ok('dba', '/api/v1/circle-invitations/accept', { method: 'POST', auth: `LocalDev ${who}`, body: { token } });
-    }
+    };
+    for (const who of [bob, carol]) await joinCircle(gate, who);
     await ok('dba', `/api/v1/gates/${gate}/activate`, { method: 'POST', body: {} });
 
     // 2. Hashbin reserves an exact binding; a DBA device of the same account consents to it.
@@ -106,6 +107,18 @@ export async function verifyJoinedCircle(context, control) {
       const item = await until(async () => (await ok('dba', '/api/v1/group-invites', { auth: `LocalDev ${who}` })).items[0], Boolean, `${who}'s circle request`);
       await ok('dba', `/api/v1/group-invites/${item.id}/answer`, { method: 'POST', auth: `LocalDev ${who}`, body: { decision: 'allow' } });
     }
+    // What they approved is that upload: another one of the same device asks them again (^mp-abuse-tests).
+    const swapped = `${text} swapped after the approval`;
+    const other = await device(await operation(swapped), { method: 'POST', body: swapped });
+    assert.equal(other.body.code, 'gate_pending', 'An approval must not carry over to another upload'); assert.notEqual(other.body.gate_request.id, id);
+    // A second circle, of an account the thief holds, is not asked and cannot stand in for the bound one.
+    await ok('dba', '/api/v1/dev/deposit', { method: 'POST', auth: `LocalDev ${mallory}`, body: { amount_microdollars: 1000000 } });
+    const lax = (await ok('dba', '/api/v1/gates', { method: 'POST', body: { kind: 'circle', label: 'Joined acceptance circle', n: 1, min_wait_s: 15 } })).id;
+    await joinCircle(lax, mallory); await ok('dba', `/api/v1/gates/${lax}/activate`, { method: 'POST', body: {} });
+    const third = `${text} after a second circle`;
+    assert.equal((await device(await operation(third), { method: 'POST', body: third })).body.code, 'gate_pending');
+    await until(async () => (await ok('dba', '/api/v1/group-invites', { auth: `LocalDev ${bob}` })).items.filter(i => !i.answered).length, n => n >= 2, 'the bound circle asked about each upload');
+    assert.deepEqual((await ok('dba', '/api/v1/group-invites', { auth: `LocalDev ${mallory}` })).items, []);
     // Both approved, yet the wait still holds.
     const early = await device(upload, { method: 'POST', body: text });
     assert.equal(early.body.code, 'gate_pending', 'Full approval must not cut the minimum wait short');
@@ -131,7 +144,7 @@ export async function verifyJoinedCircle(context, control) {
   } finally {
     await control.stop('hashbin'); await control.start('hashbin', { DBA_API_KEY: '' });
   }
-  console.log('ok circle bound account-wide in Hashbin: session bypass refused, self-approval and deletion refused, full approval waits out the minimum wait, removal announced and held a day');
+  console.log('ok circle bound account-wide in Hashbin: session bypass refused, self-approval and deletion refused, full approval waits out the minimum wait and covers one upload, a second circle cannot stand in, removal announced and held a day');
 }
 
 // Run through `npm run test:joined` (scripts/dev-joined.mjs --check): it restarts Hashbin.

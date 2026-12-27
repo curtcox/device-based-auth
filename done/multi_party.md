@@ -1,9 +1,9 @@
 # Several approvers, and identity confirmed by more than one party (plan)
 
-Status: **planned 2026-12-25; nothing built.** Task `^multi-party`; each part below names its task in
-[TASKS.md](../TASKS.md). Written to be picked up cold. It extends circles
-([spec/circles.md](../spec/circles.md), [p2pmfa_circle.md](p2pmfa_circle.md)) and the gate engine
-([done/additional_gates.md](../done/additional_gates.md)); [group_gate.md](group_gate.md) shares its answers.
+Status: **built 2026-12-27.** Task `^multi-party`; each part below names its task. `identity` gates stay off
+(flag `identity_gates`) until P2PMFA makes the receipt of §7. The rules in force are in `spec/`. It extends circles
+([spec/circles.md](../spec/circles.md), [p2pmfa_circle.md](../todo/p2pmfa_circle.md)) and the gate engine
+([additional_gates.md](additional_gates.md)); [group_gate.md](../todo/group_gate.md) shares its answers.
 §11 holds the owner's answers to its open questions.
 
 ## 1. What the owner asked for
@@ -257,8 +257,8 @@ in that entry of the decision.
 
 | Case | What happens | Test (`^mp-abuse-tests`) |
 |------|--------------|------|
-| Approvers out of reach | Silence; denied at the deadline. The owner sees who could not be reached | A circle with every push failing |
-| Two accounts under one owner | Two votes. DBA cannot know; consent, `as` and the member list are what the owner has. The docs say so | The invitation names the account, and the same vendor identity on both is pointed out to the owner |
+| Approvers out of reach | Silence; denied at the deadline. The owner sees that nobody could be reached | A circle with every push failing |
+| Two accounts under one owner | Two votes. DBA cannot know; consent, `as` and the member list are what the owner has. The docs say so. (One vendor identity can be linked to one account only) | The invitation names the account, and only that account can use it |
 | One approver answers twice | `already_answered`; from two devices it is still one account | Two devices of one account at the same moment |
 | An answer replayed on a changed request | Bound to the request's id, digest and rule version | Change the body, the resource and the version in turn |
 | The owner's account is taken over | The thief can announce a weaker circle, not have it before 24 hours; members are told and the owner's devices can cancel | Each new setting, plus a second circle and a new gate in the sign-in settings |

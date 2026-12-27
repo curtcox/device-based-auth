@@ -58,7 +58,8 @@ dba site-events stop</code></pre></section>
 <section id="list" data-ref="dba:cli/list"><h2><code>list</code></h2><p>Every credential on the account, 50 at a time (--all: every page).</p><pre data-language="sh"><code>dba list [--status active|expired|revoked] [--audience SITE] [--device ID] [--all] [--json]</code></pre></section>
 <section id="confirm" data-ref="dba:cli/confirm"><h2><code>confirm</code></h2><p>Ask this credential&#39;s gates to confirm it is still trusted</p><pre data-language="sh"><code>dba confirm [--wait SECONDS]</code></pre></section>
 <section id="approvals" data-ref="dba:cli/approvals"><h2><code>approvals</code></h2><p>Gate requests this device can answer as a dba-device gate,</p><pre data-language="sh"><code>dba approvals [--watch] [--json]
-dba approvals allow|deny REQUEST [--entry N] [--number NN]</code></pre></section>
+dba approvals allow|deny REQUEST [--entry N] [--number NN]
+dba approvals confirm REQUEST --method in_person|call_back</code></pre></section>
 <section id="gates" data-ref="dba:cli/gates"><h2><code>gates</code></h2><p>The account&#39;s gates (DBA_API_KEY with gates:read, or this</p><pre data-language="sh"><code>dba gates [--json]
 dba gates show GATE
 dba gates add --kind dba-device --label TEXT --device dev_…

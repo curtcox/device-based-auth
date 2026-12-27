@@ -11,6 +11,8 @@ import { changesSection } from './dashboard-changes.js';
 import { dashboardNetSection } from './dashboard-net.js';
 import { signInNetSection } from './dashboard-signin-net.js';
 import { state, enc, flash, flashError, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
+import { wordsNote } from './word-code.js';
+import { isIdentity } from './dashboard-identity.js';
 import { pageIntro, labeled, withHelp, helpId, describe, hint } from './help.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -44,14 +46,16 @@ const allowedOrDenied = decision => decision === 'allow' ? 'Allowed' : 'Denied';
 
 /** How a request's entry stands, in words: answered (by whom), decided by timeout, or when it will be. */
 function entryStatus(e, { waiting, waitingForTime }, labels) {
-  if (e.answer) return `${e.answer.decision === 'allow' ? (waitingForTime ? 'Approved; waiting' : 'Allowed') : 'Denied'} by ${e.answer.gate === 'owner' ? 'you' : labels.get(e.answer.gate) || e.answer.gate}`;
+  if (e.answer) return `${e.answer.decision === 'allow' ? (waitingForTime ? 'Approved; waiting' : 'Allowed') : e.answer.reason === 'not_them' ? 'Denied as not you' : 'Denied'} by ${e.answer.gate === 'owner' ? 'you' : labels.get(e.answer.gate) || e.answer.gate}`;
   if (e.outcome) {
     if (e.by === 'timeout') return `${allowedOrDenied(e.outcome)}: nobody answered`;
+    if (e.by === 'identity_check_expired') return 'Denied: by the time the rest was approved, the check that it is you was over ten minutes old. Ask again to have it repeated';
     if (e.by === 'by_timeout_refused') return 'Denied: nobody answered, and the site refuses allows by timeout';
     return allowedOrDenied(e.outcome);
   }
+  const confirmed = e.gates.find(g => isIdentity(g) && g.approvals);
   const votes = e.gates.find(g => (g.on_deny === 'vote' || g.owner_votes) && g.approvals);
-  const count = votes ? ` So far ${votes.approvals.length} for${votes.refusals ? `, ${votes.refusals.length} against` : ''}.` : '';
+  const count = votes ? ` So far ${votes.approvals.length} for${votes.refusals ? `, ${votes.refusals.length} against` : ''}.` : confirmed ? ` So far ${confirmed.approvals.length} confirmed that it is you.` : '';
   return waiting ? `${allowedOrDenied(e.on_timeout)} ${relative(Math.floor(Date.now() / 1000) + e.expires_in)} unless answered.${count}` : 'No longer waiting';
 }
 
@@ -73,6 +77,7 @@ export async function approvals(_arg, current) {
     const factor = e.gates.some(g => g.kind === 'totp' || g.kind === 'webauthn');
     return h('div', { class: 'stack small', dataset: { entry: index } },
       h('div', {}, e.gates.map(gateName).join(' or ')),
+      waiting ? e.gates.filter(g => g.delivery === 'failed').map(g => h('div', {}, `Could not be reached: ${gateName(g)}.`)) : null,
       e.wait_remaining_s > 0 ? h('div', { class: 'muted' }, `Mandatory wait: ${e.wait_remaining_s} seconds remain. Approval cannot shorten it.`) : null,
       h('div', { class: 'muted' }, entryStatus(e, { waiting, waitingForTime }, labels)),
       (waiting || waitingForTime) && owner ? h('div', { class: 'actions' },
@@ -88,7 +93,7 @@ export async function approvals(_arg, current) {
     if (!data.items.length) { replace(list, h('p', { class: 'muted' }, 'Nothing is waiting for your approval.')); return; }
     replace(list, rowHelp, table(['Asked by', 'Wants to', 'Requested', 'Gates', 'Status'], data.items.map(r => [
       [h('strong', {}, r.device_name || (r.purpose === 'dashboard' || r.purpose === 'settings' ? 'You' : 'Unnamed device')), r.cid ? h('div', { class: 'small' }, h('a', { href: `#credential/${enc(r.cid)}` }, r.cid)) : null],
-      requestSubject(r),
+      [requestSubject(r), r.status === 'pending' ? wordsNote(r) : null],
       relative(Math.floor(r.created_at / 1000)),
       r.entries.map((e, i) => entryCell(r, e, i)),
       [badge(r.status), r.by_timeout ? h('div', { class: 'small muted' }, 'by timeout') : null]
@@ -117,7 +122,7 @@ export async function approvals(_arg, current) {
         h('p', {}, `Each gate a request contacts is charged to your balance once, when the request opens (${usd(state.config.prices.gate)} for most gates; see `, h('a', { href: '/pricing.html' }, 'pricing'), '). Read more in ', h('a', { href: '/docs/concepts/gate.html' }, 'Gate'), '.')
       ]
     }),
-    list,
+    invites.questions, list,
     h('h2', {}, 'Changes asked for'),
     h('p', { class: 'small muted' }, 'Account changes a device or API key may not make alone, such as adding a gate. Nothing changes until you approve.'),
     changes.box,
@@ -129,7 +134,10 @@ export async function approvals(_arg, current) {
 // ---------------------------------------------------------------------------------------------
 // Gates (task B7): devices and factors that approve requests named in require.gates
 
-const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push', circle: 'My chosen circle', group: 'Members of a vendor group', digital_credential: 'Digital credential (ID / mDL)' };
+const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push', circle: 'My chosen circle', identity: 'People who confirm it is me', group: 'Members of a vendor group', digital_credential: 'Digital credential (ID / mDL)' };
+
+/** Is this gate managed on the My circle page? */
+const hasMembers = g => g.kind === 'circle' || isIdentity(g);
 
 /** Send a webhook gate a signed gate.test message and say what its service answered. */
 function testGateButton(gate) {
@@ -154,12 +162,12 @@ export async function gatesView(_arg, current) {
   const item = (name, text) => h('li', { id: helpId() }, h('strong', {}, name), ': ', text);
   const testHelp = item('Test', `sends the approval service a signed test message now and shows what it answered. A test approves nothing. Costs your balance ${usd(state.config.prices.read)} each time.`);
   const deleteHelp = item('Delete', 'removes the gate at once (you are asked to confirm). What could pass only through it is refused from then on, without waiting for a timeout: grants that name only this gate, and sign-ins whose sign-in gates name only it. Cannot be undone. A gate your sign-in gates name cannot be deleted: take it out of them below first (that change waits for the gate\'s own approval), then delete it.');
-  const rowHelp = h('ul', { class: 'button-help' }, gates.items.some(g => g.kind === 'webhook') ? testHelp : null, gates.items.some(g => !g.builtin && g.kind !== 'circle') ? deleteHelp : null);
+  const rowHelp = h('ul', { class: 'button-help' }, gates.items.some(g => g.kind === 'webhook') ? testHelp : null, gates.items.some(g => !g.builtin && !hasMembers(g)) ? deleteHelp : null);
   const rows = gates.items.map(g => [
     [h('strong', {}, g.label), h('div', { class: 'small muted' }, GATE_KINDS[g.kind] || g.kind, g.kind === 'group' ? ` · ${g.n} of ${g.members} known member${g.members === 1 ? '' : 's'}${g.exclude_owner ? '' : ', you included'}` : '')],
     h('span', { class: 'mono small' }, g.id),
     g.builtin ? badge('active', 'built in') : [badge(g.state === 'active' ? 'active' : 'pending', g.state), g.active_at ? h('div', { class: 'small muted' }, `starts ${relative(Math.floor(g.active_at / 1000))}, on ${date(g.active_at)}`) : null],
-    g.builtin ? '' : g.kind === 'circle' ? h('a', { href: `#circle/${enc(g.id)}` }, 'Manage circle') : [g.kind === 'webhook' ? describe(testGateButton(g), testHelp) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants and sign-ins that name only this gate will be refused.`, async () => {
+    g.builtin ? '' : hasMembers(g) ? h('a', { href: `#circle/${enc(g.id)}` }, 'Manage circle') : [g.kind === 'webhook' ? describe(testGateButton(g), testHelp) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants and sign-ins that name only this gate will be refused.`, async () => {
       await api(`/api/v1/gates/${enc(g.id)}`, { method: 'DELETE' });
       flash('success', `Deleted gate “${g.label}”.`); await render();
     }, { confirmLabel: 'Yes, delete', describedBy: deleteHelp })]

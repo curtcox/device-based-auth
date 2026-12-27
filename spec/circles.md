@@ -103,8 +103,19 @@ in MCP and are never instructions.
 A gate of kind `identity` has members, invitations, consent, versions and announced changes like a
 circle, and asks them another question: not *may this go ahead* but *is it really them who asks*. The
 question, the receipt that carries the answer and its checks are in
-[identity-checks.md](identity-checks.md). The gate is being built (`^mp-identity-gate`) and stays behind
-the flag `identity_gates`.
+[identity-checks.md](identity-checks.md). What differs from a circle:
+
+- `POST /api/v1/gates { "kind": "identity", "label", "n"?, "min_people"? }`. `min_people` is `n` unless
+  given. `on_deny` is always `veto`, `owner_votes` always false and `min_wait_s` always 0; another value
+  is refused (`invalid_gate`), and changes can name only `n`, `min_people` and members.
+- An invitation has to say `as`, and is accepted with `{ "token", "as", "kind": "identity" }`. Without
+  `kind` the answer is `409 invitation_kind_mismatch`: confirming who someone is is another promise than
+  approving, so an app that does not know it cannot make it. Notices and memberships have `kind` too.
+- A person can have both roles for one account, in two gates. Neither role answers for the other.
+- An account's limit of circles counts each kind on its own.
+
+The flag `identity_gates` turns creating them on, and is off by default until apps make receipts;
+`GET /api/public/config` says which. It needs `circles`.
 
 ## Aggregate policy reads
 

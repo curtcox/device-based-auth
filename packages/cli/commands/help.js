@@ -200,6 +200,11 @@ Gates and confirmation:
   dba approvals allow|deny REQUEST [--entry N] [--number NN]
                                             Answer one. Sign-ins hide their number: type the one shown
                                             where the sign-in waits with --number.
+  dba approvals confirm REQUEST --method in_person|call_back
+                                            Where someone chose you to confirm that it is really them:
+                                            say, signed by this device, that you met them or called them
+                                            on a number you already had, and heard the four words. If not:
+                                            dba approvals deny REQUEST --reason not_them|wrong.
   dba keys [list] [--json]                  The account's API keys (dba:keys:read). Most jobs need none:
                                             this device's own credential does them.
   dba keys create --name TEXT --scopes a,b [--aud SITE] [--out FILE] [--wait SECONDS]

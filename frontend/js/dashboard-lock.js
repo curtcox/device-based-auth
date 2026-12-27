@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { h, replace, notice } from './html.js';
 import { state, flash, errorBox, refreshStrip, render, flashError } from './dashboard.js';
 import { pageIntro, labeled, withHelp } from './help.js';
+import { wordsNote } from './word-code.js';
 
 /** Page shown while the sign-in gate holds this session: polls it, takes TOTP codes and recovery codes. */
 export async function lockView(current) {
@@ -23,7 +24,7 @@ export async function lockView(current) {
     if (shape === shown && !answer) return;
     shown = shape;
     replace(out,
-      h('p', {}, 'Request number ', h('strong', { class: 'mono', id: 'lock-number' }, req.number), ' — the approver types this number.'),
+      h('p', {}, 'Request number ', h('strong', { class: 'mono', id: 'lock-number' }, req.number), ' — the approver types this number.'), wordsNote(req),
       h('ul', {}, req.entries.map(e => h('li', {}, e.on_timeout === 'allow' ? `allowed if nobody answers within ${seconds(e.timeout_s)}` : `denied if nobody answers within ${seconds(e.timeout_s)}`))),
       req.entries.map((e, i) => e.outcome || e.on_timeout === 'allow' ? null : (factors[i]?.gates || []).filter(g => g.kind === 'totp').map(g => {
         const input = h('input', { inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code', 'aria-label': `Code from ${g.label}` });

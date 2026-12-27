@@ -161,8 +161,11 @@ export async function waitThroughGates(attempt, { waitSeconds = DEFAULT_APPROVAL
   }
 }
 
+/** The words a waiting request's owner has to say to those who confirm that it is them (spec/identity-checks.md). */
+export const describeWords = req => `To the people who confirm that it is you, when you meet or they call you, say: ${req.words.map(cleanText).join(' ')}`;
+
 /** What `dba curl --dba-wait` says while a site waits for gates (strings come from the site). */
 export function describePendingGate(gate) {
   const where = typeof gate.approve_url === 'string' && /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(gate.approve_url) ? ` Approve it at ${cleanText(gate.approve_url)}, or` : ' Approve it';
-  return `dba: waiting for this request's gates${gate.id ? ` (request ${cleanText(gate.id)})` : ''}.${where} from the dashboard's Approvals page or \`dba approvals\` on a gate device.`;
+  return `dba: waiting for this request's gates${gate.id ? ` (request ${cleanText(gate.id)})` : ''}.${where} from the dashboard's Approvals page or \`dba approvals\` on a gate device.${Array.isArray(gate.words) ? ` ${describeWords(gate)}` : ''}`;
 }

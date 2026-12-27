@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { h, replace, field, money, copyButton } from './html.js';
 import { state, enc, busy, render, confirmButton, flashError } from './dashboard.js';
 import { labeled, withHelp, describe } from './help.js';
+import { isIdentity } from './dashboard-identity.js';
 
 export const path = id => `/api/v1/circles/${enc(id)}`;
 export const at = value => value ? new Date(value).toLocaleString() : 'Not scheduled';
@@ -28,14 +29,14 @@ function kindPart({ mine, theirs, helper = false, who, url }) {
 /** One member of a circle of yours. */
 export const memberCard = (gate, m, propose) => h('section', { class: 'card stack', dataset: { member: m.account } },
   h('h3', {}, m.label), h('p', { class: 'small' }, `Account: ${m.account}`),
-  h('p', {}, m.approval_announced ? 'Can approve or refuse.' : gate.on_deny === 'vote' ? 'Has no vote yet, and is not asked.' : 'Can watch and veto. Approval power is not on yet.'),
+  h('p', {}, isIdentity(gate) ? (m.approval_announced ? 'Can confirm that it is you, or say that it is not.' : 'Can say that it is not you. Their “it is them” does not count yet.') : m.approval_announced ? 'Can approve or refuse.' : gate.on_deny === 'vote' ? 'Has no vote yet, and is not asked.' : 'Can watch and veto. Approval power is not on yet.'),
   h('p', {}, m.sharing && m.receiving ? 'Sharing is on.' : m.sharing ? 'This person stopped receiving.' : 'You stopped sharing with this person.'),
   kindPart({ mine: m.stated.owner, theirs: m.stated.member, who: `${m.label}’s account`, url: `${path(gate.id)}/members/${enc(m.account)}/kind` }),
   memberActions(gate, m, propose));
 
 /** One circle you help in. */
 export const membershipCard = m => h('section', { class: 'card stack' },
-  h('h3', {}, m.label), h('p', {}, `Account: ${m.owner}`),
+  h('h3', {}, m.label), h('p', {}, `Account: ${m.owner}`), isIdentity(m) ? h('p', {}, 'You confirm that it is really them who asks, not what they ask for.') : null,
   h('p', {}, m.owner_blocked ? 'The protected person has stopped sharing with you.' : m.sharing ? 'You receive requests and circle change notices.' : 'You have stopped receiving requests and notices.'),
   kindPart({ mine: m.as, helper: true, who: 'your account', url: `/api/v1/circle-memberships/${enc(m.owner)}/${enc(m.gate)}/kind` }),
   h('p', {}, 'Stopping messages does not remove your approval role. Ask the person to announce your removal if you want to leave.'),
@@ -77,7 +78,7 @@ export function invitationForm(gate) {
     input('label', 'Their name', '', 'What you call them, up to 80 characters. You see it in your circle, and their invitation shows it to them.', { maxlength: 80 }),
     labeled('Who answers from that account', h('select', { name: 'as' }, h('option', { value: 'person' }, 'A person'), h('option', { value: 'agent' }, 'A software agent')), 'They must accept exactly this. An agent has a vote like anyone, but never counts as one of the people your circle needs. Agents that share a model, a host or an owner are not independent, and devicebasedauth.org cannot tell.'),
     h('p', {}, `An invitation costs ${money(state.config.prices.trust_change)}. You share the private link yourself. It sends no message until they accept.`),
-    withHelp(h('button', { type: 'submit' }, 'Make invitation link'), `Charges ${money(state.config.prices.trust_change)} and makes a private link that expires in two days. Once they join, ${gate.on_deny === 'vote' ? 'they receive circle notices, and your requests with a vote on them' : 'they receive your requests and circle notices and can veto them, and can approve them'} ${gate.state === 'active' ? 'after an announced 24-hour wait' : 'once protection is on'}.`), output);
+    withHelp(h('button', { type: 'submit' }, 'Make invitation link'), `Charges ${money(state.config.prices.trust_change)} and makes a private link that expires in two days. Once they join, ${isIdentity(gate) ? 'they are asked whether it is really you, and can stop a request by saying it is not; their “it is them” counts' : gate.on_deny === 'vote' ? 'they receive circle notices, and your requests with a vote on them' : 'they receive your requests and circle notices and can veto them, and can approve them'} ${gate.state === 'active' ? 'after an announced 24-hour wait' : 'once protection is on'}.`), output);
   form.addEventListener('submit', event => { event.preventDefault(); busy(form, async () => {
     const body = { account: field(form, 'account').trim(), label: field(form, 'label').trim(), as: field(form, 'as') };
     const intent = JSON.stringify(body); if (attempt?.intent !== intent) attempt = { intent, key: crypto.randomUUID() };

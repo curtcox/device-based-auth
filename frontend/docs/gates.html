@@ -23,6 +23,7 @@
 <li><a href="#waiting">While gates decide</a></li>
 <li><a href="#answering">How each gate answers</a></li>
 <li><a href="#circles">Circles: people you choose</a></li>
+<li><a href="#identity">People who confirm it is you</a></li>
 <li><a href="#confirmation">Periodic confirmation</a></li>
 <li><a href="#sign-in">Sign-in gates</a></li>
 <li><a href="#samples">Samples</a></li>
@@ -77,6 +78,17 @@
 <h3 id="agents">Software agents as members</h3>
 <p>A member may be a program that answers from its own account, through a device holding <code>dba:approvals:answer</code> (<code>dba approvals</code>, or the MCP tools). The invitation says whether it is for <code>"person"</code> or <code>"agent"</code>, and whoever accepts it accepts exactly that. An agent's approval counts toward <code>n</code> and never toward <code>min_people</code>. Either of you can later say that a person is an agent, which counts at once; the way back is to remove the member and invite it again. Members from before invitations said this count as people once you both say so on <a href="/app.html#circle">My circle</a>.</p>
 <p>devicebasedauth.org records what the two of you said and cannot check it. Agents that share a model, a host or an owner tend to make the same mistake, so three of them are not three independent votes. An agent may also be talked into approving by the text of a request; keep <code>min_people</code> at 1 or more where that matters.</p>
+</section>
+<section id="identity">
+<h2>People who confirm it is you</h2>
+<p>Someone who approves a payment says that it may go ahead, not that it is really you who asks. A gate of kind <code>identity</code> asks people you chose only that second question. It helps where somebody could hold your unlocked phone, or imitate your voice to a colleague. It is made, joined, weakened and removed like a <a href="#circles">circle</a>, on <a href="/app.html#circle">My circle</a> or with <code>POST /api/v1/gates</code> <code>{ "kind": "identity", "label": "…", "n": 1 }</code>; its only other setting is <code>min_people</code> (default: all of them). Whoever accepts the invitation accepts to confirm, not to approve. devicebasedauth.org turns this kind on per server: <code>identity_gates</code> in <code>GET /api/public/config</code> says whether it is on.</p>
+<ol>
+<li>A request that waits for such a gate has four random <code>words</code>. You see them on the dashboard's Approvals page, where a sign-in waits, and in <code>dba curl --dba-wait</code>. A site finds them in <code>gate_request.words</code> of <code>gate_pending</code> and can show them to you.</li>
+<li>Each person is asked whether it is really you. They meet you, or call you on a number they already had, and ask for the words. A call or message that came to them proves nothing: a voice can be copied, and a thief who holds your phone reads the same words.</li>
+<li>They answer "I checked, it is them", with how they checked; "Not them"; or "Something is wrong". The first must be signed by a device of theirs: on the Approvals page of a browser that is a device, with <code>dba approvals confirm REQUEST --method call_back</code>, or in any app that makes the receipt of <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/identity-checks.md">spec/identity-checks.md</a>. The other two need no device, stop the request at once whatever else was approved, and warn you by push and email.</li>
+</ol>
+<p>A check counts for one request and for ten minutes. If the other approvals take longer, the request is refused with <code>identity_check_expired</code>; ask again. A software agent can confirm with a call it placed, never "in person", and counts toward <code>n</code> only where <code>min_people</code> leaves room. The site learns how and when each check was made (<code>checked: [{ method, at }]</code>). devicebasedauth.org knows that their device signed this, not that they really called.</p>
+<p>A site asks for it like for any kind: <code>{ "kinds": ["identity"], "approvals": 1 }</code> in an action's policy or in <code>extra_gates</code>. It never stands in for a circle, nor a circle for it, so list both where you want both.</p>
 </section>
 <section id="confirmation">
 <h2>Periodic confirmation</h2>

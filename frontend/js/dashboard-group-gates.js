@@ -8,6 +8,7 @@ import { api } from './api.js';
 import { h, replace, relative, table, field, usd } from './html.js';
 import { enc, flash, flashError, errorBox, busy, render, confirmButton, state } from './dashboard.js';
 import { labeled, checkLabel, withHelp, helpId, describe } from './help.js';
+import { identityQuestions, isIdentity } from './dashboard-identity.js';
 
 const SIGN_IN_LIKE = ['sign_in', 'dashboard', 'settings', 'reverify', 'recover'];
 const PROVIDERS = { github: 'GitHub', entra: 'Microsoft Entra', google: 'Google' };
@@ -16,7 +17,7 @@ const who = a => `${{ github: 'GitHub', microsoft: 'Microsoft', google: 'Google'
 /** What a request needs, before you answer it. */
 const ruleOf = i => `${i.n}${i.of ? ` of the ${i.of} asked` : ''} must approve${i.owner_votes ? ' (the one who asks can be one of them)' : ''}${i.min_people ? `, at least ${i.min_people} of them people` : ''}; ${i.on_deny === 'vote' ? 'votes are counted' : 'one refusal stops it'}`;
 
-/** The Group invites section: listed, answered (with the number for sign-ins), muted; on or off. */
+/** The Group invites section: listed, answered (with the number for sign-ins), muted; on or off. `questions` is for identity gates, which ask something else. */
 export function groupInvitesSection(current) {
   const box = h('div', { id: 'group-invites' });
   // Hints for the per-invite buttons, shared by every row.
@@ -28,10 +29,12 @@ export function groupInvitesSection(current) {
     wait: item('Deny during the wait', 'takes back your approval and refuses the request (or votes against it, where votes are counted), while its mandatory wait still runs.'),
     unmute: item('Unmute', 'lets that person\'s group gates ask you again.')
   };
+  const questions = identityQuestions(() => load());
   const load = async () => {
     let data;
     try { data = await api('/api/v1/group-invites'); } catch (error) { replace(box, errorBox(error)); return; }
     if (!current()) return;
+    questions.show(data.items.filter(isIdentity));
     const toggle = withHelp(h('button', { type: 'button', class: 'secondary small', onclick: async () => {
       try { await api('/api/v1/group-invites/settings', { method: 'POST', body: { enabled: !data.enabled } }); } catch (error) { flashError(error); }
       await load();
@@ -50,7 +53,8 @@ export function groupInvitesSection(current) {
       } catch (error) { flashError(error); }
       await load();
     };
-    const rows = data.items.map(i => [
+    const invites = data.items.filter(i => !isIdentity(i));
+    const rows = invites.map(i => [
       [h('strong', {}, who(i.asker)), h('div', { class: 'small muted' }, `for “${i.label}” · ${ruleOf(i)}`)],
       [h('span', { class: 'mono' }, i.action), h('div', { class: 'small muted' }, `on ${i.audience}${i.resource ? ` · resource ${i.resource}` : ''}${i.device_name ? ` · from ${i.device_name}` : ''}`)],
       relative(Math.floor(i.deadline / 1000)),
@@ -62,10 +66,10 @@ export function groupInvitesSection(current) {
     ]);
     replace(box,
       h('p', { class: 'muted small' }, data.enabled ? 'Other accounts\' group gates ask the members of a group you are in. Each says how many must approve and what a refusal does.' : 'Group invites are off: nobody\'s group gate asks you.', ' ', toggle),
-      rows.length ? [h('ul', { class: 'button-help' }, help.approve, help.deny, help.mute, data.items.some(i => i.answered) ? help.wait : null), table(['Asked by', 'Wants to', 'Until', ''], rows)] : h('p', { class: 'muted' }, 'No group invites are waiting.'),
+      rows.length ? [h('ul', { class: 'button-help' }, help.approve, help.deny, help.mute, invites.some(i => i.answered) ? help.wait : null), table(['Asked by', 'Wants to', 'Until', ''], rows)] : h('p', { class: 'muted' }, 'No group invites are waiting.'),
       data.muted.length ? h('div', { class: 'small' }, h('strong', {}, 'Muted: '), data.muted.map(m => h('span', {}, who(m.asker), ' ', describe(h('button', { type: 'button', class: 'secondary small', onclick: async () => { await api(`/api/v1/group-invites/mutes/${enc(m.id)}`, { method: 'DELETE' }); await load(); } }, 'Unmute'), help.unmute), ' ')), h('ul', { class: 'button-help' }, help.unmute)) : null);
   };
-  return { box, load };
+  return { box, load, questions: questions.box };
 }
 
 /** The "Members of a group" gate form: the organisation and group come from your own memberships. */

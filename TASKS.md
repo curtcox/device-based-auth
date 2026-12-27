@@ -337,10 +337,6 @@ the detail.
     Self-serve now: docs/ops/vendor-settings.md, Turning on Link Claude.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops
     Selected partners only: same page, Link ChatGPT.
-- [x] Finish the rest of Anthropic's auto-connect checklist ^ema-checklist who:claude needs:js,tests done:2026-12-27
-  Setup replaces the trusted issuers (audited, claims released), issuer_in_use and access_denied with error_description, resource lists and spelling, jti kept through the clock skew, one-element aud. src/ema-setup.test.js, src/assertion-exchange.test.js, src/cost-counts-issuers.test.js
-- [x] Show trusted sign-in issuers on the dashboard, with a way to stop trusting one ^issuers-page who:claude needs:js,tests done:2026-12-27
-  Account page, #issuers: lists trusted issuers, stops trusting one, adds one by hand; the notice opens it. frontend/js/dashboard-issuers.test.js; seen at desktop and phone width
 
 ## Several approvers and stronger proof of the person
 
@@ -349,32 +345,7 @@ person's identity confirmed by someone else, and some should need proof of where
 Circles (B19) are the base. What they could not do on 2026-12-23, beyond what is ticked below: a site's
 action policy is met by one gate entry (evaluation.md §3.8), so it cannot ask for two separate proofs.
 
-- [ ] Several named approvers, and identity confirmed by more than one party ^multi-party
-  - [x] Write the plan: rules, formats, prices and failure cases, in todo/multi_party.md ^mp-plan needs:docs who:claude done:2026-12-25
-  - [x] More than one circle per account ^mp-circles needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
-    Up to 8 per account; src/circle-several.test.js, frontend/js/dashboard-circle.test.js, docs/gates.html#circles; e2e 255 passed
-  - [x] Let a circle count votes instead of giving each member a veto ^mp-votes needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
-    on_deny vote: src/circle-votes.test.js (15 tests), spec/circles.md Refusals; unit, samples, conformance and e2e pass
-  - [x] Let the owner be one of the counted approvers ^mp-owner-vote needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
-    owner_votes on a circle; Approvals page vote with a passkey; spec/circles.md 'The owner's vote'; src/circle-owner-vote.test.js
-  - [x] Members that are software agents, shown as agents ^mp-agent-members needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
-    as person/agent stated by both sides, min_people; spec/circles.md 'People and agents'; src/circle-people.test.js
-  - [x] Let a site's action policy require several separate entries ^mp-policy-all needs:js,python,tests,docs after:mp-plan who:claude done:2026-12-27
-    gates.all in a site's catalog; spec/evaluation.md §3.8 with vectors in JS, Python and Go; src/gate-policy.test.js; frontend/docs/gates.html#site-policy
-  - [x] Say in each decision which gate passed, by whom and by what rule ^mp-decision-evidence needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
-    gates[] of an allowed decision: gate, rule, as, against, times, requirement; spec/credential.md §8; src/decision-evidence.test.js; two conformance cases
-  - [/] A gate that another person answers with "I checked, it is them" ^mp-identity-gate needs:js,tests,docs after:mp-plan,mp-circles who:claude
-    Confirming who someone is differs from approving what they do, so it is its own gate and its own question. The answer says how it was checked (in person, a call back with word codes) and when, covers one exact request, and expires in minutes. "Not them" and "something is wrong" both refuse. Someone who only approves cannot be counted as having checked.
-    The signed receipt comes from P2PMFA (`^identity-receipt` there); its spec says today's signed yes is not a gate answer, so this needs the new format.
-    Owner, 2026-12-27: "Write the receipt format here"; P2PMFA adopts it
-  - [x] Signed evidence in a webhook gate's answer, for proof of place ^mp-gate-evidence needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
-    evidence in a webhook answer, dba-gate-evidence+jwt; spec/events.md §6; verifyGateEvidence; src/gate-evidence.test.js; gates.webhook.evidence
-  - [x] Let a site ask for more proof on one request ^mp-extra-gates needs:js,tests,docs after:mp-plan,mp-policy-all who:claude done:2026-12-27
-    POST /api/v1/authorize takes extra_gates, which only add; each is a request of its own, paid by the site that asks; the three verifiers refuse an allow that does not echo them. src/extra-gates.test.js and conformance case gates.extra; unit, stack, 255 browser, Go and Python tests pass
-  - [ ] Tests of the ways round it ^mp-abuse-tests needs:js,tests after:mp-votes,mp-owner-vote,mp-agent-members,mp-policy-all,mp-identity-gate,mp-extra-gates
-    Two accounts under one owner; one approver answering twice; replaying an answer on a changed request; a taken-over owner account rewriting a circle; the approvers out of reach; an agent talked into approving by text in the request.
-  - [x] Answer the six questions of the multi-party plan (todo/multi_party.md §11), or let its assumed answers stand ^mp-answers who:curt needs:decide done:2026-12-25
-    Owner, 2026-12-25: "The assumed answers stand"
+- [ ] Turn on identity gates in production, when an app makes their receipts ^identity-gates-on who:curt needs:decide
 
 ## Ecosystem principles
 

@@ -5,8 +5,9 @@ import { pause } from '../pause.js';
 import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { relativeTime, autoRenewEnabled } from '../credentials.js';
-import { needsConfirmation, currentConfirmation, waitForConfirmation, formatGateList, formatGateUses, gateInputFromOptions, describeGateRequest, answerFor } from '../gates.js';
+import { needsConfirmation, currentConfirmation, waitForConfirmation, formatGateList, formatGateUses, gateInputFromOptions, describeGateRequest, describeWords, answerFor } from '../gates.js';
 import { changeOrAsk } from './changes.js';
+import { answerInvite, confirmPerson, describeInvite } from './invites.js';
 import { out, note, readTextFile, writePrivate, usableDevice, accountAuth } from './profile.js';
 
 /**
@@ -18,6 +19,7 @@ async function obtainConfirmation(profile, device, waitSeconds) {
     waitSeconds,
     onPending: req => {
       note(`Waiting for this device's gates to confirm it (request ${req.id}${req.number ? `, number ${req.number}` : ''}; giving up ${relativeTime(Math.floor(Date.now() / 1000) + waitSeconds)})…`);
+      if (req.words) note(describeWords(req));
       if (req.approve_url) note(`Approve with a code or security key at ${req.approve_url}`);
     }
   });
@@ -110,12 +112,6 @@ export async function gatesCommand(profile, { options, positionals }) {
   if (typeof code === 'number') return code;
 }
 
-/** Answer a group invite: this account answers as a member of the asker's group (todo/group_gate.md). */
-async function answerInvite(profile, device, { id, decision, options }) {
-  const result = await profile.client.request('POST', `/api/v1/group-invites/${encodeURIComponent(id)}/answer`, { device, body: { decision, ...(options.number !== undefined ? { number: String(options.number) } : {}) } });
-  return { result, outcome: `: the request is now ${result.status}` };
-}
-
 /** Answer a gate request as this device's gate. */
 async function answerGateRequest(profile, device, { id, decision, options }) {
   const entry = options.entry === undefined ? undefined : Number(options.entry);
@@ -168,17 +164,10 @@ export async function approvals(profile, { options, positionals }) {
   const [sub = 'list', id] = positionals;
   const device = await usableDevice(profile);
   if (sub === 'allow' || sub === 'deny') return answerRequest(profile, device, { id, decision: sub, options });
-  if (sub !== 'list') throw new UsageError(`Unknown approvals command "${sub}" (list, allow, deny)`);
+  if (sub === 'confirm') {
+    const { result, said } = await confirmPerson(profile, device, { id, options });
+    return options.json ? json(result) : out(said);
+  }
+  if (sub !== 'list') throw new UsageError(`Unknown approvals command "${sub}" (list, allow, deny, confirm)`);
   return listApprovals(profile, device, options);
-}
-
-/** A group invite as `dba approvals` prints it (every field is another account's text: shown plainly). */
-function describeInvite(i) {
-  const who = `${i.asker?.provider} ${i.asker?.display?.login ?? i.asker?.display?.upn ?? i.asker?.display?.email ?? i.asker?.subject}`;
-  // An older server says neither how many were asked nor what a refusal does: there, one is enough.
-  const rule = `${i.n}${i.of ? ` of ${i.of}` : ''} must approve${i.owner_votes ? ', and the one who asks can be one of them' : ''}${i.min_people ? `, at least ${i.min_people} of them people` : ''}; ${i.on_deny === 'vote' ? 'a refusal is one vote against' : 'one refusal stops it'}`;
-  return [
-    `${i.id}  ${who} asks "${i.label}" (${rule}) to allow ${i.action}${i.resource ? ` on ${i.resource}` : ''} at ${i.audience}`,
-    `  Answer: dba approvals allow ${i.id}${['sign_in', 'dashboard', 'settings', 'reverify', 'recover'].includes(i.purpose) ? ' --number NN' : ''}   (or deny)`
-  ];
 }
