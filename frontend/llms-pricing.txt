@@ -182,7 +182,8 @@ are tested across both day and month boundaries on fixed clocks.
 
 A grant with `require.gates` (or `require.step_up`, which is the built-in owner gate) makes each
 use wait for an approval (task B7). The gate request is charged to the account whose gates they
-are, once per distinct gate DBA contacts, when the request is opened (retries reuse it); the
+are (or, for what a site adds with `extra_gates`, to the site that asked, group and circle invites
+included), once per distinct gate DBA contacts, when the request is opened (retries reuse it); the
 audience still pays its online decision, and answering is free. If that account cannot pay, DBA
 sends nothing and records the gates as `unpaid`: the request still exists, the owner can answer
 it from the dashboard, and otherwise each entry waits for its timeout, so an allow-on-timeout

@@ -4,7 +4,7 @@
  */
 import { api } from './api.js';
 import { h, usd, num, badge, notice, table, field, splitList } from './html.js';
-import { GATE_KINDS as POLICY_GATE_KINDS } from '/lib/verify/index.js';
+import { GATE_KINDS as POLICY_GATE_KINDS, describeGateRequirement, policyRequirements } from '/lib/verify/index.js';
 import { state, enc, flash, errorBox, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { takeoverOffer, ownTakeovers } from './dashboard-takeover.js';
 import { siteDelegate, delegatedSites } from './dashboard-delegate.js';
@@ -134,7 +134,8 @@ function audienceGrantors(audience) {
 /** A catalog gate policy in words (spec/evaluation.md §3.8). */
 function describeGatePolicy(policy) {
   if (!policy?.require && policy?.fail_open !== false) return '—';
-  return [policy.require ? `gates required${policy.kinds ? ` (${policy.kinds.join(', ')})` : ''}` : null, policy.fail_open === false ? 'no allow by timeout' : null].filter(Boolean).join('; ');
+  const kinds = policy.all ? `: ${policyRequirements(policy).map(describeGateRequirement).join('; and separately ')}` : policy.kinds ? ` (${policy.kinds.join(', ')})` : '';
+  return [policy.require ? `gates required${kinds}` : null, policy.fail_open === false ? 'no allow by timeout' : null].filter(Boolean).join('; ');
 }
 
 /**
@@ -149,13 +150,13 @@ function audienceGatePolicies(audience) {
   const column = (name, text) => h('li', { id: helpId() }, h('strong', {}, name), ': ', text);
   const help = {
     require: column('Require gates', 'tick to accept a grant for this action only if it names gates, so someone or something must approve each use. Credentials already issued without such gates are refused for it.'),
-    kinds: column('Of kinds', ['optional, with Require gates: the gate kinds that count, comma-separated (', POLICY_GATE_KINDS.join(', '), '). Empty accepts any kind.']),
+    kinds: column('Of kinds', ['optional, with Require gates: the gate kinds that count, comma-separated (', POLICY_GATE_KINDS.join(', '), '). Empty accepts any kind. A row that asks for several separate approvals shows them instead: change those in your setup file, with the command line or through the API; unticking Require gates removes them.']),
     strict: column('No allow by timeout', 'tick to refuse a use that was approved only because nobody answered in time.')
   };
   const row = (key, label, policy) => h('tr', { dataset: { key } },
     h('td', {}, key ? h('code', {}, key) : label),
     h('td', {}, describe(h('input', { type: 'checkbox', class: 'policy-require', checked: !!policy?.require, 'aria-label': `Require gates for ${label}` }), help.require)),
-    h('td', {}, describe(h('input', { class: 'policy-kinds', value: kindsText(policy), placeholder: 'any kind', spellcheck: 'false', 'aria-label': `Gate kinds for ${label}` }), help.kinds)),
+    h('td', {}, policy?.all ? h('span', { class: 'policy-all small', dataset: { all: JSON.stringify(policy.all) } }, describeGatePolicy({ ...policy, fail_open: true })) : describe(h('input', { class: 'policy-kinds', value: kindsText(policy), placeholder: 'any kind', spellcheck: 'false', 'aria-label': `Gate kinds for ${label}` }), help.kinds)),
     h('td', {}, describe(h('input', { type: 'checkbox', class: 'policy-strict', checked: policy?.fail_open === false, 'aria-label': `Refuse allow by timeout for ${label}` }), help.strict)));
   const rows = [...(audience.catalog || []).map(c => row(c.action, c.action, c.gates)), row('', 'Signing in (OpenID Connect)', audience.sign_in_gates)];
   const form = h('details', { class: 'gate-policies' }, h('summary', {}, 'Gate policies'),
@@ -166,9 +167,10 @@ function audienceGatePolicies(audience) {
       `Saves every row at once. Takes effect immediately for all credentials, including ones already issued: uses that no longer meet a policy are refused. Charges ${usd(state.config.prices.audience)}.`)), out);
   const read = tr => {
     const require = tr.querySelector('.policy-require').checked;
-    const kinds = splitList(tr.querySelector('.policy-kinds').value);
+    const all = tr.querySelector('.policy-all')?.dataset.all;
+    const kinds = all ? [] : splitList(tr.querySelector('.policy-kinds').value);
     const strict = tr.querySelector('.policy-strict').checked;
-    const policy = { ...(require ? { require: true } : {}), ...(require && kinds.length ? { kinds } : {}), ...(strict ? { fail_open: false } : {}) };
+    const policy = { ...(require ? { require: true } : {}), ...(require && kinds.length ? { kinds } : {}), ...(require && all ? { all: JSON.parse(all) } : {}), ...(strict ? { fail_open: false } : {}) };
     return Object.keys(policy).length ? policy : null;
   };
   form.querySelector('.save-policies').addEventListener('click', () => busy(form, async () => {

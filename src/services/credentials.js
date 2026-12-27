@@ -121,7 +121,7 @@ function gatePoliciesFor(grants, namespaces) {
     const policy = namespaces.get(actionNamespace(action))?.catalog.find(c => c.action === action)?.gates;
     if (!policy?.require) continue;
     assert(grant.require?.gates || grant.require?.step_up, 'gate_required', `grants[${i}]: ${action} requires gates${policy.kinds ? ` of kind ${policy.kinds.join(' or ')}` : ''} (${actionNamespace(action)}'s policy); add require.gates`, 400, { grant_index: i, action, policy });
-    policies.push({ grant_index: i, action, kinds: policy.kinds ?? null });
+    policies.push({ grant_index: i, action, policy });
   }
   return policies;
 }

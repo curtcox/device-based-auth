@@ -5,6 +5,7 @@ import { orgCases } from './org-cases.mjs';
 import { placeCases } from './place-cases.mjs';
 import { namedListCases } from './named-list-cases.mjs';
 import { roleCases } from './role-cases.mjs';
+import { gatePolicyCases } from './gate-policy-cases.mjs';
 import { t } from './time.mjs';
 
 const W = ['hashbin:content:write'];
@@ -155,6 +156,7 @@ export const cases = [
   ['a group-only audience refuses another kind of gate', [{ actions: W, require: { gates: [{ any: [KEY] }] } }], ctx({ online: true, policy: TEAM_ONLY, gate_kinds: KINDS }), false, null, [['gate_required']]],
   ['a group-only audience refuses an entry mixing a group gate with another kind', [{ actions: W, require: { gates: [{ any: ['gate_RELEASE01', 'owner'] }] } }], ctx({ online: true, policy: TEAM_ONLY, gate_kinds: KINDS }), false, null, [['gate_required']]],
   ['all failing reasons are reported', [{ actions: ['x:y'], resources: ['other'] }], ctx(), false, null, [['action_not_granted', 'resource_not_granted']]],
+  ...gatePolicyCases,
   ...netCases,
   ...orgCases,
   ...placeCases,

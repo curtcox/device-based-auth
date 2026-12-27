@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enrollDevice, signedRequest } from '../docs/samples/device.mjs';
+import { verifyGateEvidence } from '../packages/verify/src/gate-evidence.js';
 import { startSampleVendors } from './sample-vendors.mjs';
 import { addressSamples } from './samples-address.mjs';
 import { createCommandRunner } from './samples-command.mjs';
@@ -307,7 +308,10 @@ async function checkGateService(service, label) {
       for (let i = 0; i < 30; i++) {
         const decision = await ask(action, resource);
         if (decision.code !== 'gate_pending') return decision;
-        if (resource?.startsWith('later:') && service.pending.length) await service.answerLater(service.pending.shift(), 'allow');
+        if (resource?.startsWith('later:') && service.pending.length) {
+          const request = service.pending.shift();
+          await service.answerLater(request, 'allow', [await service.stateEvidence(request, { kind: 'place', sub: request.device.id, method: 'sound', strength: 'medium' })]);
+        }
         await new Promise(resolve => setTimeout(resolve, 300));
       }
       return { code: 'still pending' };
@@ -318,6 +322,11 @@ async function checkGateService(service, label) {
     check('refused at once', del.code === 'gate_denied', del.code);
     const late = await settle('hashbin:content:write', 'later:doc-2');
     check('approved by a late, signed answer', late.allow === true, JSON.stringify({ allow: late.allow, code: late.code }));
+    if (service.stateEvidence) {
+      const [evidence] = late.gates?.[0]?.evidence ?? [];
+      const { payload } = await verifyGateEvidence(evidence, { publicJwk: service.publicJwk });
+      check('evidence reached the site', payload.kind === 'place' && payload.method === 'sound', JSON.stringify({ kind: payload.kind, method: payload.method, strength: payload.strength }));
+    }
   } finally { service.close(); }
   return { code: ok ? 0 : 1, output: `${lines.join('\n')}\n` };
 }

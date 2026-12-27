@@ -1,7 +1,8 @@
 import { anySignIn, opensFor } from './provider-sign-ins.js';
 import { assert } from '../../utils/errors.js';
 import { FACTOR_KINDS, gateActive, gateKey } from '../gates.js';
-import { answerRequest, gateSignature, howPassed, requestKey } from '../gate-requests.js';
+import { answerRequest, gateSignature, refusalCode, requestKey } from '../gate-requests.js';
+import { howPassed } from '../how-passed.js';
 import { askGates, newAsking, sendAsked, waitingFor } from './gate-asking.js';
 import { REVERIFY_MINUTES } from '../../auth/reverify.js';
 import { visibleFirstPasskey } from './first-passkey.js';
@@ -88,7 +89,7 @@ export class AccountReverify {
         // below (session.reverified, with how it passed) records it: one row, as the gate price counts.
         await answerRequest(tx, req, { entry: answer.entry, gate: answer.gate, decision: 'allow', answerer: { kind: 'owner' }, proof: answer.proof }, now, { env: this.env, account, failures: this.factorFailures });
       }
-      if (req.outcome === 'deny') return { status: 'denied', code: 'gate_denied' };
+      if (req.outcome === 'deny') return { status: 'denied', code: refusalCode(req) };
       if (req.outcome === 'allow') {
         await tx.delete(requestKey(req.id));
         cred.reverified_at = now;

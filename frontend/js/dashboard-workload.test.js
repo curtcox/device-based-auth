@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Workload trust page and the sign-in issuers on the Account page (^missing-pages), against the real Worker.
+// The Workload trust page (^missing-pages), against the real Worker.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appears, closePage, named, press, shown, type } from '../../test-utils/page.js';
 import { call, setFunds, testEnv } from '../../test-utils/env.js';
@@ -69,15 +69,4 @@ it('shows a refusal beside the form', async () => {
   type('input[name="repository_owner_id"]', '1');
   press(named('Add trust policy'));
   await vi.waitFor(() => expect(shown('#policy-result').textContent).toContain('must be the numeric ids'));
-});
-
-it('trusts a sign-in issuer on the Account page, where its notice points, and stops', async () => {
-  await open('#identities', '#issuer-form');
-  type('input[name="issuer"]', 'https://identity.anthropic.com/issuers/acme');
-  press(named('Trust issuer'));
-  await vi.waitFor(() => expect(shown('#flash').textContent).toContain('https://identity.anthropic.com/issuers/acme is trusted'));
-  expect(shown('#sign-in-issuers table').textContent).toContain('Claude');
-  press(named('Stop trusting'));
-  press(await vi.waitFor(() => named('Yes, stop trusting')));
-  await vi.waitFor(() => expect(shown('#sign-in-issuers').textContent).toContain('No sign-in issuers.'));
 });

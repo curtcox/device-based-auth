@@ -9,7 +9,7 @@
 import { assert, ApiError } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { b64u, publicJwk, verifyJws, decodeJws, signJws } from '../../packages/verify/src/jose.js';
-import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
+import { GATE_LIMITS, describeGateRequirement, gateFact, holdToGatePolicy, policyRequirements } from '../../packages/verify/src/grants.js';
 import { seal, unseal } from '../services/sealing.js';
 import { matchStep, otpauthUri, base32 } from '../services/totp.js';
 import { creationOptions, verifyRegistration, rpIdFor, WebAuthnError } from '../services/webauthn.js';
@@ -19,13 +19,16 @@ import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify
 import { flagEnabled } from '../providers/registry.js';
 import { cleanDigitalCredentialGate } from '../services/digital-credentials.js';
 import { applyDueCircleChange } from './circle-policy.js';
-import { cleanCircleInput, visibleCircle } from './circle-gates.js';
+import { canMeet, hasChosenMembers } from './circle-people.js';
+import { checkEvidence } from './gate-evidence.js';
+import { GATE_ANSWER_MAX } from '../utils/limits.js';
+import { cleanCircleInput, cleanIdentityInput, visibleCircle, newCircle } from './circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
 const MAX_GATES = 20;
-/** Kinds an account can register (`group`: behind group_gates; `digital_credential`: behind google_digital_credentials). */
-const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle']);
+/** Kinds an account can register (`group`: behind group_gates; `digital_credential`: behind google_digital_credentials; `identity`: behind identity_gates). */
+const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle', 'identity']);
 /**
  * Group gates (task B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
  * through their own accounts. Providers with groups and rosters; at most this many approvers.
@@ -85,7 +88,7 @@ export function visibleGate(gate) {
     ...(gate.kind === 'okta-verify' ? { org_url: gate.org_url, user_id: gate.user_id, factor_id: gate.factor_id } : {}),
     ...(gate.kind === 'group' ? { provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, exclude_owner: gate.exclude_owner } : {}),
     ...(gate.kind === 'digital_credential' ? { doctype: gate.doctype, namespace: gate.namespace, claims: gate.claims, ...(gate.issuers ? { issuers: gate.issuers } : {}) } : {}),
-    ...(gate.kind === 'circle' ? visibleCircle(gate) : {}),
+    ...(hasChosenMembers(gate) ? visibleCircle(gate) : {}),
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {}),
     // A first passkey added without a confirmation: when it starts to count.
     ...(gate.state === 'waiting' ? { active_at: gate.active_at } : {})
@@ -123,6 +126,7 @@ export function cleanGateInput(body, env = {}) {
   if (body.kind === 'group') return { kind: body.kind, label, ...cleanGroupGate(body, env) };
   if (body.kind === 'digital_credential') return { kind: body.kind, label, ...cleanDigitalCredentialGate(body, env) };
   if (body.kind === 'circle') return { kind: body.kind, label, ...cleanCircleInput(body, env) };
+  if (body.kind === 'identity') return { kind: body.kind, label, ...cleanIdentityInput(body, env) };
   if (body.kind === 'webhook') {
     let key;
     // Dropping the private part quietly would leave its owner thinking it is still a secret.
@@ -161,8 +165,9 @@ function cleanGroupGate(body, env = {}) {
  * activateGate sees a first code or the registration (so a mistyped QR scan cannot lock anyone out).
  */
 export async function createGate(tx, input, now, { env, account }) {
-  const existing = await tx.list({ prefix: 'gate:' });
-  assert(existing.size < MAX_GATES, 'too_many_gates', `An account can have at most ${MAX_GATES} gates`, 409);
+  const existing = [...(await tx.list({ prefix: 'gate:' })).values()];
+  // A removed circle is only kept for its outcome; there is nothing its owner could delete.
+  assert(existing.filter(g => g.state !== 'deleted').length < MAX_GATES, 'too_many_gates', `An account can have at most ${MAX_GATES} gates`, 409);
   const gate = { id: randomId('gate', 16), kind: input.kind, label: input.label, created_at: now };
   let setup;
   if (input.kind === 'dba-device') {
@@ -171,9 +176,8 @@ export async function createGate(tx, input, now, { env, account }) {
     gate.device_id = input.device_id; gate.state = 'active';
   } else if (input.kind === 'webhook') {
     gate.url = input.url; gate.public_jwk = input.public_jwk; gate.purpose = input.purpose ?? 'approval'; gate.state = 'active';
-  } else if (input.kind === 'circle') {
-    assert(![...existing.values()].some(g => g.kind === 'circle' && g.state !== 'deleted'), 'circle_exists', 'This account already has a circle', 409);
-    Object.assign(gate, { n: input.n, min_wait_s: input.min_wait_s, state: 'pending', members: [], invitations: [], exclude_owner: true });
+  } else if (hasChosenMembers(input)) {
+    Object.assign(gate, await newCircle(tx, input, existing, now));
   } else if (input.kind === 'group') {
     // Only a member may point a gate at an organisation's people (todo/group_gate.md decision 4):
     // one of this account's linked identities holds a live membership record of the org.
@@ -195,7 +199,7 @@ export async function createGate(tx, input, now, { env, account }) {
   } else {
     gate.state = 'pending'; gate.setup_until = now + SETUP_TTL_MS; gate.user_verification = input.user_verification;
     gate.challenge = b64u(crypto.getRandomValues(new Uint8Array(32)));
-    const exclude = [...existing.values()].filter(g => g.kind === 'webauthn' && g.credential).map(g => g.credential.credential_id);
+    const exclude = existing.filter(g => g.kind === 'webauthn' && g.credential).map(g => g.credential.credential_id);
     setup = { public_key: creationOptions({ challenge: gate.challenge, rpId: rpIdFor(env.APP_ORIGIN), userId: b64u(new TextEncoder().encode(gate.id)), label: input.label, exclude }), expires_in: SETUP_TTL_MS / 1000 };
     setup.public_key.authenticatorSelection.userVerification = input.user_verification;
   }
@@ -208,8 +212,8 @@ export async function activateGate(tx, id, body, now, { env, account }) {
   const gate = await tx.get(gateKey(id));
   assert(gate, 'not_found', 'Gate not found', 404);
   assert(gate.state === 'pending', 'gate_active', 'This gate is already set up', 409);
-  if (gate.kind === 'circle') {
-    assert(gate.members.filter(m => m.sharing && m.approve_after <= now).length >= gate.n, 'circle_not_ready', 'Enough chosen people must accept before activation', 409);
+  if (hasChosenMembers(gate)) {
+    assert(canMeet(gate, gate.members.filter(m => m.sharing && m.approve_after <= now)), 'circle_not_ready', 'Enough chosen people must accept before activation', 409);
     gate.state = 'active'; gate.activated_at = now;
     await tx.put(gateKey(id), gate); return gate;
   }
@@ -259,8 +263,9 @@ export async function checkGatesForIssue(tx, grants, deviceId, policies = []) {
     if (!(e.timeout_s > GATE_LIMITS.maxTimeout)) return;
     assert(e.any.every(id => gates.get(id)?.kind === 'webhook'), 'gate_timeout_too_long', `grants[${i}].require.gates[${j}] waits ${e.timeout_s} s; only an entry of webhook gates may wait more than ${GATE_LIMITS.maxTimeout} s (one day)`, 400);
   }));
-  for (const { grant_index: i, action, kinds } of policies) {
-    assert(meetsPolicy(grantEntries(grants[i]), kinds, gates), 'gate_required', `grants[${i}]: ${action} requires a gate entry whose gates are all of kind ${kinds?.join(' or ') ?? 'any'}`, 400, { grant_index: i, action, policy: { require: true, ...(kinds ? { kinds } : {}) } });
+  for (const { grant_index: i, action, policy } of policies) {
+    const { unmet } = meetsPolicy(grantEntries(grants[i]), policy, gates);
+    assert(unmet === undefined, 'gate_required', `grants[${i}]: ${action} requires ${policy.all ? 'a separate' : 'a'} require.gates entry whose gates are each ${describeGateRequirement(policyRequirements(policy)[unmet ?? 0])}`, 400, { grant_index: i, action, policy, requirement: unmet });
   }
 }
 
@@ -270,16 +275,8 @@ function grantEntries(grant) {
   return grant?.require?.step_up === true ? [{ any: ['owner'] }] : [];
 }
 
-/**
- * Does one entry consist only of gates of the accepted kinds (any kind when `kinds` is null)?
- * spec/evaluation.md §3.8; `gates` maps ids to rows (a missing gate is of no kind).
- */
-export function meetsPolicy(entries, kinds, gates) {
-  return (entries || []).some(entry => entry.any.every(id => {
-    const kind = id === 'owner' ? 'owner' : gates.get(id)?.kind;
-    return typeof kind === 'string' && (!kinds || kinds.includes(kind));
-  }));
-}
+/** Hold gate entries to an audience's policy (spec/evaluation.md §3.8); `gates` maps ids to rows (a missing gate is of no kind). */
+export const meetsPolicy = (entries, policy, gates) => holdToGatePolicy(entries, policy, id => gateFact(gates.get(id)));
 
 export function atLeastAsStrict(current, next) {
   if (!current?.length) return true;
@@ -342,20 +339,20 @@ export async function signGateTest(env, { gate, account }) {
 }
 
 /**
- * POST a gate request to a webhook gate. Returns { delivered, decision? }: a 2xx is delivered; a
- * 200 whose JSON says { "decision": "allow" | "deny" } answers at once. Never follows redirects.
+ * POST a gate request to a webhook gate. Returns { delivered, decision?, evidence? }: a 2xx is
+ * delivered; a 200 whose JSON says { "decision": "allow" | "deny", evidence? } answers at once. Never follows redirects.
  */
 export async function postGateEvent(env, url, jws) {
   const fetcher = env.WEBHOOK_FETCH || fetch;
   try {
     const response = await fetcher(url, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/jwt', Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-gates/1' }, body: jws, signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS) });
     if (response.status < 200 || response.status >= 300) { try { await response.body?.cancel(); } catch { /* ignore */ } return { delivered: false, status: response.status }; }
-    let decision = null;
+    let decision = null; let evidence;
     if (response.status === 200) {
-      const text = (await response.text()).slice(0, 4096);
-      try { const body = JSON.parse(text); if (body?.decision === 'allow' || body?.decision === 'deny') decision = body.decision; } catch { /* a 200 without an answer is a delivery */ }
+      const text = (await response.text()).slice(0, GATE_ANSWER_MAX);
+      try { const body = JSON.parse(text); if (body?.decision === 'allow' || body?.decision === 'deny') { decision = body.decision; evidence = body.evidence; } } catch { /* a 200 without an answer is a delivery */ }
     } else { try { await response.body?.cancel(); } catch { /* ignore */ } }
-    return { delivered: true, status: response.status, decision };
+    return { delivered: true, status: response.status, decision, evidence };
   } catch (error) {
     return { delivered: false, status: 0, error: error.name === 'TimeoutError' ? 'timeout' : 'network_error' };
   }
@@ -363,7 +360,7 @@ export async function postGateEvent(env, url, jws) {
 
 /**
  * A webhook gate's late answer: a compact JWS (ES256, typ dba-gate-answer+jwt) signed by the key
- * the gate registered, over { gate, request, entry, decision, iat }. Returns those claims.
+ * the gate registered, over { gate, request, entry, decision, iat, evidence? }. Returns those claims.
  */
 export async function verifyGateAnswer(tx, jws, requestId, now) {
   let decoded;
@@ -379,5 +376,5 @@ export async function verifyGateAnswer(tx, jws, requestId, now) {
   assert(Number.isSafeInteger(payload.iat) && Math.abs(payload.iat - now / 1000) <= 300, 'stale_answer', 'The answer\'s iat must be within 5 minutes of now', 400);
   assert(Number.isSafeInteger(payload.entry) && payload.entry >= 0 && payload.entry < 3, 'invalid_answer', 'entry must be 0, 1 or 2');
   assert(payload.decision === 'allow' || payload.decision === 'deny', 'invalid_answer', 'decision must be "allow" or "deny"');
-  return { gate: gate.id, entry: payload.entry, decision: payload.decision };
+  return { gate: gate.id, entry: payload.entry, decision: payload.decision, evidence: await checkEvidence(payload.evidence, { publicJwk: gate.public_jwk, request: requestId, now }) };
 }

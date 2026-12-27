@@ -409,12 +409,13 @@ class Verifier(MessageVerifier):
         }
 
     def verify_online(self, request, action: str, resource: Optional[str] = None, location: Optional[dict] = None,
-                      body_sha256: Optional[str] = None) -> dict:
+                      body_sha256: Optional[str] = None, extra_gates: Optional[list] = None) -> dict:
         """
         Ask devicebasedauth.org (metered; billed to your audience account). Needed for grants with
         usage limits, step-up or require.online, and for instant revocation. ``body_sha256``
         (base64url SHA-256 of the body) binds a gate request to this exact request; webhook gates
-        are told it.
+        are told it. ``extra_gates`` asks for more proof of this one request (spec/credential.md
+        §8): write it in your code, never take it from what the device sent.
         """
         if not self.online_api_key:
             raise ValueError("verify_online needs online_api_key")
@@ -425,7 +426,7 @@ class Verifier(MessageVerifier):
         body = {"credential": found["credential"], "proof": found.get("proof"),
                 "request": {"method": _field(request, "method"), "url": _field(request, "url"),
                             **({"body_sha256": body_sha256} if body_sha256 else {})},
-                "audience": self.audience, "action": action, "resource": resource,
+                "audience": self.audience, "action": action, "resource": resource, "extra_gates": extra_gates,
                 "context": {"network": network} if network is not None else {}}
         return self._ask_issuer(body)
 
@@ -443,6 +444,10 @@ class Verifier(MessageVerifier):
                     "code": data.get("code") if isinstance(data, dict) else None,
                     "message": data.get("error") if isinstance(data, dict) else None,
                     "reasons": []}
+        if data.get("allow") and body.get("extra_gates") and len(data.get("extra_gates") or []) != len(body["extra_gates"]):
+            # An issuer that does not know extra_gates would allow without asking for them.
+            return {"allow": False, "status": 503, "code": "extra_gates_ignored",
+                    "message": "The issuer did not say that it applied extra_gates", "reasons": []}
         return {**data, "status": 200 if data.get("allow") else 403}
 
 

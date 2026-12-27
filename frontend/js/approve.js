@@ -7,6 +7,7 @@
 import { api } from './api.js';
 import { appApproval, readAppApproval } from './approve-app.js';
 import { confirmSection, readConfirm } from './approve-confirm.js';
+import { siteGates } from './approve-gates.js';
 import { accountCard } from './account-card.js';
 import { initAuth } from './auth.js';
 import { holdTo, rememberUse, renderSignIn, switchAccount } from './sign-in.js';
@@ -154,7 +155,7 @@ function drawReadiness(form) {
 }
 
 /** The approval form's fields and buttons: device name, lifetime, editable grants, app and confirmation settings. */
-function approvalFormElement({ card, grantsText, problems, preview, privacy }) {
+function approvalFormElement({ card, grantsText, problems, preview, privacy, required }) {
   const [unit, amount] = bestUnit(info.lifetime_seconds);
   return h('form', { class: 'stack panel', id: 'approve-form' },
     h('h3', {}, 'Your decision'),
@@ -166,6 +167,7 @@ function approvalFormElement({ card, grantsText, problems, preview, privacy }) {
         'How long the credential lasts, from 5 minutes to 400 days. The device can renew it before then without asking you (each renewal is charged), so a shorter lifetime only means a device you stop using expires sooner. To stop it at once, revoke it.'),
       labeled('Unit', h('select', { name: 'unit' }, Object.keys(UNITS).map(u => h('option', { value: u, selected: u === unit }, u))),
         'Minutes, hours or days: the unit of the lifetime number beside it.')),
+    required.element,
     h('details', {}, h('summary', {}, 'Edit the grants (narrow them, add limits)'),
       h('p', { class: 'hint' }, 'You can remove actions or add constraints such as time windows, places or a spend cap. The ', h('a', { href: '/tools/builder.html', target: '_blank', rel: 'noopener' }, 'grant builder'), ' writes them for you.'),
       labeled('Grants (JSON)', h('textarea', { name: 'grants', rows: 10, spellcheck: 'false', value: grantsText }),
@@ -183,16 +185,19 @@ function approvalForm() {
   const preview = h('ul', { class: 'english', id: 'edited-descriptions' });
   const problems = h('div', { class: 'problems', role: 'alert' });
   const privacy = h('div', { id: 'area-privacy' });
-  const form = approvalFormElement({ card: accountCard('It will own this credential and pay for it.', () => switchAccount(() => saveDraft(form))), grantsText, problems, preview, privacy });
+  const edit = grants => { form.elements.grants.value = pretty(grants); form.querySelector('details').open = true; readGrants(); checkPlaces(); };
+  const required = siteGates(info.audiences || [], edit);
+  const form = approvalFormElement({ card: accountCard('It will own this credential and pay for it.', () => switchAccount(() => saveDraft(form))), grantsText, problems, preview, privacy, required });
   const out = h('div', { id: 'approve-result' });
   const readGrants = () => {
     const text = form.elements.grants.value;
-    if (text.trim() === grantsText.trim()) { replace(problems); replace(preview); return { grants: undefined }; }
+    if (text.trim() === grantsText.trim()) { replace(problems); replace(preview); required.show(info.grants); return { grants: undefined }; }
     let grants;
     try { grants = JSON.parse(text); } catch { replace(problems, 'The grants are not valid JSON.'); replace(preview); return { error: true }; }
     const found = validateGrants(grants);
     replace(problems, found.length ? h('ul', {}, found.map(p => h('li', {}, p))) : null);
     replace(preview, found.length ? null : grants.map(g => h('li', {}, describeGrant(g))));
+    if (!found.length) required.show(grants);
     return found.length ? { error: true } : { grants };
   };
   // Warn about circles small or precise enough to reveal a home or office, and offer coarser ones.
@@ -200,11 +205,7 @@ function approvalForm() {
     let grants; try { grants = JSON.parse(form.elements.grants.value); } catch { grants = null; }
     if (!preciseAreas(grants).length) { replace(privacy); return; }
     replace(privacy, notice('warn', h('p', {}, PRECISE_AREA_WARNING),
-      withHelp(h('button', { type: 'button', class: 'secondary small', id: 'coarsen-areas', onclick: () => {
-        form.elements.grants.value = pretty(coarsenGrants(grants));
-        form.querySelector('details').open = true;
-        readGrants(); checkPlaces();
-      } }, 'Use coarse areas (about 1 km)'), COARSEN_HELP)));
+      withHelp(h('button', { type: 'button', class: 'secondary small', id: 'coarsen-areas', onclick: () => edit(coarsenGrants(grants)) }, 'Use coarse areas (about 1 km)'), COARSEN_HELP)));
   };
   form.elements.grants.addEventListener('input', () => { readGrants(); checkPlaces(); });
   restoreDraft(form);

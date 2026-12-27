@@ -2,6 +2,7 @@
 import { assert } from '../utils/errors.js';
 import { circlePolicySnapshot } from './circle-policy-snapshot.js';
 import { applyDueCircleChange, circleChangeKey } from './circle-policy.js';
+import { hasChosenMembers } from './circle-people.js';
 import { DAY } from '../utils/time.js';
 
 export const serviceCircleKey = binding => `service-circle:${binding}`;
@@ -17,6 +18,15 @@ export function validateServiceCircle(value, action, resource) {
     ['bind', 'enforce'].includes(value.mode), 'invalid_circle_binding', 'Send an exact service circle binding');
   if (value.mode === 'bind') assert(action === 'hashbin:circle:manage' && resource === serviceCircleResource(value),
     'invalid_circle_binding', 'Binding needs the exact service-account management permission');
+}
+
+/** Can this circle protect a service account: is it on, with two others who must approve, a wait, and enough who can? */
+function protects(g) {
+  // The owner's own vote, where it counts, is no protection against the owner's own devices.
+  const owner = g.owner_votes ? 1 : 0;
+  const others = g.n - owner;
+  return g.state === 'active' && others >= 2 && g.min_wait_s >= 15 && g.approval_authority_count >= others &&
+    g.receiving_approver_count >= others && g.receiving_person_count + owner >= g.min_people;
 }
 
 /** Called inside the same account transaction as action authorization. */
@@ -37,8 +47,7 @@ export async function prepareServiceCircle(tx, requirement, audience, now) {
     }
   }
   const policy = await circlePolicySnapshot(tx, gate, now), g = policy.gate;
-  assert(g.state === 'active' && g.n >= 2 && g.min_wait_s >= 15 && g.approval_authority_count >= g.n && g.receiving_approver_count >= g.n,
-    'circle_binding_unavailable', 'The circle cannot meet this protection', 409);
+  assert(protects(g), 'circle_binding_unavailable', 'The circle cannot meet this protection', 409);
   if (mode === 'bind') assert(!policy.pending_change && !policy.pending_notice, 'circle_binding_unavailable', 'Finish the pending circle change first', 409);
   return { row: saved || { id: binding, gate, audience, service_account, state: 'active', created_at: now }, policy, create: !saved };
 }
@@ -72,7 +81,7 @@ export class AccountServiceCircles {
     return this.tx(async tx => {
       await applyDueCircleChange(tx, await tx.get(`gate:${id}`), now);
       const gate = await tx.get(`gate:${id}`);
-      assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      assert(hasChosenMembers(gate), 'not_found', 'Circle not found', 404);
       const rows = [...(await tx.list({ prefix: 'service-circle:', limit: 32 })).values()];
       return { bindings: rows.filter(row => row.gate === id).map(row => visibleServiceCircle(gate.state === 'deleted' && Number.isSafeInteger(gate.deleted_at)
         ? { ...row, state: 'released', released_at: row.released_at ?? gate.deleted_at } : row)) };

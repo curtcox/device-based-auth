@@ -2,11 +2,11 @@
 import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { promisify } from 'node:util';
-import { createServer } from 'node:net';
 import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { unusedPort } from './unused-port.mjs';
 import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
 import { verifyJoinedJobs } from '../docs/samples/joined-jobs.mjs';
 import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
@@ -67,16 +67,6 @@ function stop() {
 // npm can forward an interrupt already delivered to the foreground group. Repeated signals
 // and terminal hangups must await the same cleanup instead of restoring default termination.
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { void stop().then(() => process.exit(0)); });
-
-async function unusedPort(port) {
-  for (const host of ['127.0.0.1', '::1']) {
-    const server = createServer();
-    try {
-      await new Promise((resolve, reject) => { server.once('error', reject); server.listen({ port, host, exclusive: true }, resolve); });
-    } catch { throw new Error(`Port ${port} is occupied. Choose --port-base N; existing processes are left running.`); }
-    finally { if (server.listening) await new Promise(resolve => server.close(resolve)); }
-  }
-}
 
 function command(name, cwd, executable, parameters) {
   const child = spawn(executable, parameters, { cwd, env: runtimeEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: true });

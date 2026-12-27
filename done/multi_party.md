@@ -1,9 +1,9 @@
 # Several approvers, and identity confirmed by more than one party (plan)
 
-Status: **planned 2026-12-25; nothing built.** Task `^multi-party`; each part below names its task in
-[TASKS.md](../TASKS.md). Written to be picked up cold. It extends circles
-([spec/circles.md](../spec/circles.md), [p2pmfa_circle.md](p2pmfa_circle.md)) and the gate engine
-([done/additional_gates.md](../done/additional_gates.md)); [group_gate.md](group_gate.md) shares its answers.
+Status: **built 2026-12-27.** Task `^multi-party`; each part below names its task. `identity` gates stay off
+(flag `identity_gates`) until P2PMFA makes the receipt of §7. The rules in force are in `spec/`. It extends circles
+([spec/circles.md](../spec/circles.md), [p2pmfa_circle.md](../todo/p2pmfa_circle.md)) and the gate engine
+([additional_gates.md](additional_gates.md)); [group_gate.md](../todo/group_gate.md) shares its answers.
 §11 holds the owner's answers to its open questions.
 
 ## 1. What the owner asked for
@@ -147,7 +147,7 @@ new invitation and gets the 24 hours.
 
 - `all` has 1–3 requirements. Each must be met by a **different** entry of the grant. An entry meets one when
   **every** gate in its `any` does, since any of them may be the one that answers. With at most 3 of each,
-  trying every order (6) is enough; taking the first match is wrong when one entry could meet two
+  trying every order (6) is enough; entries that share a gate count as one, since that gate could answer both; taking the first match is wrong when one entry could meet two
   requirements, so a vector covers that.
 - In a requirement: `kinds` (needed), `approvals` (a circle's or group's `n` is at least this), `people` (its
   `min_people`), `min_wait_s`, and `others_only` (not a circle with `owner_votes`). A gate of a kind that has
@@ -194,7 +194,7 @@ with `n` 1–5 and no `owner_votes`. A member of a circle is not a confirmer unt
 answer to one never counts for the other.
 
 - **The question** names the person, the exact request (the same digest that a gate request is bound to) and a
-  word code: four words from a fixed list, derived from the request's id and salt. The person who asks sees
+  word code: four words from a fixed list, drawn at random for the request. The person who asks sees
   the same words. The confirmer has to hear them from that person, in person or on a call the *confirmer*
   placed to a number they already had.
 - **The answers:** "I checked, it is them", with `method` `in_person` or `call_back`; "Not them"; "Something
@@ -208,8 +208,8 @@ answer to one never counts for the other.
 - **The receipt** is a statement signed by the confirmer's device (`dba-statement+jwt`,
   [spec/credential.md](../spec/credential.md) §10) with `question`, `method`, `at` and the request's digest.
   P2PMFA makes it (`^identity-receipt` there). Its spec says that today's signed yes is not a gate answer, so
-  this is a new, versioned payload that P2PMFA adopts, and DBA takes the answer only with it. Agree on the
-  format with P2PMFA before building.
+  this is a new, versioned payload that P2PMFA adopts, and DBA takes the answer only with it. The format is
+  defined here, in [spec/identity-checks.md](../spec/identity-checks.md) (owner decision 2026-12-27).
 - An agent can be a confirmer only where the owner allows it (`min_people` defaults to `n` here), and never
   with `in_person`.
 
@@ -225,10 +225,11 @@ answer to one never counts for the other.
 - They only **add** to the grant's and the policy's entries. A requirement that an entry of the grant already
   meets adds nothing; for each other one DBA adds an entry of up to 5 of the account's gates that meet it.
   None: the decision is refused with `extra_gate_missing` and `missing: [index]`, and nobody is asked.
-- **Nothing under way is reset.** Extra entries join the request already waiting for the same thing, with
-  their own deadline; approvals, waits and deadlines stay. Once added they stay for the life of that request,
-  so asking again without them does not drop them. When the first request has settled, the extra entries open
-  a request of their own, and the earlier approval is spent only when both allow.
+- **Nothing under way is reset.** Each extra requirement is a gate request of its own beside the grant's, with
+  its own deadline (as built; joining the waiting request would have given one request two payers). Approvals,
+  waits and deadlines stay, an approval that came first is kept until the others can arrive, and all are spent
+  only when all allow. Once added they stand for the life of that request, so asking again without them does
+  not drop them.
 - `extra_gates` must be the site's own words, never copied from what the device sent. `verifyOnline(request, {
   extraGates })` takes it from code.
 - **Who pays:** the site. The account's owner agreed to the gates in its grants, not to what a site adds, and
@@ -256,8 +257,8 @@ in that entry of the decision.
 
 | Case | What happens | Test (`^mp-abuse-tests`) |
 |------|--------------|------|
-| Approvers out of reach | Silence; denied at the deadline. The owner sees who could not be reached | A circle with every push failing |
-| Two accounts under one owner | Two votes. DBA cannot know; consent, `as` and the member list are what the owner has. The docs say so | The invitation names the account, and the same vendor identity on both is pointed out to the owner |
+| Approvers out of reach | Silence; denied at the deadline. The owner sees that nobody could be reached | A circle with every push failing |
+| Two accounts under one owner | Two votes. DBA cannot know; consent, `as` and the member list are what the owner has. The docs say so. (One vendor identity can be linked to one account only) | The invitation names the account, and only that account can use it |
 | One approver answers twice | `already_answered`; from two devices it is still one account | Two devices of one account at the same moment |
 | An answer replayed on a changed request | Bound to the request's id, digest and rule version | Change the body, the resource and the version in turn |
 | The owner's account is taken over | The thief can announce a weaker circle, not have it before 24 hours; members are told and the owner's devices can cancel | Each new setting, plus a second circle and a new gate in the sign-in settings |
@@ -293,7 +294,7 @@ in that entry of the decision.
    adding the first, rather than a branch for each.
 3. `^mp-policy-all`, with a release of the verifiers.
 4. `^mp-decision-evidence`: small, and what a site needs to check the rest.
-5. `^mp-identity-gate`, once P2PMFA has agreed on the receipt.
+5. `^mp-identity-gate`, with the receipt defined here for P2PMFA to adopt.
 6. `^mp-extra-gates`, `^mp-gate-evidence`: independent of each other.
 7. `^mp-abuse-tests`: each part brings its own rows of §10; this task is the end-to-end pass over the joined
    stack.

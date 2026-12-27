@@ -1,0 +1,328 @@
+{
+  "description": "Identity check vectors (spec/identity-checks.md): questions with their digests, and receipts, each checked against the \"valid credential\" of spec/vectors/credentials.json with its aud replaced by credential_aud, at now, for the request and digest given.",
+  "questions": [
+    {
+      "name": "a question",
+      "question": {
+        "request": "gtr_VECTOR000000001",
+        "entry": 0,
+        "binding": "n4bQgYhMfWWaL-qgxVrQFaO_TxsrC4Is0V1sFbDwCgg",
+        "person": "alice",
+        "purpose": "authorize",
+        "action": "hashbin:balance:transfer",
+        "resource": "acct_9",
+        "audience": "hashbin.org",
+        "device_name": "Alice’s phone",
+        "words": [
+          "amber",
+          "kettle",
+          "north",
+          "violin"
+        ]
+      },
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk"
+    },
+    {
+      "name": "null members are empty strings",
+      "question": {
+        "request": "gtr_VECTOR000000001",
+        "entry": 0,
+        "binding": "n4bQgYhMfWWaL-qgxVrQFaO_TxsrC4Is0V1sFbDwCgg",
+        "person": "alice",
+        "purpose": "authorize",
+        "action": "hashbin:balance:transfer",
+        "resource": null,
+        "audience": "hashbin.org",
+        "device_name": null,
+        "words": [
+          "amber",
+          "kettle",
+          "north",
+          "violin"
+        ]
+      },
+      "request_sha256": "fTPMcx7kffL4TQcrl4MvINpFni29ZojddmGgcYurE20"
+    },
+    {
+      "name": "quotes, a backslash, a line break and other scripts are escaped as JSON.stringify does",
+      "question": {
+        "request": "gtr_VECTOR000000001",
+        "entry": 2,
+        "binding": "n4bQgYhMfWWaL-qgxVrQFaO_TxsrC4Is0V1sFbDwCgg",
+        "person": "alice",
+        "purpose": "authorize",
+        "action": "hashbin:balance:transfer",
+        "resource": "acct_9",
+        "audience": "hashbin.org",
+        "device_name": "Ana's \"old\" \\ phone\nжёлтый 📱",
+        "words": [
+          "amber",
+          "kettle",
+          "north",
+          "violin"
+        ]
+      },
+      "request_sha256": "OhMPx9LMTWkxeZMGUlCbTKWShiVAZiGaR2TQwNEounI"
+    }
+  ],
+  "receipts": [
+    {
+      "name": "on a call",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTc2OTAsImF1ZCI6ImRldmljZWJhc2VkYXV0aC5vcmciLCJpYXQiOjE3OTUwMTc3MDB9.1xPYpN8dKqdUvH5QLN6VeGmaVm0hHVNTA7aeCI_wIX4BlXbGStq0AqC51S1-zJMX6fSAK-Oh-mlBDb6vNuHfBw",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": true,
+        "method": "call_back",
+        "at": 1795017690
+      }
+    },
+    {
+      "name": "in person",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiaW5fcGVyc29uIiwiYXQiOjE3OTUwMTc3MDAsImF1ZCI6ImRldmljZWJhc2VkYXV0aC5vcmciLCJpYXQiOjE3OTUwMTc3MDB9.jdK8_yjQQA5jlfoCSunbo1IoUZkr4lfEtp91tqkGLWThNhLntZp0VAVVVhYk__-Vlx_geQ9TzOd6tMXq0ctKbg",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": true,
+        "method": "in_person",
+        "at": 1795017700
+      }
+    },
+    {
+      "name": "an approval is not a receipt",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJub3RqdXN0bWUtYXBwcm92YWwvMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTc2OTB9.4GVojsaMb3fMNrmMov1wf_PGkd8d-Ys4XTgLuuoVxCjOMq8IoG6k7FK6ZR_SAsJHZo7tum43waXc15qpC9qhTQ",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_type"
+      }
+    },
+    {
+      "name": "another version",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMiIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTc2OTB9.4zzK6zGR7D0gMsxrRBfGXW_WLWYjwY0AsnESYHAVsTulmsJ6nTO3ZvIhkqf4QW0BOzGt8vVrKjTQkse5ZY6d7Q",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_type"
+      }
+    },
+    {
+      "name": "another answer",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6Im5vIiwicmVxdWVzdCI6Imd0cl9WRUNUT1IwMDAwMDAwMDEiLCJyZXF1ZXN0X3NoYTI1NiI6ImRvaGpWcWlHWTNReFVsekZwQW5GYnR0cENPUVJXbXlaVVM0Wi1vYzV4ZGsiLCJtZXRob2QiOiJjYWxsX2JhY2siLCJhdCI6MTc5NTAxNzY5MH0.2-nimy0Wl9BTcZGQ_jMUK7vYlGOoY0ozAXZvsf5uLy8_jseL48JBe5iUx51Qssgqve0-Icy-3BXBzcc85C_zsQ",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_receipt"
+      }
+    },
+    {
+      "name": "another question",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoibWF5X2l0X2dvX2FoZWFkIiwiYW5zd2VyIjoieWVzIiwicmVxdWVzdCI6Imd0cl9WRUNUT1IwMDAwMDAwMDEiLCJyZXF1ZXN0X3NoYTI1NiI6ImRvaGpWcWlHWTNReFVsekZwQW5GYnR0cENPUVJXbXlaVVM0Wi1vYzV4ZGsiLCJtZXRob2QiOiJjYWxsX2JhY2siLCJhdCI6MTc5NTAxNzY5MH0.5l_KFu7xOR81AQJd86Hwj13ADPu1J8r2flCemP0-vnfl7fKJX1-D9oLiUswBWSRNi6bIXNmyOmf_fK5C4pNBaQ",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_receipt"
+      }
+    },
+    {
+      "name": "another method",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoidmlkZW8iLCJhdCI6MTc5NTAxNzY5MH0.WpbcwhFP5F50MOh0-UdxSr8mK3fvtAfuzOfvKqAW9XF1VwFJCmMatC63fT6ud7JDqg5M8I-J1YHmblnQyhB4zQ",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_receipt"
+      }
+    },
+    {
+      "name": "no method",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwiYXQiOjE3OTUwMTc2OTB9.cL0MUchrc05wZh1176ysq9g5-RlswKPD4uuNPyHZmmbaX5PlzCA14mWWvFuVM9xB0q8vEqCUOMe6TvhW3CqO8w",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_receipt"
+      }
+    },
+    {
+      "name": "a member that does not belong there",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTc2OTAsInBob25lIjoiKzEgNTU1IDAxMDAifQ.KYtQ4k-l3HpNT3R10o8qHoAIepsD3XTR2461JB6OVyS4DI-uA4r0iOlAZajYsR0X9OxYDDlShWUdp6cctRdrPw",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_receipt"
+      }
+    },
+    {
+      "name": "checked after it was signed",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTc3MDF9.tz1TX_yEDlIy3dBIw5RkDbNgEFdbvuATvNF2OlHz-IG07LgCzKh58xTH-nDSOi9SgQhNozjqM_07SVD1E3XiRw",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_receipt"
+      }
+    },
+    {
+      "name": "checked ten minutes ago",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTcxMDB9.U0cSZZ9ZdI1aIvYmWa3Q2FzPocRdHaFpxmgipoC8Cy4HBcRwmnUeVbNCkzPFnVaD_41K8zH_sQ-1kin-7BO8uA",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "identity_check_expired"
+      }
+    },
+    {
+      "name": "checked just under ten minutes ago",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTcxMDF9.tdEhbngGnC-M8nAsfr3xwht1zWN7FvP7LqvoVIsMAy1H4niqIcUxzk0RJAmuTjydLVDWTvAh26T2eSFt3zoRDQ",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": true,
+        "method": "call_back",
+        "at": 1795017101
+      }
+    },
+    {
+      "name": "about another request",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAyIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTc2OTB9.bZFTvFSnndRvXKs_s-jWiZCiInIcTs1YVG2aCkKLT1COR7XNw7MJQ7LrWKH6SnxfKRxzhSYBuMWwUFsmq-bz6A",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_request"
+      }
+    },
+    {
+      "name": "about a question that said something else",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJmVFBNY3g3a2ZmTDRUUWNybDRNdklOcEZuaTI5Wm9qZGRtR2djWXVyRTIwIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTc2OTB9.2leemUd7qoTzyRdO289D_6a2ZkRTiySKxndyERL_wivMTU9OPQdsYaJsV5KS_2bNt6l1VAtQIEvVHR7vQ4lWRQ",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_request"
+      }
+    },
+    {
+      "name": "for another audience",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJoYXNoYmluLm9yZyIsImlhdCI6MTc5NTAxNzcwMCwidHlwIjoiZGJhLWlkZW50aXR5LWNoZWNrLzEiLCJxdWVzdGlvbiI6ImlzX2l0X3RoZW0iLCJhbnN3ZXIiOiJ5ZXMiLCJyZXF1ZXN0IjoiZ3RyX1ZFQ1RPUjAwMDAwMDAwMSIsInJlcXVlc3Rfc2hhMjU2IjoiZG9oalZxaUdZM1F4VWx6RnBBbkZidHRwQ09RUldteVpVUzRaLW9jNXhkayIsIm1ldGhvZCI6ImNhbGxfYmFjayIsImF0IjoxNzk1MDE3NjkwfQ.z7aWLdNVU4o1PyI0T5gUSLLYTrj5O7MbgKwjRPsXM5T7A_bW0RX-6GVDmEgDDlqD6md7R5tIPkXSTTvE0-vnUg",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_audience"
+      }
+    },
+    {
+      "name": "signed too long ago",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9WRUNUT1JTMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3MzM5LCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTczMDB9.10C6i_O8hi08TtWstkrPIRuP6gXDFNqFTo27PTTY8uYM7HH9BAHjgYpFSOuT5BbJvOCk_RnngRdY7mOjeQtfgA",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "stale_statement"
+      }
+    },
+    {
+      "name": "from another credential",
+      "jws": "eyJ0eXAiOiJkYmEtc3RhdGVtZW50K2p3dCIsImNpZCI6ImNyZF9PVEhFUjAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJhdWQiOiJkZXZpY2ViYXNlZGF1dGgub3JnIiwiaWF0IjoxNzk1MDE3NzAwLCJ0eXAiOiJkYmEtaWRlbnRpdHktY2hlY2svMSIsInF1ZXN0aW9uIjoiaXNfaXRfdGhlbSIsImFuc3dlciI6InllcyIsInJlcXVlc3QiOiJndHJfVkVDVE9SMDAwMDAwMDAxIiwicmVxdWVzdF9zaGEyNTYiOiJkb2hqVnFpR1kzUXhVbHpGcEFuRmJ0dHBDT1FSV215WlVTNFotb2M1eGRrIiwibWV0aG9kIjoiY2FsbF9iYWNrIiwiYXQiOjE3OTUwMTc2OTB9.9GN1V2lE4qMO0tGub37qfdaVpZN0MdluR1Loqmedaxmd0pD2w4X-O1PprmMWt-o54leQvldtE6Ydz-qq3b8PBg",
+      "credential_aud": [
+        "hashbin.org",
+        "devicebasedauth.org"
+      ],
+      "request": "gtr_VECTOR000000001",
+      "request_sha256": "dohjVqiGY3QxUlzFpAnFbttpCOQRWmyZUS4Z-oc5xdk",
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_credential"
+      }
+    }
+  ]
+}

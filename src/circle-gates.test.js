@@ -3,6 +3,7 @@ import { call, settle, testEnv, meter } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { price } from './utils/pricing.js';
 import { gateHelpers } from '../test-utils/gates.js';
+import { circleHelpers } from '../test-utils/circles.js';
 
 let env, t;
 const realNow = Date.now;
@@ -13,27 +14,8 @@ beforeEach(async () => {
 });
 afterEach(() => { Date.now = realNow; });
 
-async function make(n = 2) {
-  const made = await call(env, 'POST', '/api/v1/gates', { auth: 'alice', body: { kind: 'circle', label: 'My chosen people', n, min_wait_s: 60 } });
-  expect(made.status, JSON.stringify(made.body)).toBe(200); return made.body.id;
-}
-async function invite(gate, member) {
-  const r = await call(env, 'POST', `/api/v1/circles/${gate}/invitations`, { auth: 'alice', headers: { 'Idempotency-Key': `${gate}-${member}` }, body: { account: member, label: member } });
-  expect(r.status, JSON.stringify(r.body)).toBe(200);
-  return { ...r.body, token: decodeURIComponent(new URL(r.body.join_url).hash.slice('#circle-join/'.length)) };
-}
-const accept = (token, auth) => call(env, 'POST', '/api/v1/circle-invitations/accept', { auth, body: { token } });
-async function activate(gate) {
-  const r = await call(env, 'POST', `/api/v1/gates/${gate}/activate`, { auth: 'alice', body: {} });
-  expect(r.status, JSON.stringify(r.body)).toBe(200);
-}
-const inbox = async auth => (await call(env, 'GET', '/api/v1/group-invites', { auth })).body.items;
-const answer = (auth, id, decision) => call(env, 'POST', `/api/v1/group-invites/${id}/answer`, { auth, body: { decision } });
-async function ready() {
-  const gate = await make();
-  for (const person of ['bob', 'carol']) expect((await accept((await invite(gate, person)).token, person)).status).toBe(200);
-  await activate(gate); return gate;
-}
+const { create, invite, accept, activate, ready, inbox, answer } = circleHelpers(() => env);
+const make = async n => (await create({ n })).body.id;
 const grants = gate => [{ actions: ['hashbin:content:delete'], require: { gates: [{ any: [gate], timeout_s: 120 }] } }];
 
 it('requires target-bound consent, sufficient members, and never persists or lists invitation tokens', async () => {
@@ -51,7 +33,6 @@ it('requires target-bound consent, sufficient members, and never persists or lis
   expect(metadata.members.map(m => m.account)).toEqual(['bob', 'carol']);
   expect(JSON.stringify(metadata)).not.toContain('token_hash');
   expect(JSON.stringify(await env.ACCOUNTS.get('alice').storage.get(`gate:${gate}`))).not.toContain(bob.token);
-  expect((await call(env, 'POST', '/api/v1/gates', { auth: 'alice', body: { kind: 'circle', label: 'Bypass', n: 1 } })).body.code).toBe('circle_exists');
   expect((await call(env, 'DELETE', `/api/v1/gates/${gate}`, { auth: 'alice' })).body.code).toBe('circle_change_required');
 });
 

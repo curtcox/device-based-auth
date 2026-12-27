@@ -13,6 +13,7 @@ import re
 from . import _js
 from ._js import MISSING, get, includes, is_finite, is_object, is_safe_integer, present, truthy
 from .org_requirements import ORG_REQUIRE_KEYS, check_org_requirements, check_workspace_requirement, validate_org_requirements, validate_workspace_requirement
+from .gate_policy import gate_facts, hold_to_gate_policy
 from .subjects import validate_subject_requirement
 from .model_limits import MODEL_LIMIT_KEYS, grant_caveats, validate_model_limits
 from .vocabulary import (GATE_LIMITS, VOCABULARY_VERSION, VOCABULARY_VERSIONS, grants_need_version2,  # noqa: F401 - re-exported
@@ -35,7 +36,7 @@ USES_KEYS = {"count", "per"}
 REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", "subject", "chatgpt_workspace", *ORG_REQUIRE_KEYS}
 GATE_ENTRY_KEYS = {"any", "timeout_s", "on_timeout", "min_wait_s"}
 #: The gate kinds an audience policy can name; ``owner`` is the built-in step-up approver.
-GATE_KINDS = ["owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential", "circle"]
+GATE_KINDS = ["owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential", "circle", "identity"]
 #: ``require.step_up: true`` is exactly this gate list.
 STEP_UP_GATES = [{"any": ["owner"], "timeout_s": 600, "on_timeout": "deny"}]
 CONFIRMATION_SKEW = 60
@@ -424,15 +425,7 @@ def evaluate_grant(grant, context: dict) -> dict:
         # offline it makes the grant online-only (spec/evaluation.md §3.8).
         online["gate_policy"] = True
         if truthy(get(context, "online")):
-            kinds = get(context, "gate_kinds")
-            kinds = kinds if is_object(kinds) else {}
-            accepted_kinds = get(policy, "kinds")
-
-            def accepted(gate_id):
-                kind = "owner" if gate_id == "owner" else kinds.get(gate_id, MISSING)
-                return isinstance(kind, str) and (not isinstance(accepted_kinds, list) or includes(accepted_kinds, kind))
-
-            if not (gates and any(all(accepted(g) for g in entry["any"]) for entry in gates)):
+            if hold_to_gate_policy(gates, policy, gate_facts(context)) is None:
                 reasons.append("gate_required")
     if truthy(get(limits, "uses")):
         online["uses"] = limits["uses"]

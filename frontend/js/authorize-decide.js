@@ -10,6 +10,7 @@ import { reverifyNotice } from './dashboard-reverify.js';
 import { errorNotice } from './errors.js';
 import { reportable } from './report-offer.js';
 import { watchReadiness, confirmationStep, confirmedText, stepsPanel } from './readiness.js';
+import { wordsNote } from './word-code.js';
 
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values', 'sub', 'claims', 'id_token_hint', 'prompt'];
 
@@ -49,7 +50,7 @@ function showWaiting(gateRequest, out, decide) {
   });
   replace(out, h('div', { class: 'panel', id: 'sign-in-gate' },
     h('h3', {}, 'Waiting for approval'),
-    h('p', {}, 'Your sign-in needs approval. Request number ', h('strong', { class: 'mono', id: 'gate-number' }, gateRequest.number), ' — check that the approver sees the same number.'),
+    h('p', {}, 'Your sign-in needs approval. Request number ', h('strong', { class: 'mono', id: 'gate-number' }, gateRequest.number), ' — check that the approver sees the same number.'), wordsNote(gateRequest),
     h('ul', {}, gateRequest.entries.map(entry => h('li', {},
       entry.outcome ? badge(entry.outcome === 'allow' ? 'approved' : 'denied', entry.outcome === 'allow' ? 'approved' : 'denied') : badge('pending', 'waiting'), ' ',
       entry.on_timeout === 'allow' ? `allowed if nobody answers within ${seconds(entry.timeout_s)}` : `denied if nobody answers within ${seconds(entry.timeout_s)}`))),

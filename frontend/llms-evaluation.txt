@@ -24,6 +24,9 @@ in `context` yields `expected.allow`, `expected.grant_index`, and per-grant `exp
 - `policy` — the audience's action catalog entry for `action`, if any (§3.8).
 - `gate_kinds` — `{ <gate id>: <kind> }` for the issuing account's gates. Only
   devicebasedauth.org knows them, so only online evaluations have it.
+- `gates` — `{ <gate id>: { kind, approvals?, people?, min_wait_s?, owner_votes? } }`, the same gates
+  with what a policy may ask of them (§3.8). A gate listed here is described by it alone; one that is
+  not has the kind in `gate_kinds` and none of the numbers.
 - `memberships` — `[{ provider, org, group?, role?, member }]`: the issuing account's organisation
   memberships through its linked identities (§3.6a). Online only.
 - `location.network.rtt_ms`, `address_lists`, `dns`, `address_webhook`, `route`, `route_error` —
@@ -189,7 +192,7 @@ signed credential.
   - `min_wait_s`: optional integer 0–`timeout_s`, default 0. The gate engine records a
     server-time not-before instant when the request opens. An early approval cannot allow
     execution before it. A denial remains immediate, including a veto after early approval
-    during the wait. Reaching this instant without approval is not a pass; `on_timeout`
+    during the wait (a circle may count refusals as votes instead, circles.md). Reaching this instant without approval is not a pass; `on_timeout`
     still decides an unanswered entry at its deadline. Shortening this wait weakens policy.
   - `on_timeout`: `"deny"` (default) or `"allow"`. With `"allow"` the use goes ahead if nobody
     answers within `timeout_s`, whether the approver ignored the request or could not be reached:
@@ -278,6 +281,43 @@ read, and only these members:
 - `fail_open: false` — an allow by timeout counts as a deny for this action: confirmations with
   `by_timeout` other than `false` fail with `confirmation_by_timeout_refused` (§3.6), and the gate
   engine answers `by_timeout_refused` for gate entries that would pass by timeout.
+
+- `all` — one to three separate requirements, in place of `kinds`:
+
+```json
+{ "action": "example:records:delete", "description": "Delete a record",
+  "gates": { "require": true, "kinds": [],
+    "all": [ { "kinds": ["webauthn"] },
+             { "kinds": ["circle"], "approvals": 3, "people": 2, "min_wait_s": 300, "others_only": true } ] } }
+```
+
+  Each requirement must be met by an entry of its own: no entry meets two of them, and entries that
+  have a gate in common count as one, since that gate could answer both. Every choice of entries is
+  tried, so their order does not matter and one that could meet two requirements is left for the one
+  that needs it. An entry meets a requirement when **every** gate in its `any` does, because any of
+  them may be the one that answers. A gate does when its kind is in `kinds` (required) and, for each
+  other member given:
+
+  | Member | The gate |
+  |---|---|
+  | `approvals` | needs at least this many approvals: `approvals` in the context, 1 when it has none |
+  | `people` | needs at least this many of them from people: `people` in the context, 0 when it has none |
+  | `min_wait_s` | is never settled sooner: the longer of its own `min_wait_s` and the entry's, 0 when neither has one |
+  | `others_only: true` | says `owner_votes: false`: the account's owner is not one of those who approve |
+
+  Otherwise, online, the grant fails with `gate_required`. A requirement that cannot be read in full
+  (no list of `kinds`, a number that is not a whole number, a member not in this table) is met by
+  nothing, and so is an `all` that is not a list of one to three.
+
+An `identity` gate ([identity-checks.md](https://github.com/curtcox/device-based-auth/blob/main/spec/identity-checks.md)) has the same numbers as a circle and answers
+another question, so neither meets a requirement that names only the other. A site that wants both
+asks for both: `[{ "kinds": ["circle"], … }, { "kinds": ["identity"], … }]`.
+
+A policy with `all` always carries `require: true` and `kinds: []`. An evaluator from before `all`
+then finds no accepted kind and refuses, instead of asking for less than the site wants;
+devicebasedauth.org adds both itself. The numbers are those in force when the decision is made: a
+circle that was weakened stops meeting the policy when the change takes effect. `all` says nothing
+about silence, so a site that wants each approval given also sets `fail_open: false`.
 
 Account owners can add gates but never remove an audience's requirement.
 

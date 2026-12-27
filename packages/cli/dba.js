@@ -61,7 +61,7 @@ const COMMANDS = {
   'site-events': { values: ['topic', 'budget', 'wait'], booleans: ['json'] },
   list: { values: ['status', 'audience', 'device'], booleans: ['all', 'json'] },
   confirm: { values: ['wait'] },
-  approvals: { values: ['entry', 'number'], booleans: ['watch', 'json'] },
+  approvals: { values: ['entry', 'number', 'method', 'reason'], booleans: ['watch', 'json'] },
   gates: { values: ['kind', 'label', 'device', 'url', 'public-jwk', 'purpose', 'wait'], booleans: ['json'] },
   workload: { values: ['policy', 'source', 'lifetime', 'audience', 'file', 'wait'], booleans: ['print', 'bearer', 'json'] },
   claude: { values: ['vault', 'resource', 'scope'], booleans: ['print', 'json'] },

@@ -213,6 +213,6 @@ describe('digital_credential gate (GO11 §15.2)', () => {
     // Re-calling /authorize now succeeds.
     const authz2 = await ask();
     expect(authz2.allow).toBe(true);
-    expect(authz2.gates).toEqual([{ kind: 'digital_credential', by: 'answer', issuer: { id: 'aamva-ca', name: 'California DMV' } }]);
+    expect(authz2.gates).toEqual([{ kind: 'digital_credential', by: 'answer', issuer: { id: 'aamva-ca', name: 'California DMV' }, gate: gateId, rule: { approvals: 1, min_wait_s: 0 }, opened_at: expect.any(Number), settled_at: expect.any(Number) }]);
   });
 });

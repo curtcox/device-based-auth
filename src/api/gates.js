@@ -2,7 +2,10 @@ import { assert, readJson, readText } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { canAccess, SESSION } from '../auth/scopes.js';
 import { requireRecentSignIn, recentlySignedIn } from '../auth/reverify.js';
+import { GATE_ANSWER_MAX } from '../utils/limits.js';
 import { cleanGateInput, signGateTest, postGateEvent } from '../durable-objects/gates.js';
+import { checkEvidence } from '../durable-objects/gate-evidence.js';
+import { decodeJws } from '../../packages/verify/src/jose.js';
 import { price } from '../utils/pricing.js';
 import { verifyToken } from '../auth/tokens.js';
 import { applyAnsweredChange, REQUESTABLE_GATES } from './change-requests.js';
@@ -36,7 +39,7 @@ export async function gates(route, request, env, auth) {
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'delete-gate', { id: route.params.id });
   if (route.params.id) return rpc(env.ACCOUNTS, auth.account, 'activate-gate', { id: route.params.id, body: await readJson(request, 16384), account: auth.account });
   const input = cleanGateInput(adding, env);
-  if (input.kind === 'circle') assert(canAccess(auth, SESSION), 'session_required', 'Circle setup belongs to the signed-in person', 403);
+  if (input.kind === 'circle' || input.kind === 'identity') assert(canAccess(auth, SESSION), 'session_required', 'Circle setup belongs to the signed-in person', 403);
   if (input.kind === 'group') await checkRoster(env, input);
   return rpc(env.ACCOUNTS, auth.account, 'create-gate', { input, account: auth.account });
 }
@@ -100,8 +103,11 @@ async function testGate(route, env, auth) {
   assert(gate, 'not_found', 'Gate not found', 404);
   assert(gate.kind === 'webhook', 'not_testable', 'Only approval-service (webhook) gates can be tested; test the others by using a grant that names them', 409);
   await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true, detail: { gate: gate.id } });
-  const result = await postGateEvent(env, gate.url, await signGateTest(env, { gate, account: auth.account }));
-  return { gate: gate.id, url: gate.url, delivered: result.delivered, status: result.status, decision: result.decision ?? null, ...(result.error ? { error: result.error } : {}), cost_microdollars: price('read') };
+  const jws = await signGateTest(env, { gate, account: auth.account });
+  const result = await postGateEvent(env, gate.url, jws);
+  // Evidence that a real answer would be refused for (an answer at once gets no reply saying so).
+  const evidence_error = await checkEvidence(result.evidence, { publicJwk: gate.public_jwk, request: decodeJws(jws).payload.jti, now: Date.now() }).then(() => undefined, error => error.message);
+  return { gate: gate.id, url: gate.url, delivered: result.delivered, status: result.status, decision: result.decision ?? null, ...(result.error ? { error: result.error } : {}), ...(evidence_error ? { evidence_error } : {}), cost_microdollars: price('read') };
 }
 
 /** A TOTP code, security-key assertion, or digital-credential presentation offered as proof with an answer. */
@@ -142,7 +148,7 @@ export async function gateLinks(route, request, env) {
   assert(link && typeof link.a === 'string' && typeof link.r === 'string', 'invalid_link', 'This approval link is invalid or has expired', 404);
   if (request.method === 'GET') return rpc(env.ACCOUNTS, link.a, 'link-gate-request', { id: link.r });
   // A webhook gate's late answer, signed with the key it registered (spec/events.md §6).
-  if (new URL(request.url).pathname.endsWith('/callback')) return rpc(env.ACCOUNTS, link.a, 'webhook-gate-answer', { id: link.r, jws: await readText(request, 8192), account: link.a });
+  if (new URL(request.url).pathname.endsWith('/callback')) return rpc(env.ACCOUNTS, link.a, 'webhook-gate-answer', { id: link.r, jws: await readText(request, GATE_ANSWER_MAX), account: link.a });
   const answer = cleanAnswer(await readJson(request, 98304));
   return applyAnsweredChange(env, link.a, await rpc(env.ACCOUNTS, link.a, 'answer-gate-request', { id: link.r, ...answer, answerer: { kind: 'link', device_id: null }, account: link.a }));
 }

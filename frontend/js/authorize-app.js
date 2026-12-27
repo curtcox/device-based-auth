@@ -233,7 +233,7 @@ function setupConsent(client) {
   const decide = decider(out);
   const ready = h('div', { id: 'readiness-box', 'aria-live': 'polite' });
   const allow = h('button', { type: 'button', id: 'allow', hidden: true, onclick: () => decide(true) }, 'Trust this Claude organization');
-  const cost = h('p', { class: 'small muted', id: 'setup-cost' }, 'Trusting it is paid once from your devicebasedauth.org balance, as a trust change. You are notified when it happens. Organizations you trust already stay trusted.');
+  const cost = h('p', { class: 'small muted', id: 'setup-cost' }, 'Trusting it is paid once from your devicebasedauth.org balance, as a trust change. You are notified when it happens. It replaces every organization and identity provider you trust now; to have several, add the others on the dashboard’s Account page afterwards.');
   const buttons = choice(allow, `Lets ${client.client_name} register your organization with this account within the next few minutes, and sends you back to it. The trust stays until you withdraw it.`,
     h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'),
     `Sends you back to ${client.client_name} with nothing changed; it is told you refused. Cancel if you did not just press Connect in Claude's auto-connect setup.`);

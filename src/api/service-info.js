@@ -4,7 +4,7 @@ import { CORS } from '../utils/cors.js';
 import { jwks, issuerName, appAudience } from '../services/issuer.js';
 import { emailConfigured } from '../services/email.js';
 import { topupUrl } from '../durable-objects/tally.js';
-import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
+import { circleGatesAvailable, identityGatesAvailable } from '../durable-objects/circle-gates.js';
 import { problemReportSettings } from '../services/problem-reports.js';
 import { flagEnabled } from '../providers/registry.js';
 import { linkProviders } from '../providers/links/index.js';
@@ -27,7 +27,7 @@ export async function publicConfig(env) {
     local: env.ENVIRONMENT === 'local', environment: env.ENVIRONMENT, issuer: issuerName(env), audience: appAudience(env),
     app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null,
     prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env),
-    push_public_key: await pushPublicKey(env), security_email: emailConfigured(env), circles: circleGatesAvailable(env), link_identities: identityLinkWays(env),
+    push_public_key: await pushPublicKey(env), security_email: emailConfigured(env), circles: circleGatesAvailable(env), identity_gates: identityGatesAvailable(env), link_identities: identityLinkWays(env),
     link_providers: linkProviders(env), directory_syncs: directorySyncs(env), github_app: flagEnabled(env, 'github_app'),
     group_gate_sources: groupGateSources(env), trust_kinds: trustKinds(env),
     git_sha: env.GIT_SHA || 'local', problem_reports: problemReportSettings(env.PROBLEM_REPORTS)

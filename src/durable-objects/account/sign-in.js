@@ -2,6 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { withSharedClaims } from './shared-claims.js';
 import { b64u } from '../../../packages/verify/src/jose.js';
+import { describeGateRequirement, policyRequirements } from '../../../packages/verify/src/grants.js';
 import { ipInCidr } from '../../../packages/verify/src/ip.js';
 import { checkNetClient } from '../../../packages/verify/src/net.js';
 import { onlineResolver } from '../../services/online-dns.js';
@@ -9,7 +10,9 @@ import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { ACR, FACTOR_KINDS, gateActive, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims, signInGateLists } from '../gates.js';
-import { answerRequest, findRequest, gateSignature, howPassed, requestKey } from '../gate-requests.js';
+import { canMeet } from '../circle-people.js';
+import { answerRequest, findRequest, gateSignature, refusalCode, requestKey } from '../gate-requests.js';
+import { howPassed } from '../how-passed.js';
 import { askGates, newAsking, openAsk, sendAsked, waitingFor } from './gate-asking.js';
 import { dashboardState } from './shared.js';
 import { DASHBOARD_NET_PASS_MS } from './dashboard-net.js';
@@ -33,9 +36,13 @@ function latencyAnswer(latency, rtt, client_id) {
 }
 
 /** The answer to a sign-in whose gates refused it. */
-const gatesRefused = (req, client_id) => req.entries.some(e => e.by === 'by_timeout_refused')
-  ? signInDenied('by_timeout_refused', `Nobody answered in time, and ${client_id} does not accept sign-ins allowed by silence`)
-  : signInDenied('gate_denied', 'The sign-in was not approved');
+const gatesRefused = (req, client_id) => {
+  const code = refusalCode(req);
+  return signInDenied(code, {
+    by_timeout_refused: `Nobody answered in time, and ${client_id} does not accept sign-ins allowed by silence`,
+    identity_check_expired: 'By the time everyone had answered, the check that it is you was over ten minutes old. Sign in again to have it repeated'
+  }[code] ?? 'The sign-in was not approved');
+};
 
 /** Why a sign-in with no gate cannot finish now (refused, or to be timed first), or a falsy value. */
 function ungatedRefusal(policy, wanted, client_id, timing) {
@@ -46,8 +53,9 @@ function ungatedRefusal(policy, wanted, client_id, timing) {
 
 /** The refusal when the owner's gates are not of the kinds the site requires, or null. */
 async function policyRefusal(tx, policy, entries, client_id) {
-  if (policy?.require && !meetsPolicy(entries, policy.kinds ?? null, await loadGates(tx, entries.flatMap(e => e.any)))) return signInDenied('gate_required', `${client_id} requires sign-in gates of other kinds (${policy.kinds?.join(', ')})`);
-  return null;
+  if (!policy?.require) return null;
+  const { unmet } = meetsPolicy(entries, policy, await loadGates(tx, entries.flatMap(e => e.any)));
+  return unmet === undefined ? null : signInDenied('gate_required', `${client_id} requires other sign-in gates: ${policy.all ? 'a separate entry with ' : ''}${describeGateRequirement(policyRequirements(policy)[unmet])}`);
 }
 
 /**
@@ -96,7 +104,7 @@ export class AccountSignIn {
     const subject = { purpose: 'settings', action: 'sign_in_gates', audience: 'devicebasedauth.org', requester: `settings:${change}`, signature: gateSignature(candidate) };
     const req = await askGates(this, tx, { cred: { device_id: null, device: { name: 'Change to sign-in gates' } }, subject, candidate, rateKey: 'settings' }, asking, now);
     if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-    if (req.outcome === 'deny') return { status: 'denied', code: req.entries.some(e => e.by === 'by_timeout_refused') ? 'by_timeout_refused' : 'gate_denied' };
+    if (req.outcome === 'deny') return { status: 'denied', code: refusalCode(req) };
     if (req.outcome !== 'allow') return waitingFor(this.env, account, tx, req, now);
     await tx.delete(requestKey(req.id));
     return null;
@@ -218,7 +226,7 @@ export class AccountSignIn {
       const subject = { purpose: 'confirm', action: 'confirm', audience: 'devicebasedauth.org', cid, requester: cid, signature: gateSignature(candidate) };
       const req = await askGates(this, tx, { cred, subject, candidate }, asking, now);
       if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited' };
-      if (req.outcome === 'deny') return { status: 'denied', code: 'gate_denied' };
+      if (req.outcome === 'deny') return { status: 'denied', code: refusalCode(req) };
       if (req.outcome === 'allow') {
         await charge(tx, { kind: 'confirm', amount: isLedgerOnly(cred.aud) ? 0 : price('confirm'), aggregate: true }, now);
         await tx.delete(requestKey(req.id));
@@ -281,7 +289,7 @@ export class AccountSignIn {
         await answerRequest(tx, req, { entry: answer.entry, gate: answer.gate, decision: 'allow', answerer: { kind: 'owner', device_id }, proof: answer.proof }, now, { env: this.env, account, failures: this.factorFailures });
         await this.audit(tx, now, 'gate.approved', { id: req.id, gate: answer.gate, purpose: 'dashboard' });
       }
-      if (req.outcome === 'deny') return { status: 'denied', code: 'gate_denied' };
+      if (req.outcome === 'deny') return { status: 'denied', code: refusalCode(req) };
       if (req.outcome === 'allow') {
         await tx.delete(requestKey(req.id));
         await tx.put(`dashsess:${session}`, { confirmed_at: now, until: now + CONFIRMED_SESSION_MS, by: howPassed(req) });
@@ -396,6 +404,10 @@ async function requireUsableGates(tx, current, merged) {
   // and keeping it is no reason to refuse an unrelated change (it still approves nothing).
   const before = new Set(signInGateLists(current).flatMap(([, entries]) => entries.flatMap(e => e.any)));
   for (const id of new Set(named)) assert(before.has(id) || gateActive(gates.get(id)), 'unknown_gate', `Gate ${id} does not exist or is not set up yet`, 400);
+  for (const [id, gate] of gates) {
+    if (before.has(id) || !gate.owner_votes) continue;
+    assert(canMeet(gate, gate.members.filter(m => m.approval_announced !== false), true), 'circle_not_ready', `Your own vote does not count for a sign-in, and the others in circle ${id} cannot meet its rule alone`, 409);
+  }
   // A group gate in the dashboard's own gate would lock the owner out when the team is away
   // (todo/group_gate.md decision 6).
   assert(!merged.dashboard?.some(e => e.any.some(id => gates.get(id)?.kind === 'group')), 'invalid_gates', 'A group gate cannot guard your own dashboard sign-in', 400);

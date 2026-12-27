@@ -129,7 +129,7 @@ describe('sign-in gates (G6)', () => {
     expect(error(await signIn())).toMatch(/requires a sign-in gate/);
     const { gate } = await phoneGate();
     await call(env, 'PUT', '/api/v1/settings/sign-in-gates', { auth: 'alice', body: { default: [{ any: [gate] }] } });
-    expect(error(await signIn())).toMatch(/other kinds/);
+    expect(error(await signIn())).toMatch(/requires other sign-in gates: a gate of kind totp or webauthn/);
   });
 });
 

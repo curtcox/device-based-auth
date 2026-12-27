@@ -4,6 +4,9 @@ import { price } from '../../utils/pricing.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { noticeText } from '../../services/push.js';
 import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateKey, loadGates, signInGateLists, visibleGate } from '../gates.js';
+import { hasChosenMembers } from '../circle-people.js';
+import { checksExpired } from '../identity-checks.js';
+import { ownerVoteView } from '../circle-owner-vote.js';
 import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, liveRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
 import { HOUR } from '../../utils/time.js';
 
@@ -55,7 +58,7 @@ export class AccountGates {
     // to the approval page); a dba-device gate polls, so it is reached unless revoked; a webhook
     // gate is posted to after the decision answers ("sent" until that POST fails); a group gate's
     // members are invited after it too ("failed" when nobody could be).
-    const delivery = gate => gate.kind === 'webhook' || gate.kind === 'group' || gate.kind === 'circle' || VENDOR_KINDS.includes(gate.kind) ? 'sent' : gate.kind === 'dba-device' ? (devices.get(gate.device_id) && !devices.get(gate.device_id).revoked_at ? 'sent' : 'failed') : (subscribed ? 'sent' : 'failed');
+    const delivery = gate => gate.kind === 'webhook' || gate.kind === 'group' || hasChosenMembers(gate) || VENDOR_KINDS.includes(gate.kind) ? 'sent' : gate.kind === 'dba-device' ? (devices.get(gate.device_id) && !devices.get(gate.device_id).revoked_at ? 'sent' : 'failed') : (subscribed ? 'sent' : 'failed');
     const req = newRequest({ cred, ...subject, candidate, gates, now, delivery });
     const contacted = contactedGates(req);
     if (contacted.length) {
@@ -65,7 +68,8 @@ export class AccountGates {
       // Gates that reach someone else (a webhook, a vendor, a group) still cost what they cost.
       const free = kind => subject.purpose === 'confirm' && isLedgerOnly(cred.aud) && (kind === undefined || kind === 'owner' || kind === 'dba-device' || FACTOR_KINDS.includes(kind));
       const amount = contacted.reduce((sum, id) => sum + (free(gates.get(id)?.kind) ? 0 : priceOf(gates.get(id)?.kind)), 0);
-      try { await charge(tx, { kind: 'gate', amount, aggregate: true }, now); }
+      if (req.payer) req.owed = amount; // paid by the site that asked for more, once this commits
+      else try { await charge(tx, { kind: 'gate', amount, aggregate: true }, now); }
       catch (error) {
         if (!this.softRefusal(error)) throw error;
         markUnpaid(req);
@@ -80,10 +84,15 @@ export class AccountGates {
     if (req.outcome === 'allow' && req.by_timeout) {
       await this.audit(tx, now, 'gate.allowed_by_timeout', { id: req.id, cid: req.cid, action: req.action, audience: req.audience });
       byTimeout.push(req);
-    } else if (req.entries.every(e => e.by !== 'answer')) {
+    } else if (req.entries.every(e => e.by !== 'answer') || checksExpired(req)) {
       // Answers are audited when given; a request that settled without one (timeout, deleted gate) here.
       await this.audit(tx, now, req.outcome === 'allow' ? 'gate.allowed' : 'gate.denied', { id: req.id, cid: req.cid, action: req.action, audience: req.audience, by: req.entries.map(e => e.by) });
     }
+  }
+
+  /** After an answer, which is audited itself: audit too what silence or an old check decided with it. */
+  async auditUnanswered(tx, req, now, byTimeout) {
+    if ((req.outcome === 'allow' && req.by_timeout) || checksExpired(req)) await this.auditSettled(tx, req, now, byTimeout);
   }
 
   /**
@@ -91,7 +100,7 @@ export class AccountGates {
    * owner's browsers (factor gates with a link to the approval page); dba-device gates poll.
    */
   async announceGateRequest(req, now, account) {
-    const pushed = req.entries.filter(e => e.gates.some(g => g.state === 'sent' && (g.id === 'owner' || FACTOR_KINDS.includes(g.kind))));
+    const pushed = req.entries.filter(e => e.gates.some(g => g.state === 'sent' && (g.id === 'owner' || FACTOR_KINDS.includes(g.kind) || g.owner_votes)));
     if (req.unpaid || !pushed.length) return;
     const wait = Math.max(...pushed.map(e => e.timeout_s));
     const minutes = Math.round(wait / 60);
@@ -220,7 +229,7 @@ export class AccountGates {
       // Cancelling a passkey that has not started only protects, so any dashboard sign-in may.
       assert(!stale || found.state === 'waiting', 'needs_recent_sign_in', 'Deleting this gate needs a recent sign-in', 403);
       await this.forgetFirstPasskey(tx, id);
-      assert(found.kind !== 'circle' || found.state !== 'active', 'circle_change_required', 'An active circle can only be removed through its announced weakening delay', 409);
+      assert(!hasChosenMembers(found) || found.state !== 'active', 'circle_change_required', 'An active circle can only be removed through its announced weakening delay', 409);
       // A gate that sign-in gates name stays until they stop naming it: removing it from them is a
       // loosening its own approval guards, and deleting it first would leave entries nothing can
       // ever approve (^deleted-gate-lockout).
@@ -248,7 +257,13 @@ export class AccountGates {
     if (gates) return { items: live.filter(req => req.entries.some(e => e.gates.some(g => gates.has(g.id)))).map(req => withAnswerAs(visibleRequest(req, now), gates)) };
     // The owner's dashboard links each waiting request that a code or security key answers to its
     // approval page (the owner's session cannot stand in for the factor, plan §4.3).
-    return { items: await Promise.all(live.map(async req => ({ ...visibleRequest(req, now), ...(account && !req.outcome && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) }))) };
+    return { items: await Promise.all(live.map(async req => ({ ...await this.ownersView(this.storage, req, now), ...(account && !req.outcome && hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) }))) };
+  }
+
+  /** A request as its account's owner sees it: with what their own vote is signed over, where it counts. */
+  async ownersView(storage, req, now) {
+    const factors = await ownerVoteView(storage, req, this.env);
+    return { ...visibleRequest(req, now), ...(factors ? { factors } : {}) };
   }
 
   async op_get_gate_request({ id, device_id }, now) {
@@ -256,12 +271,10 @@ export class AccountGates {
     const found = await this.tx(async tx => {
       byTimeout.length = 0;
       const req = await liveRequest(tx, id, now);
-      let mine = null;
-      if (device_id) {
-        const ids = req.entries.flatMap(e => e.gates.map(g => g.id)).filter(g => g !== 'owner');
-        mine = new Set([...(await loadGates(tx, ids)).values()].filter(g => g.kind === 'dba-device' && g.device_id === device_id).map(g => g.id));
-        assert(mine.size || req.device_id === device_id, 'not_found', 'Gate request not found or expired', 404);
-      }
+      if (!device_id) return this.ownersView(tx, await this.refreshed(tx, req, now, byTimeout), now);
+      const ids = req.entries.flatMap(e => e.gates.map(g => g.id)).filter(g => g !== 'owner');
+      const mine = new Set([...(await loadGates(tx, ids)).values()].filter(g => g.kind === 'dba-device' && g.device_id === device_id).map(g => g.id));
+      assert(mine.size || req.device_id === device_id, 'not_found', 'Gate request not found or expired', 404);
       return withAnswerAs(visibleRequest(await this.refreshed(tx, req, now, byTimeout), now), mine);
     });
     this.announceTimeouts(byTimeout, now);
@@ -307,7 +320,7 @@ export class AccountGates {
       await this.audit(tx, now, decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate, cid: found.cid, action: found.action, audience: found.audience, by: answerer.device_id ?? 'session' });
       if (found.change && found.outcome) await this.changeAnswered(tx, found, now);
       // This answer may finish a request whose other entries passed by timeout.
-      if (found.outcome === 'allow' && found.by_timeout) await this.auditSettled(tx, found, now, byTimeout);
+      await this.auditUnanswered(tx, found, now, byTimeout);
       return found;
     });
     this.announceTimeouts(byTimeout, now);

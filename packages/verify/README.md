@@ -70,6 +70,9 @@ reaches you through Cloudflare (or a proxy that sets the header and strips a cli
 - `verifyStatement(statement, credential)` on a verifier, and `createStatement` / `verifyStatement`:
   device statements, a relying party's payload signed by a credential's device key and checked
   offline ([spec/credential.md §10](https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md#10-device-statements)).
+- `verifyGateEvidence(jws, { publicJwk, request })`: what an approval service stated about a request it
+  approved (`gates[].evidence` of a decision), checked with the service's key
+  ([spec/events.md §6](https://github.com/curtcox/device-based-auth/blob/main/spec/events.md#6-gate-requests-webhook-gates)).
 - `verifyMessage(message, credential)` and `verifyMessageOnline` on a verifier, and `createMessage`:
   device messages, an authorization request that may travel through relays and queues
   ([spec/messages.md](https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md)).

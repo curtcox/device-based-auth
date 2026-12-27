@@ -84,24 +84,37 @@ async function withGate(ctx, label, body) {
     const require = { gates: [{ any: [gate.id], timeout_s: 300, on_timeout: 'deny' }] };
     await enrollAndApprove(ctx, owner, device, { aud: [audience], grants: [{ actions: [`${namespace}:delete`, `${namespace}:write`], require }] });
     /** The relying site asks whether the device may do `action` to `url` (with a body's hash). */
-    const ask = async (action = `${namespace}:delete`, { url = `http://${audience}/things/1`, bodySha256 } = {}) => {
+    const ask = async (action = `${namespace}:delete`, { url = `http://${audience}/things/1`, bodySha256, extra } = {}) => {
       const proof = await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential: device.credential });
-      const response = await ctx.call('POST', '/api/v1/authorize', { auth: `ApiKey ${key.body.secret}`, body: { credential: device.credential, proof, request: { method: 'POST', url, ...(bodySha256 ? { body_sha256: bodySha256 } : {}) }, audience, action } });
+      const response = await ctx.call('POST', '/api/v1/authorize', { auth: `ApiKey ${key.body.secret}`, body: { credential: device.credential, proof, request: { method: 'POST', url, ...(bodySha256 ? { body_sha256: bodySha256 } : {}) }, audience, action, extra_gates: extra } });
       check(response.status === 200 && typeof response.body.allow === 'boolean', `POST /api/v1/authorize: ${describe(response)}`);
       return response.body;
     };
     /** Ask until the gate request settles. */
     const settled = (action, options) => waitFor(ctx, async () => { const answer = await ask(action, options); return answer.code === 'gate_pending' ? null : answer; }, `${action} to settle`);
     /** A late answer, signed by `signer` (the gate's registered key by default). */
-    const answer = async (request, decision, { signer = answerKey.privateKey, entry = 0, callback } = {}) => {
-      const jws = await signJws({ typ: 'dba-gate-answer+jwt', alg: 'ES256' }, { gate: gate.id, request, entry, decision, iat: Math.floor(Date.now() / 1000) }, signer);
+    const answer = async (request, decision, { signer = answerKey.privateKey, entry = 0, callback, evidence } = {}) => {
+      const jws = await signJws({ typ: 'dba-gate-answer+jwt', alg: 'ES256' }, { gate: gate.id, request, entry, decision, iat: Math.floor(Date.now() / 1000), ...(evidence ? { evidence } : {}) }, signer);
       return ctx.call('POST', callback, { body: jws, headers: { 'Content-Type': 'application/jwt' } });
     };
-    await body({ owner, service, gate, audience, namespace, device, ask, settled, answer });
+    /** Evidence about `request`, signed by the gate's key. */
+    const evidenceFor = (request, claims = {}) => {
+      const iat = Math.floor(Date.now() / 1000);
+      return signJws({ typ: 'dba-gate-evidence+jwt', alg: 'ES256' }, { kind: 'place', sub: 'witnessed-device', method: 'sound', iat, exp: iat + 600, strength: 'medium', req: request, ...claims }, answerKey.privateKey);
+    };
+    await body({ owner, service, gate, audience, namespace, device, ask, settled, answer, evidenceFor });
   } finally { await service.close(); }
 }
 
 const requestFor = (service, id) => service.seen.find(m => m.payload?.type === 'gate.request' && m.payload.request === id);
+
+/** What an allowed decision says of the one gate that passed (spec/credential.md §8). */
+function checkEvidence(allowed, gate) {
+  const [passed] = allowed.gates || [];
+  check(allowed.gates?.length === 1 && passed.kind === 'webhook' && passed.by === 'answer' && passed.gate === gate.id && passed.rule?.approvals === 1, `the allow must name the gate that passed and its rule: ${JSON.stringify(allowed.gates)}`);
+  check(Number.isSafeInteger(passed.opened_at) && passed.settled_at >= passed.opened_at && passed.settled_at < 1e11, `opened_at and settled_at must be Unix seconds, in order: ${JSON.stringify(passed)}`);
+  check(!JSON.stringify(allowed).includes('Conformance approvals'), 'the allow must not contain the label the owner gave the gate');
+}
 
 export const cases = [
   {
@@ -138,6 +151,7 @@ export const cases = [
         check(p.device.id === JSON.parse(Buffer.from(device.credential.split('.')[1], 'base64url')).sub, 'gate.request: device.id must be the credential\'s sub');
         const allowed = await settled();
         check(allowed.allow === true, `after the gate allowed, the use must be allowed: ${JSON.stringify(allowed)}`);
+        checkEvidence(allowed, gate);
       });
     }
   },
@@ -162,6 +176,48 @@ export const cases = [
         check(again.status === 409, `a second answer to a settled entry must be refused with 409, got ${describe(again)}`);
         const decided = await settled(`${namespace}:write`);
         check(decided.allow === false && decided.code === 'gate_denied', `after the gate denied, the use must be gate_denied: ${JSON.stringify(decided)}`);
+      });
+    }
+  },
+  {
+    id: 'gates.webhook.evidence', spec: 'spec/events.md §6 (evidence)',
+    title: 'Evidence in a gate\'s answer reaches the site unchanged; evidence about another request, or with other claims, refuses the answer',
+    async run(ctx) {
+      await withGate(ctx, 'gev', async ({ service, ask, settled, answer, evidenceFor }) => {
+        service.reply = () => ({ status: 202 });
+        const pending = await ask();
+        check(pending.code === 'gate_pending', `a gated use must be gate_pending first, got ${JSON.stringify(pending)}`);
+        const { callback, request } = (await waitFor(ctx, () => requestFor(service, pending.gate_request.id), 'the gate.request')).payload;
+        for (const [what, bad] of [['about another request', await evidenceFor('gtr_another')], ['with a claim that is not listed', await evidenceFor(request, { lat: 1 })]]) {
+          const refused = await answer(request, 'allow', { callback, evidence: [bad] });
+          check(refused.status === 400 && refused.body.code === 'invalid_evidence', `an answer with evidence ${what} must be refused with 400 invalid_evidence, got ${describe(refused)}`);
+        }
+        const evidence = [await evidenceFor(request)];
+        const taken = await answer(request, 'allow', { callback, evidence });
+        check(taken.status === 200, `an answer with sound evidence must be accepted: ${describe(taken)}`);
+        const allowed = await settled();
+        check(allowed.allow === true && JSON.stringify(allowed.gates?.[0]?.evidence) === JSON.stringify(evidence), `the allow must carry the evidence as the gate sent it: ${JSON.stringify(allowed)}`);
+      });
+    }
+  },
+  {
+    id: 'gates.extra', spec: 'spec/credential.md §8 (more proof for one request)',
+    title: 'extra_gates adds what the grant does not already ask, beside it, and refuses what the account has no gate for',
+    async run(ctx) {
+      await withGate(ctx, 'gextra', async ({ owner, service, ask }) => {
+        service.reply = () => ({ status: 202 });
+        const missing = await ask(undefined, { extra: [{ kinds: ['circle'], approvals: 2 }] });
+        check(missing.code === 'extra_gate_missing' && JSON.stringify(missing.missing) === '[0]' && !missing.gate_request, `an account without a circle must be refused with extra_gate_missing and missing [0], and nobody asked: ${JSON.stringify(missing)}`);
+        const own = await ask(undefined, { extra: [{ kinds: ['webhook'] }] });
+        check(own.code === 'gate_pending' && !own.gate_requests, `a requirement the grant's gate meets must add nothing: ${JSON.stringify(own)}`);
+        const extra = [{ kinds: ['owner'] }];
+        const both = await ask(undefined, { extra });
+        check(both.gate_request?.id === own.gate_request.id && both.gate_requests?.length === 2, `the added request must stand beside the grant's own: ${JSON.stringify(both)}`);
+        check(JSON.stringify(both.extra_gates) === JSON.stringify(extra), `the answer must repeat extra_gates: ${JSON.stringify(both.extra_gates)}`);
+        const denied = await ctx.call('POST', `/api/v1/gate-requests/${both.gate_requests[1].id}/answer`, { auth: owner.authorization, body: { gate: 'owner', decision: 'deny' } });
+        check(denied.status === 200, `the owner answers the added request: ${describe(denied)}`);
+        const refused = await ask();
+        check(refused.allow === false && refused.code === 'gate_denied', `the refusal must stand when asked again without extra_gates: ${JSON.stringify(refused)}`);
       });
     }
   },

@@ -191,9 +191,6 @@ async function enrollThisBrowser(button) {
 // A docs example's form values (dashboard-prefill.js), applied once to the next page rendered.
 let pendingPrefill = null;
 
-/** Names that notices, docs and the Google add-on give to a section of another page. */
-const SECTIONS = Object.freeze({ identities: 'account', billing: 'account', clients: 'keys' });
-
 function route() {
   const original = location.hash.slice(1);
   // The page is held to the account a link names before this runs (app.js).
@@ -204,8 +201,11 @@ function route() {
     history.replaceState(null, '', `${location.pathname}${location.search}#${raw}`);
   }
   const [name, ...rest] = (raw || 'credentials').split('/');
-  return { name: SECTIONS[name] ?? name, arg: decodeURIComponent(rest.join('/')) };
+  return { name, arg: decodeURIComponent(rest.join('/')) };
 }
+
+/** Addresses that notices, docs and the Google add-on open for one section of a page, whose heading has that id. */
+const SECTIONS = Object.freeze({ identities: 'account', issuers: 'account', billing: 'account', clients: 'keys' });
 
 function markNav(name) {
   for (const link of document.querySelectorAll('#app-nav a')) {
@@ -217,7 +217,8 @@ function markNav(name) {
 export async function render() {
   clearInterval(state.pollTimer); state.pollTimer = null;
   const token = ++renderToken;
-  const { name, arg } = route();
+  const { name: asked, arg } = route();
+  const name = SECTIONS[asked] ?? asked;
   const show = views[name] ? name : 'credentials';
   markNav(show === 'credential' ? 'credentials' : show);
   view.setAttribute('aria-busy', 'true');
@@ -226,6 +227,7 @@ export async function render() {
     if (token === renderToken) {
       replace(view, content);
       if (pendingPrefill) { applyPrefill(view, pendingPrefill); pendingPrefill = null; }
+      if (name !== asked) document.getElementById(asked)?.scrollIntoView?.();
     }
   } catch (error) {
     if (token === renderToken && error.code === 'sign_in_gate_required') replace(view, await lockView(() => token === renderToken));

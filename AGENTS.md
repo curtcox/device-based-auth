@@ -224,6 +224,22 @@ its edits are read back and refused if anything else would change.
 - `todo/<plan>.md` files are written to be picked up cold. When a plan is fully done, `git mv` it
   to `done/` in the same commit that ticks its task.
 
+## Working from a Claude Code cloud session
+
+The machine is a fresh clone in a container, not the owner's computer.
+[`docs/ops/cloud-sessions.md`](docs/ops/cloud-sessions.md) says what runs there and how to run every check in
+minutes.
+
+- **Push to `main`**, as anywhere else (owner decision 2026-12-27), even where the session names a branch of
+  its own. When a push is rejected, merge `origin/main` and push again; never force it.
+- **Push the claim of a task at once**, so that two sessions do not take one task, and push work often: an idle
+  machine is reclaimed with whatever was not pushed.
+- **GitHub:** only the REST API works (`gh api repos/curtcox/device-based-auth/…`). `gh pr` and `gh issue`
+  need GraphQL and fail. Other repositories are refused until they are attached to the session.
+- **What cannot be done there** needs a Mac, a phone, Bluetooth, the owner's own checkouts or a secret. Tasks
+  that need such hardware or checkouts carry `#local`; those that need a secret say `needs:secrets`. Prepare
+  what code can prepare and leave the rest.
+
 ## Ecosystem principles
 
 This repository is part of the 256t ecosystem and follows

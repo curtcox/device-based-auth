@@ -62,6 +62,18 @@ export async function findConnectorSite(resource, env, now = Date.now()) {
   return hit.site;
 }
 
+/**
+ * The same for a resource that an identity provider's administrator typed (an ID-JAG's): a trailing
+ * slash, the host's letter case and a default port make no difference.
+ */
+export async function siteOfResource(resource, env) {
+  let url;
+  try { url = new URL(resource); } catch { return null; }
+  if (url.search || url.hash || url.username || url.password) return null;
+  const plain = url.href.replace(/\/$/, '');
+  return await findConnectorSite(plain, env) ?? findConnectorSite(`${plain}/`, env);
+}
+
 /** Forget cached lookups (an audience changed its connector on this isolate; tests). */
 export function clearConnectorSiteCache(env) { caches.delete(env); }
 

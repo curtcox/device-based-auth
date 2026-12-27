@@ -107,7 +107,7 @@ export const ERROR_HINTS = {
   bearer_not_allowed: { hint: 'Send public_jwk to get a credential bound to a key, or add a trust policy that allows bearer tokens on the dashboard\'s Workload trust page and use its id.' },
   no_grants: { hint: 'Ask for one of the sites the trust policy has grants for, or add a policy with a grant for that site on the dashboard\'s Workload trust page and use its id.' },
   policy_mismatch: { hint: 'Compare the claims the message names with the policy\'s rule: usually the repository, branch or environment differs. Run the job from what the policy allows, or add a corrected one on the dashboard\'s Workload trust page and use its id: a policy cannot be changed.' },
-  untrusted_issuer: { hint: 'Add the issuer under Sign-in issuers on the Account page before using tokens from it.' },
+  untrusted_issuer: { hint: 'Add the issuer under Trusted sign-in issuers on the Account page before using tokens from it.' },
   not_narrower: { hint: 'An exchange can only narrow a token. Ask for sites and actions the first token already has.' },
   link_cannot_serve: { hint: 'Name a link of the kind this call needs, or create one on the Provider links page.' },
   link_required: { hint: 'Name one of your links in "link": the Provider links page shows their ids.' },

@@ -11,7 +11,7 @@ import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, r
 import { emailSection, recoverySection } from './dashboard-recovery.js';
 import { signInSection } from './dashboard-sign-ins.js';
 import { identitiesSection } from './dashboard-identities.js';
-import { signInIssuersSection } from './dashboard-sign-in-issuers.js';
+import { issuersSection } from './dashboard-issuers.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint } from './help.js';
 import { deviceName } from './device-name.js';
 import { store } from './storage.js';
@@ -115,7 +115,7 @@ export async function accountView() {
   const aggregates = Object.entries(a.today?.aggregates || {});
   const deposit = state.config.local ? localDeposit() : cardDeposit();
   const device = currentDevice();
-  const [linked, issuers] = await Promise.all([identitiesSection(), signInIssuersSection()]);
+  const [linked, issuers] = await Promise.all([identitiesSection(), issuersSection()]);
   const signIn = signInSection(signIns);
   const confirming = confirmationSection(() => api('/api/v1/session/confirmation'), c => signIn.update(c));
   confirming.refresh();
@@ -142,12 +142,12 @@ export async function accountView() {
     h('h3', {}, `Today's small charges (${a.today?.period || ''})`),
     h('p', { class: 'muted small' }, 'Reads, decisions, token exchanges and sign-ins are summed per day and written to the ledger as one row each.'),
     aggregates.length ? table(['Kind', 'Count', 'Amount'], aggregates.map(([k, v]) => [k, num(v.count), money(v.amount)])) : h('p', { class: 'muted' }, 'None today.'),
-    h('h2', {}, 'Add credit'), deposit,
+    h('h2', { id: 'billing' }, 'Add credit'), deposit,
     settings ? [h('h2', {}, 'Limits'), settingsForm(settings)] : null,
     subscriptions ? [h('h2', {}, 'Security notices'), pushSection(subscriptions)] : null,
     settings ? [h('h2', {}, 'Security emails'), emailSection(settings, a)] : null,
-    h('h2', {}, 'Linked accounts'), linked,
-    h('h2', {}, 'Sign-in issuers'), issuers,
+    h('h2', { id: 'identities' }, 'Linked accounts'), linked,
+    h('h2', { id: 'issuers' }, 'Trusted sign-in issuers'), issuers,
     recovery ? [h('h2', {}, 'Getting back in'), recoverySection(recovery)] : null,
     h('h2', { id: 'confirming' }, 'Confirming it is you'), confirming.box,
     h('h2', {}, 'Google and GitHub sign-ins'), signIn.nodes,

@@ -103,7 +103,7 @@ function render(banner) {
           : view.purpose === 'reverify' ? [['Wants to', 'confirm it is you, to change account settings on the dashboard']]
           : view.purpose === 'change' ? [['Wants to', view.change.summary], ['Request number', h('strong', { class: 'mono' }, view.number)]]
           : view.purpose === 'recover' ? [['Wants to', 'get into your account after losing every device']]
-          : [['Wants to', h('span', { class: 'mono' }, view.action)], ['On', view.resource ? h('span', { class: 'mono' }, view.resource) : 'any resource'], ['At', view.audience], ['Request number', h('strong', { class: 'mono' }, view.number)]]),
+          : [['Wants to', h('span', { class: 'mono' }, view.action)], ['On', view.resource ? h('span', { class: 'mono' }, view.resource) : 'any resource'], ['At', view.audience], ...(view.extra ? [['Why', 'The site asks for this approval too, beyond what the credential needs']] : []), ['Request number', h('strong', { class: 'mono' }, view.number)]]),
         ['Asked', new Date(view.created_at).toLocaleString()]
       ])),
     TYPES_NUMBER.has(view.purpose) && view.status === 'pending'

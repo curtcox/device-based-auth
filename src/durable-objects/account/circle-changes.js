@@ -4,9 +4,14 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { rpc } from '../../utils/rpc.js';
 import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
-import { circleConsentKey, CIRCLE_LIMITS } from '../circle-gates.js';
+import { signInGateLists } from '../gates.js';
+import { hasChosenMembers } from '../circle-people.js';
+import { circleConsentKey, circleSettings, CIRCLE_LIMITS } from '../circle-gates.js';
 import { applyDueCircleChange, cleanCircleChange, circleChangeKey, circleNoticeKey, circleRecipients, visibleCircleChange, NOTICE_ATTEMPTS, NOTICE_RETRY_MS } from '../circle-policy.js';
 import { DAY, DAY_SECONDS } from '../../utils/time.js';
+
+/** Changes kept for an account, over all its circles. */
+const CIRCLE_CHANGES_KEPT = 32;
 
 const key = id => `gate:${id}`;
 const cost = count => price('trust_change') + count * price('group_invite');
@@ -24,8 +29,18 @@ export class AccountCircleChanges {
 
   async circleForChange(tx, id, now) {
     const gate = await applyDueCircleChange(tx, await tx.get(key(id)), now);
-    assert(gate?.kind === 'circle' && gate.state === 'active', 'not_found', 'Active circle not found', 404);
+    assert(hasChosenMembers(gate) && gate.state === 'active', 'not_found', 'Active circle not found', 404);
     return gate;
+  }
+
+  /** Make room for one more change: the oldest finished ones go. One still running is never dropped, whichever circle it is of. */
+  async trimCircleChanges(tx) {
+    const history = [...await tx.list({ prefix: 'circle-change:' })].sort((a, b) => a[1].requested_at - b[1].requested_at);
+    const over = history.length - (CIRCLE_CHANGES_KEPT - 1);
+    if (over <= 0) return;
+    const finished = history.filter(([, row]) => ['applied', 'cancelled'].includes(row.status) && !row.next_attempt);
+    assert(finished.length >= over, 'circle_change_limit', 'Circle change history is full', 409);
+    for (const [old] of finished.slice(0, over)) await tx.delete(old);
   }
 
   async op_circle_change({ id, body, operation }, now) {
@@ -44,7 +59,7 @@ export class AccountCircleChanges {
       const gate = await this.circleForChange(tx, id, now);
       assert(!gate.pending_change && !gate.pending_notice, 'circle_change_pending', 'Finish or cancel the current announced change first', 409);
       assert(body.version === (gate.policy_version ?? 1), 'stale_circle', 'Circle changed; read it and review a fresh quote', 409);
-      const { change, weakening } = cleanCircleChange(body, gate);
+      const { change, weakening } = cleanCircleChange(body, gate, { signsIn: signInGateLists(await tx.get('signin_gates')).some(([, entries]) => entries.some(e => e.any.includes(id))) });
       if (change.detach_service) {
         const binding = await tx.get(`service-circle:${change.detach_service}`);
         assert(binding?.gate === id && binding.state === 'active', 'not_found', 'Active service binding not found', 404);
@@ -53,12 +68,7 @@ export class AccountCircleChanges {
       const targets = circleRecipients(gate).map(account => ({ account, state: 'pending' }));
       const amount = cost(targets.length);
       assert(Number.isSafeInteger(body.max_cost_microdollars) && body.max_cost_microdollars >= amount, 'price_changed', 'Review the current circle-change quote', 409, { price_microdollars: amount });
-      const history = [...await tx.list({ prefix: 'circle-change:' })].sort((a, b) => a[1].requested_at - b[1].requested_at);
-      while (history.length >= 32) {
-        const old = history.shift();
-        assert(['applied', 'cancelled'].includes(old[1].status) && !old[1].next_attempt, 'circle_change_limit', 'Circle change history is full', 409);
-        await tx.delete(old[0]);
-      }
+      await this.trimCircleChanges(tx);
       const row = { id: randomId('cchg', 16), gate: id, version: gate.policy_version ?? 1, change, weakening,
         status: weakening ? 'announcing' : 'waiting', requested_at: now, targets, attempts: 0, next_attempt: now,
         ...(weakening ? {} : { effective_at: now }) };
@@ -94,7 +104,7 @@ export class AccountCircleChanges {
     return this.tx(async tx => {
       const gate = await applyDueCircleChange(tx, await tx.get(key(id)), now);
       const row = await tx.get(circleChangeKey(change));
-      assert(gate?.kind === 'circle' && row?.gate === id, 'not_found', 'Circle change not found', 404);
+      assert(hasChosenMembers(gate) && row?.gate === id, 'not_found', 'Circle change not found', 404);
       // Former recipients may read the outcome of the notice they already received, without roster or action details.
       if (member) assert(row.targets.some(t => t.account === member), 'not_found', 'Notice not found', 404);
       return visibleCircleChange(row, !!member);
@@ -136,7 +146,7 @@ export class AccountCircleChanges {
     let next = null;
     const owner = (await this.storage.get('profile'))?.account;
     if (!owner) return next;
-    const rows = [...(await this.storage.list({ prefix: 'circle-change:', limit: 32 })).values()];
+    const rows = [...(await this.storage.list({ prefix: 'circle-change:', limit: CIRCLE_CHANGES_KEPT })).values()];
     for (const row of rows) {
       if (row.status === 'cancelled') continue;
       if (row.next_attempt !== null && row.next_attempt <= now && !row.delivery_failed) {
@@ -163,7 +173,7 @@ export class AccountCircleChanges {
           if (!circleRecipients(gate).includes(target.account)) return { account: target.account, state: 'stopped' };
           try {
             const r = await rpc(this.env.ACCOUNTS, target.account, 'circle-notice', { owner, gate: row.gate, change: row.id,
-              summary: { n: row.change.n, min_wait_s: row.change.min_wait_s, removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? DAY_SECONDS : 0,
+              summary: { kind: gate.kind, ...circleSettings(row.change, gate), removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? DAY_SECONDS : 0,
                 ...(row.change.detach_service ? { detach_service: row.change.detach_service } : {}) } });
             return { account: target.account, state: r.stored ? 'stored' : r.stopped ? 'stopped' : 'pending' };
           } catch { return target; }

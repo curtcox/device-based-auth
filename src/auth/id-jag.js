@@ -48,6 +48,7 @@ export async function verifyIdJag(assertion, { issuer, kid, audience, clientId, 
   let claims;
   try { ({ payload: claims } = await verifyJwt(assertion, jwks, { issuer, audience, algs: ['ES256', 'RS256'], typ: ID_JAG_TYP, skew: 60, maxLifetime: MAX_LIFETIME })); }
   catch (error) { throw refuse(`The assertion was refused (${error.message})`); }
+  if (Array.isArray(claims.aud) && claims.aud.length !== 1) throw refuse('The assertion must be for devicebasedauth.org alone');
   if (claims.client_id !== clientId) throw refuse('The assertion was issued for another client');
   if (typeof claims.sub !== 'string' || !claims.sub) throw refuse('The assertion has no sub');
   if (typeof claims.jti !== 'string' || !claims.jti || claims.jti.length > 256) throw refuse('The assertion needs a jti');

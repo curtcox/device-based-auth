@@ -139,5 +139,8 @@ export function type(selector, value) {
   el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+/** Wait until `check` no longer throws: up to 4 s, for a machine busy with other tests. */
+export const until = check => vi.waitFor(check, { timeout: 4000 });
+
 /** Wait until a selector finds an element. */
-export const appears = selector => vi.waitFor(() => { if (!shown(selector)) throw new Error(`Nothing on the page matches ${selector}`); });
+export const appears = selector => until(() => { if (!shown(selector)) throw new Error(`Nothing on the page matches ${selector}`); });

@@ -24,6 +24,18 @@ it('reads a desired-state file and refuses what it cannot be', () => {
   expect(() => parseDesired(JSON.stringify(desired({ needs_gates: ['passkey'] })))).toThrow('needs_gates');
 });
 
+it('compares a gate policy as the server keeps it, and sees one that asks for less', () => {
+  const all = [{ kinds: ['webauthn'] }, { kinds: ['circle'], approvals: 3 }];
+  const same = (want, have) => covers({ gates: want }, { gates: have });
+  expect(same({ all }, { require: true, kinds: [], all })).toBe(true);
+  expect(same({ require: false, fail_open: true }, undefined)).toBe(true);
+  expect(same({ require: true }, { require: true, kinds: [], all })).toBe(false);
+  expect(same({ require: true }, { require: true, kinds: ['totp'] })).toBe(false);
+  expect(same({ all: [all[0]] }, { require: true, kinds: [], all })).toBe(false);
+  expect(same({ all }, { require: true, kinds: [], all, fail_open: false })).toBe(false);
+  expect(audienceChanges({ sign_in_gates: { all } }, { sign_in_gates: { require: true, kinds: [], all } }).changes).toEqual({});
+});
+
 it('compares desired values with what the server holds, which may add its own', () => {
   expect(covers({ a: 1, b: [{ c: 2 }] }, { a: 1, b: [{ c: 2, d: 3 }], e: 4 })).toBe(true);
   expect(covers([1, 2], [1, 2, 3])).toBe(false);

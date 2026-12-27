@@ -67,7 +67,7 @@ export async function oauthClientsSection() {
       }, { describedBy: rowHelp }))
   ]);
   return [
-    h('h2', { id: 'oauth-clients' }, 'Registered clients'),
+    h('h2', { id: 'clients' }, 'Registered clients'),
     h('p', { class: 'muted' }, 'For products that ask you for an OAuth client ID and secret instead of registering themselves: Teams Developer Portal, Copilot Studio (manual), Power Platform connectors, Gemini Enterprise, Looker Studio connectors, and Firebase Identity Platform (OIDC sign-in). Clients that register themselves (Claude, ChatGPT, Codex, Gemini CLI) need nothing here.'),
     created,
     rows.length ? [h('p', { class: 'small' }, rowHelp), table(['Name', 'Product', 'Redirects', 'Registered', 'Your connection', ''], rows)] : h('p', { class: 'muted' }, 'No registered clients yet.'),

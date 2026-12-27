@@ -56,6 +56,13 @@ async function setup(ctx, label) {
 
 const skipped = 'the adapter has no audienceOperator for hashbin.org (spec/service-conformance.md §3)';
 
+/** What an allowed decision says of the circle (spec/credential.md §8). */
+function checkEvidence(gates, gate) {
+  const passed = (gates || []).find(g => g.gate === gate); const rule = passed?.rule;
+  check(passed?.kind === 'circle' && rule?.approvals === 2 && rule.of === 2 && rule.on_deny === 'veto' && rule.owner_votes === false && rule.min_wait_s === MIN_WAIT_S, `the allow must give the circle's rule: ${JSON.stringify(gates)}`);
+  check(passed.approvers?.length === 2 && passed.approvers.every(a => a.provider === 'dba' && typeof a.subject === 'string' && ['person', 'agent', 'unstated'].includes(a.as)), `each approver needs provider, subject and as: ${JSON.stringify(passed.approvers)}`);
+}
+
 export const cases = [
   {
     id: 'circles.service.bind', spec: 'spec/service-circles.md (Initial consent)',
@@ -140,6 +147,7 @@ export const cases = [
       await ctx.pause((MIN_WAIT_S + 1) * 1000);
       const allowed = await ask(plain);
       check(allowed.body.allow === true && allowed.body.expires_in === 0 && allowed.body.circle_binding?.id === s.binding.binding, `after the quorum and the wait the action must be allowed, uncached, naming the binding: ${describe(allowed)}`);
+      checkEvidence(allowed.body.gates, s.gate);
       const reused = await ask(plain);
       check(reused.body.allow === false, `an approval must be used once: ${describe(reused)}`);
     }

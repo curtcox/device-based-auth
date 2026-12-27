@@ -8,28 +8,34 @@ import { api } from './api.js';
 import { h, either, replace, relative, table, field, usd } from './html.js';
 import { enc, flash, flashError, errorBox, busy, render, confirmButton, state } from './dashboard.js';
 import { labeled, checkLabel, withHelp, helpId, describe } from './help.js';
+import { identityQuestions, isIdentity } from './dashboard-identity.js';
 
 const SIGN_IN_LIKE = ['sign_in', 'dashboard', 'settings', 'reverify', 'recover'];
 const PROVIDERS = { github: 'GitHub', entra: 'Microsoft Entra', google: 'Google' };
 const GROUPS = { github: 'GitHub team', entra: 'Entra group', google: 'Google group' };
 const who = a => `${{ github: 'GitHub', microsoft: 'Microsoft', google: 'Google' }[a?.provider] ?? a?.provider} ${a?.display?.login ?? a?.display?.upn ?? a?.display?.email ?? a?.subject}`;
 
-/** The Group invites section: listed, answered (with the number for sign-ins), muted; on or off. */
+/** What a request needs, before you answer it. */
+const ruleOf = i => `${i.n}${i.of ? ` of the ${i.of} asked` : ''} must approve${i.owner_votes ? ' (the one who asks can be one of them)' : ''}${i.min_people ? `, at least ${i.min_people} of them people` : ''}; ${i.on_deny === 'vote' ? 'votes are counted' : 'one refusal stops it'}`;
+
+/** The Group invites section: listed, answered (with the number for sign-ins), muted; on or off. `questions` is for identity gates, which ask something else. */
 export function groupInvitesSection(current) {
   const box = h('div', { id: 'group-invites' });
   // Hints for the per-invite buttons, shared by every row.
   const item = (name, text) => h('li', { id: helpId() }, h('strong', {}, name), ': ', text);
   const help = {
     approve: item('Approve', 'counts your approval toward the number the gate needs. For a sign-in you also type the two-digit number shown to the person signing in. Approve only if you know who is asking and why.'),
-    deny: item('Deny', 'refuses the request outright: one member\'s deny is enough.'),
+    deny: item('Deny', 'refuses the request outright where one refusal stops it, as the row says. Where votes are counted it is one vote against, and you cannot take it back.'),
     mute: item('Mute', 'drops this invite and every later one from that person (you are asked to confirm). Their request is not refused; it waits for other members or its timeout. Unmute them below at any time.'),
-    wait: item('Deny during the wait', 'takes back your approval and refuses the request, while its mandatory wait still runs.'),
+    wait: item('Deny during the wait', 'takes back your approval and refuses the request (or votes against it, where votes are counted), while its mandatory wait still runs.'),
     unmute: item('Unmute', 'lets that person\'s group gates ask you again.')
   };
+  const questions = identityQuestions(() => load());
   const load = async () => {
     let data;
     try { data = await api('/api/v1/group-invites'); } catch (error) { replace(box, errorBox(error)); return; }
     if (!current()) return;
+    questions.show(data.items.filter(isIdentity));
     const toggle = withHelp(h('button', { type: 'button', class: 'secondary small', onclick: async () => {
       try { await api('/api/v1/group-invites/settings', { method: 'POST', body: { enabled: !data.enabled } }); } catch (error) { flashError(error); }
       await load();
@@ -44,12 +50,13 @@ export function groupInvitesSection(current) {
       }
       try {
         const r = await api(`/api/v1/group-invites/${enc(invite.id)}/answer`, { method: 'POST', body: { decision, ...(number ? { number } : {}) } });
-        flash('success', decision === 'deny' ? 'Denied.' : r.status === 'allowed' ? 'Approved: that was the last approval needed.' : 'Approval recorded; remaining approvals and mandatory waits still apply.');
+        flash('success', decision === 'deny' ? (r.status === 'denied' ? 'Denied.' : 'Your vote against is recorded; the others may still approve.') : r.status === 'allowed' ? 'Approved: that was the last approval needed.' : 'Approval recorded; remaining approvals and mandatory waits still apply.');
       } catch (error) { flashError(error); }
       await load();
     };
-    const rows = data.items.map(i => [
-      [h('strong', {}, who(i.asker)), h('div', { class: 'small muted' }, `for “${i.label}” · ${i.n} must approve`)],
+    const invites = data.items.filter(i => !isIdentity(i));
+    const rows = invites.map(i => [
+      [h('strong', {}, who(i.asker)), h('div', { class: 'small muted' }, `for “${i.label}” · ${ruleOf(i)}`)],
       [h('span', { class: 'mono' }, i.action), h('div', { class: 'small muted' }, `on ${i.audience}${i.resource ? ` · resource ${i.resource}` : ''}${i.device_name ? ` · from ${i.device_name}` : ''}`)],
       relative(Math.floor(i.deadline / 1000)),
       i.answered ? h('div', {}, h('span', { class: 'muted small' }, i.answered.decision === 'allow' ? 'You approved' : 'You denied'),
@@ -59,11 +66,11 @@ export function groupInvitesSection(current) {
         confirmButton('Mute', `Stop all invites from ${who(i.asker)}?`, async () => { await api(`/api/v1/group-invites/${enc(i.id)}/mute`, { method: 'POST' }); await load(); }, { confirmLabel: 'Yes, mute', describedBy: help.mute }))
     ]);
     replace(box,
-      h('p', { class: 'muted small' }, data.enabled ? 'Other accounts\' group gates ask the members of a group you are in. Any member\'s deny refuses the request.' : 'Group invites are off: nobody\'s group gate asks you.', ' ', toggle),
-      rows.length ? [h('ul', { class: 'button-help' }, help.approve, help.deny, help.mute, data.items.some(i => i.answered) ? help.wait : null), table(['Asked by', 'Wants to', 'Until', ''], rows)] : h('p', { class: 'muted' }, 'No group invites are waiting.'),
+      h('p', { class: 'muted small' }, data.enabled ? 'Other accounts\' group gates ask the members of a group you are in. Each says how many must approve and what a refusal does.' : 'Group invites are off: nobody\'s group gate asks you.', ' ', toggle),
+      rows.length ? [h('ul', { class: 'button-help' }, help.approve, help.deny, help.mute, invites.some(i => i.answered) ? help.wait : null), table(['Asked by', 'Wants to', 'Until', ''], rows)] : h('p', { class: 'muted' }, 'No group invites are waiting.'),
       data.muted.length ? h('div', { class: 'small' }, h('strong', {}, 'Muted: '), data.muted.map(m => h('span', {}, who(m.asker), ' ', describe(h('button', { type: 'button', class: 'secondary small', onclick: async () => { await api(`/api/v1/group-invites/mutes/${enc(m.id)}`, { method: 'DELETE' }); await load(); } }, 'Unmute'), help.unmute), ' ')), h('ul', { class: 'button-help' }, help.unmute)) : null);
   };
-  return { box, load };
+  return { box, load, questions: questions.box };
 }
 
 /** The "Members of a group" gate form: the organisation and group come from your own memberships. */

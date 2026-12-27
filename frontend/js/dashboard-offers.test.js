@@ -2,8 +2,10 @@
 // What the dashboard offers depends on what this server can do: group gates need a vendor that tells it
 // who is in a group, and Claude Linked billing is finished on the page Anthropic sends the browser back to.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { appears, closePage, shown } from '../../test-utils/page.js';
-import { call, testEnv } from '../../test-utils/env.js';
+import { appears, closePage, named, press, shown } from '../../test-utils/page.js';
+import { call, setFunds, settle, testEnv } from '../../test-utils/env.js';
+import { circleHelpers } from '../../test-utils/circles.js';
+import { gateHelpers } from '../../test-utils/gates.js';
 import { openDashboard } from '../../test-utils/local-page.js';
 
 let env;
@@ -12,16 +14,26 @@ afterEach(closePage);
 
 const learning = flags => { env.PROVIDER_FLAGS = JSON.stringify({ github_app: false, entra_directory: false, microsoft_operator_app: false, google_directory: false, ...flags }); };
 
-it('offers no group gate or group invites where nothing tells it who is in a group', async () => {
+it('offers no group gate where nothing tells it who is in a group', async () => {
   learning({});
   await openDashboard(env, 'ann', '#gates');
   await appears('#gate-totp-form');
   expect(shown('#gate-group-form')).toBeNull();
-  expect(shown('#view').textContent).not.toMatch(/members? of a group|group gate invites/);
-  closePage();
-  await openDashboard(env, 'ann', '#approvals');
-  await appears('#change-list');
-  expect(shown('#view').textContent).not.toMatch(/group invites|group gates/i);
+  expect(shown('#view').textContent).not.toMatch(/members? of a group/);
+});
+
+it('still asks circle members there, whose requests come as group invites', async () => {
+  learning({});
+  for (const who of ['alice', 'bob', 'operator']) await setFunds(env, who, 5_000_000);
+  const gate = await circleHelpers(() => env).ready(['bob'], { n: 1, min_wait_s: 0 });
+  const { ask } = await gateHelpers(() => env).asker([{ actions: ['hashbin:content:delete'], require: { gates: [{ any: [gate], timeout_s: 3600 }] } }]);
+  await ask(undefined, 'doc-1'); await settle(env);
+  await openDashboard(env, 'bob', '#approvals');
+  await appears('#group-invites table');
+  expect(shown('#group-invites').textContent).toContain('hashbin:content:delete');
+  press(named('Approve'));
+  await vi.waitFor(() => expect(shown('#flash').textContent).toContain('Approved: that was the last approval needed.'));
+  expect(await ask(undefined, 'doc-1')).toMatchObject({ allow: true });
 });
 
 it('names only the vendors whose groups it can know', async () => {

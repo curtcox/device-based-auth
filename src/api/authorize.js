@@ -14,6 +14,7 @@ import { resolveOnlineDns } from '../services/online-dns.js';
 import { resolveOnlineRoute } from '../services/online-route.js';
 import { validateServiceCircle } from '../durable-objects/service-circles.js';
 import { PROOF_MEMORY_S } from '../utils/limits.js';
+import { cleanExtraGates } from './audience-gate-policy.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 import { dashboardLink } from '../utils/dashboard-link.js';
@@ -74,16 +75,17 @@ function requestDigest(request) {
   return { method: request.method.toUpperCase(), url: request.url, body_sha256: request.body_sha256 };
 }
 
-/** Check the request's shape; returns the protected request it is bound to, or null. */
+/** Check the request's shape; returns the protected request it is bound to (`http`, or null) and the extra gates it asks for. */
 function checkDecisionRequest(env, body, binding) {
   assert(typeof body.audience === 'string', 'invalid_request', 'audience is required');
   assert(typeof body.action === 'string' && body.action.length <= 300, 'invalid_request', 'action is required');
   assert(body.resource === undefined || (typeof body.resource === 'string' && body.resource.length <= 1024), 'invalid_request', 'resource must be a string');
   validateServiceCircle(body.service_circle, body.action, body.resource);
-  const http = requestDigest(body.request);
+  const http = requestDigest(body.request); const extra_gates = cleanExtraGates(body.extra_gates);
+  assert(!binding || !extra_gates, 'invalid_request', 'extra_gates is for POST /api/v1/authorize');
   assert((body.service_circle?.mode === 'bind') === binding, 'invalid_circle_binding', 'Use the binding endpoint for initial service consent');
   if (body.service_circle) assert(circleGatesAvailable(env), 'not_found', 'Service circles are turned off on this server', 404);
-  return http;
+  return { http, extra_gates };
 }
 
 /** Why the audience does not take this (valid) credential, as [code, message], or null. */
@@ -142,7 +144,7 @@ async function verifyCaller(env, body, registered, now) {
 }
 
 /** Callers may cache an allow briefly unless counters or gates were involved. */
-const cacheableFor = (decision, grant, circle) => !circle && decision.allow && !grant?.limits?.uses && !grant?.require?.step_up && !grant?.require?.gates ? 30 : 0;
+const cacheableFor = (decision, grant, circle) => !circle && decision.allow && !decision.gates && !grant?.limits?.uses && !grant?.require?.step_up && !grant?.require?.gates ? 30 : 0;
 
 /** Why not, for a denied decision: the account's reasons, else the evaluator's. */
 function denialReasons(decision, evaluation) {
@@ -157,7 +159,7 @@ function denialReasons(decision, evaluation) {
  */
 export async function authorize(request, env, auth, binding = false) {
   const body = await readJson(request, 65536);
-  const http = checkDecisionRequest(env, body, binding);
+  const { http, extra_gates } = checkDecisionRequest(env, body, binding);
   const registered = await audienceOf(env, body.audience, auth.account);
   assert(actionNamespace(body.action) === registered.namespace, 'invalid_request', `Actions for ${body.audience} start with "${registered.namespace}:"`);
   const kind = binding ? 'trust_change' : 'decision';
@@ -167,7 +169,7 @@ export async function authorize(request, env, auth, binding = false) {
   const { payload, held, refusal } = await verifyCaller(env, body, registered, now);
   if (refusal) return { allow: false, code: refusal[0], message: refusal[1], reasons: [], ...cost };
   const { decision, evaluation } = await decideGrants(env, {
-    payload, registered, action: body.action, resource: body.resource, location: { network: body.context?.network, device: held.loc }, route: body.route, proof: body.proof, http, service_circle: body.service_circle, caller: auth.account, now,
+    payload, registered, action: body.action, resource: body.resource, location: { network: body.context?.network, device: held.loc }, route: body.route, proof: body.proof, http, service_circle: body.service_circle, extra_gates, caller: auth.account, now,
     proof_jti: held.proof_jti, proof_memory: held.proof_memory
   });
   const grant = decision.allow ? payload.grants[decision.grant_index] : null;
@@ -175,7 +177,7 @@ export async function authorize(request, env, auth, binding = false) {
     allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: denialReasons(decision, evaluation),
     per_grant_reasons: evaluation.reasons, caveats: grantCaveats(grant),
     step_up: decision.step_up ? { ...decision.step_up, approve_url: dashboardLink(env, '#approvals', payload.acct) } : undefined,
-    gate_request: decision.gate_request, gates: decision.gates, by_timeout: decision.by_timeout || undefined,
+    extra_gates, missing: decision.missing, gate_request: decision.gate_request, gate_requests: decision.gate_requests, gate_requirement: decision.gate_requirement, gates: decision.gates, by_timeout: decision.by_timeout || undefined,
     device_id: payload.sub, account: payload.acct, cid: payload.cid,
     expires_in: cacheableFor(decision, grant, body.service_circle), ...cost
   };
@@ -183,8 +185,8 @@ export async function authorize(request, env, auth, binding = false) {
 
 /** What the evaluator needs of an audience's gate policy: only a refusal of fail_open. */
 const evaluatorPolicy = policy => policy?.fail_open === false ? { gates: { fail_open: false } } : undefined;
-/** What the account's gate engine needs of it: whether gates are required, and of which kinds. */
-const enginePolicy = policy => policy?.require ? { require: true, kinds: policy.kinds ?? null } : null;
+/** What the account's gate engine needs of it: which gates are required, if any are. */
+const enginePolicy = policy => policy?.require ? policy : null;
 
 /**
  * What a verified credential's grants say to one action at a site, online: places, lists, names and
@@ -193,9 +195,9 @@ const enginePolicy = policy => policy?.require ? { require: true, kinds: policy.
  * null when the proof was already spent. `sign_in` ({ code, acr_values }) stores that sign-in code
  * with the decision that allows it.
  */
-export async function decideGrants(env, { payload, registered, action, resource, location, route, proof, proof_jti = null, proof_memory = PROOF_MEMORY_S, http = null, service_circle, caller, sign_in, now }) {
+export async function decideGrants(env, { payload, registered, action, resource, location, route, proof, proof_jti = null, proof_memory = PROOF_MEMORY_S, http = null, service_circle, extra_gates, caller, sign_in, now }) {
   // The audience's gate policy: fail_open is applied by the evaluator (to entries, through the
-  // candidates); whether the grant's gates are of accepted kinds is checked in the account, which
+  // candidates); whether the grant's gates are those it requires is checked in the account, which
   // knows its gates (spec/evaluation.md §3.8).
   const policy = registered.catalog?.find(c => c.action === action)?.gates ?? null;
   // A credential with confirm is checked against the account's record of its last confirmation
@@ -219,6 +221,6 @@ export async function decideGrants(env, { payload, registered, action, resource,
   if (Object.keys(address_webhook).length) evaluation = evaluateGrants(payload.grants, { ...context, address_webhook });
   // Gates (step-up is the owner gate) are decided by the account's gate engine.
   const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
-  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti, proof_exp: now + proof_memory, proof_memory, candidates, action, resource, audience: registered.name, http, caller, country: coarseCountry(location), token_namespace: payload.cnf?.jkt ? null : registered.namespace, gate_policy: enginePolicy(policy), ...(sign_in ? { sign_in } : {}) });
+  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti, proof_exp: now + proof_memory, proof_memory, candidates, action, resource, audience: registered.name, http, extra_gates, caller, country: coarseCountry(location), token_namespace: payload.cnf?.jkt ? null : registered.namespace, gate_policy: enginePolicy(policy), ...(sign_in ? { sign_in } : {}) });
   return { decision, evaluation };
 }
