@@ -350,7 +350,7 @@ policy is met by one gate entry (evaluation.md §3.8), so a site cannot ask for 
   - [x] Write the plan: rules, formats, prices and failure cases, in todo/multi_party.md ^mp-plan needs:docs who:claude done:2026-12-25
   - [/] More than one circle per account ^mp-circles needs:js,tests,docs after:mp-plan who:claude
     createGate refuses a second circle. The people who approve an action and the people who confirm an identity are different lists with different thresholds. Keep the announced 24-hour weakening per circle, and make sure a new, weaker circle cannot stand in for the one a grant or a site names.
-  - [ ] Let a circle count votes instead of giving each member a veto ^mp-votes needs:js,tests,docs after:mp-plan
+  - [/] Let a circle count votes instead of giving each member a veto ^mp-votes needs:js,tests,docs after:mp-plan who:claude
     `on_deny`: `veto` (today, the default) or `vote`: a denial is a vote against, and the request is refused once n approvals can no longer be reached. Going from veto to vote is a weakening, so it takes the announced 24 hours.
   - [ ] Let the owner be one of the counted approvers ^mp-owner-vote needs:js,tests,docs after:mp-plan
     Opt-in per circle, for "any 3 of these 5, me included". The owner's vote needs a passkey, never only a signed-in browser, and never comes from the requesting device. Turning it on is a weakening. The docs say plainly that the others can then approve without the owner.
