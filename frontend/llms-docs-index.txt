@@ -136,7 +136,7 @@
 - dba:op/delete_api_v1_microsoft_installations_id: DELETE /api/v1/microsoft/installations/{id} https://devicebasedauth.org/docs/api/microsoft.html#delete_api_v1_microsoft_installations_id
 - dba:op/delete_api_v1_microsoft_proxy_path: DELETE /api/v1/microsoft/proxy/{path} https://devicebasedauth.org/docs/api/microsoft.html#delete_api_v1_microsoft_proxy_path
 - dba:op/delete_api_v1_microsoft_routes_id: DELETE /api/v1/microsoft/routes/{id} https://devicebasedauth.org/docs/api/microsoft.html#delete_api_v1_microsoft_routes_id
-- dba:op/delete_api_v1_oauth_clients_id: DELETE /api/v1/oauth-clients/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_oauth_clients_id
+- dba:op/delete_api_v1_oauth_clients_id: DELETE /api/v1/oauth-clients/{id} https://devicebasedauth.org/docs/api/audiences-2.html#delete_api_v1_oauth_clients_id
 - dba:op/delete_api_v1_openai_responses_id: DELETE /api/v1/openai/responses/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_responses_id
 - dba:op/delete_api_v1_openai_vector_stores_id: DELETE /api/v1/openai/vector_stores/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_vector_stores_id
 - dba:op/delete_api_v1_openai_vector_stores_id_files_file_id: DELETE /api/v1/openai/vector_stores/{id}/files/{file_id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_vector_stores_id_files_file_id

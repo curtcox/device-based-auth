@@ -175,7 +175,7 @@ export async function authorize(request, env, auth, binding = false) {
     allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: denialReasons(decision, evaluation),
     per_grant_reasons: evaluation.reasons, caveats: grantCaveats(grant),
     step_up: decision.step_up ? { ...decision.step_up, approve_url: dashboardLink(env, '#approvals', payload.acct) } : undefined,
-    gate_request: decision.gate_request, gates: decision.gates, by_timeout: decision.by_timeout || undefined,
+    gate_request: decision.gate_request, gate_requirement: decision.gate_requirement, gates: decision.gates, by_timeout: decision.by_timeout || undefined,
     device_id: payload.sub, account: payload.acct, cid: payload.cid,
     expires_in: cacheableFor(decision, grant, body.service_circle), ...cost
   };
@@ -183,8 +183,8 @@ export async function authorize(request, env, auth, binding = false) {
 
 /** What the evaluator needs of an audience's gate policy: only a refusal of fail_open. */
 const evaluatorPolicy = policy => policy?.fail_open === false ? { gates: { fail_open: false } } : undefined;
-/** What the account's gate engine needs of it: whether gates are required, and of which kinds. */
-const enginePolicy = policy => policy?.require ? { require: true, kinds: policy.kinds ?? null } : null;
+/** What the account's gate engine needs of it: which gates are required, if any are. */
+const enginePolicy = policy => policy?.require ? policy : null;
 
 /**
  * What a verified credential's grants say to one action at a site, online: places, lists, names and
@@ -195,7 +195,7 @@ const enginePolicy = policy => policy?.require ? { require: true, kinds: policy.
  */
 export async function decideGrants(env, { payload, registered, action, resource, location, route, proof, proof_jti = null, proof_memory = PROOF_MEMORY_S, http = null, service_circle, caller, sign_in, now }) {
   // The audience's gate policy: fail_open is applied by the evaluator (to entries, through the
-  // candidates); whether the grant's gates are of accepted kinds is checked in the account, which
+  // candidates); whether the grant's gates are those it requires is checked in the account, which
   // knows its gates (spec/evaluation.md §3.8).
   const policy = registered.catalog?.find(c => c.action === action)?.gates ?? null;
   // A credential with confirm is checked against the account's record of its last confirmation

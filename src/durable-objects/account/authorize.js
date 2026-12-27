@@ -155,12 +155,12 @@ export class AccountAuthorize {
     const subject = { cid, action, resource, audience, ...(http ? { http } : {}) };
     const attempt = { tx, cred, request, subject, after, now };
 
-    const { chosen, needed, denied, reasons } = await this.tryCandidates(attempt, candidates);
+    const { chosen, needed, denied, reasons, gate_requirement } = await this.tryCandidates(attempt, candidates);
     let decision;
     if (chosen) decision = allow(chosen);
     else if (needed) decision = await this.askForGates(attempt, needed, reasons, account);
     else if (denied) decision = { ...deny(reasons.includes('by_timeout_refused') ? 'by_timeout_refused' : gateCode(denied.candidate, 'denied'), reasons), gate_request: { id: denied.req.id } };
-    else decision = deny('forbidden', reasons.length ? reasons : ['no_grant_matched']);
+    else decision = { ...deny('forbidden', reasons.length ? reasons : ['no_grant_matched']), ...(gate_requirement === undefined ? {} : { gate_requirement }) };
 
     if (decision.allow && sign_in) decision = await signInWith(tx, sign_in, decision, now);
     if (decision.allow && circle) {
@@ -172,15 +172,16 @@ export class AccountAuthorize {
 
   /** The first candidate that passes (`chosen`), else the first waiting for gates and the first denied, with every reason. */
   async tryCandidates(attempt, candidates) {
-    const reasons = []; let needed = null; let denied = null;
+    const reasons = []; let needed = null; let denied = null; let gate_requirement;
     for (const candidate of candidates) {
       const tried = await this.tryCandidate(attempt, candidate);
       if (!tried.reason) return { chosen: tried, needed, denied, reasons };
       reasons.push(tried.reason);
+      gate_requirement ??= tried.gate_requirement;
       if (tried.waiting) needed ||= tried;
       if (tried.denied) denied ||= tried;
     }
-    return { chosen: null, needed, denied, reasons };
+    return { chosen: null, needed, denied, reasons, gate_requirement };
   }
 
   /**
@@ -198,7 +199,8 @@ export class AccountAuthorize {
     // The audience's policy for this action (spec/evaluation.md §3.8), checked here because
     // only the account knows its gates' kinds; it applies to credentials issued before it.
     const policy = request.gate_policy;
-    if (policy?.require && !meetsPolicy(candidate.gates, policy.kinds ?? null, await loadGates(tx, (candidate.gates || []).flatMap(e => e.any)))) return { reason: 'gate_required' };
+    const held = policy?.require ? meetsPolicy(candidate.gates, policy, await loadGates(tx, (candidate.gates || []).flatMap(e => e.any))) : {};
+    if (held.unmet !== undefined) return { reason: 'gate_required', gate_requirement: held.unmet };
     let approval = null;
     if (candidate.gates) {
       const signature = gateSignature(candidate);

@@ -2,6 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { withSharedClaims } from './shared-claims.js';
 import { b64u } from '../../../packages/verify/src/jose.js';
+import { describeGateRequirement, policyRequirements } from '../../../packages/verify/src/grants.js';
 import { ipInCidr } from '../../../packages/verify/src/ip.js';
 import { checkNetClient } from '../../../packages/verify/src/net.js';
 import { onlineResolver } from '../../services/online-dns.js';
@@ -47,8 +48,9 @@ function ungatedRefusal(policy, wanted, client_id, timing) {
 
 /** The refusal when the owner's gates are not of the kinds the site requires, or null. */
 async function policyRefusal(tx, policy, entries, client_id) {
-  if (policy?.require && !meetsPolicy(entries, policy.kinds ?? null, await loadGates(tx, entries.flatMap(e => e.any)))) return signInDenied('gate_required', `${client_id} requires sign-in gates of other kinds (${policy.kinds?.join(', ')})`);
-  return null;
+  if (!policy?.require) return null;
+  const { unmet } = meetsPolicy(entries, policy, await loadGates(tx, entries.flatMap(e => e.any)));
+  return unmet === undefined ? null : signInDenied('gate_required', `${client_id} requires other sign-in gates: ${policy.all ? 'a separate entry with ' : ''}${describeGateRequirement(policyRequirements(policy)[unmet])}`);
 }
 
 /**

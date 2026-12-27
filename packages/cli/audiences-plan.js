@@ -39,8 +39,17 @@ export function parseDesired(text) {
  */
 export function covers(want, have) {
   if (Array.isArray(want)) return Array.isArray(have) && have.length === want.length && want.every((w, i) => covers(w, have[i]));
-  if (want && typeof want === 'object') return !!have && typeof have === 'object' && !Array.isArray(have) && Object.entries(want).every(([k, v]) => covers(v, have[k]));
+  if (want && typeof want === 'object') return !!have && typeof have === 'object' && !Array.isArray(have) && Object.entries(want).every(([k, v]) => GATE_POLICIES.has(k) ? samePolicy(v, have[k]) : covers(v, have[k]));
   return want === have;
+}
+
+const GATE_POLICIES = new Set(['gates', 'sign_in_gates']);
+/** A gate policy as the server keeps it: what asks for nothing is left out, and `all` brings its own require and kinds. */
+const keptPolicy = ({ require, kinds, fail_open, all }) => [!!(require || all), all ? [] : kinds ?? null, all ?? null, fail_open === false];
+/** Is this the policy held? Asking for less than the server holds is a change too, unlike a default it added. */
+function samePolicy(want, have) {
+  const [a, b] = [want ?? {}, have ?? {}].map(keptPolicy);
+  return covers(a, b) && covers(b, a);
 }
 
 /**
@@ -53,7 +62,7 @@ export function audienceChanges(desired, current, { hidden = [] } = {}) {
   for (const field of AUDIENCE_FIELDS) {
     if (desired[field] === undefined) continue;
     if (hidden.includes(field)) { unknown.push(field); continue; }
-    if (!covers(desired[field], current[field])) changes[field] = desired[field];
+    if (!covers({ [field]: desired[field] }, current)) changes[field] = desired[field];
   }
   return { changes, unknown };
 }

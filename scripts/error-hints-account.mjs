@@ -43,7 +43,7 @@ export const GATE_AND_ACCOUNT_HINTS = {
   gate_active: { hint: 'Nothing to do: the gate works. To replace it, add a new one and delete this one.' },
   gate_in_sign_in_gates: { hint: 'On the Gates page, take this gate out of your sign-in gates and save, then delete it. Otherwise you could not sign in.' },
   gate_not_active: { hint: 'Finish the gate\'s setup on the Gates page, or choose one that is active.' },
-  gate_required: { hint: 'Add a require.gates entry to that grant, naming gates of the kind the message gives.' },
+  gate_required: { hint: 'Add a require.gates entry to that grant, naming gates of the kind the message gives. A site can ask for up to three separate entries; requirement says which one is missing, counted from 0.' },
   gate_timeout_too_long: { hint: 'Set timeout_s to a day or less, or use only webhook gates in that entry.' },
   self_gate: { hint: 'Choose a gate that is not this device: a passkey, an authenticator app or another device.' },
   self_approval: { hint: 'Someone or something else must approve: a person on another devicebasedauth.org account, or you from a device other than the one that asks.' },

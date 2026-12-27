@@ -152,10 +152,12 @@ type Context struct {
 	// Confirmation holds the claims ({iat, exp, by_timeout}) of a verified confirmation
 	// (VerifyConfirmation), or nil.
 	Confirmation any
-	// Policy is the audience's catalog entry for the action ({gates: {require, kinds, fail_open}}), or nil.
+	// Policy is the audience's catalog entry for the action ({gates: {require, kinds, fail_open, all}}), or nil.
 	Policy any
 	// GateKinds maps gate ids to kinds ({gate id: kind}); only devicebasedauth.org knows them (online).
 	GateKinds any
+	// Gates describes gates further ({gate id: {kind, approvals, people, min_wait_s, owner_votes}}; online).
+	Gates any
 	// Memberships lists the account's organisation memberships ([{provider, org, group?, role?,
 	// member}]); only devicebasedauth.org knows them (online).
 	Memberships any
@@ -421,27 +423,7 @@ func EvaluateGrant(grant any, ctx Context) GrantResult {
 		// offline it makes the grant online-only (spec/evaluation.md §3.8).
 		online.GatePolicy = true
 		if ctx.Online {
-			kinds, _ := get(policy, "kinds")
-			_, kindsListed := kinds.([]any)
-			accepted := func(id string) bool {
-				var kind any = "owner"
-				if id != "owner" {
-					kind, _ = get(ctx.GateKinds, id)
-				}
-				if _, isString := kind.(string); !isString {
-					return false
-				}
-				return !kindsListed || listIncludes(kinds, kind)
-			}
-			ok := false
-			for _, entry := range gates {
-				all := true
-				for _, id := range entry.Any {
-					all = all && accepted(id)
-				}
-				ok = ok || all
-			}
-			if !ok {
+			if !holdsToGatePolicy(gates, policy, ctx) {
 				reasons = append(reasons, "gate_required")
 			}
 		}
@@ -480,7 +462,7 @@ func EvaluateGrants(grants any, ctx Context) Result {
 	if !ok {
 		return Result{Reasons: [][]string{{"invalid_grants"}}, Results: []GrantResult{}}
 	}
-	ctx.Confirmation, ctx.Policy, ctx.GateKinds = normalizeGo(ctx.Confirmation), normalizeGo(ctx.Policy), normalizeGo(ctx.GateKinds)
+	ctx.Confirmation, ctx.Policy, ctx.GateKinds, ctx.Gates = normalizeGo(ctx.Confirmation), normalizeGo(ctx.Policy), normalizeGo(ctx.GateKinds), normalizeGo(ctx.Gates)
 	ctx.Memberships = normalizeDeep(ctx.Memberships)
 	ctx.Route, ctx.RouteError, ctx.AddressLists = normalizeDeep(ctx.Route), normalizeDeep(ctx.RouteError), normalizeDeep(ctx.AddressLists)
 	ctx.DNS, ctx.AddressWebhook = normalizeDeep(ctx.DNS), normalizeDeep(ctx.AddressWebhook)

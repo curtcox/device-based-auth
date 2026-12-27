@@ -400,7 +400,7 @@
   {
    "name": "plan_audience",
    "title": "Plan an audience",
-   "description": "Compare a desired audience ({ name, namespace, description?, catalog?, redirect_uris?, revocation_webhook?, account_events?, needs_gates?: [{ kind }] }, as a `dba audiences` file) with what is registered: the steps apply_audience would take (domain proof, create, update), those the owner must do (gates, approving account_events, spending beyond this credential's limit), the price of each change and the proof document to publish. Writes nothing; free. Needs audiences:write for that name.",
+   "description": "Compare a desired audience ({ name, namespace, description?, catalog?, redirect_uris?, revocation_webhook?, account_events?, needs_gates?: [{ kind }] }, as a `dba audiences` file; a catalog action may require gates: { require, kinds, fail_open } or { all: [{ kinds, approvals, people, min_wait_s, others_only }] }) with what is registered: the steps apply_audience would take (domain proof, create, update), those the owner must do (gates, approving account_events, spending beyond this credential's limit), the price of each change and the proof document to publish. Writes nothing; free. Needs audiences:write for that name.",
    "inputSchema": {
     "type": "object",
     "properties": {

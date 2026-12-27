@@ -9,7 +9,7 @@
 import { assert, ApiError } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { b64u, publicJwk, verifyJws, decodeJws, signJws } from '../../packages/verify/src/jose.js';
-import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
+import { GATE_LIMITS, describeGateRequirement, gateFact, holdToGatePolicy, policyRequirements } from '../../packages/verify/src/grants.js';
 import { seal, unseal } from '../services/sealing.js';
 import { matchStep, otpauthUri, base32 } from '../services/totp.js';
 import { creationOptions, verifyRegistration, rpIdFor, WebAuthnError } from '../services/webauthn.js';
@@ -260,8 +260,9 @@ export async function checkGatesForIssue(tx, grants, deviceId, policies = []) {
     if (!(e.timeout_s > GATE_LIMITS.maxTimeout)) return;
     assert(e.any.every(id => gates.get(id)?.kind === 'webhook'), 'gate_timeout_too_long', `grants[${i}].require.gates[${j}] waits ${e.timeout_s} s; only an entry of webhook gates may wait more than ${GATE_LIMITS.maxTimeout} s (one day)`, 400);
   }));
-  for (const { grant_index: i, action, kinds } of policies) {
-    assert(meetsPolicy(grantEntries(grants[i]), kinds, gates), 'gate_required', `grants[${i}]: ${action} requires a gate entry whose gates are all of kind ${kinds?.join(' or ') ?? 'any'}`, 400, { grant_index: i, action, policy: { require: true, ...(kinds ? { kinds } : {}) } });
+  for (const { grant_index: i, action, policy } of policies) {
+    const { unmet } = meetsPolicy(grantEntries(grants[i]), policy, gates);
+    assert(unmet === undefined, 'gate_required', `grants[${i}]: ${action} requires ${policy.all ? 'a separate' : 'a'} require.gates entry whose gates are each ${describeGateRequirement(policyRequirements(policy)[unmet ?? 0])}`, 400, { grant_index: i, action, policy, requirement: unmet });
   }
 }
 
@@ -271,16 +272,8 @@ function grantEntries(grant) {
   return grant?.require?.step_up === true ? [{ any: ['owner'] }] : [];
 }
 
-/**
- * Does one entry consist only of gates of the accepted kinds (any kind when `kinds` is null)?
- * spec/evaluation.md §3.8; `gates` maps ids to rows (a missing gate is of no kind).
- */
-export function meetsPolicy(entries, kinds, gates) {
-  return (entries || []).some(entry => entry.any.every(id => {
-    const kind = id === 'owner' ? 'owner' : gates.get(id)?.kind;
-    return typeof kind === 'string' && (!kinds || kinds.includes(kind));
-  }));
-}
+/** Hold gate entries to an audience's policy (spec/evaluation.md §3.8); `gates` maps ids to rows (a missing gate is of no kind). */
+export const meetsPolicy = (entries, policy, gates) => holdToGatePolicy(entries, policy, id => gateFact(gates.get(id)));
 
 export function atLeastAsStrict(current, next) {
   if (!current?.length) return true;

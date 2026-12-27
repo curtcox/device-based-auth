@@ -147,7 +147,7 @@ new invitation and gets the 24 hours.
 
 - `all` has 1–3 requirements. Each must be met by a **different** entry of the grant. An entry meets one when
   **every** gate in its `any` does, since any of them may be the one that answers. With at most 3 of each,
-  trying every order (6) is enough; taking the first match is wrong when one entry could meet two
+  trying every order (6) is enough; entries that share a gate count as one, since that gate could answer both; taking the first match is wrong when one entry could meet two
   requirements, so a vector covers that.
 - In a requirement: `kinds` (needed), `approvals` (a circle's or group's `n` is at least this), `people` (its
   `min_people`), `min_wait_s`, and `others_only` (not a circle with `owner_votes`). A gate of a kind that has

@@ -355,8 +355,8 @@ action policy is met by one gate entry (evaluation.md §3.8), so it cannot ask f
     owner_votes on a circle; Approvals page vote with a passkey; spec/circles.md 'The owner's vote'; src/circle-owner-vote.test.js
   - [x] Members that are software agents, shown as agents ^mp-agent-members needs:js,tests,docs after:mp-plan who:claude done:2026-12-27
     as person/agent stated by both sides, min_people; spec/circles.md 'People and agents'; src/circle-people.test.js
-  - [/] Let a site's action policy require several separate entries ^mp-policy-all needs:js,python,tests,docs after:mp-plan who:claude
-    Today one entry whose kinds are all listed meets the policy. Add a form that needs each of several, such as a passkey AND a circle of at least 3, with a minimum of people. Same answer in the JS, Python and Go verifiers, with vectors; an older verifier must refuse, not ignore it. Account owners can add but never remove, as now.
+  - [x] Let a site's action policy require several separate entries ^mp-policy-all needs:js,python,tests,docs after:mp-plan who:claude done:2026-12-27
+    gates.all in a site's catalog; spec/evaluation.md §3.8 with vectors in JS, Python and Go; src/gate-policy.test.js; frontend/docs/gates.html#site-policy
   - [/] Say in each decision which gate passed, by whom and by what rule ^mp-decision-evidence needs:js,tests,docs after:mp-plan who:claude
     `gates` in an answer has kind, by and the approvers' ids, but not the gate id, the threshold, the rule or whether a member is an agent. A site that needs four named approvers cannot check it. Add them for the site that asked, without labels or private roster data.
   - [ ] A gate that another person answers with "I checked, it is them" ^mp-identity-gate needs:js,tests,docs after:mp-plan,mp-circles

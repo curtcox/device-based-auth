@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateGrant, validateGrants, evaluateGrants, evaluateGrant, isNarrowing, describeGrant, ipInCidr, parseIp, localTime, inWindow, distanceMeters, actionMatches, resourceMatches, grantGates, STEP_UP_GATES } from './grants.js';
+import { describeGateRequirement, validateGrant, validateGrants, evaluateGrants, evaluateGrant, isNarrowing, describeGrant, ipInCidr, parseIp, localTime, inWindow, distanceMeters, actionMatches, resourceMatches, grantGates, STEP_UP_GATES } from './grants.js';
 
 const at = iso => Math.floor(Date.parse(iso) / 1000);
 const base = { actions: ['hashbin:content:write'] };
@@ -116,4 +116,11 @@ describe('gates', () => {
     expect(describeGrant({ actions: ['cronly:jobs:run'], require: { gates: [{ any: ['owner', 'gate_PHONE0001'], timeout_s: 120, on_timeout: 'allow' }, { any: ['gate_YUBIKEY01'] }], gates_reuse_s: 3600 } }))
       .toBe('May "cronly:jobs:run", on any resource, approved by the account owner or gate gate_PHONE0001, or allowed anyway if nobody answers within 2 minutes, approved by gate gate_YUBIKEY01 within 5 minutes, one approval covering repeated uses for 1 hour.');
   });
+});
+
+it('says a gate policy requirement in plain English', () => {
+  expect(describeGateRequirement({})).toBe('any gate');
+  expect(describeGateRequirement({ kinds: ['webauthn', 'totp'], approvals: 1, people: 0, min_wait_s: 0, others_only: false })).toBe('a gate of kind webauthn or totp');
+  expect(describeGateRequirement({ kinds: ['circle'], approvals: 3, people: 2, min_wait_s: 300, others_only: true }))
+    .toBe('a gate of kind circle, that needs at least 3 approvals, 2 or more of them from people, not counting the account owner’s own vote, with a wait of at least 5 minutes');
 });

@@ -7,7 +7,7 @@ import { requireRecentSignIn } from '../auth/reverify.js';
 import { authenticate } from '../auth/middleware.js';
 import { canAccess, paysForReads, grantSpendCap } from '../auth/scopes.js';
 import { cleanWebhookUrl, signEvent, postEvent } from '../services/webhooks.js';
-import { GATE_KINDS } from '../../packages/verify/src/grants.js';
+import { cleanGatePolicy } from './audience-gate-policy.js';
 import { publicJwk } from '../../packages/verify/src/jose.js';
 import { ACCOUNT_ID, GRANTOR_LIMIT } from '../../packages/verify/src/grantors.js';
 import { cleanAudienceConnector, clearConnectorSiteCache } from '../services/audience-connectors.js';
@@ -25,25 +25,6 @@ function cleanCatalog(namespace, catalog) {
     const gates = entry.gates === undefined || entry.gates === null ? undefined : cleanGatePolicy(entry.gates, `catalog[${i}].gates`);
     return { action, description: String(entry.description ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').slice(0, 300), ...(gates ? { gates } : {}) };
   });
-}
-
-/**
- * An action's gate policy (spec/evaluation.md §3.8): `require` gates (of `kinds`, if listed) on
- * every grant used for it, and `fail_open: false` to refuse allows by timeout.
- */
-function cleanGatePolicy(policy, path) {
-  assert(policy && typeof policy === 'object' && !Array.isArray(policy), 'invalid_catalog', `${path} must be an object`);
-  for (const key of Object.keys(policy)) assert(['require', 'kinds', 'fail_open'].includes(key), 'invalid_catalog', `${path}.${key} is not a gate policy member (require, kinds, fail_open)`);
-  assert(policy.require === undefined || typeof policy.require === 'boolean', 'invalid_catalog', `${path}.require must be true or false`);
-  assert(policy.fail_open === undefined || typeof policy.fail_open === 'boolean', 'invalid_catalog', `${path}.fail_open must be true or false`);
-  const kinds = policy.kinds;
-  assert(kinds === undefined || (Array.isArray(kinds) && kinds.length >= 1 && kinds.every(k => GATE_KINDS.includes(k)) && new Set(kinds).size === kinds.length), 'invalid_catalog', `${path}.kinds must list different gate kinds from ${GATE_KINDS.join(', ')}`);
-  assert(kinds === undefined || policy.require === true, 'invalid_catalog', `${path}.kinds only applies with require: true`);
-  const clean = {};
-  if (policy.require) clean.require = true;
-  if (kinds) clean.kinds = [...kinds];
-  if (policy.fail_open === false) clean.fail_open = false;
-  return Object.keys(clean).length ? clean : undefined;
 }
 
 /**
