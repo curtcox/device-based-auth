@@ -4,10 +4,10 @@ import { separateVisitors, signIn, asLocal, uniqueName } from './helpers.js';
 separateVisitors();
 
 // task B17 VX7 (GH2, MS3, GO3): the Account page lists linked vendor accounts, unlinks them, and
-// starts a vendor sign-in from a Link button; on the way back it finishes only a sign-in this
-// browser started. Local mode has no operator apps, so the vendor round trip itself is not run.
+// offers a Link button only for a vendor this server can link; on the way back it finishes only a
+// sign-in this browser started. Local mode can link none: frontend/js/dashboard-identities.test.js presses the buttons.
 
-test('linked accounts: listed, unlinked, and Link reports a vendor that is not set up', async ({ page }) => {
+test('linked accounts: listed, unlinked, and no Link button for a vendor that is not set up', async ({ page }) => {
   const owner = uniqueName('ident');
   await signIn(page, owner);
   const linked = await page.request.post('/api/v1/dev/identities', { headers: asLocal(owner), data: { provider: 'github', subject: '583231', display: { login: 'octocat' } } });
@@ -15,9 +15,8 @@ test('linked accounts: listed, unlinked, and Link reports a vendor that is not s
   await page.getByRole('link', { name: 'Account', exact: true }).click();
   const section = page.locator('#linked-accounts');
   await expect(section).toContainText('GitHub octocat');
-  await section.getByRole('button', { name: 'Link Google' }).click();
-  await expect(section.locator('[role=status] .notice')).toBeVisible();
-  await expect(page).toHaveURL(/\/app(\.html)?#account$/);
+  await expect(section.locator('#cannot-link')).toHaveText('This site cannot link Google, GitHub, Claude, ChatGPT, or Microsoft accounts yet.');
+  await expect(section.getByRole('button', { name: /^Link / })).toHaveCount(0);
   await section.getByRole('button', { name: 'Unlink' }).click();
   await section.getByRole('button', { name: 'Yes, unlink' }).click();
   await expect(page.locator('#linked-accounts')).toContainText('No linked accounts yet.');

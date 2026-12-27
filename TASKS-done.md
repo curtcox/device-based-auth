@@ -168,6 +168,10 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   2026-12-24: cli 0.3.0 is not on npm yet, so its 8 files can shrink now; verify, the frame and the docs kit still wait
   Owner 2026-12-24: release verify 0.3.1, frame 1.9 and docs kit 1.0.14 for these now
   All 50 functions under the limit; every lint baseline is empty. verify 0.3.1, frame 1.9, docs kit 1.0.14. Old and new code compared on 300,000 random inputs. npm publish of verify 0.3.1 and cli 0.3.0 waits on ^ra-release
+- [x] Let an app that adds sign-in scopes connect to a site ^app-sign-in-scopes who:claude needs:js,tests done:2026-12-26
+  Owner request 2026-12-26: ChatGPT asked a registered site for openid, email and offline_access beside the site's own actions, and email was refused with invalid_scope on the consent page, where the app never hears of it. ChatGPT asks for the OpenID scopes discovery lists, and /.well-known/openid-configuration lists email. They are now left out (actionScopes). The token answer names what was granted, and a refresh token comes either way. Every site had this, the built-in ones too.
+- [x] Link Google and GitHub through the site's own sign-in, and fix what would have broken Claude ^link-by-sign-in who:claude needs:js,tests,docs done:2026-12-27
+  src/services/identity-from-sign-in.js, claude-oauth.js; tests beside them and in frontend/js/dashboard-identities.test.js
 
 ## Ecosystem principles
 

@@ -7,6 +7,7 @@ import { links } from './links.js';
 import { trustPolicies, workloadToken } from './workload.js';
 import { identities, devLinkIdentity, devMembership } from './identities.js';
 import { startIdentityLink, finishIdentityLink } from '../services/identity-signin.js';
+import { linkFromSignIn } from '../services/identity-from-sign-in.js';
 import { groupInvites } from './group-invites.js';
 import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
@@ -74,6 +75,7 @@ export const VENDOR_ROUTES = [
   { method: 'DELETE', path: `${V1}/identities/:id`, access: 'identity:write', handler: 'identities' },
   { method: 'POST', path: `${V1}/identities/link`, access: SESSION, handler: 'identity-link' },
   { method: 'POST', path: `${V1}/identities/link/finish`, access: SESSION, handler: 'identity-link-finish' },
+  { method: 'POST', path: `${V1}/identities/link/sign-in`, access: SESSION, handler: 'identity-link-sign-in' },
   { method: 'POST', path: `${V1}/dev/identities`, access: SESSION, handler: 'dev-identities' },
   { method: 'GET', path: `${V1}/memberships`, access: 'identity:read', handler: 'memberships' },
   { method: 'POST', path: `${V1}/dev/roster`, access: SESSION, handler: 'dev-roster' },
@@ -214,6 +216,7 @@ export const VENDOR_HANDLERS = {
   'dev-identities': (route, request, env, auth) => devLinkIdentity(request, env, auth),
   'identity-link': (route, request, env, auth) => startIdentityLink(request, env, auth),
   'identity-link-finish': (route, request, env, auth) => finishIdentityLink(request, env, auth),
+  'identity-link-sign-in': (route, request, env, auth) => linkFromSignIn(request, env, auth),
   memberships: (route, request, env, auth) => rpc(env.ACCOUNTS, auth.account, 'list-memberships'),
   'dev-roster': (route, request, env) => devMembership(request, env),
   'group-invites': groupInvites,

@@ -18,7 +18,8 @@
  * The state is bound to the account that started it and taken once, so a code from someone else's
  * sign-in (a crafted callback link) can never link their vendor account to this one. Free, like
  * connecting an installation: a signed-in owner's rare account change, bounded by recent sign-in
- * and 20 identities per account. Claude and ChatGPT sign-ins wait on those vendors' registrations.
+ * and 20 identities per account. Each vendor waits on DBA's registration there; until then Google and
+ * GitHub accounts are linked through this server's own sign-in (identity-from-sign-in.js).
  */
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
@@ -30,8 +31,9 @@ import { requireAdapterEnabled } from '../providers/platform/core.js';
 import githubAdapter, { GITHUB_USER_AGENT } from '../providers/platform/github.js';
 import microsoftAdapter, { MS_USER_AGENT, msOperatorClientAuth, msOperatorConfigured } from '../providers/platform/microsoft.js';
 import googleAdapter, { GOOGLE_USER_AGENT } from '../providers/platform/google.js';
-import { mintWorkloadJwt, operatorSubject, workloadIssuerConfigured } from './workload-issuer.js';
-import { LINKED_BILLING_AUDIENCE, LINKED_BILLING_ISSUER, pkceChallenge } from './claude-linked-billing.js';
+import { flagEnabled } from '../providers/registry.js';
+import { CLAUDE_ISSUER, CLAUDE_OAUTH, claudeAppConfigured, claudeClientAuth } from './claude-oauth.js';
+import { pkceChallenge } from './claude-linked-billing.js';
 import { b64u, decodeJws } from '../../packages/verify/src/jose.js';
 import { MINUTE } from '../utils/time.js';
 import { UUID } from '../utils/ids.js';
@@ -39,7 +41,6 @@ import { UUID } from '../utils/ids.js';
 export const LINK_STATE_MS = 10 * MINUTE;
 const MSA_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 const DBA_UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
-const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 const audIncludes = (aud, expected) => aud === expected || (Array.isArray(aud) && aud.includes(expected));
 const form = (body, ua) => ({ method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': ua }, body: new URLSearchParams(body).toString() });
 const cut = (v, len = 200) => typeof v === 'string' && v ? v.slice(0, len) : undefined;
@@ -157,36 +158,34 @@ const SIGNINS = {
       }
     }
   },
-  // Claude sign-in (task B13 AN10): OIDC + PKCE + nonce with WIF client assertion
-  // (dba:operator:anthropic); checks iss, aud, nonce and email_verified; keeps no token.
+  // Claude sign-in (task B13 AN10): OIDC + PKCE + nonce through DBA's Claude app (claude-oauth.js);
+  // checks iss (also on the callback, RFC 9207), aud, nonce and email_verified; keeps no token.
   anthropic: {
     adapter: { flag: 'anthropic_signin', name: 'Claude' },
-    configured: env => Boolean(env.ANTHROPIC_OAUTH_CLIENT_ID && workloadIssuerConfigured(env)),
+    configured: claudeAppConfigured,
+    issuer: CLAUDE_ISSUER,
     authorizeUrl(env, { state, nonce, challenge, redirectUri }) {
-      const url = new URL('https://identity.anthropic.com/oauth/authorize');
-      url.search = new URLSearchParams({ client_id: env.ANTHROPIC_OAUTH_CLIENT_ID, response_type: 'code', redirect_uri: redirectUri, scope: 'openid profile email', state, nonce, code_challenge: challenge, code_challenge_method: 'S256' }).toString();
+      const url = new URL(CLAUDE_OAUTH.authorize);
+      url.search = new URLSearchParams({ client_id: env.ANTHROPIC_OAUTH_CLIENT_ID, response_type: 'code', redirect_uri: redirectUri, scope: 'openid email', state, nonce, code_challenge: challenge, code_challenge_method: 'S256' }).toString();
       return url.toString();
     },
     async identify(env, { code, verifier, nonce, redirectUri }) {
       const fetcher = vendorFetch(env);
-      const assertion = await mintWorkloadJwt(env, { sub: operatorSubject('anthropic'), aud: LINKED_BILLING_AUDIENCE, alg: 'ES256' });
-      const res = await fetcher('https://identity.anthropic.com/oauth/token', form({
-        client_id: env.ANTHROPIC_OAUTH_CLIENT_ID, client_assertion_type: CLIENT_ASSERTION_TYPE, client_assertion: assertion,
-        grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri
-      }, DBA_UA));
+      const res = await fetcher(CLAUDE_OAUTH.token, form({ ...await claudeClientAuth(env), grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri }, DBA_UA));
       const data = await jsonOf(res);
       assert(res.ok && typeof data.id_token === 'string', 'identity_signin_failed', `Claude refused the sign-in (${cut(data.error, 60) || `HTTP ${res.status}`})`, 502);
       try {
-        return idTokenIdentity(data.id_token, { provider: 'anthropic', name: 'Claude', issuer: LINKED_BILLING_ISSUER, clientId: env.ANTHROPIC_OAUTH_CLIENT_ID, nonce, subject: /^[A-Za-z0-9_-]{1,100}$/ });
+        // Claude's subjects are opaque: any printable ASCII, up to 255 characters.
+        return idTokenIdentity(data.id_token, { provider: 'anthropic', name: 'Claude', issuer: CLAUDE_ISSUER, clientId: env.ANTHROPIC_OAUTH_CLIENT_ID, nonce, subject: /^[\x21-\x7e]{1,255}$/ });
       } finally {
-        if (data.access_token) {
-          const revokeAssertion = await mintWorkloadJwt(env, { sub: operatorSubject('anthropic'), aud: LINKED_BILLING_AUDIENCE, alg: 'ES256' }).catch(() => null);
-          if (revokeAssertion) await fetcher('https://identity.anthropic.com/oauth/revoke', form({ client_id: env.ANTHROPIC_OAUTH_CLIENT_ID, client_assertion_type: CLIENT_ASSERTION_TYPE, client_assertion: revokeAssertion, token: data.access_token }, DBA_UA)).catch(() => null);
-        }
+        if (data.access_token) await claudeClientAuth(env).then(client => fetcher(CLAUDE_OAUTH.revoke, form({ ...client, token: data.access_token }, DBA_UA))).catch(() => null);
       }
     }
   }
 };
+
+/** The vendors whose own sign-in can link an account here: the app is registered, set up and on. */
+export const linkableAtVendor = env => Object.keys(SIGNINS).filter(id => flagEnabled(env, SIGNINS[id].adapter.flag) && SIGNINS[id].configured(env));
 
 function signinFor(provider, env) {
   const signin = SIGNINS[provider];
@@ -220,7 +219,7 @@ export async function startIdentityLink(request, env, auth) {
   return { provider: body.provider, state, expires_at, redirect_uri: redirectUri, authorize_url: signin.authorizeUrl(env, { state, nonce, challenge: await pkceChallenge(verifier), redirectUri }) };
 }
 
-/** `POST /api/v1/identities/link/finish { state, code }`: read the vendor's proof and link it. */
+/** `POST /api/v1/identities/link/finish { state, code, iss? }`: read the vendor's proof and link it. */
 export async function finishIdentityLink(request, env, auth) {
   requireRecentSignIn(auth, 'link a vendor account');
   const body = await readJson(request, 8192);
@@ -228,6 +227,7 @@ export async function finishIdentityLink(request, env, auth) {
   assert(typeof body.code === 'string' && body.code.length >= 4 && body.code.length <= 2048, 'invalid_request', 'code is the vendor\'s authorization code');
   const started = await rpc(env.ACCOUNTS, auth.account, 'identity-link-take', { state: body.state });
   const signin = signinFor(started.provider, env);
+  assert(!signin.issuer || body.iss === signin.issuer, 'identity_signin_failed', `The return from ${signin.adapter.name} does not name its issuer`, 400);
   const identity = await signin.identify(env, { code: body.code, verifier: started.verifier, nonce: started.nonce, redirectUri: started.redirect_uri });
   return linkIdentity(env, auth.account, identity);
 }

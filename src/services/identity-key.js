@@ -17,7 +17,7 @@ const IDENTITY_PROVIDERS = Object.freeze({
   github: { instance: /^[a-z0-9.-]{1,253}$/, defaultInstance: 'github.com', subject: /^[1-9][0-9]{0,19}$/, display: { login: /^[A-Za-z0-9-]{1,39}$/ }, requirement: 'github' },
   microsoft: { instance: UUID, subject: UUID, display: { upn: EMAIL, email: EMAIL }, requirement: 'entra' },
   google: { instance: /^accounts\.google\.com$/, defaultInstance: 'accounts.google.com', subject: /^[0-9]{1,255}$/, display: { email: EMAIL }, requirement: 'google' },
-  anthropic: { instance: /^claude\.ai$/, defaultInstance: 'claude.ai', subject: /^[A-Za-z0-9_-]{1,100}$/, display: { email: EMAIL }, requirement: 'claude_org' },
+  anthropic: { instance: /^claude\.ai$/, defaultInstance: 'claude.ai', subject: /^[\x21-\x7e]{1,255}$/, display: { email: EMAIL }, requirement: 'claude_org' },
   openai: { instance: /^chatgpt\.com$/, defaultInstance: 'chatgpt.com', subject: /^[A-Za-z0-9_|-]{1,100}$/, display: { email: EMAIL }, requirement: 'openai_org' }
 });
 

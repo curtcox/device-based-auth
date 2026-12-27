@@ -381,6 +381,7 @@
 - dba:op/post_api_v1_hours_lists: POST /api/v1/hours-lists https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_hours_lists
 - dba:op/post_api_v1_identities_link: POST /api/v1/identities/link https://devicebasedauth.org/docs/api/account-2.html#post_api_v1_identities_link
 - dba:op/post_api_v1_identities_link_finish: POST /api/v1/identities/link/finish https://devicebasedauth.org/docs/api/account-2.html#post_api_v1_identities_link_finish
+- dba:op/post_api_v1_identities_link_sign_in: POST /api/v1/identities/link/sign-in https://devicebasedauth.org/docs/api/account-2.html#post_api_v1_identities_link_sign_in
 - dba:op/post_api_v1_inspect: POST /api/v1/inspect https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_inspect
 - dba:op/post_api_v1_invitations: POST /api/v1/invitations https://devicebasedauth.org/docs/api/discovery.html#post_api_v1_invitations
 - dba:op/post_api_v1_joined: POST /api/v1/joined https://devicebasedauth.org/docs/api/joined.html#post_api_v1_joined
@@ -870,6 +871,7 @@
 - dba:error/sign_in_gate_required: sign_in_gate_required https://devicebasedauth.org/docs/api/errors-5.html#sign_in_gate_required
 - dba:error/sign_in_needs_gate: sign_in_needs_gate https://devicebasedauth.org/docs/api/errors-5.html#sign_in_needs_gate
 - dba:error/sign_in_required: sign_in_required https://devicebasedauth.org/docs/api/errors-5.html#sign_in_required
+- dba:error/sign_in_to_link: sign_in_to_link https://devicebasedauth.org/docs/api/errors-5.html#sign_in_to_link
 - dba:error/sigstore_not_configured: sigstore_not_configured https://devicebasedauth.org/docs/api/errors-5.html#sigstore_not_configured
 - dba:error/site_not_connected: site_not_connected https://devicebasedauth.org/docs/api/errors-5.html#site_not_connected
 - dba:error/site_unavailable: site_unavailable https://devicebasedauth.org/docs/api/errors-5.html#site_unavailable
@@ -896,7 +898,7 @@
 - dba:error/too_many_cas: too_many_cas https://devicebasedauth.org/docs/api/errors-5.html#too_many_cas
 - dba:error/too_many_change_requests: too_many_change_requests https://devicebasedauth.org/docs/api/errors-5.html#too_many_change_requests
 - dba:error/too_many_clients: too_many_clients https://devicebasedauth.org/docs/api/errors-5.html#too_many_clients
-- dba:error/too_many_connectors: too_many_connectors https://devicebasedauth.org/docs/api/errors-5.html#too_many_connectors
+- dba:error/too_many_connectors: too_many_connectors https://devicebasedauth.org/docs/api/errors-6.html#too_many_connectors
 - dba:error/too_many_gates: too_many_gates https://devicebasedauth.org/docs/api/errors-6.html#too_many_gates
 - dba:error/too_many_handoffs: too_many_handoffs https://devicebasedauth.org/docs/api/errors-6.html#too_many_handoffs
 - dba:error/too_many_identities: too_many_identities https://devicebasedauth.org/docs/api/errors-6.html#too_many_identities
@@ -939,6 +941,7 @@
 - dba:error/workload_issuer_unconfigured: workload_issuer_unconfigured https://devicebasedauth.org/docs/api/errors-6.html#workload_issuer_unconfigured
 - dba:error/wrong_audience: wrong_audience https://devicebasedauth.org/docs/api/errors-6.html#wrong_audience
 - dba:error/wrong_number: wrong_number https://devicebasedauth.org/docs/api/errors-6.html#wrong_number
+- dba:error/wrong_sign_in: wrong_sign_in https://devicebasedauth.org/docs/api/errors-6.html#wrong_sign_in
 - dba:error/zdr_requires_link: zdr_requires_link https://devicebasedauth.org/docs/api/errors-6.html#zdr_requires_link
 
 ### Prices

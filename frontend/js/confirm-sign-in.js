@@ -19,8 +19,8 @@ let resumed = null;
 /** Finish a confirmation that took the page to Google or GitHub. Does nothing otherwise. */
 export function resumeSignIn() {
   if (!trip.returning()) return;
-  resumed ||= confirm(false).then(() => null, error => error)
-    .then(detail => window.dispatchEvent(new CustomEvent(CONFIRMED_EVENT, { detail })));
+  resumed ||= confirm(false).then(done => (done ? null : undefined), error => error)
+    .then(detail => { if (detail !== undefined) window.dispatchEvent(new CustomEvent(CONFIRMED_EVENT, { detail })); });
 }
 
 /**
@@ -38,7 +38,7 @@ export function signInToConfirm({ onDone, beforeLeaving }) {
   button.addEventListener('click', async () => {
     replace(out); beforeLeaving?.(); trip.begin();
     // The button stays usable: closing the sign-in window is not reported, so it may be pressed again.
-    try { await confirm(true); onDone(); }
+    try { if (await confirm(true)) onDone(); }
     catch (error) { trip.cancel(); replace(out, errorNotice(error, 'Not confirmed: ')); }
   });
   return h('div', { class: 'stack' }, h('div', { class: 'actions' }, describe(button, why)), why, out);

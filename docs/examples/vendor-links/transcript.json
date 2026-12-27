@@ -274,7 +274,7 @@
        "provider": "github",
        "enabled": false,
        "description": "The operator GitHub App (GH1); needs D23 registration.",
-       "fallback": "Trust policies (VX5) and direct webhooks work without it."
+       "fallback": "Trust policies (VX5) and direct webhooks work without it; GitHub accounts are linked through the site's own GitHub sign-in."
       },
       {
        "id": "github_secret_scanning",
@@ -308,7 +308,7 @@
        "id": "anthropic_signin",
        "provider": "anthropic",
        "enabled": false,
-       "description": "Claude identity sign-in linking (AN10); waits on OAuth app registration (D26).",
+       "description": "Claude identity sign-in linking (AN10); needs DBA's OAuth app in the Claude Console (D26, docs/ops/vendor-settings.md).",
        "fallback": "Claude identity linking uses EMA or Linked billing only."
       },
       {
@@ -400,7 +400,7 @@
        "provider": "google",
        "enabled": false,
        "description": "The operator Google OAuth client (GO1); needs D35 verification.",
-       "fallback": "Google links (Workload Identity Federation) only."
+       "fallback": "Google links by Workload Identity Federation; Google accounts are linked through the site's own Google sign-in."
       },
       {
        "id": "google_pubsub_sources",

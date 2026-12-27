@@ -27,6 +27,24 @@ export async function clerkUserAccounts(env, userId) {
   return user ? (user.external_accounts ?? []).map(a => ({ provider: String(a.provider).replace('oauth_', ''), name: (a.provider === 'oauth_github' && a.username) || a.email_address || null })) : null;
 }
 
+const PROVEN = Object.freeze({ oauth_google: 'google', oauth_github: 'github' });
+
+/**
+ * The vendor accounts a user has proven to Clerk, as identities to link: the vendor's immutable
+ * user id, never its address, is what counts. An address is shown only when Clerk verified it, as
+ * a vendor may pass on one it has not. Null when Clerk did not answer.
+ */
+export async function clerkUserIdentities(env, userId) {
+  const user = await clerkUser(env, userId);
+  if (!user) return null;
+  const verified = (user.email_addresses ?? []).filter(e => e.verification?.status === 'verified').map(e => e.email_address?.toLowerCase());
+  return (user.external_accounts ?? []).filter(a => Object.hasOwn(PROVEN, a.provider) && a.provider_user_id && a.verification?.status === 'verified').map(a => {
+    const github = a.provider === 'oauth_github';
+    const display = github ? { login: a.username } : { email: verified.includes(a.email_address?.toLowerCase()) ? a.email_address : null };
+    return { provider: PROVEN[a.provider], subject: String(a.provider_user_id), display: Object.fromEntries(Object.entries(display).filter(([, shown]) => shown)) };
+  });
+}
+
 /**
  * Name (or with null, forget) the devicebasedauth.org account a Clerk user signs in to, in the
  * user's public metadata (done/clerk_free_accounts.md §3.6, task B9). Clerk puts it in the

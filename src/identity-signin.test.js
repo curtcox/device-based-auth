@@ -3,9 +3,10 @@ import { testEnv, call, ORIGIN } from '../test-utils/env.js';
 import { createFakeGithub } from '../test-utils/fakes/github.js';
 import { createFakeGraph } from '../test-utils/fakes/graph.js';
 import { createFakeGoogle } from '../test-utils/fakes/google.js';
-import { b64u } from '../packages/verify/src/jose.js';
+import { b64u, decodeJws } from '../packages/verify/src/jose.js';
 import { generateKeyPair } from '../packages/verify/src/index.js';
 import { LINK_STATE_MS } from './services/identity-signin.js';
+import { CLAUDE_ISSUER } from './services/claude-oauth.js';
 
 // task B17 VX7 (B12 GH2, B15 MS3, B16 GO3): vendor sign-in adapters link identities through the
 // operator apps' OAuth clients, with a one-time account-bound state and PKCE.
@@ -31,7 +32,7 @@ beforeEach(async () => {
 afterEach(() => { Date.now = realNow; });
 
 const start = (provider, auth = 'alice', extra = {}) => call(env, 'POST', '/api/v1/identities/link', { auth, body: { provider, ...extra } });
-const finish = (state, code, auth = 'alice') => call(env, 'POST', '/api/v1/identities/link/finish', { auth, body: { state, code } });
+const finish = (state, code, auth = 'alice', extra = {}) => call(env, 'POST', '/api/v1/identities/link/finish', { auth, body: { state, code, ...extra } });
 const challenge = async verifier => b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
 const sentForm = (fake, path) => {
   const r = fake.requests.find(x => x.url.includes(path) && x.method === 'POST');
@@ -143,11 +144,11 @@ describe('vendor sign-in adapters (VX7)', () => {
         seen.openaiRevoked.push(p.token);
         return new Response(null, { status: 200 });
       }
-      if (href === 'https://identity.anthropic.com/oauth/token') {
-        seen.anthropicAssertion = p.client_assertion;
+      if (href === 'https://auth.claude.com/v1/oauth/token') {
+        seen.anthropicAssertion = p.client_assertion; seen.anthropicSecret = p.client_secret;
         return Response.json({ access_token: 'cl_at_1', id_token: fakeJwt(anthropicClaims) });
       }
-      if (href === 'https://identity.anthropic.com/oauth/revoke') {
+      if (href === 'https://auth.claude.com/v1/oauth/revoke') {
         seen.anthropicRevoked.push(p.token);
         return new Response(null, { status: 200 });
       }
@@ -175,13 +176,26 @@ describe('vendor sign-in adapters (VX7)', () => {
     const clStart = await start('anthropic');
     expect(clStart.status, JSON.stringify(clStart.body)).toBe(200);
     const clUrl = new URL(clStart.body.authorize_url);
-    expect(clUrl.origin + clUrl.pathname).toBe('https://identity.anthropic.com/oauth/authorize');
+    expect(clUrl.origin + clUrl.pathname).toBe('https://auth.claude.com/oauth/authorize');
     const clNonce = clUrl.searchParams.get('nonce');
     anthropicClaims = { iss: 'https://identity.anthropic.com/users', aud: 'cl_client_1', sub: 'usr_claude_7', nonce: clNonce, email: 'alice@claude.example', email_verified: false, exp: Math.floor(t / 1000) + 300 };
-    const clLinked = await finish(clStart.body.state, 'cl_code');
+    const clLinked = await finish(clStart.body.state, 'cl_code', 'alice', { iss: CLAUDE_ISSUER });
     expect(clLinked.status, JSON.stringify(clLinked.body)).toBe(200);
     expect(clLinked.body).toMatchObject({ provider: 'anthropic', instance: 'claude.ai', subject: 'usr_claude_7', display: {} });
     expect(seen.anthropicAssertion).toBeTruthy();
+    expect(decodeJws(seen.anthropicAssertion).payload).toMatchObject({ sub: 'dba:operator:anthropic', aud: 'https://auth.claude.com' });
     expect(seen.anthropicRevoked).toEqual(['cl_at_1']);
+
+    // The app's client secret takes the place of an assertion.
+    env.ANTHROPIC_OAUTH_CLIENT_SECRET = 'cl_secret';
+    const again = await start('anthropic', 'bob');
+    anthropicClaims = { ...anthropicClaims, sub: 'opaque:usr/8+=', nonce: new URL(again.body.authorize_url).searchParams.get('nonce'), email_verified: true };
+    expect((await finish(again.body.state, 'cl_code', 'bob', { iss: CLAUDE_ISSUER })).body).toMatchObject({ subject: 'opaque:usr/8+=', display: { email: 'alice@claude.example' } });
+    expect(seen).toMatchObject({ anthropicSecret: 'cl_secret', anthropicAssertion: undefined });
+    // A return that names no issuer, or another, is not from Claude.
+    for (const extra of [{}, { iss: 'https://evil.example' }]) {
+      const { state } = (await start('anthropic', 'carol')).body;
+      expect((await finish(state, 'cl_code', 'carol', extra)).body.code).toBe('identity_signin_failed');
+    }
   });
 });

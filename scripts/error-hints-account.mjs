@@ -34,6 +34,8 @@ export const GATE_AND_ACCOUNT_HINTS = {
   other_account_gated: { hint: 'Sign in to the dashboard with that Google or GitHub sign-in, approve it there, and turn off the dashboard sign-in gate or network rule on its Gates page. Then add the sign-in here again.' },
   other_account_needs_way_in: { hint: 'Sign in to the dashboard with that Google or GitHub sign-in and make a browser a device, save recovery codes or add a passkey. Then add the sign-in here again.' },
   email_mismatch: { hint: 'Use the address verified on the Account page, or verify the other one there first.' },
+  sign_in_to_link: { hint: 'Press the Link button on the Account page of a browser that is a device of the account: it opens the sign-in window. An API client sends the session_token of that sign-in.' },
+  wrong_sign_in: { hint: 'Press the Link button again and pick the company it names in the sign-in window.' },
   identity_ambiguous: { hint: 'Unlink the identities you do not want shown, on the dashboard, so one of that kind is left.' },
   identity_not_linked: { hint: 'Link that identity to your account on the dashboard, then try again.' },
   terms_required: { hint: 'Read the terms and the privacy policy, then tick the box (accept_terms: true).' },

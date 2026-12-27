@@ -14,8 +14,9 @@ import { requireRecentSignIn } from '../auth/reverify.js';
 import { seal, unseal } from '../services/sealing.js';
 import { linkIdentity } from '../services/identities.js';
 import { b64u } from '../../packages/verify/src/jose.js';
+import { CLAUDE_ISSUER } from '../services/claude-oauth.js';
 import {
-  LINKED_BILLING_DISCLOSURE, LINKED_BILLING_ISSUER,
+  LINKED_BILLING_DISCLOSURE,
   checkLinkedBillingConnection, ensureUserProfile, exchangeLinkedBillingCode,
   linkedBillingConfigured, linkedBillingEnabled, linkedBillingRedirectUri,
   pkceChallenge, revokeLinkedBillingToken, startLinkedBillingPar
@@ -73,7 +74,7 @@ export async function claudeLinkedFinish(route, request, env, auth) {
   const body = await readJson(request, 8192);
   assert(typeof body.state === 'string' && body.state.length >= 8 && body.state.length <= 128, 'invalid_state', 'state is required');
   assert(typeof body.code === 'string' && body.code.length >= 4 && body.code.length <= 512, 'invalid_code', 'code is required');
-  assert(body.iss === LINKED_BILLING_ISSUER, 'invalid_issuer', `iss must be ${LINKED_BILLING_ISSUER} (RFC 9207 issuer check)`, 400);
+  assert(body.iss === CLAUDE_ISSUER, 'invalid_issuer', `iss must be ${CLAUDE_ISSUER} (RFC 9207 issuer check)`, 400);
   const pending = await rpc(env.ACCOUNTS, auth.account, 'claude-linked-take-state', { state: body.state });
   const exchanged = await exchangeLinkedBillingCode(env, { code: body.code, verifier: pending.verifier, redirectUri: pending.redirect_uri });
   const sealed_refresh_token = await seal(env, SEAL_CONTEXT(auth.account), new TextEncoder().encode(exchanged.refresh_token));

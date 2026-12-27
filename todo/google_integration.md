@@ -417,7 +417,7 @@ One add-on on the HTTP runtime, served by DBA at `workspace.devicebasedauth.org`
 "Link Google" (§6.2 flow with `openid email profile`) stores `{ sub, email, hd?, kind }`; `sub` is
 the identity, email display only. One Google identity links to at most one DBA account; relinking
 needs an unlink and notifies both. Clerk's Google sign-in on the four sites is a sign-in method
-only; after it DBA offers "Link this account". The joined view gains `google: { kind, hd?, email
+only; "Link Google" uses it as the proof until the operator client is on (`^link-buttons`). The joined view gains `google: { kind, hd?, email
 }`, readable by siblings with `dba:identity:read` (GH2).
 
 ### 13.2 In grants and gates

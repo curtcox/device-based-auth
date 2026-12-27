@@ -1,7 +1,6 @@
 /**
  * Anthropic Linked billing (task B17 VX10, B13 AN7; todo/anthropic_integration.md §11.1–11.4):
- * DBA's Claude Platform OAuth app (authenticated by WIF `dba:operator:anthropic`, no static client
- * secret) links a user's Claude Console organization via PAR + PKCE (`billing:attribution
+ * DBA's Claude Platform OAuth app (claude-oauth.js) links a user's Claude Console organization via PAR + PKCE (`billing:attribution
  * offline_access`) so Messages calls run in the operator's org while billing the customer's org
  * (`anthropic-user-profile-id`, `billing_policy.bill_to: "user_profile"`, beta header
  * `user-profiles-billing-2026-10-01`). Behind the `anthropic_linked_billing` flag (waits on D26).
@@ -9,15 +8,14 @@
 import { assert } from '../utils/errors.js';
 import { flagEnabled } from '../providers/registry.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
-import { mintWorkloadJwt, operatorSubject, workloadIssuerConfigured } from './workload-issuer.js';
+import { workloadIssuerConfigured } from './workload-issuer.js';
+import { CLAUDE_OAUTH, claudeClientAuth } from './claude-oauth.js';
 import { operatorToken } from './broker-operator.js';
 import { vendorUserId } from './broker.js';
 import { b64u } from '../../packages/verify/src/jose.js';
 import { DAY, MINUTE } from '../utils/time.js';
 
 export const LINKED_BILLING_BETA = 'user-profiles-billing-2026-10-01';
-export const LINKED_BILLING_ISSUER = 'https://identity.anthropic.com/users';
-export const LINKED_BILLING_AUDIENCE = 'https://identity.anthropic.com';
 const LINKED_BILLING_SCOPE = 'billing:attribution offline_access';
 export const LINKED_BILLING_STATE_MS = 10 * MINUTE;
 export const LINKED_BILLING_CHECK_INTERVAL_MS = DAY;
@@ -25,7 +23,6 @@ export const LINKED_BILLING_DISCLOSURE = 'Requests billed through Claude Linked 
 const USER_PROFILE_ID = /^uprof_[A-Za-z0-9_-]{4,128}$/;
 const CONNECTION_ID = /^ocon_[A-Za-z0-9_-]{4,128}$/;
 
-const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 const ORG_ID = /^[A-Za-z0-9_-]{4,128}$/;
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 
@@ -63,10 +60,6 @@ export async function pkceChallenge(verifier) {
   return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
 }
 
-async function clientAssertion(env, now = Date.now()) {
-  return mintWorkloadJwt(env, { sub: operatorSubject('anthropic'), aud: LINKED_BILLING_AUDIENCE, alg: 'ES256', now });
-}
-
 function formPost(params) {
   return {
     method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15_000),
@@ -99,13 +92,11 @@ export async function ensureUserProfile(env, account, existingProfileId, now = D
 
 /** Send a Pushed Authorization Request (PAR) for Linked billing, authenticated by WIF. */
 export async function startLinkedBillingPar(env, { userProfileId, redirectUri, state, challenge }, now = Date.now()) {
-  const assertion = await clientAssertion(env, now);
+  const client = await claudeClientAuth(env, now);
   let res;
   try {
-    res = await vendorFetch(env)('https://identity.anthropic.com/oauth/par', formPost({
-      client_id: env.ANTHROPIC_OAUTH_CLIENT_ID,
-      client_assertion_type: CLIENT_ASSERTION_TYPE,
-      client_assertion: assertion,
+    res = await vendorFetch(env)(CLAUDE_OAUTH.par, formPost({
+      ...client,
       response_type: 'code',
       redirect_uri: redirectUri,
       scope: LINKED_BILLING_SCOPE,
@@ -121,21 +112,19 @@ export async function startLinkedBillingPar(env, { userProfileId, redirectUri, s
   }
   const data = await safeJson(res);
   assert(res.ok && typeof data.request_uri === 'string' && data.request_uri.length <= 512, 'anthropic_par_failed', `Anthropic refused the authorization request (${data.error || `HTTP ${res.status}`})`, 502);
-  const url = new URL('https://identity.anthropic.com/oauth/authorize');
+  const url = new URL(CLAUDE_OAUTH.authorize);
   url.search = new URLSearchParams({ client_id: env.ANTHROPIC_OAUTH_CLIENT_ID, request_uri: data.request_uri }).toString();
   return { authorize_url: url.toString(), request_uri: data.request_uri };
 }
 
 /** Exchange the authorization code for a Linked billing connection (`ocon_…`) and refresh token. */
 export async function exchangeLinkedBillingCode(env, { code, verifier, redirectUri }, now = Date.now()) {
-  const assertion = await clientAssertion(env, now);
+  const client = await claudeClientAuth(env, now);
   let res;
   try {
-    res = await vendorFetch(env)('https://identity.anthropic.com/oauth/token', formPost({
+    res = await vendorFetch(env)(CLAUDE_OAUTH.token, formPost({
       grant_type: 'authorization_code',
-      client_id: env.ANTHROPIC_OAUTH_CLIENT_ID,
-      client_assertion_type: CLIENT_ASSERTION_TYPE,
-      client_assertion: assertion,
+      ...client,
       code,
       code_verifier: verifier,
       redirect_uri: redirectUri
@@ -179,11 +168,9 @@ export async function checkLinkedBillingConnection(env, { userProfileId, connect
 export async function revokeLinkedBillingToken(env, refreshToken, now = Date.now()) {
   if (!refreshToken) return;
   try {
-    const assertion = await clientAssertion(env, now);
-    await vendorFetch(env)('https://identity.anthropic.com/oauth/revoke', formPost({
-      client_id: env.ANTHROPIC_OAUTH_CLIENT_ID,
-      client_assertion_type: CLIENT_ASSERTION_TYPE,
-      client_assertion: assertion,
+    const client = await claudeClientAuth(env, now);
+    await vendorFetch(env)(CLAUDE_OAUTH.revoke, formPost({
+      ...client,
       token: refreshToken,
       token_type_hint: 'refresh_token'
     }));

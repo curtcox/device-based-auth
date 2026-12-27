@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.14",
  "operations_with_examples": {
-  "total": 371,
+  "total": 372,
   "covered": 46,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -249,6 +249,7 @@
    "dba:op/post_api_v1_hours_lists",
    "dba:op/post_api_v1_identities_link",
    "dba:op/post_api_v1_identities_link_finish",
+   "dba:op/post_api_v1_identities_link_sign_in",
    "dba:op/post_api_v1_invitations",
    "dba:op/post_api_v1_joined",
    "dba:op/post_api_v1_joined_event_receipt",
@@ -351,8 +352,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 468,
-  "covered": 212,
+  "total": 470,
+  "covered": 214,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",

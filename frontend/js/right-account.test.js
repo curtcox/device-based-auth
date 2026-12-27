@@ -6,13 +6,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closePage, fakeDevice, named, openPage, press, shown } from '../../test-utils/page.js';
 import { call, enroll, newDevice, setFunds, testEnv } from '../../test-utils/env.js';
+import { clerkToken as token, signedInAs as as } from '../../test-utils/clerk.js';
 
 const NEEDED = 'user_needed', OTHER = 'user_other', NEW = 'user_new';
 const SITE = 'cronly.org', BACK = 'https://cronly.org/auth/dba/callback';
 
-/** Stand-in Clerk session tokens: the test verifier reads base64 JSON claims. */
-const token = sub => btoa(JSON.stringify({ sub, sid: `sess_${sub}`, fva: [1, -1] }));
-const as = sub => ({ auth: `Bearer ${token(sub)}` });
 
 let env, otherDevice;
 beforeEach(async () => {

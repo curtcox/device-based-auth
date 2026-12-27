@@ -385,9 +385,9 @@ visible on DBA and revocable in one place.
   shown, id is what matters. One GitHub user links to at most one DBA account; relinking elsewhere
   needs unlinking first and sends security notices to both.
 - Clerk "Sign in with GitHub" on DBA (and, optionally, cronly and subetha, whose Clerk apps lack it)
-  stays a *sign-in method*; it does not by itself link, because Clerk does not hand DBA a verified
-  GitHub id it can rely on for authorisation. After a Clerk GitHub sign-in DBA offers "Link this
-  GitHub account" (one click through the App's OAuth).
+  stays a *sign-in method*; it does not by itself link. "Link GitHub" uses it as the proof until the
+  App is registered (`^link-buttons`, 2026-12-27): Clerk's user record holds GitHub's numeric user id
+  (`provider_user_id`) with its verification, which an earlier version of this plan said it did not.
 - Clerk-free accounts (B9) may add GitHub as a **sign-in and recovery method** (DBA as an OAuth
   client of GitHub), subject to the account's gates like any sign-in method. Off by default.
 - The joined view (J3) gains `github: { login, user_id }` for each linked account, and a new

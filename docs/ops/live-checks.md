@@ -356,6 +356,16 @@ and a Calendar sync token live before 410 (expect one `resync` event), and that 
 calendar gets a sync token within four pages of 2,500 (otherwise the route stays thin, shown as
 `watch.sync_unavailable`).
 
+### Linking Google and GitHub accounts through the sign-in (`^link-buttons`)
+
+Runnable now, on the Account page in production. Signed in with Google, press **Link Google**: the
+account is linked at once, with no sign-in window. In a browser that is a device of the account,
+confirm it is you, press **Link GitHub** and sign in with GitHub in the window. Expect: the GitHub
+login appears under Linked accounts, the browser is still a device of the same account, and the
+list of sign-ins that open the account has not grown. **Settles:** that Clerk's
+`external_accounts[].provider_user_id` is Google's `sub` and GitHub's numeric user id
+(`https://api.github.com/users/<login>` shows the latter).
+
 ### Linking vendor accounts (VX7; GH2, MS3, GO3)
 
 Register `https://devicebasedauth.org/app.html` (and any other DBA page a client will pass as

@@ -254,8 +254,8 @@ From GH2/GH7, AN10, OA10, MS3, GO3:
 
 - **Identity link record** `{ provider, instance (host, tid, issuer), immutable id, display
   (login, UPN, email), kind, linked_at }`; at most one DBA account per identity; relinking needs
-  an unlink and notifies both; a Clerk sign-in through a vendor is never a link, only an offer to
-  link. The joined view gains one `identities` object; siblings read it with `dba:identity:read`;
+  an unlink and notifies both; a Clerk sign-in through a vendor never links by itself; the
+  owner's Link button may take it as the vendor's proof (`^link-buttons`). The joined view gains one `identities` object; siblings read it with `dba:identity:read`;
   `sub_<vendor>` appears in a credential only when a grant asks (`require.subject`).
 - **Org requirements**: `require.github`, `require.entra`, `require.google`,
   `require.claude_org`, `require.openai_org` keep their names but share one evaluator in

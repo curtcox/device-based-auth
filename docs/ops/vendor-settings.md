@@ -15,6 +15,10 @@ npx wrangler secret put NAME
 `scripts/worker-settings.test.js` fails when the code reads a setting that neither page names, or a page names
 one that nothing reads.
 
+Linking a Google or GitHub account (Account page, "Linked accounts") needs none of these: with Clerk set up it goes
+through the Google or GitHub sign-in ([`identity-from-sign-in.js`](../../src/services/identity-from-sign-in.js)). Once the
+operator's own app is on, linking uses that instead. It finds the same accounts, since both go by the vendor's user id.
+
 ## GitHub (flag `github_app`)
 
 | Setting | What it is |
@@ -55,10 +59,37 @@ one that nothing reads.
 
 | Setting | What it is |
 |---------|------------|
-| `ANTHROPIC_OAUTH_CLIENT_ID` | The Claude OAuth app, for signing in with Claude and for Linked billing. Both also need `WORKLOAD_KEYS` |
+| `ANTHROPIC_OAUTH_CLIENT_ID` | The Claude OAuth app, for linking a Claude account and for Linked billing |
+| `ANTHROPIC_OAUTH_CLIENT_SECRET` (**S**) | The app's client secret. Without one DBA signs in to the app with `WORKLOAD_KEYS` (subject `dba:operator:anthropic`) |
+| `ANTHROPIC_OAUTH_AUDIENCE` | The "Expected audience" on the app's Client authentication tab, when it is not `https://auth.claude.com`. Unused with a client secret |
 | `OPENAI_SIGNIN_CLIENT_ID`, `OPENAI_SIGNIN_CLIENT_SECRET` (**S**) | The client for signing in with ChatGPT |
 | `CHATGPT_MTLS_CA` | The CA that ChatGPT's client certificates must come from, bound into its connector tokens |
 | `DBA_OPERATOR_PAYERS` | JSON by vendor, the operator's own organizations that pay for `balance` calls, such as `{ "anthropic": { "organization_id": "…" } }` |
+
+### Turning on "Link Claude"
+
+Registration is open to any Claude Console organization on the Claude API (beta;
+[Anthropic's guide](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude-setup)).
+It takes the Admin role.
+
+1. On [OAuth apps](https://platform.claude.com/customers/oauth-apps), press Create. App name `devicebasedauth.org`;
+   only **Sign in with Claude for individuals**; a confidential client; redirect URI
+   `https://devicebasedauth.org/app.html`. Accepting the Linked Identity Terms is the owner's decision (`^D26`).
+2. On the app's Client authentication tab, create a client secret.
+3. Set `ANTHROPIC_OAUTH_CLIENT_ID` and `ANTHROPIC_OAUTH_CLIENT_SECRET` with `npx wrangler secret put NAME`.
+4. Add `"anthropic_signin": true` to the GitHub variable `DBA_PROVIDER_FLAGS`, keeping what it has, and deploy.
+   "Link Claude" then appears on the Account page.
+5. Only the app's test users can link until Anthropic has reviewed it: whoever created it, and up to nine more under
+   Settings. To open it to everyone, set the homepage, prove the domain with the DNS record it gives, and submit it for review.
+
+Keep this one app: Claude gives each app its own id for the same person, so a new app would not recognize accounts linked before.
+
+### "Link ChatGPT" waits on OpenAI
+
+OpenAI gives client ids for websites to selected partners, on [request](https://developers.openai.com/siwc/request-client-id).
+The registration open to everyone is for open-source apps that run on the user's own machine, which this site is not.
+Before turning on `openai_signin`, compare the addresses in `src/services/identity-signin.js` with
+[OpenAI's website guide](https://developers.openai.com/siwc/website): they were written before it was public.
 
 ## Keys kept apart
 

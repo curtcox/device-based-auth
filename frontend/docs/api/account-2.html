@@ -18,7 +18,7 @@
 <h1>Account (2 of 2)</h1>
 <p class="lead">Your account, settings, API keys, history, deposits, sign-up and recovery.</p>
 <p>Parts: <a href="account.html">1</a> <strong>2</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_account_clerk_link"><code>POST /api/v1/account/clerk-link</code></a></li><li><a href="#delete_api_v1_account_clerk_link"><code>DELETE /api/v1/account/clerk-link</code></a></li><li><a href="#delete_api_v1_account_clerk_link_id"><code>DELETE /api/v1/account/clerk-link/{id}</code></a></li><li><a href="#get_api_v1_account_recovery"><code>GET /api/v1/account/recovery</code></a></li><li><a href="#post_api_v1_account_recovery"><code>POST /api/v1/account/recovery</code></a></li><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_account_clerk_link"><code>POST /api/v1/account/clerk-link</code></a></li><li><a href="#delete_api_v1_account_clerk_link"><code>DELETE /api/v1/account/clerk-link</code></a></li><li><a href="#delete_api_v1_account_clerk_link_id"><code>DELETE /api/v1/account/clerk-link/{id}</code></a></li><li><a href="#get_api_v1_account_recovery"><code>GET /api/v1/account/recovery</code></a></li><li><a href="#post_api_v1_account_recovery"><code>POST /api/v1/account/recovery</code></a></li><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#post_api_v1_identities_link_sign_in"><code>POST /api/v1/identities/link/sign-in</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
 <section class="docs-op" id="post_api_v1_account_clerk_link" data-op="dba:op/post_api_v1_account_clerk_link">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/account/clerk-link</code></h2>
 <p>Let the Google or GitHub sign-in holding this session open this account too ({ session_token }). An account may have several. Refused if that sign-in was linked to another account. If it has a used account of its own, the refusal (clerk_user_has_account) says what stays there, and leave: true moves only the sign-in; that account must keep another way in. Needs a recent sign-in.</p>
@@ -136,13 +136,41 @@
 </section>
 <section class="docs-op" id="post_api_v1_identities_link_finish" data-op="dba:op/post_api_v1_identities_link_finish">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/identities/link/finish</code></h2>
-<p>Finish linking with the vendor&#39;s { state, code } from the same account.</p>
+<p>Finish linking with the vendor&#39;s { state, code, iss? } from the same account. iss is the issuer the vendor returned with the code; Claude requires it.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_identities_link_finish</code></dd></dl>
 <h3>Errors</h3>
 <p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/identities/link/finish">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_identities_link_sign_in" data-op="dba:op/post_api_v1_identities_link_sign_in">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/identities/link/sign-in</code></h2>
+<p>Link the Google or GitHub account behind this server&#39;s own sign-in ({ provider: google|github, session_token? }), with no app registered at that vendor: the sign-in named by session_token, made within ten minutes, or without one a sign-in that already opens this account. 409 sign_in_to_link: none or several of those have an account left to link, so sign in with the one you mean. The sign-in is not added to the account. link_identities in GET /api/public/config says which vendors link this way (sign_in) or at the vendor (vendor). Needs a recent sign-in; free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_identities_link_sign_in</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;provider&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;provider&quot;: {
+   &quot;enum&quot;: [
+    &quot;google&quot;,
+    &quot;github&quot;
+   ]
+  },
+  &quot;session_token&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The session token of a sign-in made just now with the account to link; omit to link the one that already opens this account.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/identities/link/sign-in">Try it</a></p>
 </section>
 <section class="docs-op" id="get_api_v1_memberships" data-op="dba:op/get_api_v1_memberships">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/memberships</code></h2>

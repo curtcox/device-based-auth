@@ -6,7 +6,8 @@
  */
 import { verifyJwt } from '../../packages/verify/src/jwt.js';
 import { b64u } from '../../packages/verify/src/jose.js';
-import { LINKED_BILLING_AUDIENCE, LINKED_BILLING_BETA, LINKED_BILLING_ISSUER } from '../../src/services/claude-linked-billing.js';
+import { LINKED_BILLING_BETA } from '../../src/services/claude-linked-billing.js';
+import { CLAUDE_AUDIENCE, CLAUDE_ISSUER } from '../../src/services/claude-oauth.js';
 import { form } from './form.js';
 
 
@@ -32,7 +33,7 @@ export function fakeAnthropicLinked({ jwks, issuer, clientId, operatorSub = 'dba
     if (params.client_assertion_type !== 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer') return 'wrong_assertion_type';
     let payload;
     try {
-      ({ payload } = await verifyJwt(params.client_assertion, await jwks(), { issuer, audience: LINKED_BILLING_AUDIENCE, algs: ['ES256'] }));
+      ({ payload } = await verifyJwt(params.client_assertion, await jwks(), { issuer, audience: CLAUDE_AUDIENCE, algs: ['ES256'] }));
     } catch (error) { return error.message; }
     if (payload.sub !== operatorSub) return 'wrong_subject';
     return null;
@@ -44,7 +45,7 @@ export function fakeAnthropicLinked({ jwks, issuer, clientId, operatorSub = 'dba
     if (!par) throw new Error(`unknown request_uri ${requestUri}`);
     const code = `clcode_${++seq}`;
     codes.set(code, { ...par, organization_id });
-    return { code, state: par.state, iss: LINKED_BILLING_ISSUER };
+    return { code, state: par.state, iss: CLAUDE_ISSUER };
   }
 
   function setConnectionStatus(connectionId, status) {
@@ -71,7 +72,7 @@ export function fakeAnthropicLinked({ jwks, issuer, clientId, operatorSub = 'dba
       return Response.json({ id, external_id: data.external_id });
     }
 
-    if (href === 'https://identity.anthropic.com/oauth/par' && method === 'POST') {
+    if (href === 'https://auth.claude.com/v1/oauth/par' && method === 'POST') {
       const p = form(body);
       const bad = await verifyAssertion(p);
       if (bad) return Response.json({ error: 'invalid_client', error_description: bad }, { status: 401 });
@@ -84,7 +85,7 @@ export function fakeAnthropicLinked({ jwks, issuer, clientId, operatorSub = 'dba
       return Response.json({ request_uri, expires_in: 300 }, { status: 201 });
     }
 
-    if (href === 'https://identity.anthropic.com/oauth/token' && method === 'POST') {
+    if (href === 'https://auth.claude.com/v1/oauth/token' && method === 'POST') {
       const p = form(body);
       const bad = await verifyAssertion(p);
       if (bad) return Response.json({ error: 'invalid_client', error_description: bad }, { status: 401 });
@@ -98,7 +99,7 @@ export function fakeAnthropicLinked({ jwks, issuer, clientId, operatorSub = 'dba
       return Response.json({ token_type: 'Bearer', access_token: `clat_${++seq}`, refresh_token, connection_id, organization_id: entry.organization_id, expires_in: 3600 });
     }
 
-    if (href === 'https://identity.anthropic.com/oauth/revoke' && method === 'POST') {
+    if (href === 'https://auth.claude.com/v1/oauth/revoke' && method === 'POST') {
       const p = form(body);
       const bad = await verifyAssertion(p);
       if (bad) return Response.json({ error: 'invalid_client' }, { status: 401 });
