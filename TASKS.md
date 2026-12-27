@@ -338,6 +338,28 @@ the detail.
     Self-serve now: docs/ops/vendor-settings.md, Turning on Link Claude.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops
     Selected partners only: same page, Link ChatGPT.
+- [ ] Shown on the pages but not working, or missing: found by reading every page against the server ^ui-gaps needs:js,tests,docs
+  Owner request 2026-12-27: build what the pages show and the service does not do yet, before new features. Production's flags and settings were compared with each page that day
+  - [/] Offer email recovery and a security address only where the server sends email ^ui-email who:claude needs:js,tests
+    Production sends none, yet Recover, sign-up, the Account page and a site's consent page offer it, and Recover then says a link is on its way
+  - [/] Show and stop site events when balance sharing is off ^ui-events-stop who:claude needs:js,tests
+    They keep running and costing; dashboard-sites.js shows them only while sharing is active
+  - [/] Rename a role and change how many devices may hold it ^ui-role-edit who:claude needs:js,tests
+    PUT /api/v1/roles/:id takes both; the page speaks of renaming and has no form
+  - [/] Name every price on the pricing page ^ui-price-names who:claude needs:js,tests
+    37 of 48 rows show an internal name; say which belong to features that are off, and fail a test for a price without a name
+  - [/] My circle no longer says Development preview ^ui-circle-text who:claude needs:js,tests
+    On in production since 2026-12-17
+  - [ ] Download my data on the Account page ^ui-export who:claude needs:js,tests
+    GET /api/v1/export works for the dashboard; the privacy page says to ask us
+  - [ ] Offer every scope an API key may have ^ui-key-scopes who:claude needs:js,tests
+    dashboard-api-access.js has a hand-written list of 11; the server decides (KEY_SCOPES)
+  - [ ] Offer no choice that this server refuses ^ui-off-choices who:claude needs:js,tests
+    GitHub, Microsoft and Google site events, gate kinds in a site's policy, the Gmail topic of a Google link, Require ZDR/HIPAA and the grant builder's linked payer
+  - [ ] Edit a registered site on the dashboard ^ui-site-edit who:claude needs:js,tests
+    PATCH /api/v1/audiences/:name takes the description, catalog and redirect addresses; the page only shows them
+  - [ ] Ask for several approvals in a site's policy from the dashboard ^ui-multi-approval who:claude needs:js,tests
+    gates.all, up to three; the page sends owners to the command line
 
 ## Several approvers and stronger proof of the person
 
