@@ -19,20 +19,42 @@ const circleIntro = () => pageIntro({
   why: 'Set one up if you want a second pair of eyes on risky actions, for example in case someone pressures you or takes over your devices. Services that support it then wait for your circle.',
   more: [
     'Your helpers see each request (who asks, what they want to do, and the service and device involved) and can approve or veto it. A request nobody approves in time is refused. Making protection stronger takes effect at once; making it weaker (fewer approvers, a shorter wait, removing someone or the whole circle) is announced to your helpers and takes effect 24 hours later, so nobody can quietly switch it off.',
+    'You can have up to 8 circles, each with its own people and its own rule: say, one for spending and another for who may recover your account. One circle never stands in for another.',
     'A circle protects only actions that a service requires your circle to approve. It cannot pause a bank payment. Each invitation and each announced change is charged to your balance.',
     h('p', {}, 'Read more in ', h('a', { href: '/docs/concepts/gate.html' }, 'Gate'), ' and ', h('a', { href: '/docs/concepts/approval.html' }, 'Approval'), '; prices are on the ', h('a', { href: '/pricing.html' }, 'pricing'), ' page.')
   ]
 });
 
-/** Local-only until the joined-stack acceptance and recovery checks are complete. */
-export async function circleView(_arg, current) {
+const minutes = seconds => `${seconds / 60} ${seconds === 60 ? 'minute' : 'minutes'}`;
+const rule = gate => `${gate.n} ${gate.n === 1 ? 'person' : 'people'} must approve. Minimum wait: ${minutes(gate.min_wait_s)}.`;
+const refresh = () => withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => render() }, 'Refresh circle'), 'Reloads this page to show who has joined, new notices and how announced changes are going.');
+
+/** Show the page at `hash`: again, when it is the one shown. */
+const go = hash => { if (location.hash === hash) return render(); location.hash = hash; };
+
+/** The account's circles, when it has several: each opens on a page of its own. */
+const circleList = circles => h('section', { class: 'stack', id: 'owned-circles' }, circles.map(gate => h('section', { class: 'card stack' },
+  h('h2', {}, h('a', { href: `#circle/${enc(gate.id)}` }, gate.label)), h('p', {}, rule(gate)),
+  h('p', {}, `${gate.state === 'active' ? 'Protection is on.' : 'Not on yet.'} ${gate.members.length} ${gate.members.length === 1 ? 'person has' : 'people have'} joined.${gate.pending_change ? ' A change is announced.' : ''}`))));
+
+/** One of several circles, on its own page. */
+async function oneCircle(id, current) {
+  const gate = await api(path(id));
+  const shown = gate.state === 'deleted' ? h('p', { id: 'circle-removed' }, `“${gate.label}” was removed. Nothing requires it any more, except credentials that name it, which are refused.`) : await circlePanel(gate);
+  return current() ? [h('h1', {}, 'My circle'), h('p', {}, h('a', { href: '#circle' }, 'All my circles')), shown, refresh()] : [];
+}
+
+/** `#circle`: the account's circles, and those it helps in; `#circle/<gate id>`: one of its own. */
+export async function circleView(id, current) {
   if (!state.config.circles) return [h('h1', {}, 'My circle'), circleIntro(), h('p', {}, 'Circle setup is not available on this server yet.')];
+  if (id) return oneCircle(id, current);
   const [gates, memberships, notices] = await Promise.all([api('/api/v1/circles'), api('/api/v1/circle-memberships'), api('/api/v1/circle-notices')]);
   if (!current()) return [];
-  const gate = gates.items.find(g => g.kind === 'circle' && g.state !== 'deleted');
-  const owned = gate ? await circlePanel(await api(path(gate.id))) : createForm();
+  const circles = gates.items;
+  const owned = circles.length > 1 ? circleList(circles) : circles.length ? await circlePanel(await api(path(circles[0].id))) : null;
   return [h('h1', {}, 'My circle'), circleIntro(), h('p', {}, 'People you choose can help you slow down and check a request. You can stop sharing at any time.'),
     h('p', { class: 'muted' }, 'Development preview. This protects only actions that a service requires your circle to approve. It cannot pause a bank payment.'), owned,
+    circles.length ? h('details', {}, h('summary', {}, 'Add another circle'), createForm()) : createForm(),
     h('h2', {}, 'Circles I help'), memberships.items.length ? memberships.items.map(m => h('section', { class: 'card stack' },
       h('h3', {}, m.label), h('p', {}, `Account: ${m.owner}`),
       h('p', {}, m.owner_blocked ? 'The protected person has stopped sharing with you.' : m.sharing ? 'You receive requests and circle change notices.' : 'You have stopped receiving requests and notices.'),
@@ -44,7 +66,7 @@ export async function circleView(_arg, current) {
         ? `Stops sending you ${m.owner}’s requests and circle notices at once. You keep your approval role, and their requests that need you may be refused while you are not receiving them.`
         : `Starts sending you ${m.owner}’s requests and notices again, if they still share with you. You may be asked to confirm your sign-in.`))) : h('p', {}, 'You have not accepted a circle invitation.'),
     h('h2', {}, 'Circle change notices'), notices.items.length ? await Promise.all(notices.items.map(noticePanel)) : h('p', {}, 'No change notices.'),
-    h('p', {}, h('a', { href: '#approvals' }, 'Open approval requests')), withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => render() }, 'Refresh circle'), 'Reloads this page to show who has joined, new notices and how announced changes are going.')];
+    h('p', {}, h('a', { href: '#approvals' }, 'Open approval requests')), refresh()];
 }
 
 function createForm() {
@@ -54,7 +76,7 @@ function createForm() {
     h('p', {}, 'Each person joins from their own account. You cannot count as one of your own approvers. Invite people before turning protection on.'),
     withHelp(h('button', { type: 'submit' }, 'Create circle'), 'Creates a draft circle. Nothing is protected yet: invite people next, then turn protection on once enough have joined.'));
   form.addEventListener('submit', event => { event.preventDefault(); busy(form, async () => {
-    try { await api('/api/v1/gates', { method: 'POST', body: { kind: 'circle', label: field(form, 'label'), n: Number(field(form, 'n')), min_wait_s: Number(field(form, 'minutes')) * 60 } }); await render(); }
+    try { const made = await api('/api/v1/gates', { method: 'POST', body: { kind: 'circle', label: field(form, 'label'), n: Number(field(form, 'n')), min_wait_s: Number(field(form, 'minutes')) * 60 } }); await go(`#circle/${enc(made.id)}`); }
     catch (error) { flashError(error); }
   }); });
   return form;
@@ -88,7 +110,7 @@ async function circlePanel(gate) {
     h('p', {}, 'Adding protection takes effect now. Reducing it takes effect after an announced 24-hour wait.'),
     withHelp(h('button', { type: 'submit' }, 'Review protection change'), 'Shows the change and its price. Nothing changes until you announce it.'));
   policy.addEventListener('submit', event => { event.preventDefault(); propose({ n: Number(field(policy, 'n')), min_wait_s: Number(field(policy, 'minutes')) * 60 }); });
-  return h('section', { class: 'stack', id: 'owned-circle' }, h('h2', {}, gate.label), h('p', {}, `${gate.n} ${gate.n === 1 ? 'person' : 'people'} must approve. Minimum wait: ${gate.min_wait_s / 60} minutes. Any helper can veto while a request waits.`),
+  return h('section', { class: 'stack', id: 'owned-circle' }, h('h2', {}, gate.label), h('p', {}, `${rule(gate)} Any helper can veto while a request waits.`),
     h('p', {}, gate.state === 'active' ? 'Protection is on for services that require this circle.' : 'Not on yet. Ask enough people to join, then turn it on.'),
     h('details', {}, h('summary', {}, 'Circle reference for a service'), h('code', {}, gate.id)),
     pending, attachments, rows.length ? rows : h('p', {}, 'No one has joined yet.'), invitationForm(gate),
@@ -99,7 +121,7 @@ async function circlePanel(gate) {
       try { await api(`/api/v1/gates/${enc(gate.id)}/activate`, { method: 'POST', body: {} }); await render(); }
       catch (error) { flashError(error); }
     } }, 'Turn circle protection on'), `Starts protection for services that require this circle. Needs at least ${gate.n} joined ${gate.n === 1 ? 'person' : 'people'}. Afterwards, weakening it or adding approvers takes an announced 24-hour wait.`),
-    confirmButton('Discard draft circle', 'Discard this circle before it is turned on?', async () => { await api(`/api/v1/gates/${enc(gate.id)}`, { method: 'DELETE' }); await render(); },
+    confirmButton('Discard draft circle', 'Discard this circle before it is turned on?', async () => { await api(`/api/v1/gates/${enc(gate.id)}`, { method: 'DELETE' }); await go('#circle'); },
       { help: 'Deletes this draft circle, its invitations and its list of members. Invitation fees are not refunded.' }))
       : [policy, withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => propose({ delete: true }) }, 'Review removing this circle'),
         'Shows what removing the whole circle would mean and cost. Nothing changes until you announce it; the circle is removed 24 hours later.')], review);
@@ -156,7 +178,7 @@ async function reviewChange(gate, change, box, service) {
       catch (error) { flashError(error); yes.disabled = false; }
     });
     replace(box, h('section', { class: 'card stack' }, h('h3', {}, 'Review circle change'),
-      h('p', {}, change.delete ? 'Remove this circle and release its attached services after the announced day. Other services still requiring its old reference will deny.' : change.detach_service ? 'Release the chosen service from this circle after the announced day. Your circle stays in place.' : `Required approvals: ${change.n ?? gate.n}. Minimum wait: ${(change.min_wait_s ?? gate.min_wait_s) / 60} minutes.`),
+      h('p', {}, change.delete ? 'Remove this circle and release its attached services after the announced day. Other services still requiring its old reference will deny.' : change.detach_service ? 'Release the chosen service from this circle after the announced day. Your circle stays in place.' : `Required approvals: ${change.n ?? gate.n}. Minimum wait: ${minutes(change.min_wait_s ?? gate.min_wait_s)}.`),
       service ? h('p', {}, `Service: ${service.audience}. Account: ${service.service_account}.`) : null,
       change.remove_members?.length ? h('p', {}, 'Remove: ', change.remove_members.map(a => gate.members.find(m => m.account === a)?.label || a).join(', ')) : null,
       change.enable_members?.length ? h('p', {}, 'Give approval power to: ', change.enable_members.map(a => gate.members.find(m => m.account === a)?.label || a).join(', ')) : null,
@@ -180,7 +202,7 @@ async function noticePanel(row) {
   try { change = await api(`/api/v1/circle-notices/${enc(row.owner)}/${enc(row.gate)}/${enc(row.change)}`); } catch { /* Retained summary remains useful if source history aged out. */ }
   const s = row.summary;
   return h('section', { class: 'card stack' }, h('h3', {}, row.label), h('p', {}, `From account ${row.owner}, announced ${at(row.created_at)}.`),
-    h('p', {}, s.deleted ? 'The person plans to remove this circle.' : s.detach_service ? `The person plans to release ${s.detach_service.audience} account ${s.detach_service.service_account} from this circle.` : `Required approvals: ${s.n}. Minimum wait: ${s.min_wait_s / 60} minutes. Approvers removed: ${s.removed_members}. New approvers: ${s.added_approvers}.`),
+    h('p', {}, s.deleted ? 'The person plans to remove this circle.' : s.detach_service ? `The person plans to release ${s.detach_service.audience} account ${s.detach_service.service_account} from this circle.` : `Required approvals: ${s.n}. Minimum wait: ${minutes(s.min_wait_s)}. Approvers removed: ${s.removed_members}. New approvers: ${s.added_approvers}.`),
     change ? changeDetails(change) : h('p', {}, 'The current outcome is unavailable. This saved notice is not proof that the change took effect.'));
 }
 
@@ -199,7 +221,7 @@ export async function circleJoinView(token, current) {
     why: 'You are here because someone made you a private invitation link. Join only if you know them and they asked you.',
     more: ['Joining gives you a role, not access: you cannot act on their account. You can stop receiving their requests at any time on My circle; leaving the circle altogether is something they do, with an announced 24-hour wait. Joining costs you nothing.']
   }), h('h2', {}, info.circle.label), h('p', {}, `Protected account: ${info.account}. They know you as ${info.member_label}.`),
-    h('p', {}, `${info.circle.n} ${info.circle.n === 1 ? 'person' : 'people'} must approve. Minimum wait: ${info.circle.min_wait_s / 60} minutes.`),
+    h('p', {}, rule(info.circle)),
     h('p', {}, 'You may receive who asks, what they want to do, the affected service and device, and protection change notices. You can stop receiving at any time.'),
     h('p', {}, 'You can approve or veto requests. If the circle is already on, a new approval role needs a separate announced 24-hour wait. The person can remove you after the same wait.'),
     h('p', {}, 'Check with the person through a way you already trust before joining.'),

@@ -4,6 +4,7 @@ import { OPERATIONS } from './utils/cost-policy.js';
 import { price } from './utils/pricing.js';
 import { asDevice } from '../test-utils/signup.js';
 import { gateHelpers } from '../test-utils/gates.js';
+import { circleHelpers } from '../test-utils/circles.js';
 
 let env, t;
 const realNow = Date.now, DAY = 86400000;
@@ -12,25 +13,8 @@ beforeEach(async () => {
   for (const auth of ['alice', 'bob', 'carol', 'dave', 'operator']) await call(env, 'POST', '/api/v1/dev/deposit', { auth, body: { amount_microdollars: 1000000 } });
 });
 afterEach(() => { Date.now = realNow; });
-async function join(gate, member) {
-  const r = await call(env, 'POST', `/api/v1/circles/${gate}/invitations`, { auth: 'alice', headers: { 'Idempotency-Key': member }, body: { account: member, label: member } });
-  expect(r.status).toBe(200);
-  const token = decodeURIComponent(new URL(r.body.join_url).hash.slice('#circle-join/'.length));
-  const accepted = await call(env, 'POST', '/api/v1/circle-invitations/accept', { auth: member, body: { token } });
-  expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
-}
-async function ready() {
-  const r = await call(env, 'POST', '/api/v1/gates', { auth: 'alice', body: { kind: 'circle', label: 'My circle', n: 2, min_wait_s: 60 } });
-  const id = r.body.id; for (const m of ['bob', 'carol']) await join(id, m);
-  expect((await call(env, 'POST', `/api/v1/gates/${id}/activate`, { auth: 'alice', body: {} })).status).toBe(200);
-  return id;
-}
-const circle = async id => (await call(env, 'GET', `/api/v1/circles/${id}`, { auth: 'alice' })).body;
+const { create, join, ready, circle, propose } = circleHelpers(() => env);
 const status = async (id, change) => (await call(env, 'GET', `/api/v1/circles/${id}/changes/${change}`, { auth: 'alice' })).body;
-async function propose(id, change, operation = 'change') {
-  const q = (await call(env, 'GET', `/api/v1/circles/${id}/change-quote`, { auth: 'alice' })).body;
-  return call(env, 'POST', `/api/v1/circles/${id}/changes`, { auth: 'alice', headers: { 'Idempotency-Key': operation }, body: { version: q.version, max_cost_microdollars: q.price_microdollars, ...change } });
-}
 const notices = async auth => (await call(env, 'GET', '/api/v1/circle-notices', { auth })).body.items;
 
 it('announces removal, waits the full server day, then applies without old-circle approval', async () => {
@@ -115,7 +99,7 @@ it('protects deletion until the announced day and leaves old gate references den
   const id = await ready(); const r = await propose(id, { delete: true }); await settle(env);
   expect((await circle(id)).state).toBe('active'); t += DAY;
   expect((await circle(id)).state).toBe('deleted'); expect((await status(id, r.body.id)).status).toBe('applied');
-  expect((await call(env, 'POST', '/api/v1/gates', { auth: 'alice', body: { kind: 'circle', label: 'A fresh circle', n: 1 } })).status).toBe(200);
+  expect((await create({ label: 'A fresh circle', n: 1 })).status).toBe(200);
 });
 
 it('fits a change and durable notices in their prepaid existing price families', async () => {
@@ -149,7 +133,6 @@ it('keeps the circle and its announced deadline through real recovery onto a das
   expect((await as('GET', `/api/v1/circles/${id}`)).body).toMatchObject({ n: 2, pending_change: pending.body.id });
   expect((await as('GET', `/api/v1/circles/${id}/changes/${pending.body.id}`)).body.effective_at).toBe(t + DAY);
   expect((await as('DELETE', `/api/v1/gates/${id}`)).body.code).toBe('circle_change_required');
-  expect((await as('POST', '/api/v1/gates', { body: { kind: 'circle', label: 'Bypass', n: 1 } })).body.code).toBe('circle_exists');
   const off = await as('PUT', `/api/v1/circles/${id}/members/bob/sharing`, { body: { enabled: false } });
   expect(off.status).toBe(200); expect((await circle(id)).n).toBe(2);
   t += 11 * 60000;

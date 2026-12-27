@@ -8,6 +8,9 @@ import { circleConsentKey, CIRCLE_LIMITS } from '../circle-gates.js';
 import { applyDueCircleChange, cleanCircleChange, circleChangeKey, circleNoticeKey, circleRecipients, visibleCircleChange, NOTICE_ATTEMPTS, NOTICE_RETRY_MS } from '../circle-policy.js';
 import { DAY, DAY_SECONDS } from '../../utils/time.js';
 
+/** Changes kept for an account, over all its circles. */
+const CIRCLE_CHANGES_KEPT = 32;
+
 const key = id => `gate:${id}`;
 const cost = count => price('trust_change') + count * price('group_invite');
 const operationKey = value => typeof value === 'string' && /^[\x21-\x7e]{1,128}$/.test(value);
@@ -26,6 +29,16 @@ export class AccountCircleChanges {
     const gate = await applyDueCircleChange(tx, await tx.get(key(id)), now);
     assert(gate?.kind === 'circle' && gate.state === 'active', 'not_found', 'Active circle not found', 404);
     return gate;
+  }
+
+  /** Make room for one more change: the oldest finished ones go. One still running is never dropped, whichever circle it is of. */
+  async trimCircleChanges(tx) {
+    const history = [...await tx.list({ prefix: 'circle-change:' })].sort((a, b) => a[1].requested_at - b[1].requested_at);
+    const over = history.length - (CIRCLE_CHANGES_KEPT - 1);
+    if (over <= 0) return;
+    const finished = history.filter(([, row]) => ['applied', 'cancelled'].includes(row.status) && !row.next_attempt);
+    assert(finished.length >= over, 'circle_change_limit', 'Circle change history is full', 409);
+    for (const [old] of finished.slice(0, over)) await tx.delete(old);
   }
 
   async op_circle_change({ id, body, operation }, now) {
@@ -53,12 +66,7 @@ export class AccountCircleChanges {
       const targets = circleRecipients(gate).map(account => ({ account, state: 'pending' }));
       const amount = cost(targets.length);
       assert(Number.isSafeInteger(body.max_cost_microdollars) && body.max_cost_microdollars >= amount, 'price_changed', 'Review the current circle-change quote', 409, { price_microdollars: amount });
-      const history = [...await tx.list({ prefix: 'circle-change:' })].sort((a, b) => a[1].requested_at - b[1].requested_at);
-      while (history.length >= 32) {
-        const old = history.shift();
-        assert(['applied', 'cancelled'].includes(old[1].status) && !old[1].next_attempt, 'circle_change_limit', 'Circle change history is full', 409);
-        await tx.delete(old[0]);
-      }
+      await this.trimCircleChanges(tx);
       const row = { id: randomId('cchg', 16), gate: id, version: gate.policy_version ?? 1, change, weakening,
         status: weakening ? 'announcing' : 'waiting', requested_at: now, targets, attempts: 0, next_attempt: now,
         ...(weakening ? {} : { effective_at: now }) };
@@ -136,7 +144,7 @@ export class AccountCircleChanges {
     let next = null;
     const owner = (await this.storage.get('profile'))?.account;
     if (!owner) return next;
-    const rows = [...(await this.storage.list({ prefix: 'circle-change:', limit: 32 })).values()];
+    const rows = [...(await this.storage.list({ prefix: 'circle-change:', limit: CIRCLE_CHANGES_KEPT })).values()];
     for (const row of rows) {
       if (row.status === 'cancelled') continue;
       if (row.next_attempt !== null && row.next_attempt <= now && !row.delivery_failed) {

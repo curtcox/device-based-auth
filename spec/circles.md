@@ -1,6 +1,11 @@
 # Person-owned circles (B19)
 
-A circle is one protected DBA account's chosen roster of up to 25 other DBA accounts.
+A circle is a protected DBA account's chosen roster of up to 25 other DBA accounts. An account
+can have up to 8 circles (`circle_limit`), for example one for what it may spend and another for
+who may recover it. Each has its own members, invitations, policy version, announced change and
+24-hour wait, and a person in two of them consents to each. No circle stands in for another: a
+credential's grant, a sign-in setting and a service attachment each name one circle's gate id, and
+putting another circle in its place in the sign-in settings needs the approval of the one named.
 The threshold is 1–5; the action wait is 0–86400 seconds. Invitations are private,
 target-bound fragment links, expire after two days and require explicit recipient consent.
 Invitation creation needs an Idempotency-Key and prepays trust_change. The source stores only
@@ -48,7 +53,7 @@ This cap covers policy-read fees only, separately from enrollment and action-aut
 
 ## Changes
 
-The signed-in protected person may propose one change at a time. Changes carry the current
+The signed-in protected person may propose one change at a time to each circle. Changes carry the current
 policy version and a maximum reviewed charge. A stale version or insufficient prepaid balance
 changes nothing. An explicit quote lists the trust_change fee plus one group_invite fee per
 consenting recipient. Existing prices apply; no third party receives a bill.
@@ -82,7 +87,7 @@ The provider flag `circles` (`PROVIDER_FLAGS` `{"circles":false}`) turns it off:
 gate then answers `gate_kind_not_available`, and the circle and service-circle routes answer 404. General account recovery does not erase a circle or its pending changes;
 server-side service bindings must also prevent switching to an unprotected credential/account.
 
-Change history retains the most recent 32 proposals; each recipient inbox retains up to 200
+Change history retains the most recent 32 proposals over all of an account's circles, never dropping one still running; each recipient inbox retains up to 200
 notices for 30 days. A history entry that aged out is reported unavailable, never guessed.
 
 An authenticated person may use circle visibility, disclosure controls and announced changes
@@ -92,4 +97,4 @@ the circle without fresh sign-in, even after losing every other factor. The full
 day still applies. A stolen authenticated device can therefore announce an exit; it cannot
 execute it early. Other policy changes and turning sharing on still need fresh sign-in. Other dashboard operations stay locked. After an announced circle deletion takes
 effect, its references are removed from this account's own sign-in settings; other factors
-and unrelated entries remain. Credential references to the deleted gate remain denied. Explicit service attachments can be released only through their verified original binding status after the announced day (see [service-circles.md](service-circles.md)).
+and unrelated entries remain. References to its other circles stay. Credential references to the deleted gate remain denied. Explicit service attachments can be released only through their verified original binding status after the announced day (see [service-circles.md](service-circles.md)).

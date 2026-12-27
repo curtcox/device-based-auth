@@ -352,8 +352,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 472,
-  "covered": 216,
+  "total": 471,
+  "covered": 217,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -369,8 +369,6 @@
    "dba:error/balance_overflow",
    "dba:error/circle_binding_unavailable",
    "dba:error/circle_change_limit",
-   "dba:error/circle_exists",
-   "dba:error/circle_limit",
    "dba:error/circle_policy_unavailable",
    "dba:error/clerk_unavailable",
    "dba:error/content_not_supported",

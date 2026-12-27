@@ -19,7 +19,7 @@ import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify
 import { flagEnabled } from '../providers/registry.js';
 import { cleanDigitalCredentialGate } from '../services/digital-credentials.js';
 import { applyDueCircleChange } from './circle-policy.js';
-import { cleanCircleInput, visibleCircle } from './circle-gates.js';
+import { cleanCircleInput, visibleCircle, newCircle } from './circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
@@ -161,8 +161,9 @@ function cleanGroupGate(body, env = {}) {
  * activateGate sees a first code or the registration (so a mistyped QR scan cannot lock anyone out).
  */
 export async function createGate(tx, input, now, { env, account }) {
-  const existing = await tx.list({ prefix: 'gate:' });
-  assert(existing.size < MAX_GATES, 'too_many_gates', `An account can have at most ${MAX_GATES} gates`, 409);
+  const existing = [...(await tx.list({ prefix: 'gate:' })).values()];
+  // A removed circle is only kept for its outcome; there is nothing its owner could delete.
+  assert(existing.filter(g => g.state !== 'deleted').length < MAX_GATES, 'too_many_gates', `An account can have at most ${MAX_GATES} gates`, 409);
   const gate = { id: randomId('gate', 16), kind: input.kind, label: input.label, created_at: now };
   let setup;
   if (input.kind === 'dba-device') {
@@ -172,8 +173,7 @@ export async function createGate(tx, input, now, { env, account }) {
   } else if (input.kind === 'webhook') {
     gate.url = input.url; gate.public_jwk = input.public_jwk; gate.purpose = input.purpose ?? 'approval'; gate.state = 'active';
   } else if (input.kind === 'circle') {
-    assert(![...existing.values()].some(g => g.kind === 'circle' && g.state !== 'deleted'), 'circle_exists', 'This account already has a circle', 409);
-    Object.assign(gate, { n: input.n, min_wait_s: input.min_wait_s, state: 'pending', members: [], invitations: [], exclude_owner: true });
+    Object.assign(gate, await newCircle(tx, input, existing, now));
   } else if (input.kind === 'group') {
     // Only a member may point a gate at an organisation's people (todo/group_gate.md decision 4):
     // one of this account's linked identities holds a live membership record of the org.
@@ -195,7 +195,7 @@ export async function createGate(tx, input, now, { env, account }) {
   } else {
     gate.state = 'pending'; gate.setup_until = now + SETUP_TTL_MS; gate.user_verification = input.user_verification;
     gate.challenge = b64u(crypto.getRandomValues(new Uint8Array(32)));
-    const exclude = [...existing.values()].filter(g => g.kind === 'webauthn' && g.credential).map(g => g.credential.credential_id);
+    const exclude = existing.filter(g => g.kind === 'webauthn' && g.credential).map(g => g.credential.credential_id);
     setup = { public_key: creationOptions({ challenge: gate.challenge, rpId: rpIdFor(env.APP_ORIGIN), userId: b64u(new TextEncoder().encode(gate.id)), label: input.label, exclude }), expires_in: SETUP_TTL_MS / 1000 };
     setup.public_key.authenticatorSelection.userVerification = input.user_verification;
   }

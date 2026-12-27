@@ -67,6 +67,7 @@ export const GATE_AND_ACCOUNT_HINTS = {
   circle_change_pending: { hint: 'Wait for the announced change to take effect, or cancel it on the My circle page. Then make yours.' },
   circle_change_required: { hint: 'Ask to weaken or remove the circle on the My circle page. It is announced to the members and takes effect a day later.' },
   circle_deleted: { hint: 'Make a new circle on the My circle page.' },
+  circle_limit: { hint: 'Remove one you no longer need first: a circle, one of its members or a waiting invitation. Removing a circle or a member is announced and takes a day.' },
   circle_not_ready: { hint: 'Lower the number of approvals needed, or add members and wait until they have accepted.' },
   circle_version_conflict: { hint: 'Reload the My circle page, check the circle as it is now, and make the change again.' },
   stale_circle: { hint: 'Reload the My circle page, check the circle as it is now, and make the change again.' },

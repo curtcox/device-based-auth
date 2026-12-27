@@ -20,7 +20,7 @@ export class AccountCircles {
         const current = await applyDueCircleChange(tx, gate, now);
         if (current.state !== 'deleted') items.push({ kind: 'circle', ...visibleCircle(current) });
       }
-      return { items };
+      return { items: items.sort((a, b) => a.created_at - b.created_at) };
     });
   }
 
