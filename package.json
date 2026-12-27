@@ -22,6 +22,7 @@
     "check:file-sizes": "node scripts/check-file-sizes.mjs",
     "check:price-ceiling": "node scripts/check-price-ceiling.mjs",
     "test:e2e": "node scripts/awake.mjs playwright test",
+    "test:e2e:groups": "node scripts/awake.mjs node scripts/e2e-groups.mjs",
     "test:plugin-hosts": "node scripts/check-plugin-hosts.mjs",
     "package:plugins": "node scripts/package-plugins.mjs",
     "publish:skills": "node scripts/publish-skills.mjs",
