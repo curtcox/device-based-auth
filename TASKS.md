@@ -24,6 +24,7 @@ the detail.
 
 - @curt Owner can:decide,review,release,secrets,ops,legal
 - @claude Coding agent can:js,python,go,tests,docs
+- @codex Coding agent can:js,tests,docs
 - @tally The shared prepaid ledger, in ../tally
 - @cronly cronly.org, in ../cronly
 - @hashbin hashbin.org, in ../hashbin.org
@@ -203,6 +204,7 @@ the detail.
   - [x] Offer subetha:reports:setup (gated, never fail-open) in the subetha catalog ^subetha-reports-scope needs:js,tests who:claude done:2026-12-23
   - [x] Bring the gateway's copy of subetha's tools up to date ^gateway-subetha-tools needs:js,tests who:claude done:2026-12-24
   - [ ] Decide which of hashbin's nine new MCP tools the gateway offers, then sync its copy ^gateway-hashbin-tools who:curt needs:decide
+  - [/] Register the SubEtha workspace setup scopes and refresh its tool catalog ^subetha-workspace-scopes needs:js,tests who:codex
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [done/status_history.md](done/status_history.md#b18-interactive-documentation-for-the-four-sites).
