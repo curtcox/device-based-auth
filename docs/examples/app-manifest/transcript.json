@@ -250,6 +250,18 @@
           "require": true,
           "fail_open": false
          }
+        },
+        {
+         "action": "subetha:workspaces:setup",
+         "description": "Create a workspace on a matching @handle, including claiming the handle when requested, or make an unfunded invite for a member or guest. Your approval is required for each workspace and each invite.",
+         "gates": {
+          "require": true,
+          "fail_open": false
+         }
+        },
+        {
+         "action": "subetha:workspaces:channels:write",
+         "description": "Create channels in matching @handle workspaces where this credential can act as a member."
         }
        ]
       }
