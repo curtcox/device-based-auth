@@ -177,7 +177,7 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   browser tests fail for a field or button without help, so a new one ships with its hint.
 - **File sizes** have per-type limits (source code 32 KiB, HTML/CSS 64 KiB, prose 48 KiB, data
   64 KiB, raster images 256 KiB; the generated `frontend/openapi.json` 256 KiB and
-  `frontend/llms-full.txt` 160 KiB, `spec/vectors/*.json` 256 KiB, the SDK bundle 64 KiB; the full
+  `frontend/llms-full.txt` 160 KiB, `spec/vectors/*.json` 256 KiB, the SDK bundle 80 KiB; the full
   list is `RULES` in `scripts/check-file-sizes.mjs`). When a file outgrows its limit, split it.
   `scripts/file-size-baseline.json` is empty; it only grandfathers files when a new or tighter
   rule arrives (`--write-baseline`), and those may not grow. After shrinking one, run

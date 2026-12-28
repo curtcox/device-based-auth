@@ -53,7 +53,7 @@ const RULES = [
   // Sites load the browser SDK as one script pinned by an SRI hash (frontend/sdk/integrity.json),
   // which would not cover files it imported, so it stays a single file with more room.
   // runner-site/sdk/dba.js is the same bundle, copied into the docs runner's site by build-docs.
-  { label: 'single-file browser SDK', limit: 64 * KIB, paths: ['frontend/sdk/dba.js', 'runner-site/sdk/dba.js'] },
+  { label: 'single-file browser SDK', limit: 80 * KIB, paths: ['frontend/sdk/dba.js', 'runner-site/sdk/dba.js'] },
   // The QR reader for browsers without one (frontend/js/pair-scan.js), byte for byte as Fragment Kit
   // ships it: src/pairing-vendor.test.js pins its hash. Loaded only while a camera is on.
   { label: 'vendored QR reader', limit: 256 * KIB, paths: ['frontend/vendor/jsqr/jsQR-fk.js'] },

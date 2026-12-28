@@ -46,6 +46,7 @@ the detail.
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
   - [ ] Finalize `frontend/privacy.html` and take down its DRAFT notice ^privacy-final needs:legal who:curt
+    Owner approved on 2026-12-28 the sentence that people download their data on the Account page and ask us to delete the account; the page stays a draft
 - [/] Security review of issuance, revocation, verification ^L12 needs:review who:curt
   Self-review and fixes in [review-log.md](docs/security/review-log.md).
   **Left**: independent review
@@ -338,8 +339,9 @@ the detail.
     Self-serve now: docs/ops/vendor-settings.md, Turning on Link Claude.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops
     Selected partners only: same page, Link ChatGPT.
-- [ ] Choose how the browser SDK may grow: its bundle has 130 bytes left of 64 KiB ^sdk-room who:curt needs:decide
+- [x] Choose how the browser SDK may grow: its bundle has 130 bytes left of 64 KiB ^sdk-room who:curt needs:decide done:2026-12-28
   It is minified already. Either raise the limit in scripts/check-file-sizes.mjs, or serve device-to-device (peer.js, message.js, server-net.js; about 8 KB) as a second file, which changes how sites load it
+  Owner 2026-12-28: raise it. 80 KiB, still one file under one SRI hash
 
 ## Several approvers and stronger proof of the person
 
