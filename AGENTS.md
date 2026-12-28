@@ -194,7 +194,7 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
 ## Work tracking
 
 Work is tracked in [TASKS.md](TASKS.md), a
-[Tasklines](https://github.com/curtcox/todo/blob/155fd140095286e1449c6c540c756ec7cb3953a2c71e76383761b6376a044c03/docs/formats/tasklines.md) list:
+[Tasklines](https://github.com/curtcox/todo/blob/82743030a7407ae35a89abcde853a261e8251a09134b2a2c74a07f55ff42eede/docs/formats/tasklines.md) list:
 the record of active work. Finished tasks are moved to [TASKS-done.md](TASKS-done.md)
 with `tl archive --all`. Plans in `todo/` hold the design; their tasks link to them. Run the command line as `npx tasklines` (below
 as `tl`). Use it instead of editing the list by hand when it can make the change:
@@ -213,7 +213,7 @@ its edits are read back and refused if anything else would change.
    `needs:` if it waits on something. Don't start it unless asked.
 
 - When the owner answers a decision task in a session, tick it and quote the answer. "Not now"
-  is an answer too: give the task a `start:` date, or `after:` what it waits for.
+  is an answer too: `tl defer REF --until DATE`, or `--after NAME` for what it waits for.
 - `[/]` means someone is working on it now. When work stops, release it and say what is left.
 - Put notes in single quotes, or the shell replaces `$` and backquotes.
 - Never tick a task assigned to someone else, or tagged `#external`; add a note
