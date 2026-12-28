@@ -49,6 +49,7 @@ const SERVICE_ACTIONS = new Set(['hashbin:balance:read', 'hashbin:transactions:r
 const GATED_ACTIONS = Object.freeze({
   'subetha:tokens:write': { require: true, fail_open: false },
   'subetha:reports:setup': { require: true, fail_open: false },
+  'subetha:workspaces:setup': { require: true, fail_open: false },
   'subetha:account:link': { require: true, fail_open: false }
 });
 const catalog = (ns, entries) => Object.entries(entries).map(([action, description]) => ({
@@ -120,7 +121,9 @@ export const FIRST_PARTY = Object.freeze([
       'routing:read': 'List endpoints and subscriptions bound to matching topics (resources: topic names or patterns such as "@me/alerts_*"). Endpoints and subscriptions for other topics stay hidden.',
       'routing:write': 'Create, verify, rename, set inbound_topic on, and delete endpoints used only by matching topics, and manage subscriptions (filters, escalation, pause) on those topics (resources: topic names or patterns). Routing to a new destination asks devicebasedauth.org online.',
       'tokens:write': 'Create scoped, daily-capped SubEtha API tokens (never admin) for matching topics with your gate approval each time, list them, and revoke them without approval. Token secrets are sealed to a caller-supplied P-256 public key.',
-      'reports:setup': 'Turn problem reports from anyone on or off for matching topics, paid from your subetha balance: which keys can read them, how long they are kept and their limits, with your gate approval each time (resources: topic names or patterns such as "@me/app-reports"). Creates the topic when there is none. A device cannot raise the daily spending cap.'
+      'reports:setup': 'Turn problem reports from anyone on or off for matching topics, paid from your subetha balance: which keys can read them, how long they are kept and their limits, with your gate approval each time (resources: topic names or patterns such as "@me/app-reports"). Creates the topic when there is none. A device cannot raise the daily spending cap.',
+      'workspaces:setup': "Create a workspace on a matching @handle, including claiming the handle when requested, or make an unfunded invite for a member or guest. Your approval is required for each workspace and each invite.",
+      'workspaces:channels:write': "Create channels in matching @handle workspaces where this credential can act as a member."
     }),
     summary_url: 'https://subetha.us/v1/dba/summary',
     // The linking callback in production and staging, and Clerk's callback for DBA as a custom

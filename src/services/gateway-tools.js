@@ -1275,6 +1275,35 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "third_party_content": []
  },
  {
+  "name": "subetha_chat_workspace_quote",
+  "site": "subetha.us",
+  "tool": "chat_workspace_quote",
+  "title": "Check an additional workspace handle",
+  "description": "Check whether an additional workspace handle is available and see its claim price. The normal read fee applies. Use this before asking the owner to claim a new handle.",
+  "inputSchema": {
+   "type": "object",
+   "required": [
+    "workspace"
+   ],
+   "properties": {
+    "workspace": {
+     "type": "string",
+     "description": "Workspace handle, e.g. acme"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "subetha:workspaces:setup"
+  ],
+  "third_party_content": []
+ },
+ {
   "name": "subetha_chat_list_channels",
   "site": "subetha.us",
   "tool": "chat_list_channels",

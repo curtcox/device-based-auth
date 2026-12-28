@@ -13,7 +13,8 @@ const WRITE_TOOLS = Object.freeze({
     offered: ['publish', 'chat_join', 'chat_link', 'chat_unlink', 'chat_bridge_pair', 'chat_profile', 'chat_post', 'chat_reply', 'chat_react', 'chat_follow', 'chat_remind', 'chat_run_command'],
     // Owner decision 2026-12-24 (^gateway-subetha-tools): topics, endpoints, subscriptions, tokens
     // and report settings are changed at SubEtha itself, or by a connection to its own server.
-    left_out: ['create_topic', 'create_endpoint', 'verify_endpoint', 'update_endpoint', 'delete_endpoint', 'create_subscription', 'update_subscription', 'delete_subscription', 'create_token', 'revoke_token', 'set_report_settings']
+    // Workspace setup also stays at SubEtha, using its request-bound approvals and membership checks.
+    left_out: ['chat_create_workspace', 'chat_create_invite', 'chat_create_channel', 'create_topic', 'create_endpoint', 'verify_endpoint', 'update_endpoint', 'delete_endpoint', 'create_subscription', 'update_subscription', 'delete_subscription', 'create_token', 'revoke_token', 'set_report_settings']
   }
 });
 
