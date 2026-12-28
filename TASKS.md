@@ -145,6 +145,7 @@ the detail.
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
   - [x] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests done:2026-12-25
   - [ ] Decide if revoking a device stops its security notices (a thief could silence yours) ^md-revoked-notices who:curt needs:decide
+    Owner 2026-12-28: yes, unless there is a better way. Built as: they stop at once, and every browser, the revoked one included, is told
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
@@ -204,6 +205,7 @@ the detail.
   - [x] Offer subetha:reports:setup (gated, never fail-open) in the subetha catalog ^subetha-reports-scope needs:js,tests who:claude done:2026-12-23
   - [x] Bring the gateway's copy of subetha's tools up to date ^gateway-subetha-tools needs:js,tests who:claude done:2026-12-24
   - [ ] Decide which of hashbin's nine new MCP tools the gateway offers, then sync its copy ^gateway-hashbin-tools who:curt needs:decide
+    Owner 2026-12-28: all nine. register_app has to wait (^gateway-register-app): hashbin refuses hashbin:apps:register from every DBA credential, by design
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [done/status_history.md](done/status_history.md#b18-interactive-documentation-for-the-four-sites).
@@ -287,8 +289,9 @@ the detail.
   - [x] Say before Approve that a site refuses this account ^ra-grantors needs:js,tests who:claude done:2026-12-24
   - [x] Remember a browser's accounts and how each signs in ^ra-remember needs:js,tests who:claude after:ra-pages done:2026-12-24
   - [x] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages done:2026-12-24
-  - [ ] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt
+  - [x] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt done:2026-12-28
     Clerk needs Pro for it ($25/mo, $20 yearly) and production is in single-session mode; devices need nothing from Clerk. Yours to decide: stay free (recommended) or pay. todo/right_account.md has the steps
+    Owner 2026-12-28: stay on the free plan. Several accounts in one browser stay a device feature
   - [x] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several done:2026-12-25
   - [x] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember done:2026-12-25
   - [x] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several done:2026-12-25
@@ -342,6 +345,8 @@ the detail.
 - [x] Choose how the browser SDK may grow: its bundle has 130 bytes left of 64 KiB ^sdk-room who:curt needs:decide done:2026-12-28
   It is minified already. Either raise the limit in scripts/check-file-sizes.mjs, or serve device-to-device (peer.js, message.js, server-net.js; about 8 KB) as a second file, which changes how sites load it
   Owner 2026-12-28: raise it. 80 KiB, still one file under one SRI hash
+- [ ] Let the gateway offer hashbin's register_app ^gateway-register-app who:curt needs:decide
+  hashbin takes it only from a grant whose owner named the app's origins (its app_origins caveat), which a DBA grant cannot carry yet. Proposal: the grant's resources name the origins; hashbin then reads them there and lifts its refusal (EXPLICIT_GRANT_SCOPES). Needs a change in hashbin.org too
 
 ## Several approvers and stronger proof of the person
 
