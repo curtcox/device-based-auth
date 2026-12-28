@@ -279,10 +279,11 @@ the detail.
 - [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
-  - [ ] Approve a CLI release: npm's lacks --account and --site ^ra-release needs:release who:curt
+  - [x] Approve a CLI release: npm's lacks --account and --site ^ra-release needs:release who:curt done:2026-12-28
     Now also publishes verify 0.3.1, which cli 0.3.0 pins (one run of publish-npm.yml)
     Also has ^ra-cli: publish after 2026-12-24's commits
     Published 2026-12-24 with the owner's go-ahead (workflow run 51719506348): verify 0.3.1 and cli 0.3.0 install cleanly and their signatures verify. Yours to tick
+    Owner said to tick it, 2026-12-28
   - [x] CLI: remember the profile's account; store no other's credential ^ra-cli needs:js,tests who:claude done:2026-12-24
   - [x] Server: refuse another account before opening or storing one ^ra-server needs:js,tests who:claude done:2026-12-24
   - [x] Pages: a wrong sign-in opens nothing ^ra-pages needs:js,tests who:claude after:ra-server done:2026-12-24
@@ -320,9 +321,10 @@ the detail.
 - [ ] Work on these tasks from Claude Code cloud sessions ^cloud-sessions
   Owner request 2026-12-25. What cloud machines have, checked that day: https://code.claude.com/docs/en/cloud-environments.md (Ubuntu 24.04, 4 CPUs, 16 GB)
   - [x] Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup who:claude needs:js,tests done:2026-12-25
-  - [ ] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup
+  - [x] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup done:2026-12-28
     At claude.ai/code: use the script of ^cloud-setup, and add Playwright's download host (cdn.playwright.dev) to the allowed domains, which the default list lacks. No production secrets: the tests need none
     Steps, ready to paste: [cloud-sessions.md](docs/ops/cloud-sessions.md). Push ^cloud-setup's commit first
+    Owner said to tick it, 2026-12-28: a cloud session runs in it with GitHub connected
   - [x] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide done:2026-12-27
     AGENTS.md says push to main; main has no protection and the cloud does not limit branches. Recommended: a branch and a pull request, except changes to TASKS.md alone, which do not deploy. A GitHub ruleset would enforce it, but for local pushes too
     Owner, 2026-12-27: "keep pushing to main"
@@ -349,6 +351,7 @@ the detail.
   Owner 2026-12-28: raise it. 80 KiB, still one file under one SRI hash
 - [ ] Let the gateway offer hashbin's register_app ^gateway-register-app who:curt needs:decide
   hashbin takes it only from a grant whose owner named the app's origins (its app_origins caveat), which a DBA grant cannot carry yet. Proposal: the grant's resources name the origins; hashbin then reads them there and lifts its refusal (EXPLICIT_GRANT_SCOPES). Needs a change in hashbin.org too
+  Owner 2026-12-28: make it work
 
 ## Several approvers and stronger proof of the person
 
