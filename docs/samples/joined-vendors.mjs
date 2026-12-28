@@ -203,13 +203,27 @@ export async function verifyJoinedVendors(context) {
   }
 }
 
+/** An agent registers apps only on the websites its owner named; asking again gives the same app. */
+async function checkRegisterApp({ ask, use, own, github }) {
+  const app = { app_name: 'Gateway check', redirect_uris: [`${own}/`] };
+  const { client_id } = await use('hashbin_register_app', app);
+  assert.match(client_id, /^app_/);
+  assert.equal((await use('hashbin_register_app', app)).client_id, client_id, 'A retry made a second app');
+  assert(JSON.stringify(await use('hashbin_list_apps')).includes(client_id), 'The new app is not listed');
+  await use('hashbin_register_app', { app_name: 'Gateway check, shared', redirect_uris: [`${github}/check/`] });
+  const elsewhere = await ask('hashbin_register_app', { app_name: 'Elsewhere', redirect_uris: ['https://elsewhere.example/'] });
+  assert(elsewhere.failed && elsewhere.data.error === 'app_origin_not_allowed', `register_app elsewhere: ${JSON.stringify(elsewhere.data)}`);
+}
+
 /**
  * Hashbin's account tools through the gateway, with an agent key that holds only their actions:
  * each reaches the real site, and what costs money is quoted before it is bought.
  */
 async function checkHashbinTools(context, call) {
-  const actions = ['content:write', 'content:extend', 'ratelimit:purchase', 'aliases:read', 'aliases:write', 'transactions:read', 'availability:read', 'suppliers:read', 'apps:read'].map(scope => `hashbin:${scope}`);
-  const agent = await call('dba', '/api/v1/agent-keys', { method: 'POST', body: { name: 'Hashbin tools', actions } });
+  const actions = ['content:write', 'content:extend', 'ratelimit:purchase', 'aliases:read', 'aliases:write', 'transactions:read', 'availability:read', 'suppliers:read', 'apps:read', 'apps:register'].map(scope => `hashbin:${scope}`);
+  // The websites its apps may use: one of the owner's own, and a github.io one the owner accepts as shared.
+  const own = `https://app-${crypto.randomUUID().slice(0, 8)}.example`; const github = 'https://sample-org.github.io';
+  const agent = await call('dba', '/api/v1/agent-keys', { method: 'POST', body: { name: 'Hashbin tools', actions, app_websites: [own, github], app_websites_shared: true } });
   const ask = async (name, args = {}) => {
     const { result, error } = await call('dba', '/mcp/all', { method: 'POST', auth: `Bearer ${agent.key}`, headers: { Accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } } });
     assert(!error, `${name}: ${JSON.stringify(error)}`);
@@ -230,10 +244,11 @@ async function checkHashbinTools(context, call) {
     await use('hashbin_set_alias', { name, cid });
     assert(JSON.stringify(await use('hashbin_get_alias', { name })).includes(cid), 'The alias does not point at the content');
     for (const tool of ['hashbin_balance_history', 'hashbin_list_availability', 'hashbin_list_suppliers', 'hashbin_list_apps']) await use(tool);
+    await checkRegisterApp({ ask, use, own, github });
     // The owner has no global alias: Hashbin itself says so, past every permission check.
     const { failed, data } = await ask('hashbin_set_global_alias', { name, cid });
     assert(failed && !/scope|permission/i.test(JSON.stringify(data)), `set_global_alias: ${JSON.stringify(data)}`);
-    console.log("ok Hashbin's account tools through the gateway: quoted, extended, bought an allowance, set and read an alias, listed the rest");
+    console.log("ok Hashbin's account tools through the gateway: quoted, extended, bought an allowance, set and read an alias, registered apps only on the named websites, listed the rest");
   } finally { await call('dba', `/api/v1/credentials/${agent.cid}`, { method: 'DELETE' }); }
 }
 

@@ -7,6 +7,7 @@
 import { api } from './api.js';
 import { h, $, usd, date, copyButton, badge, notice, table, field } from './html.js';
 import { state, enc, flash, errorBox, confirmButton, busy, render, refreshStrip, flashError, reveal } from './dashboard.js';
+import { appWebsitesField, registersApps } from './app-websites.js';
 import { labeled, checkLabel, withHelp, hint, describe } from './help.js';
 
 /** Sites an agent key can reach: the first-party sites behind the gateway. */
@@ -17,6 +18,7 @@ export async function agentKeysSection() {
   const [data, ...sites] = await Promise.all([api('/api/v1/agent-keys'), ...SITES.map(name => api(`/api/v1/audiences/${enc(name)}`, { auth: false }))]);
   const created = h('div', { id: 'new-agent-key' });
   const actionsHelp = h('p', { class: 'hint' }, 'Tick each action the agent may take at that site, and nothing more: the key can do all of them for your account.');
+  const websites = appWebsitesField('The agent', { needed: true });
   const form = h('form', { class: 'stack', id: 'agent-key-form' },
     labeled('Agent key name', h('input', { name: 'name', value: 'Hosted agent', maxlength: 80, required: true }),
       'A label for the agent that uses it. It names the key here, under Credentials and in your security notices.'),
@@ -24,6 +26,7 @@ export async function agentKeysSection() {
     sites.map(site => h('fieldset', {}, h('legend', {}, site.name),
       (site.catalog || []).filter(e => !e.action.endsWith(':session')).map(e =>
         checkLabel(describe(h('input', { type: 'checkbox', name: 'action', value: e.action, checked: e.service === true }), actionsHelp), h('code', {}, e.action), e.description || `An action at ${site.name}.`)))),
+    websites.el,
     labeled('Valid for (days)', h('input', { name: 'days', type: 'number', min: 1, max: 90, step: 1, value: 30, required: true }),
       'How long the key works, 1 to 90 days. Renew it before then to keep the agent running.'),
     labeled('Monthly spending cap (USD, empty for none)', h('input', { name: 'cap', type: 'number', min: 0.000001, max: 1000, step: 'any', placeholder: 'e.g. 5' }),
@@ -31,13 +34,17 @@ export async function agentKeysSection() {
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, `Create agent key for ${usd(state.config.prices.issue)}`),
       `Charges ${usd(state.config.prices.issue)} and shows the key once; only a digest is kept. It needs a recent sign-in and is announced in your security notices.`),
     h('span', { class: 'muted small' }, `Each renewal costs ${usd(state.config.prices.renew)}; each gateway call is paid from your balance.`)));
+  const chosen = () => [...form.querySelectorAll('input[name="action"]:checked')].map(i => i.value);
+  const showWebsites = () => { websites.el.hidden = !chosen().some(registersApps); };
+  form.addEventListener('change', showWebsites); showWebsites();
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
-      const actions = [...form.querySelectorAll('input[name="action"]:checked')].map(i => i.value);
+      const actions = chosen();
       if (!actions.length) { reveal(created, notice('error', 'Choose at least one action.')); return; }
       try {
-        const key = await api('/api/v1/agent-keys', { method: 'POST', body: { name: field(form, 'name'), actions, days: Number(field(form, 'days')), ...(field(form, 'cap') ? { monthly_cap_microdollars: Math.round(Number(field(form, 'cap')) * 1_000_000) } : {}) } });
+        const named = actions.some(registersApps) ? websites.read() : {};
+        const key = await api('/api/v1/agent-keys', { method: 'POST', body: { name: field(form, 'name'), actions, ...named, days: Number(field(form, 'days')), ...(field(form, 'cap') ? { monthly_cap_microdollars: Math.round(Number(field(form, 'cap')) * 1_000_000) } : {}) } });
         await render();
         refreshStrip();
         reveal($('#new-agent-key'), notice('warn', h('p', {}, h('strong', {}, 'Copy this agent key now. '), 'It is shown once and only its digest is stored.'),
@@ -49,7 +56,7 @@ export async function agentKeysSection() {
   const rowHelp = hint(h('strong', {}, 'Renew'), `: extends the key to 30 days from now for ${usd(state.config.prices.renew)}; the key itself does not change, so the agent needs no update. `,
     h('strong', {}, 'Revoke'), ': the gateway refuses the key at once, and site tokens it exchanged stop within minutes. Free, and it cannot be undone: give the agent a new key.');
   const rows = data.items.map(k => [
-    h('strong', {}, k.name), h('span', { class: 'mono small' }, k.actions.join(' ')), k.cap_microdollars === null ? [usd(k.spent_this_month_microdollars), h('span', { class: 'muted small' }, ' (no cap)')] : `${usd(k.spent_this_month_microdollars)} of ${usd(k.cap_microdollars)}`, date(k.expires_at, true),
+    h('strong', {}, k.name), [h('span', { class: 'mono small' }, k.actions.join(' ')), k.app_websites ? h('span', { class: 'muted small' }, ` (apps on ${k.app_websites.join(', ')})`) : null], k.cap_microdollars === null ? [usd(k.spent_this_month_microdollars), h('span', { class: 'muted small' }, ' (no cap)')] : `${usd(k.spent_this_month_microdollars)} of ${usd(k.cap_microdollars)}`, date(k.expires_at, true),
     k.revoked_at ? badge('revoked') : !k.live ? badge('expired') : h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'secondary small', onclick: event => busy(event.currentTarget.parentElement, async () => {
         try {

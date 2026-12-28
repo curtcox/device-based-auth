@@ -26,8 +26,8 @@ beforeEach(async () => {
   for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
 });
 
-async function connect(scope, owner = 'alice') {
-  const approved = await call(env, 'POST', '/oauth/authorize', { auth: owner, body: { client_id: CLIENT, redirect_uri: CALLBACK, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: GATEWAY, approve: true, ...(scope ? { scope } : {}) } });
+async function connect(scope, owner = 'alice', chosen = {}) {
+  const approved = await call(env, 'POST', '/oauth/authorize', { auth: owner, body: { client_id: CLIENT, redirect_uri: CALLBACK, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: GATEWAY, approve: true, ...(scope ? { scope } : {}), ...chosen } });
   expect(approved.status, JSON.stringify(approved.body)).toBe(200);
   const code = new URL(approved.body.redirect).searchParams.get('code');
   const tokens = await requestToken(env, { grant_type: 'authorization_code', code, client_id: CLIENT, redirect_uri: CALLBACK, code_verifier: verifier, resource: GATEWAY });
@@ -112,6 +112,13 @@ describe('gateway connector (VX8)', () => {
     expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before);
     const widened = await connect('cronly:read cronly:run');
     expect((await callTool(widened.access_token, 'cronly_run_job', { job: 'j1' })).isError).toBe(false);
+  });
+
+  it('connects without registering apps when no website is named, and without a site left with nothing', async () => {
+    expect((await connect('cronly:read hashbin:apps:register')).scope).toBe('cronly:read');
+    const named = await connect('cronly:read hashbin:apps:register', 'alice', { app_websites: ['https://you.example'] });
+    expect(named.scope.split(' ').sort()).toEqual(['cronly:read', 'hashbin:apps:register']);
+    expect((await callTool(named.access_token, 'hashbin_register_app', { app_name: 'Todo', redirect_uris: ['https://you.example/'] })).isError).toBe(false);
   });
 
   it('joined_balances asks each granted balance tool, charges one gateway call each and says why others were not asked', async () => {
@@ -217,11 +224,10 @@ describe('which site tools the gateway offers', () => {
     expect(offered.filter(name => /^subetha_(create|update|delete|verify|revoke|set)_/.test(name))).toEqual([]);
   });
 
-  it('offers every Hashbin tool but the one Hashbin refuses from a DBA credential', () => {
+  it('offers every Hashbin tool', () => {
     const catalog = JSON.parse(readFileSync('spec/tools/hashbin.org.json', 'utf8'));
     const offered = GATEWAY_SITE_TOOLS.filter(t => t.site === 'hashbin.org').map(t => t.tool);
-    expect(catalog.tools.map(t => t.name).filter(name => !offered.includes(name))).toEqual(['register_app']);
-    expect(offered).toEqual(expect.arrayContaining(['extend_content', 'buy_download_allowance', 'set_global_alias', 'list_apps', 'list_availability']));
+    expect(catalog.tools.map(t => t.name).filter(name => !offered.includes(name))).toEqual([]);
   });
 
   it('stops at a tool that changes something until someone decides on it', () => {
@@ -237,6 +243,25 @@ describe('which site tools the gateway offers', () => {
 
 describe('agent keys (VX9)', () => {
   const create = (body, auth = 'alice') => call(env, 'POST', '/api/v1/agent-keys', { auth, body });
+
+  it('registers apps only on the websites named with the key', async () => {
+    const actions = ['hashbin:apps:read', 'hashbin:apps:register'];
+    for (const body of [{}, { app_websites: [] }]) expect((await create({ name: 'x', actions, ...body })).body.code).toBe('app_websites_required');
+    for (const bad of ['https://you.example/', 'https://you.example/app', 'http://you.example', 'https://*', '*', 'shared:https://you.example']) {
+      expect((await create({ name: 'x', actions, app_websites: [bad] })).body.code, bad).toBe('invalid_app_websites');
+    }
+    expect((await create({ name: 'x', actions: ['hashbin:apps:read'], app_websites: ['https://you.example'] })).body.code).toBe('invalid_app_websites');
+    expect((await create({ name: 'x', actions, app_websites: Array.from({ length: 21 }, (_, i) => `https://a${i}.example`) })).body.code).toBe('invalid_app_websites');
+    const key = (await create({ name: 'Registrar', actions, app_websites: ['https://you.example', 'https://you.example'] })).body;
+    expect(key).toMatchObject({ actions, app_websites: ['https://you.example'], app_websites_shared: false });
+    await callTool(key.key, 'hashbin_register_app', { app_name: 'Todo', redirect_uris: ['https://you.example/'] });
+    // Hashbin reads the websites from the grant itself.
+    expect(decodeJws(siteCalls[0].auth.slice(7)).payload.grants).toEqual([{ actions: ['hashbin:apps:read'] }, { actions: ['hashbin:apps:register'], resources: ['https://you.example'] }]);
+    expect((await callTool(key.key, 'explain_setup')).structuredContent).toMatchObject({ app_websites: ['https://you.example'], app_websites_shared: false });
+    const shared = (await create({ name: 'Shared', actions: ['hashbin:apps:register'], app_websites: ['https://you.github.io'], app_websites_shared: true })).body;
+    await callTool(shared.key, 'hashbin_register_app', { app_name: 'Todo', redirect_uris: ['https://you.github.io/'] });
+    expect(decodeJws(siteCalls[1].auth.slice(7)).payload.grants).toEqual([{ actions: ['hashbin:apps:register'], resources: ['https://you.github.io', 'shared:https://you.github.io'] }]);
+  });
 
   it('a key bound to chosen actions works at the gateway until revoked', async () => {
     const created = await create({ name: 'CI agent', actions: ['cronly:read', 'cronly:run'] });

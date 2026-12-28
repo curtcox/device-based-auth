@@ -13,6 +13,17 @@ describe('agent-key options', () => {
     expect(() => agentKeyBody({ name: 'x', actions: ['write everything'] })).toThrow(/not a site action/);
   });
 
+  it('names the websites with hashbin:apps:register, and only with it', () => {
+    const actions = ['hashbin:apps:register'];
+    expect(agentKeyBody({ name: 'x', actions, websites: ['https://you.example/', 'https://you.github.io,https://you.example'], sharedWebsites: true }))
+      .toEqual({ name: 'x', actions, app_websites: ['https://you.example', 'https://you.github.io'], app_websites_shared: true });
+    expect(agentKeyBody({ name: 'x', actions, websites: ['https://you.example'] })).toMatchObject({ app_websites_shared: false });
+    expect(() => agentKeyBody({ name: 'x', actions })).toThrow(/go together/);
+    expect(() => agentKeyBody({ name: 'x', actions: ['hashbin:apps:read'], websites: ['https://you.example'] })).toThrow(/go together/);
+    expect(() => agentKeyBody({ name: 'x', actions: ['hashbin:apps:read'], sharedWebsites: true })).toThrow(/goes with --website/);
+    for (const bad of ['http://you.example', 'https://you.example/app', 'you.example']) expect(() => agentKeyBody({ name: 'x', actions, websites: [bad] }), bad).toThrow(/https:\/\/you\.example/);
+  });
+
   it('reads --days and --cap (dollars, or none for no cap)', () => {
     expect(daysOption(undefined)).toBeUndefined();
     expect(daysOption('30')).toBe(30);
@@ -45,6 +56,7 @@ describe('agent-key list', () => {
     expect(lines[0]).toBe('crd_aaaaaaaa  live     ci[31m bot  hashbin.org  until 2026-12-04  $1.25 of $5.00 this month');
     expect(lines[1]).toMatch(/expired .* cronly\.org, subetha\.us .* \$0\.00 this month$/);
     expect(lines[2]).toMatch(/revoked .* \$0\.000017 this month$/);
+    expect(formatAgentKeys([{ cid: 'crd_dddddddd', name: 'apps', sites: ['hashbin.org'], expires_at: now / 1000 + 86400, app_websites: ['https://you.example'] }], now)[0]).toMatch(/apps on https:\/\/you\.example$/);
     expect(formatAgentKeys([])[0]).toMatch(/No agent keys/);
   });
 });

@@ -11,10 +11,13 @@ import { labeled, checkLabel, withHelp, describe } from './help.js';
 import { reportable } from './report-offer.js';
 import { noteAppRequest } from './consent-report.js';
 import { sitePicker } from './authorize-audiences.js';
+import { appWebsitesField, registersApps } from './app-websites.js';
 import { SCOPE_TEXT, root, request, refusedBecause, follow, decider, confirmFirst, choice } from './authorize-decide.js';
 
 /** Monthly limits (site → dollars) an earlier consent gave this client; null until the server has said. */
 let currentLimits = null;
+/** The websites an earlier consent let its new apps use, as the server named them. */
+let currentWebsites = {};
 
 /**
  * A connector the owner already allowed (perhaps on another site's screen, task B17 VX6): the
@@ -24,7 +27,7 @@ async function alreadyAllowed() {
   // The limits this client already has, so a wider request starts from them.
   try {
     const result = await api('/oauth/authorize', { method: 'POST', body: { ...request, approve: true, only_if_granted: true } });
-    if (!result.redirect || result.denied) { currentLimits = result.budgets ?? {}; return false; }
+    if (!result.redirect || result.denied) { currentLimits = result.budgets ?? {}; currentWebsites = result; return false; }
     replace(root, notice('info', 'You allowed this before; returning to the app…'));
     follow(result.redirect);
     return true;
@@ -126,6 +129,14 @@ function namedSites(site, scopes) {
   return site.gateway ? site.sites.filter(s => scopes.some(a => a.startsWith(`${s.namespace}:`))).map(s => s.site) : [site.site];
 }
 
+/** The websites it may register apps for, when it asks to register any; nothing to show or send otherwise. */
+function websitesPart(client, site, scopes) {
+  const asks = site && scopes.some(s => registersApps(site.gateway ? s : `${site.namespace}:${s}`));
+  if (!asks) return { el: null, read: () => ({}) };
+  const field = appWebsitesField(client.client_name, { now: currentWebsites });
+  return { read: field.read, el: [h('h3', {}, 'Where it may register apps'), field.el] };
+}
+
 /** Where the app will act, in words. */
 function connectTarget(site) {
   if (site?.gateway) return `your ${site.site} accounts through devicebasedauth.org’s gateway (one connector for all of them)`;
@@ -179,12 +190,13 @@ export async function appConsent(signIn) {
   const others = otherSites(site);
   const limits = namedSites(site, scopes).map(limitField);
   const sites = await sitePicker(client, scopes);
+  const websites = websitesPart(client, site, scopes);
   const out = h('div', {});
   const cost = costNote(client, site);
   const decide = decider(out, () => {
     const ticked = others.filter(o => o.box.checked);
     const chosen = [...limits, ...ticked.map(o => o.limit)];
-    return { ...sites.read(), ...(others.length ? { also: ticked.map(o => o.site) } : {}), ...(chosen.length ? { budgets: Object.fromEntries(chosen.map(l => [l.site, l.read()])) } : {}) };
+    return { ...sites.read(), ...websites.read(), ...(others.length ? { also: ticked.map(o => o.site) } : {}), ...(chosen.length ? { budgets: Object.fromEntries(chosen.map(l => [l.site, l.read()])) } : {}) };
   });
   const ready = h('div', { id: 'readiness-box', 'aria-live': 'polite' });
   replace(root, ready,
@@ -196,6 +208,7 @@ export async function appConsent(signIn) {
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),
       unknown.length ? reportable(notice('error', `This request names permissions that do not exist, so it will be refused. If you go on, ${client.client_name} is told why.`)) : null,
       sites.el,
+      websites.el,
       h('p', { class: 'small', id: 'data-destination' }, `What it reads there goes to ${client.client_name}.`),
       limits.length ? [h('h3', {}, 'It may spend'), h('div', { id: 'connector-limits', class: 'stack' }, limits.map(l => l.el))] : null,
       othersSection(client, others),

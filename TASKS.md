@@ -349,9 +349,10 @@ the detail.
 - [x] Choose how the browser SDK may grow: its bundle has 130 bytes left of 64 KiB ^sdk-room who:curt needs:decide done:2026-12-28
   It is minified already. Either raise the limit in scripts/check-file-sizes.mjs, or serve device-to-device (peer.js, message.js, server-net.js; about 8 KB) as a second file, which changes how sites load it
   Owner 2026-12-28: raise it. 80 KiB, still one file under one SRI hash
-- [ ] Let the gateway offer hashbin's register_app ^gateway-register-app who:curt needs:decide
+- [x] Let the gateway offer hashbin's register_app ^gateway-register-app who:curt,claude needs:decide done:2026-12-28
   hashbin takes it only from a grant whose owner named the app's origins (its app_origins caveat), which a DBA grant cannot carry yet. Proposal: the grant's resources name the origins; hashbin then reads them there and lifts its refusal (EXPLICIT_GRANT_SCOPES). Needs a change in hashbin.org too
   Owner 2026-12-28: make it work
+  Owner asked for it 2026-12-28 (hence --force). A grant of hashbin:apps:register names its websites as resources (src/services/app-websites.js; hashbin e888893 src/auth/dba-app-origins.js); asked for on the consent page, the agent key form and by dba agent-key --website; the joined vendors check registers an app, retries it, and is refused elsewhere
 
 ## Several approvers and stronger proof of the person
 

@@ -248,6 +248,50 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "third_party_content": []
  },
  {
+  "name": "hashbin_register_app",
+  "site": "hashbin.org",
+  "tool": "register_app",
+  "title": "Register an app",
+  "description": "Register a new app (OAuth client) and get its app_id, the public client ID that goes in the app's config so it can save to Hashbin. Every redirect URI must be on an origin the account owner allowed for this access. Asking again with the same name and redirect URIs returns the same app (existing: true). Cannot change or delete apps. Requires apps:register.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "app_name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The name users see when the app asks for access"
+    },
+    "redirect_uris": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "items": {
+      "type": "string",
+      "pattern": "^https://[^#]+$",
+      "maxLength": 2048
+     },
+     "description": "Where HashBin sends users back after they approve, such as https://you.github.io/todo/"
+    }
+   },
+   "required": [
+    "app_name",
+    "redirect_uris"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:apps:register"
+  ],
+  "third_party_content": []
+ },
+ {
   "name": "hashbin_balance_history",
   "site": "hashbin.org",
   "tool": "balance_history",

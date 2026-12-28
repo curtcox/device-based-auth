@@ -31,13 +31,26 @@ export function capOption(value) {
   return micro;
 }
 
+const REGISTER_APPS = 'hashbin:apps:register';
+
+/** One --website: https and a host, without the final slash people paste. */
+function websiteOption(text) {
+  let url;
+  try { url = new URL(text); } catch { throw new UsageError(`"${cleanText(text)}" is not a web address such as https://you.example`); }
+  if (url.protocol !== 'https:' || url.origin !== text.replace(/\/$/, '')) throw new UsageError(`--website takes https and the host only, e.g. https://you.example (not "${cleanText(text)}")`);
+  return url.origin;
+}
+
 /** The body of POST /api/v1/agent-keys from the command's options. */
-export function agentKeyBody({ name, actions = [], days, cap }) {
+export function agentKeyBody({ name, actions = [], days, cap, websites = [], sharedWebsites = false }) {
   if (!name || !String(name).trim()) throw new UsageError('--name is required (shown on the dashboard and in alerts)');
   const list = actions.flatMap(a => String(a).split(/[\s,]+/)).filter(Boolean);
   if (!list.length) throw new UsageError('Give at least one --action, e.g. --action hashbin:content:write');
   for (const a of list) if (!/^[a-z0-9-]+:[a-z0-9_:.*-]+$/i.test(a)) throw new UsageError(`"${a}" is not a site action (e.g. hashbin:content:write)`);
-  return { name: String(name).trim(), actions: [...new Set(list)], ...(days !== undefined ? { days } : {}), ...(cap !== undefined ? { monthly_cap_microdollars: cap } : {}) };
+  const named = websites.flatMap(w => String(w).split(/[\s,]+/)).filter(Boolean).map(websiteOption);
+  if (list.includes(REGISTER_APPS) !== named.length > 0) throw new UsageError(`${REGISTER_APPS} and --website go together: name each website its apps may use, e.g. --website https://you.example`);
+  if (sharedWebsites && !named.length) throw new UsageError('--shared-websites goes with --website');
+  return { name: String(name).trim(), actions: [...new Set(list)], ...(named.length ? { app_websites: [...new Set(named)], app_websites_shared: sharedWebsites } : {}), ...(days !== undefined ? { days } : {}), ...(cap !== undefined ? { monthly_cap_microdollars: cap } : {}) };
 }
 
 /** Checks an agent key id given on the command line. */
@@ -55,7 +68,7 @@ export function formatAgentKeys(items, now = Date.now()) {
   return items.map(k => {
     const state = k.revoked_at ? 'revoked' : k.expires_at * 1000 <= now ? 'expired' : 'live';
     const spend = `${usd(k.spent_this_month_microdollars ?? 0)}${k.cap_microdollars == null ? '' : ` of ${usd(k.cap_microdollars)}`} this month`;
-    return `${cleanText(k.cid)}  ${state.padEnd(7)}  ${cleanText(k.name)}  ${(k.sites || []).map(cleanText).join(', ')}  until ${day(k.expires_at)}  ${spend}`;
+    return `${cleanText(k.cid)}  ${state.padEnd(7)}  ${cleanText(k.name)}  ${(k.sites || []).map(cleanText).join(', ')}  until ${day(k.expires_at)}  ${spend}${k.app_websites ? `  apps on ${k.app_websites.map(cleanText).join(', ')}` : ''}`;
   });
 }
 

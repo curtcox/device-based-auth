@@ -89,7 +89,8 @@ export const FIRST_PARTY = Object.freeze([
       'downloads:spend': 'Pay for downloads from your hashbin balance, within your caps.',
       'suppliers:read': 'List your alternate suppliers.',
       'suppliers:write': 'Register, change and remove alternate suppliers.',
-      'apps:read': 'List the apps (OAuth clients) you registered.'
+      'apps:read': 'List the apps (OAuth clients) you registered.',
+      'apps:register': 'Register new apps (OAuth clients) that send people back only to the websites named with it (resources: exact origins such as "https://you.example"). It cannot change or delete an app.'
     }),
     summary_url: 'https://hashbin.org/api/dba/summary',
     redirect_uris: ['https://hashbin.org/auth/dba/callback', 'https://hashbin.org/oauth/dba/callback']
