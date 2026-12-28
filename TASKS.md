@@ -29,10 +29,11 @@ the detail.
 - @cronly cronly.org, in ../cronly
 - @hashbin hashbin.org, in ../hashbin.org
 - @subetha subetha.us, in ../subetha
+- @notjustme notjustme.us, in ../not-just-me
 
 ## Launch blockers
 
-- [/] Production: Cloudflare, R2 + `status.` domain, Clerk, tally, secrets, deploys ^L9 needs:ops who:curt #external
+- [ ] Production: Cloudflare, R2 + `status.` domain, Clerk, tally, secrets, deploys ^L9 needs:ops who:curt #external
   Live and deploying; `scripts/verify-production` passes.
   Money moved to tally on 2026-12-09 (tally Phase 2, T13, T14): DBA's Stripe Checkout and webhook are gone, and tally service registered, `DBA_TALLY_KEY` stored, opening credit and matching allowance restored 2026-12-12.
   Explicit account reads refresh tally outside transactions so the dashboard sees new allocations.
@@ -47,46 +48,50 @@ the detail.
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
   - [ ] Finalize `frontend/privacy.html` and take down its DRAFT notice ^privacy-final needs:legal who:curt
-- [/] Security review of issuance, revocation, verification ^L12 needs:review who:curt
+- [ ] Security review of issuance, revocation, verification ^L12 needs:review who:curt start:2027-03-27
   Self-review and fixes in [review-log.md](docs/security/review-log.md).
   **Left**: independent review
   - [x] Online /authorize refuses a proof used before its account object restarted, from the decision log (no price or protocol change) ^authorize-replay who:claude needs:js done:2026-12-16
   Owner 2026-12-16 (asked in session): outside security reviews are deferred
+  Put off by the owner, as noted above. No date was named, so this returns for a look on 2027-03-27
 
 ## Soon after launch
 
-- [/] cronly accepts DBA devices and DBA sign-in ^S1 needs:ops who:curt
+- [ ] cronly accepts DBA devices and DBA sign-in ^S1 needs:ops who:curt start:2027-03-27
   Deployed with revocation webhooks and shared replay cache.
   **Left**: live link/sign-in/revoke check (deferred by the owner after Clerk refused their sign-in; don't switch accounts without permission).
   [Rollout](integrations/README.md)
-- [ ] Recalibrate prices from a month of measured costs ^S3 needs:decide who:curt
+  Put off by the owner, as noted above. No date was named, so this returns for a look on 2027-03-27
+- [ ] Recalibrate prices from a month of measured costs ^S3 needs:decide who:curt start:2027-02-01
   2026-12-18: the public books have 2 measured days in December and no earlier measured month. Wait for a full month of data.
-- [/] Mobile samples (iOS Secure Enclave, Android Keystore) ^S4 needs:ops who:curt
+  January 2027 is the first month that can be measured in full
+- [ ] Mobile samples (iOS Secure Enclave, Android Keystore) ^S4 needs:ops who:curt
   Run in CI on a JVM and a macOS simulator build.
   **Left**: run on a real iPhone and Android phone
 - [ ] Issuer signing keys in an external KMS/HSM ^S6 needs:ops who:curt #external
-- [/] Recent re-authentication for sensitive changes; issuance notices ^S8 needs:ops who:curt #external
+- [ ] Recent re-authentication for sensitive changes; issuance notices ^S8 needs:ops who:curt #external
   Web Push and SES email built.
   **Left**: SES domain, IAM key and variables (deployment.md §3a); live checks
-- [/] MCP server protected by OAuth ^S12 needs:ops who:curt
+- [ ] MCP server protected by OAuth ^S12 needs:ops who:curt
   **Left**: live check with a real MCP client
   2026-12-16: Claude Code calls production /mcp tools (whoami, docs_search, quote) with an API key; the OAuth consent, revoke and step-up steps (live-checks.md §1.1) are still unchecked
   2026-12-18: production MCP protected-resource discovery advertises the correct resource and authorization server; consent, revocation and step-up still need the live client.
-- [/] CLI keys in the OS secret store or TPM ^S13 needs:ops who:curt
+- [ ] CLI keys in the OS secret store or TPM ^S13 needs:ops who:curt
   macOS, Linux Secret Service, Windows DPAPI, TPM (attested on Linux).
   **Left**: checks on a Windows PC and a physical Linux TPM
-- [/] Embeddable frame for static apps ([spec](spec/frame.md)) ^S16 needs:ops who:curt
+- [ ] Embeddable frame for static apps ([spec](spec/frame.md)) ^S16 needs:ops who:curt
   Deployed releases: 1.2, 1.3 (B19 circle-policy read), 1.4 (durable gate requests, B20 FK1), 1.5 (both) and 1.6 (asks again after a revocation), each at `/frame/v<release>/`.
   **Left**: live check with a real embedder on cronly or subetha
 
 ## Decisions
 
-- [ ] Operating entity and dormant accounts ^D8 needs:legal,decide who:curt
+- [ ] Operating entity and dormant accounts ^D8 needs:legal,decide who:curt after:llc-formed
   Same LLC and Cloudflare account as hashbin and cronly; close zero-balance accounts with no live credentials after 12 months idle, after notice.
   Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
   - [x] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js done:2026-12-16
   - [x] Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
   Owner 2026-12-16 (asked in session): form the LLC first, then fill in the legal pages in its name
+  Left: fill in the legal pages in the LLC's name, and have the dormant-account closure reviewed
 - [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
 - [-] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
   - [-] Build transfers between one person's own site balances (joined_accounts.md §7) in DBA and tally, switched off until D19's legal review ^own-transfers who:claude needs:js
@@ -102,13 +107,14 @@ the detail.
   Operator tenant and app, publisher verification, Publisher Attestation, store and Marketplace (list-only) submissions, Azure Bot and subscription, certified connector, External MFA provider, Terms/Privacy.
 - [ ] Google registrations and terms ^D35 needs:ops,legal,decide who:curt #external
   Operator Cloud organization and projects, brand and sensitive-scope verification, RISC receiver, Marketplace/Chrome Web Store/Gemini listings, Wallet relying party, Android developer verification, Terms/Privacy under Google's Limited Use rules.
+- [ ] hashbin.org forms the LLC (its ^L21) ^llc-formed who:hashbin #external
 
 ## Backlog
 
-- [/] Device attestation in `device.attestation` ^B5 needs:ops who:curt
+- [ ] Device attestation in `device.attestation` ^B5 needs:ops who:curt
   required by grants (`require.attestation`, `verified_boot`, `app_ids`) and checked offline by all three verifiers: Android Key Attestation, Apple App Attest, TPM 2.0 (Microsoft AIK or EK credential activation).
   **Left**: live checks on a real Android phone, iPhone app, Windows PC and physical TPM; Play Integrity waits on D10
-- [/] Pending enrollment and confirmation windows; additional gates ^B7 needs:ops after:D13 who:curt
+- [ ] Pending enrollment and confirmation windows; additional gates ^B7 needs:ops after:D13 who:curt
   Pending enrollment/confirmation windows default to 15 minutes and support user preferences up to 96 hours (agent launch work explicitly requests 96 hours; owner request 2026-12-12), with saved CLI enrollment resumption and long decision receipt retention; browser SDK 1.6.1 forwards its selected timeout to the server for enrollment and confirmation; issued confirmation validity and automatic-allow deadlines retain their policies.
   Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.
   **Left**: live checks with a real Duo application, Okta org, phone TOTP app and Wallet mDL
@@ -119,8 +125,9 @@ the detail.
   - [x] Make a refused consent easy to report and to trace ^reports-consent who:claude needs:js,tests done:2026-12-26
     Put the offer beside the error. Add which known client asked, whether for DBA, a built-in or a registered site, and the scopes DBA itself defines; only count the others. Never codes, state, PKCE values, tokens, account ids, site names or addresses: plant each in a test. If SubEtha cannot be reached, say it was not sent and offer Copy and Save; the number in the saved file still finds it if it is sent later.
     Inside the error's notice, one at a time; the number stays there. Tests: authorize-report.test.js, problem-reports.spec.js. Shown once ^reports-on is done.
-- [ ] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external
+- [x] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external done:2026-12-27
   SubEtha's client is on its main and live, 2026-12-23.
+  Finished in subetha as ^diag-client on 2026-12-23 (tasklines audit --fix)
 - [ ] Add a device by pointing it at one you have ^pair-devices
   Owner request 2026-12-22: "I have two personal devices that are in the same room on the same network. I should be able to use that fact to make this process easier. If nothing else, I should be able to point their screens and cameras at each other." The new device joins the account of the signed-in one. Owner decision: scanning only starts it; the signed-in device names the new one and asks for the passkey, or a plain Approve when the account has none.
   - [x] Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
@@ -145,14 +152,14 @@ the detail.
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
   - [x] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests done:2026-12-25
   - [ ] Decide if revoking a device stops its security notices (a thief could silence yours) ^md-revoked-notices who:curt needs:decide
-- [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
+- [ ] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
   Owner 2026-12-16 (asked in session): O2 approved (TOTP re-verifies, never recovers) and O5 approved (sign-up costs the issue price only); O4 goes with ^dormant-close; O3 and O6 wait on legal
 - [/] Tally launch and joined accounts ^B11
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
   Full row: [done/status_history.md](done/status_history.md#b11-tally-launch-and-joined-accounts).
-  - [ ] J7 production setup: sibling `SITE_EVENT_KEYS`/`DBA_EVENTS_KEY` secrets, hashbin and subetha audience webhooks, one live event needs:secrets,ops who:curt #external
+  - [ ] J7 production setup: sibling `SITE_EVENT_KEYS`/`DBA_EVENTS_KEY` secrets, hashbin and subetha audience webhooks, one live event ^site-events-setup needs:secrets,ops who:curt #external
     2026-12-18: public JWKS now serves one ES256 site-event signing key each on HashBin, cronly and subetha. DBA_EVENTS_KEY is still absent from their GitHub production secret locations. Next: create events:issue keys as the DBA audience owner, deploy them, set the HashBin and subetha webhooks, and verify one consented delivery.
   - [-] J4 transfers between one person's balances after:D19
     the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
@@ -164,40 +171,40 @@ the detail.
   - [x] `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
   - [x] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates done:2026-12-14
   - [x] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external done:2026-12-18
-  - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
+  - [ ] D23 registration and partner enrolment, then live checks ^github-live-checks needs:ops who:curt #external after:D23
   2026-12-18: dba-actions run 50345212668 published ghcr.io/curtcox/dba-actions/dba:0.1.0 with package-write permission. The public package installed in a fresh dev container without credentials in run 50345447123; dba --help and DBA_KEY_STORE=file passed.
 - [/] Anthropic and Claude integration ^B13
   Anthropic and Claude ([plan](todo/anthropic_integration.md) §3, AN1–AN12), mostly built as B17 pieces (flags `anthropic_wif`, `anthropic_linked_billing`, `anthropic_signin`, `operator_payers`): connector OAuth and records, site connectors, gateway (with MCP tasks), MCP Apps (`balance-card`, `quote-card`, `approval-status`, `cronly-timeline`, `hashbin-preview`), plugin/skills/desktop extension, agent keys, links, Linked billing, Claude sign-in link, broker (incl.
   Message Batches `/api/v1/claude/batches`, Files API `/api/v1/claude/files*`) and site AI features, Managed Agents sessions and webhooks, `require.claude_org`, provenance.
   **Left**: live checks with Claude, D26 (OAuth app/Linked billing terms, listings)
   - [x] Move cronly prose features off the operator key onto the broker done:2026-12-14
-  - [ ] Live checks with Claude needs:ops who:curt after:D26
+  - [ ] Live checks with Claude ^claude-live-checks needs:ops who:curt after:D26
 - [/] OpenAI, ChatGPT and Codex integration ^B14
   OpenAI, ChatGPT and Codex ([plan](todo/openai_integration.md) §3, OA1–OA12), mostly built as B17 pieces (flags `openai_wif`, `openai_signin`, `chatgpt_mtls`, `operator_payers`): ChatGPT/Codex clients, `_meta["mcp/www_authenticate"]` and invoking/invoked strings, plugin, links, Sign in with ChatGPT link, Responses/Batches (`/api/v1/openai/batches`)/Audio Transcriptions (`/api/v1/openai/audio/transcriptions`)/Vector Stores (`/api/v1/openai/vector_stores*`)/Realtime/moderation and site features, ingest and API webhook registration (`/api/v1/openai/webhooks`), local `dba openai login\|status\|logout\|draft` in the CLI, `require.openai_org`/`chatgpt_workspace`, agent-traffic rules.
   **Left**: live checks (incl. an Agents API vault and a ChatGPT MCP Events subscription to subetha), D29; hashbin's AI host pins OpenAI models that retire **2027-01-14**
   - [x] Agents API; subetha MCP Events done:2026-12-14
-  - [ ] Live checks needs:ops who:curt after:D29
+  - [ ] Live checks with ChatGPT and Codex ^openai-live-checks needs:ops who:curt after:D29
 - [/] Microsoft 365, Teams, Copilot and Azure integration ^B15
   Microsoft 365, Teams, Copilot and Azure ([plan](todo/microsoft_integration.md) §3, MS1–MS14).
   **Built** behind `microsoft_operator_app`, `entra_workloads`, `entra_directory`, `entra_external_mfa`: keyless FIC operator app and proxy (incl.
   `admin_consent_url`, Copilot connector `external/connections/*` + Entra ACL builders), Azure links, daily Entra group sync and operator-app Graph group/user watch offboarding (`entra-watch-roster.js`), `require.entra` and sign-in, Graph routes and Event Grid, cronly/subetha actions, clients and M365 package, Power Platform, Office add-in (`packages/office-addin/`) and SPFx web parts (`packages/spfx/`), workload trust, Entra External MFA (`/entra-mfa`, RS256 + `x5c`), `winget` manifests (`packaging/winget/`) & Windows ODR (`dba mcp --windows-manifest`), Foundry, import.
   **Left**: D32, live checks, Teams app and bot (MS6), listings (MS7)
-  - [ ] Teams app and bot (MS6) after:D32
+  - [ ] Teams app and bot (MS6) ^teams-app after:D32
     Bot spike (2026-12-14): a single-tenant bot reaches other tenants only once the app is published in the Teams Store (Microsoft Q&A answers; a sideloaded zip gets no messages from other tenants), so the bot waits on D32. The tabs need the dashboard framed in Teams (a frame-ancestors decision); hashbin living workbooks are done (hashbin 7c8459e, Excel worksheets as CSV for living documents).
     Owner 2026-12-14: build the Teams app and its tabs together with the Store listing (D32); keep pages unframeable until then
-  - [ ] Listings (MS7) and live checks needs:ops who:curt #external after:D32
+  - [ ] Microsoft listings (MS7) and live checks ^microsoft-listings needs:ops who:curt #external after:D32
 - [/] Google Workspace, Gemini, Cloud, Android and Chrome integration ^B16
   Google Workspace, Gemini, Cloud, Android and Chrome ([plan](todo/google_integration.md) §3, GO1–GO15).
   **Built** behind `google_operator_client`, `google_dpop_refresh`, `google_digital_credentials`, `google_workspace_addon`, `google_pubsub_sources`, `google_directory`, `google_apps_script_workloads`: operator client and proxy (with DPoP-bound refresh tokens), WIF and delegated links (incl.
   `fcm`), sign-in, RISC and Directory sync, routes and watches, site actions, plugin, HTTP-runtime Workspace add-on/link previews/Studio steps and Chat app slash commands (`/workspace-addon/*`), Apps Script, trust policies, import, Vertex, DBSC helpers in `@devicebasedauth/verify`, `digital_credential` gate (ISO 18013-5 mdoc / OpenID4VP), Manifest V3 Chrome extension (`packages/chrome-extension/`).
   **Left**: D35, live checks. Done 2026-12-15: keyless FCM, Chat `app` mode (outbound and the owner's own inbound messages); sibling DBSC dropped by the owner (sibling sign-ins are bearer tokens)
   - [x] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude done:2026-12-15
-  - [ ] Live checks needs:ops who:curt after:D35
+  - [ ] Live checks with Google ^google-live-checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.
   Full row: [done/status_history.md](done/status_history.md#b17-vendor-integrations-shared-pieces).
   - [x] subetha `app` mode done:2026-12-15
-  - [ ] Registrations D23/D26/D29/D32/D35 and live checks needs:ops who:curt #external
+  - [ ] Registrations D23/D26/D29/D32/D35 and live checks ^vendor-registrations needs:ops who:curt #external
   - [x] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external done:2026-12-18
     - [x] Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
@@ -221,7 +228,7 @@ the detail.
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built and on in production** (2026-12-17; flag `circles` turns it off): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
   **Left**: HashBin production activation (owner: hashbin `DBA_API_KEY`, then `CIRCLE_ACTIVATION`), live vendor checks of the secret links
-  - [ ] Deploy, then HashBin account-wide enforcement in production needs:secrets who:curt
+  - [ ] Deploy, then HashBin account-wide enforcement in production ^circle-enforcement-live needs:secrets who:curt
     hashbin 42d7465: CIRCLE_ACTIVATION gates account circle activation; full note in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Joined acceptance and provider links done:2026-12-13
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
@@ -230,16 +237,18 @@ the detail.
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
   - [x] Turn on circles in production? (circleGatesAvailable is local-only; HashBin needs it) ^circles-production who:curt needs:decide done:2026-12-17
   - [x] Serve circle gates and service circles in production, replacing the local-only circleGatesAvailable check, so HashBin activation works ^circles-production-fix who:claude needs:js,tests after:circles-production done:2026-12-17
-- [/] Fragment Kit Slice C ^B20 needs:ops
+- [ ] Fragment Kit Slice C ^B20 needs:ops after:notjustme-spend
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK1, FK2, FK3 and FK5 built and deployed; FK4 is blocked on joined spend reporting for notjustme.us
   Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
   FK3 built 2026-12-13 (local): webhook entries wait up to 7 days (ver 2), authorize request.body_sha256 binds gate requests and reaches webhooks as http
   2026-12-13: FK1, FK2 (B19 + frame 1.5), FK3 and FK5 are on main and deployed (frame v1.4/v1.5 served in production); only FK4 is left, blocked on the owner's manifest decision
   Owner 2026-12-13 (FK4): notjustme.us joins and reports per-credential spend (credential_spend_version 1); then manifests may name it. Work starts on notjustme.us's side
   2026-12-15: FK4 cannot start on notjustme.us yet: its DBA audience (notjustme.us ^F5) and its balance and pricing (^PL1) are owner tasks there, and joined spend reporting needs a site that charges
+  Left: FK4, manifests that name notjustme.us
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire start:2027-12-09
-- [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide
+- [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide start:2027-03-27
   Owner 2026-12-18 in session: wait for notjustme.us to ask
+  Waits until notjustme.us asks. No date was named, so this returns for a look on 2027-03-27
 - [ ] Owner requests, December 2026 ^owner-requests
   [todo/owner_requests.md](todo/owner_requests.md)
   - [x] Hand a new key's secret straight to a command ^key-to-command needs:js,tests who:claude done:2026-12-23
@@ -342,6 +351,9 @@ the detail.
     Selected partners only: same page, Link ChatGPT.
 - [ ] Choose how the browser SDK may grow: its bundle has 130 bytes left of 64 KiB ^sdk-room who:curt needs:decide
   It is minified already. Either raise the limit in scripts/check-file-sizes.mjs, or serve device-to-device (peer.js, message.js, server-net.js; about 8 KB) as a second file, which changes how sites load it
+- [ ] notjustme.us joins and charges, so it can report spend for each credential (its ^F5 and ^PL1) ^notjustme-spend who:notjustme #external
+- [ ] Name the session in sign-in tokens, and send an event when a sign-in is revoked ^session-events needs:js,docs,tests
+  Asked for by subetha (its ^md-dba-session): it cannot end a console session when the device behind it is revoked, because the token names only the account. Done when a site can match a revoked sign-in to its own session.
 
 ## Several approvers and stronger proof of the person
 
