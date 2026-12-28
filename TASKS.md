@@ -216,7 +216,8 @@ the detail.
   - [x] Decide which of hashbin's nine new MCP tools the gateway offers, then sync its copy ^gateway-hashbin-tools who:curt needs:decide done:2026-12-28
     Owner 2026-12-28: all nine. register_app has to wait (^gateway-register-app): hashbin refuses hashbin:apps:register from every DBA credential, by design
     Eight of nine offered; seeded v33 adds hashbin:availability:read and hashbin:apps:read. Used through the gateway on the real Hashbin by docs/samples/joined-vendors.mjs. Owner's decision, so --force past who:curt
-  - [/] Register the SubEtha workspace setup scopes and refresh its tool catalog ^subetha-workspace-scopes needs:js,tests who:codex
+  - [x] Register the SubEtha workspace setup scopes and refresh its tool catalog ^subetha-workspace-scopes needs:js,tests who:codex done:2026-12-28
+    subetha:workspaces:setup (your approval each time, never fail-open) and subetha:workspaces:channels:write are in the catalog, seeded v35. The gateway offers only chat_workspace_quote; making workspaces, invites and channels stays at SubEtha. Started by Codex 2026-12-27, finished by Claude 2026-12-28; owner asked for it to be finished and shipped
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [done/status_history.md](done/status_history.md#b18-interactive-documentation-for-the-four-sites).
@@ -230,26 +231,20 @@ the detail.
   - [ ] Run the device-gate, totp-gate, webhook-gate and joined-balances examples on production from the docs runner, and read the sent problem report back as the operator (docs/ops/live-checks.md §4.1) ^docs-gate-examples-live who:curt needs:ops
     Needs the passkey added 2026-12-19, which starts 2026-12-22 13:49 UTC. This is all that is left of ^B18.
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
-  ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
-  **Built and on in production** (2026-12-17; flag `circles` turns it off): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
-  **Left**: HashBin production activation (owner: hashbin `DBA_API_KEY`, then `CIRCLE_ACTIVATION`), live vendor checks of the secret links
+  Built and on in production since 2026-12-17; the flag `circles` turns it off ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
+  **Left**: HashBin production activation (owner: hashbin `DBA_API_KEY`, then `CIRCLE_ACTIVATION`), and live vendor checks of the secret links.
+  History: [task notes](todo/task_notes.md).
   - [ ] Deploy, then HashBin account-wide enforcement in production ^circle-enforcement-live needs:secrets who:curt
     hashbin 42d7465: CIRCLE_ACTIVATION gates account circle activation; full note in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Joined acceptance and provider links done:2026-12-13
-  2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
-  Owner 2026-12-13 (C5): minimal Twilio (SMS, call with fixed spoken text) and ElevenLabs (text-to-speech) links holding the user's own sealed API secret; DBA's fee per call at its floor, marked proposed
   - [x] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude done:2026-12-13
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
   - [x] Turn on circles in production? (circleGatesAvailable is local-only; HashBin needs it) ^circles-production who:curt needs:decide done:2026-12-17
   - [x] Serve circle gates and service circles in production, replacing the local-only circleGatesAvailable check, so HashBin activation works ^circles-production-fix who:claude needs:js,tests after:circles-production done:2026-12-17
 - [ ] Fragment Kit Slice C ^B20 needs:ops after:notjustme-spend
-  frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK1, FK2, FK3 and FK5 built and deployed; FK4 is blocked on joined spend reporting for notjustme.us
-  Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
-  FK3 built 2026-12-13 (local): webhook entries wait up to 7 days (ver 2), authorize request.body_sha256 binds gate requests and reaches webhooks as http
-  2026-12-13: FK1, FK2 (B19 + frame 1.5), FK3 and FK5 are on main and deployed (frame v1.4/v1.5 served in production); only FK4 is left, blocked on the owner's manifest decision
-  Owner 2026-12-13 (FK4): notjustme.us joins and reports per-credential spend (credential_spend_version 1); then manifests may name it. Work starts on notjustme.us's side
-  2026-12-15: FK4 cannot start on notjustme.us yet: its DBA audience (notjustme.us ^F5) and its balance and pricing (^PL1) are owner tasks there, and joined spend reporting needs a site that charges
-  Left: FK4, manifests that name notjustme.us
+  **Left**: FK4, manifests that name notjustme.us ([plan](todo/fragment_kit_slice_c.md)). FK1, FK2, FK3 and FK5 are deployed.
+  Owner 2026-12-13 (FK4): notjustme.us joins and reports spend for each credential (credential_spend_version 1) first; then manifests may name it.
+  History: [task notes](todo/task_notes.md).
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire start:2027-12-09
 - [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide start:2027-03-27
   Owner 2026-12-18 in session: wait for notjustme.us to ask
@@ -329,7 +324,7 @@ the detail.
     Done in 37fc318: copied-helpers.mjs holds the tests to the same check, and finds none
   - [x] Dashboard pages that are missing ^missing-pages who:claude done:2026-12-27
 
-- [ ] Work on these tasks from Claude Code cloud sessions ^cloud-sessions
+- [x] Work on these tasks from Claude Code cloud sessions ^cloud-sessions done:2026-12-28
   Owner request 2026-12-25. What cloud machines have, checked that day: https://code.claude.com/docs/en/cloud-environments.md (Ubuntu 24.04, 4 CPUs, 16 GB)
   - [x] Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup who:claude needs:js,tests done:2026-12-25
   - [x] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup done:2026-12-28
@@ -349,6 +344,7 @@ the detail.
   - [x] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push done:2026-12-27
     Push the claim at once, so that two sessions do not take one task. gh pr and gh issue fail there (no GraphQL); gh api works. Push before stopping: an idle machine can be reclaimed. Mark tasks needing a Mac, a phone, Bluetooth or secrets
     AGENTS.md "Working from a Claude Code cloud session"; tasks that need hardware or the owner's checkouts carry #local
+  All six parts are finished
 - [ ] Make the Link buttons on the Account page work ^link-buttons needs:js,tests,docs
   Owner request 2026-12-27, in this order: Google, GitHub, Claude, ChatGPT. The first two are built (^link-by-sign-in).
   - [ ] Try both on production ^link-live who:curt needs:ops
