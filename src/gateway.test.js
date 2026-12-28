@@ -134,7 +134,7 @@ describe('gateway connector (VX8)', () => {
   it('quote_plan dry-runs only tools whose catalog says so, totals the plan and charges one gateway call per ask', async () => {
     const runJob = GATEWAY_SITE_TOOLS.find(t => t.site === 'cronly.org' && !t.annotations.readOnlyHint);
     // The sites' catalogs mark the tools that answer the J8 meta.
-    expect(GATEWAY_SITE_TOOLS.filter(t => t.dry_run).map(t => t.name).sort()).toEqual(['cronly_prose_to_cron', 'cronly_run_job', 'hashbin_publish', 'subetha_publish']);
+    expect(GATEWAY_SITE_TOOLS.filter(t => t.dry_run).map(t => t.name).sort()).toEqual(['cronly_prose_to_cron', 'cronly_run_job', 'hashbin_buy_download_allowance', 'hashbin_extend_content', 'hashbin_publish', 'subetha_publish']);
       const tokens = await connect('hashbin:content:write hashbin:balance:read');
       siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'quote' }], structuredContent: { dry_run: true, operation: 'publish', price_microdollars: 10_000, balance_microdollars: 15_000 }, isError: false } });
       const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
@@ -215,6 +215,13 @@ describe('which site tools the gateway offers', () => {
     const offered = GATEWAY_SITE_TOOLS.map(t => t.name);
     expect(offered).toEqual(expect.arrayContaining(['subetha_list_topics', 'subetha_get_trace', 'subetha_list_endpoints', 'subetha_list_subscriptions', 'subetha_list_tokens', 'subetha_get_report_settings']));
     expect(offered.filter(name => /^subetha_(create|update|delete|verify|revoke|set)_/.test(name))).toEqual([]);
+  });
+
+  it('offers every Hashbin tool but the one Hashbin refuses from a DBA credential', () => {
+    const catalog = JSON.parse(readFileSync('spec/tools/hashbin.org.json', 'utf8'));
+    const offered = GATEWAY_SITE_TOOLS.filter(t => t.site === 'hashbin.org').map(t => t.tool);
+    expect(catalog.tools.map(t => t.name).filter(name => !offered.includes(name))).toEqual(['register_app']);
+    expect(offered).toEqual(expect.arrayContaining(['extend_content', 'buy_download_allowance', 'set_global_alias', 'list_apps', 'list_availability']));
   });
 
   it('stops at a tool that changes something until someone decides on it', () => {

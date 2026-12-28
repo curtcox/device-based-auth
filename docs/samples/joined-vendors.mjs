@@ -127,6 +127,8 @@ export async function verifyJoinedVendors(context) {
     await call('dba', `/api/v1/workload/trust-policies/${policy.id}`, { method: 'DELETE' });
   }
 
+  await checkHashbinTools(context, call);
+
   // 2. Every known profile. The owner's click on the consent page is a POST as the owner.
   const approve = async body => call('dba', '/oauth/authorize', { method: 'POST', body });
   const mcp = async (url, token, method, params = {}) => {
@@ -199,6 +201,40 @@ export async function verifyJoinedVendors(context) {
     }
     console.log(`ok ${profile.name} (fake, ${profile.refresh} refresh${assertion ? ', signed assertions' : ''}): all four MCP servers, gateway calls, refresh and replay checks`);
   }
+}
+
+/**
+ * Hashbin's account tools through the gateway, with an agent key that holds only their actions:
+ * each reaches the real site, and what costs money is quoted before it is bought.
+ */
+async function checkHashbinTools(context, call) {
+  const actions = ['content:write', 'content:extend', 'ratelimit:purchase', 'aliases:read', 'aliases:write', 'transactions:read', 'availability:read', 'suppliers:read', 'apps:read'].map(scope => `hashbin:${scope}`);
+  const agent = await call('dba', '/api/v1/agent-keys', { method: 'POST', body: { name: 'Hashbin tools', actions } });
+  const ask = async (name, args = {}) => {
+    const { result, error } = await call('dba', '/mcp/all', { method: 'POST', auth: `Bearer ${agent.key}`, headers: { Accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } } });
+    assert(!error, `${name}: ${JSON.stringify(error)}`);
+    return { failed: result.isError === true, data: result.structuredContent ?? JSON.parse(result.content[0].text) };
+  };
+  const use = async (name, args) => { const { failed, data } = await ask(name, args); assert(!failed, `${name} failed: ${JSON.stringify(data).slice(0, 300)}`); return data; };
+  try {
+    // Over 64 bytes: Hashbin sells no downloads of shorter content.
+    const { cid } = await use('hashbin_publish', { content: `Gateway check ${crypto.randomUUID()}, long enough to be stored rather than inline` });
+    const extend = { cid, months: 1 }; const allowance = { cid, min_time_between_requests_ms: 1000, duration_seconds: 3600 };
+    const plan = await use('quote_plan', { steps: [{ tool: 'hashbin_extend_content', arguments: extend }, { tool: 'hashbin_buy_download_allowance', arguments: allowance }] });
+    assert.deepEqual(plan.steps.map(step => step.status), ['quoted', 'quoted'], JSON.stringify(plan.steps));
+    await use('hashbin_extend_content', extend);
+    await use('hashbin_buy_download_allowance', allowance);
+    const name = `gateway-${crypto.randomUUID().slice(0, 8)}`;
+    // The owner buys the alias at Hashbin; the agent only points it.
+    await call('hashbin', '/api/user/aliases/personal', { method: 'POST', body: { name, cid, months: 1 }, expected: 201 });
+    await use('hashbin_set_alias', { name, cid });
+    assert(JSON.stringify(await use('hashbin_get_alias', { name })).includes(cid), 'The alias does not point at the content');
+    for (const tool of ['hashbin_balance_history', 'hashbin_list_availability', 'hashbin_list_suppliers', 'hashbin_list_apps']) await use(tool);
+    // The owner has no global alias: Hashbin itself says so, past every permission check.
+    const { failed, data } = await ask('hashbin_set_global_alias', { name, cid });
+    assert(failed && !/scope|permission/i.test(JSON.stringify(data)), `set_global_alias: ${JSON.stringify(data)}`);
+    console.log("ok Hashbin's account tools through the gateway: quoted, extended, bought an allowance, set and read an alias, listed the rest");
+  } finally { await call('dba', `/api/v1/credentials/${agent.cid}`, { method: 'DELETE' }); }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

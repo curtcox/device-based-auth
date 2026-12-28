@@ -1,6 +1,6 @@
 import { test, expect } from './test.js';
 import { createServer } from 'node:http';
-import { separateVisitors, signIn, fund, uniqueName, enrollViaApi } from './helpers.js';
+import { asLocal, becomeDashboardDevice, separateVisitors, signIn, fund, uniqueName, enrollViaApi } from './helpers.js';
 import { pushBrowser } from '../../test-utils/push.js';
 
 separateVisitors();
@@ -8,7 +8,8 @@ separateVisitors();
 // Security notices end to end: the dashboard subscribes this browser (its push service stubbed by
 // a local HTTP server, since headless Chromium has none), and the local Worker really encrypts
 // and sends each notice, which the test decrypts with the browser's keys.
-test('security notices: subscribe, get notices on issuance, turn off', async ({ page, context, request }) => {
+/** Run `steps` with a page whose push service is the stub, and `decrypted(n)` for the nth notice it got. */
+async function withPushService({ page, context }, steps) {
   const received = [];
   const server = createServer((req, res) => {
     const chunks = [];
@@ -27,6 +28,12 @@ test('security notices: subscribe, get notices on issuance, turn off', async ({ 
     }, browser.subscription);
     const decrypted = async n => { await expect.poll(() => received.length).toBeGreaterThanOrEqual(n); return browser.decrypt(received[n - 1].body); };
 
+    await steps({ received, decrypted });
+  } finally { server.close(); }
+}
+
+test('security notices: subscribe, get notices on issuance, turn off', async ({ page, context, request }) => {
+  await withPushService({ page, context }, async ({ received, decrypted }) => {
     const owner = uniqueName('push');
     await fund(request, owner);
     await signIn(page, owner);
@@ -36,6 +43,7 @@ test('security notices: subscribe, get notices on issuance, turn off', async ({ 
     await page.getByRole('button', { name: 'Notify this browser' }).click();
     await expect(page.locator('#flash')).toContainText('Security notices are on for Test laptop');
     await expect(page.locator('#view table')).toContainText('this browser');
+    await expect(page.locator('#view table')).toContainText('Not tied to a device');
     expect(received[0].headers['content-encoding']).toBe('aes128gcm');
     expect(received[0].headers.authorization).toMatch(/^vapid t=.+, k=B/);
     expect(await decrypted(1)).toMatchObject({ title: 'Security notices are on' });
@@ -48,5 +56,24 @@ test('security notices: subscribe, get notices on issuance, turn off', async ({ 
     await expect(page.locator('#flash')).toContainText('Security notices to Test laptop are off');
     expect(await decrypted(3)).toMatchObject({ title: 'Security notices turned off' });
     await expect(page.locator('#view')).toContainText('No browser gets security notices yet.');
-  } finally { server.close(); }
+  });
+});
+
+test('security notices of a device end when it is revoked, and the last one says so', async ({ page, context, request }) => {
+  await withPushService({ page, context }, async ({ received, decrypted }) => {
+    const owner = uniqueName('push');
+    await fund(request, owner);
+    await becomeDashboardDevice(page, owner);
+    await page.goto('/app.html#account');
+    await page.getByRole('button', { name: 'Notify this browser' }).click();
+    await expect(page.locator('#view table').filter({ hasText: 'Push service' })).toContainText('Stops if its device is revoked');
+    expect(await decrypted(1)).toMatchObject({ title: 'Security notices are on' });
+    // The owner, elsewhere.
+    const [device] = (await (await request.get('/api/v1/devices', { headers: asLocal(owner) })).json()).items;
+    expect((await request.post(`/api/v1/devices/${device.id}/revoke`, { headers: asLocal(owner), data: {} })).ok()).toBeTruthy();
+    expect(await decrypted(2)).toMatchObject({ title: 'Device revoked, its notices are off' });
+    await enrollViaApi(request, owner, { name: 'Build server' });
+    expect((await (await request.get('/api/v1/push-subscriptions', { headers: asLocal(owner) })).json()).items).toEqual([]);
+    expect(received).toHaveLength(2);
+  });
 });

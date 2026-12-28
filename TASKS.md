@@ -144,8 +144,9 @@ the detail.
     Safari and a Home Screen app, which keep separate sign-ins; Chrome, Safari and the command line on the Mac; a passkey made on one and used on the other. Steps: [device-checks.md](docs/ops/device-checks.md), checks 5-9.
   - [x] Decide what an account must keep before its sign-in moves to another ^md-link-decide who:curt needs:decide done:2026-12-24
   - [x] Close a dormant account whose own sign-in was moved to another (checkDormancy skips linked_to) ^md-moved-dormant who:claude needs:js,tests done:2026-12-25
-  - [ ] Decide if revoking a device stops its security notices (a thief could silence yours) ^md-revoked-notices who:curt needs:decide
+  - [x] Decide if revoking a device stops its security notices (a thief could silence yours) ^md-revoked-notices who:curt needs:decide done:2026-12-28
     Owner 2026-12-28: yes, unless there is a better way. Built as: they stop at once, and every browser, the revoked one included, is told
+    Notices belong to the device that turned them on and end when it is revoked, following it to a new key; every browser, the revoked one included, is told. Owner's decision, so --force past who:curt. src/push-notices.test.js, push.spec.js
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
@@ -204,8 +205,9 @@ the detail.
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
   - [x] Offer subetha:reports:setup (gated, never fail-open) in the subetha catalog ^subetha-reports-scope needs:js,tests who:claude done:2026-12-23
   - [x] Bring the gateway's copy of subetha's tools up to date ^gateway-subetha-tools needs:js,tests who:claude done:2026-12-24
-  - [ ] Decide which of hashbin's nine new MCP tools the gateway offers, then sync its copy ^gateway-hashbin-tools who:curt needs:decide
+  - [x] Decide which of hashbin's nine new MCP tools the gateway offers, then sync its copy ^gateway-hashbin-tools who:curt needs:decide done:2026-12-28
     Owner 2026-12-28: all nine. register_app has to wait (^gateway-register-app): hashbin refuses hashbin:apps:register from every DBA credential, by design
+    Eight of nine offered; seeded v33 adds hashbin:availability:read and hashbin:apps:read. Used through the gateway on the real Hashbin by docs/samples/joined-vendors.mjs. Owner's decision, so --force past who:curt
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [done/status_history.md](done/status_history.md#b18-interactive-documentation-for-the-four-sites).

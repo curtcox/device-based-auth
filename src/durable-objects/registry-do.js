@@ -7,10 +7,10 @@ import { LEDGER_AUDIENCE, PROVIDER_AUDIENCES, firstParty } from '../services/fir
 
 // Bump when FIRST_PARTY or PROVIDER_AUDIENCES gains an audience or action (v3: dba:networks:read/write; v4:
 // subetha:notify, task S16; v5: joined accounts, task B11; v6: dba:links:* and dba:workload:*, B17;
-// v7: dba:identity:read/write, B17 VX7; v12: VX3 provider audiences github.com, graph.microsoft.com, googleapis.com; v13: github:gists:read; v14: google:photos:read; v15: google:chat:read, google:meet:read; v16: ms:copilot:connections, ms:copilot:items; v17: hashbin:circle:manage, hashbin:circle:read/check, B19; v18: subetha:topics:setup; v19: tally, the ledger; v20: tally joined-view summary and service read; v22: dba:certificates:read/write, B6; v24: hashbin:aliases:share; v27: cronly:account; v29: subetha:routing:read/write; v30: subetha:tokens:write; v31: subetha:account:link; v32: subetha:reports:setup).
-const SEED_VERSION = 'seeded:v32';
+// v7: dba:identity:read/write, B17 VX7; v12: VX3 provider audiences github.com, graph.microsoft.com, googleapis.com; v13: github:gists:read; v14: google:photos:read; v15: google:chat:read, google:meet:read; v16: ms:copilot:connections, ms:copilot:items; v17: hashbin:circle:manage, hashbin:circle:read/check, B19; v18: subetha:topics:setup; v19: tally, the ledger; v20: tally joined-view summary and service read; v22: dba:certificates:read/write, B6; v24: hashbin:aliases:share; v27: cronly:account; v29: subetha:routing:read/write; v30: subetha:tokens:write; v31: subetha:account:link; v32: subetha:reports:setup; v33: hashbin:availability:read, hashbin:apps:read).
+const SEED_VERSION = 'seeded:v33';
 /** Digest of every first-party and provider audience action seeded at SEED_VERSION; a test fails when catalogs change without a bump. */
-export const SEEDED_ACTIONS_DIGEST = '62258416d57a';
+export const SEEDED_ACTIONS_DIGEST = '61e4b12ac347';
 
 const OPERATIONS = { ...AUDIENCE_OPERATIONS, ...HOLDER_OPERATIONS, ...TAKEOVER_OPERATIONS, ...DELEGATE_OPERATIONS };
 

@@ -225,6 +225,319 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "third_party_content": []
  },
  {
+  "name": "hashbin_list_apps",
+  "site": "hashbin.org",
+  "tool": "list_apps",
+  "title": "List apps",
+  "description": "List the apps (OAuth clients) you registered, with each client_id and its redirect URIs. Requires apps:read.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:apps:read"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "hashbin_balance_history",
+  "site": "hashbin.org",
+  "tool": "balance_history",
+  "title": "Balance history",
+  "description": "List your balance history (deposits, uploads, extensions, downloads, alias charges), newest first. Answers next_cursor for the next page. Requires transactions:read.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 20
+    },
+    "cursor": {
+     "type": "string",
+     "maxLength": 32,
+     "pattern": "^[0-9]+$",
+     "description": "next_cursor from the previous page"
+    },
+    "type": {
+     "type": "string",
+     "maxLength": 64,
+     "pattern": "^[a-z_]+$",
+     "description": "Only this kind of entry, such as deposit or upload"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:transactions:read"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "hashbin_list_availability",
+  "site": "hashbin.org",
+  "tool": "list_availability",
+  "title": "List availability",
+  "description": "How often each file you paid for was served or refused in the last 7 days, with its download allowance and what covering the refusals would cost. Counts are lower bounds. Requires availability:read.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "sort": {
+     "type": "string",
+     "enum": [
+      "last_paid_at",
+      "limited_fraction",
+      "limited",
+      "served",
+      "projected_exhaustion_at"
+     ],
+     "default": "last_paid_at"
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "role": {
+     "type": "string",
+     "enum": [
+      "upload",
+      "extension",
+      "bandwidth",
+      "funded"
+     ],
+     "description": "Only files you paid for this way"
+    },
+    "limited_only": {
+     "type": "boolean",
+     "description": "Only files with more than 10% of requests refused"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 50,
+     "default": 50
+    },
+    "offset": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 10000,
+     "default": 0
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:availability:read"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "hashbin_extend_content",
+  "site": "hashbin.org",
+  "tool": "extend_content",
+  "title": "Extend retention",
+  "description": "Keep content longer by buying more months of retention, paid from your balance. Set max_cost_cents to refuse a higher price. Answers the new expiry and cost. Requires content:extend.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cid": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{1,128}$",
+     "description": "Content identifier"
+    },
+    "months": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 120,
+     "description": "Months to add"
+    },
+    "max_cost_cents": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000000,
+     "description": "Refuse (409 max_cost_exceeded) if it would cost more"
+    }
+   },
+   "required": [
+    "cid",
+    "months"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:content:extend"
+  ],
+  "third_party_content": [],
+  "dry_run": true
+ },
+ {
+  "name": "hashbin_buy_download_allowance",
+  "site": "hashbin.org",
+  "tool": "buy_download_allowance",
+  "title": "Buy a download allowance",
+  "description": "Buy a download allowance for content, paid from your balance: up to one download every min_time_between_requests_ms (at least 100) for duration_seconds, which may not pass the content's expiry. Inline content (64 bytes or less) needs none. Requires ratelimit:purchase.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cid": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{1,128}$",
+     "description": "Content identifier"
+    },
+    "min_time_between_requests_ms": {
+     "type": "integer",
+     "minimum": 100,
+     "maximum": 316224000000
+    },
+    "duration_seconds": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 316224000
+    }
+   },
+   "required": [
+    "cid",
+    "min_time_between_requests_ms",
+    "duration_seconds"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:ratelimit:purchase"
+  ],
+  "third_party_content": [],
+  "dry_run": true
+ },
+ {
+  "name": "hashbin_get_alias",
+  "site": "hashbin.org",
+  "tool": "get_alias",
+  "title": "Get an alias",
+  "description": "Read where one of your personal aliases (or one shared with you) points right now, with its recent history. Requires aliases:read.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9._-]{1,63}$",
+     "description": "Personal alias name"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:aliases:read"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "hashbin_set_global_alias",
+  "site": "hashbin.org",
+  "tool": "set_global_alias",
+  "title": "Point a global alias",
+  "description": "Point a global alias you own at a cid, replacing what it showed before. Free; buying and renewing stay outside MCP. Requires aliases:write.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9._-]{1,63}$",
+     "description": "Global alias name"
+    },
+    "cid": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{1,128}$",
+     "description": "Content identifier"
+    }
+   },
+   "required": [
+    "name",
+    "cid"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:aliases:write"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "hashbin_list_suppliers",
+  "site": "hashbin.org",
+  "tool": "list_suppliers",
+  "title": "List suppliers",
+  "description": "List the alternate suppliers you registered, with their verification status. Requires suppliers:read.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "hashbin:suppliers:read"
+  ],
+  "third_party_content": []
+ },
+ {
   "name": "hashbin_docs_search",
   "site": "hashbin.org",
   "tool": "docs_search",

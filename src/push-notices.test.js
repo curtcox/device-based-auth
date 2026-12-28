@@ -32,7 +32,7 @@ describe('security notices', () => {
     expect(added.body).toMatchObject({ name: 'My laptop', push_service: 'fcm.googleapis.com', delivered: true });
     expect((await notices())[0]).toMatchObject({ title: 'Security notices are on', url: 'http://localhost:8787/app.html#account&account=alice' });
     const list = await call(env, 'GET', '/api/v1/push-subscriptions', { auth: 'alice' });
-    expect(list.body.items).toEqual([{ id: added.body.id, name: 'My laptop', push_service: 'fcm.googleapis.com', created_at: t }]);
+    expect(list.body.items).toEqual([{ id: added.body.id, name: 'My laptop', push_service: 'fcm.googleapis.com', device_id: null, created_at: t }]);
     expect(JSON.stringify(list.body)).not.toContain(browser.subscription.keys.auth);
     // Subscribing the same browser again refreshes it instead of adding another.
     expect((await subscribe(browser, 'Renamed')).body.id).toBe(added.body.id);
@@ -124,6 +124,62 @@ describe('security notices', () => {
     await ask();
     const asks = (await notices()).filter(n => n.title === 'Approval needed');
     expect(asks).toEqual([{ title: 'Approval needed', body: 'Deploy bot asks to hashbin:content:delete on abc at hashbin.org. Approve or deny within 10 minutes.', url: 'http://localhost:8787/app.html#approvals&account=alice', tag: `gate-${first.body.step_up.id}` }]);
+  });
+
+  describe('of a device that is revoked', () => {
+    const PATH = '/api/v1/push-subscriptions';
+    const items = async () => (await call(env, 'GET', PATH, { auth: 'alice' })).body.items;
+    const grants = { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }], name: 'Laptop' };
+    /** A device that signs in here and gets notices in its own browser. */
+    async function deviceWithNotices() {
+      const device = await newDevice(); const own = await pushBrowser('https://fcm.googleapis.com/fcm/send/own');
+      const credential = (await enroll(env, 'alice', device, grants)).approve.body.credential;
+      const added = await call(env, 'POST', PATH, { headers: await device.headers('POST', PATH, credential), body: { subscription: own.subscription, name: 'Laptop browser' } });
+      expect(added.status, JSON.stringify(added.body)).toBe(200);
+      return { device, own, credential, id: inspectCredential(credential).payload.sub, added: added.body };
+    }
+    const revoke = id => call(env, 'POST', `/api/v1/devices/${id}/revoke`, { auth: 'alice', body: {} });
+
+    it('stop at once, and every browser is told, the revoked one too', async () => {
+      await subscribe();
+      const { own, id, added } = await deviceWithNotices();
+      expect(added.device_id).toBe(id);
+      expect((await revoke(id)).body.count).toBe(1);
+      const last = { title: 'Device revoked, its notices are off', body: '“Laptop” was revoked and gets no more security notices. If that was not you, sign in and check your account.', url: 'http://localhost:8787/app.html#devices&account=alice', tag: `revoked-${id}` };
+      expect((await notices(own)).at(-1)).toEqual(last);
+      expect((await notices()).at(-1)).toEqual(last);
+      expect((await items()).map(s => s.name)).toEqual(['My laptop']);
+      expect((await call(env, 'GET', '/api/v1/audit', { auth: 'alice' })).body.items.map(e => e.type)).toContain('push.unsubscribed');
+      const heard = (await notices(own)).length;
+      await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'CI', scopes: ['credentials:read'] } });
+      expect((await notices()).at(-1).title).toBe('API key created');
+      expect(await notices(own)).toHaveLength(heard);
+      // Revoking it again has nothing left to announce.
+      await revoke(id);
+      expect((await notices()).at(-1).title).toBe('API key created');
+    });
+
+    it('go on for other devices, and for a browser added without one', async () => {
+      await subscribe();
+      const { id } = await deviceWithNotices();
+      const other = inspectCredential((await enroll(env, 'alice', await newDevice(), grants)).approve.body.credential).payload.sub;
+      await revoke(other);
+      expect((await items()).map(s => s.device_id)).toEqual([null, id]);
+      expect((await notices()).map(n => n.title)).not.toContain('Device revoked, its notices are off');
+    });
+
+    it('follow the device to a new key, and stay its own when its owner refreshes them', async () => {
+      const { device, own, credential } = await deviceWithNotices();
+      const { cid } = inspectCredential(credential).payload; const next = await newDevice();
+      const path = `/api/v1/credentials/${cid}/renew`;
+      const new_key_proof = await signJws({ typ: 'dba-rotate+jwt', jwk: next.publicJwk }, { cid, iat: Math.floor(t / 1000) }, next.privateKey);
+      expect((await call(env, 'POST', path, { headers: await device.headers('POST', path, credential), body: { new_key_proof } })).body.rotated).toBe(true);
+      const moved = inspectCredential((await call(env, 'GET', `/api/v1/credentials/${cid}`, { auth: 'alice' })).body.jws).payload.sub;
+      await subscribe(own, 'Renamed');
+      expect((await items()).map(s => [s.name, s.device_id])).toEqual([['Renamed', moved]]);
+      await revoke(moved);
+      expect(await items()).toEqual([]);
+    });
   });
 
   it('drops a browser whose push service says it is gone', async () => {

@@ -37,13 +37,14 @@ export class AccountNotices {
   }
 
   /** Add (or refresh, for the same endpoint) a browser, then send it a first notice to prove it works. */
-  async op_push_subscribe({ id, subscription, name }, now) {
+  async op_push_subscribe({ id, subscription, name, device_id }, now) {
     const item = await this.tx(async tx => {
       const subs = (await tx.get('push:subs')) || [];
       const same = subs.find(s => s.endpoint === subscription.endpoint);
       const others = subs.filter(s => s !== same);
       assert(others.length < MAX_SUBSCRIPTIONS, 'too_many_subscriptions', `At most ${MAX_SUBSCRIPTIONS} browsers get security notices; turn one off first`, 409);
-      const entry = { id: same?.id || id, name, ...subscription, created_at: same?.created_at || now };
+      const owner = device_id ?? same?.device_id;
+      const entry = { id: same?.id || id, name, ...subscription, ...(owner ? { device_id: owner } : {}), created_at: same?.created_at || now };
       await tx.put('push:subs', [...others, entry]);
       if (!same) await this.audit(tx, now, 'push.subscribed', { subscription_id: entry.id, name });
       return entry;
@@ -66,10 +67,31 @@ export class AccountNotices {
     this.background(broadcast(this.env, removed.all, { title: 'Security notices turned off', body: `Notices to “${noticeText(removed.entry.name)}” were turned off. If that was not you, sign in and check your account.`, url: await this.ownLink('#account'), tag: 'unsubscribed' }, now));
     return { ...visibleSubscription(removed.entry), removed: true };
   }
+
+  /**
+   * End the notices of a device being revoked, inside its transaction. Returns what
+   * tellNoticesEnded sends afterwards, or null when the device got none.
+   */
+  async endNoticesOf(tx, device, now) {
+    const all = (await tx.get('push:subs')) || [];
+    const ended = all.filter(s => s.device_id === device.id);
+    if (!ended.length) return null;
+    await tx.put('push:subs', all.filter(s => !ended.includes(s)));
+    for (const s of ended) await this.audit(tx, now, 'push.unsubscribed', { subscription_id: s.id, name: s.name, device_id: device.id });
+    return { all, device };
+  }
+
+  /**
+   * Tell every browser, the revoked device's own included, that its notices ended: whoever revokes
+   * a device to silence its owner is announced to that owner first.
+   */
+  tellNoticesEnded({ all, device }, now) {
+    this.background((async () => broadcast(this.env, all, { title: 'Device revoked, its notices are off', body: `“${noticeText(device.name) || 'Unnamed device'}” was revoked and gets no more security notices. If that was not you, sign in and check your account.`, url: await this.ownLink('#devices'), tag: `revoked-${device.id}` }, now))());
+  }
 }
 
-/** A push subscription without its endpoint and keys (only the browser's push service host). */
+/** A push subscription without its endpoint and keys (only the browser's push service host); device_id null outlives every device. */
 function visibleSubscription(s) {
   let host = ''; try { host = new URL(s.endpoint).hostname; } catch { /* ignore */ }
-  return { id: s.id, name: s.name, push_service: host, created_at: s.created_at };
+  return { id: s.id, name: s.name, push_service: host, device_id: s.device_id ?? null, created_at: s.created_at };
 }

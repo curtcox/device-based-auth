@@ -91,10 +91,12 @@ async function assertFreshKey(tx, device_id) {
   assert(!taken, 'key_in_use', 'The new key already belongs to a device on this account; rotate to a fresh key', 409, { device_id });
 }
 
-/** The device record of a rotated credential's new key. */
+/** The device record of a rotated credential's new key; the notices of a key that signs in here move along. */
 async function moveToDevice(tx, cred, device, now) {
   const previous = await tx.get(`device:${cred.device_id}`);
   await tx.put(`device:${device.id}`, { ...device, created_at: now, last_issued_at: now, rotated_from: previous?.id });
+  const subs = hasDbaAction(cred.grants) ? (await tx.get('push:subs')) || [] : [];
+  if (subs.some(s => s.device_id === cred.device_id)) await tx.put('push:subs', subs.map(s => s.device_id === cred.device_id ? { ...s, device_id: device.id } : s));
 }
 
 const renewalsThisMonth = (cred, now) => cred.renewals?.period === monthOf(now) ? cred.renewals.count : 0;
@@ -293,8 +295,10 @@ export class AccountCredentials {
 
   /** Revoke one credential, every credential of a device, or every credential (optionally for one audience). */
   async op_revoke({ cid, device_id, all, audience, app, home, reason = 'revoked by owner' }, now) {
+    let ended = null;
     const revoked = await this.tx(async tx => {
       const targets = await this.revocationTargets(tx, { cid, device_id, all, audience, app, home }, now);
+      ended = device_id ? await this.endNoticesOf(tx, await tx.get(`device:${device_id}`), now) : null;
       const done = [];
       for (const cred of targets) if (await this.revokeOne(tx, cred, now, reason)) done.push(cred.cid);
       // Credentials a revoked device delegated are revoked with it (transitively).
@@ -304,6 +308,7 @@ export class AccountCredentials {
       }
       return done;
     });
+    if (ended) this.tellNoticesEnded(ended, now);
     await this.deliverOutbox(now, { send: false });
     const pinst = revoked.length ? [...(await this.storage.list({ prefix: 'pinst:' })).values()] : [];
     return { revoked, count: revoked.length, ...(pinst.length ? { _provider_installs: pinst } : {}) };
