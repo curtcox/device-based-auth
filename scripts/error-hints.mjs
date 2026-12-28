@@ -34,6 +34,7 @@ export const ERROR_HINTS = {
   ca_audience_mismatch: { summary: 'The certificate authority issues only to credentials for its listed audiences.', hint: 'Use a credential for one of the CA\'s audiences, or a CA without an audience list.' },
   idempotency_key_reused: { summary: 'The Idempotency-Key was already used for a different request.', hint: 'Use a new key for a new request; reuse a key only to retry the same request.' },
   rate_limited: { summary: 'Too many requests.', hint: 'Wait for the Retry-After header and try again.' },
+  app_websites_required: { summary: 'Registering apps at hashbin.org needs the websites they may use.', hint: 'Name them in app_websites (https origins such as https://you.example), or leave hashbin:apps:register out.' },
   agent_key_cap_reached: { summary: 'The agent key reached its monthly cap.', hint: 'Raise the cap with dba agent-key renew, or wait for next month.' },
   invalid_link: { summary: 'A provider link was named or described wrongly, or an emailed link has expired.', hint: 'Name a link by its id (lnk_…, from GET /api/v1/links), or correct the member the message names. For an emailed link, ask for a new one on the Account page.' },
   invalid_json: { summary: 'The request body is not a JSON object.', hint: 'Send a JSON object with Content-Type: application/json. If a page here shows this, reload it and try again.' },

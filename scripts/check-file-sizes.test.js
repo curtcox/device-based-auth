@@ -39,7 +39,7 @@ describe('ruleFor', () => {
     expect(ruleFor('frontend/llms.txt').label).toBe('prose');
     expect(ruleFor('spec/vectors/evaluation.json')).toMatchObject({ label: 'conformance vectors', limit: 256 * KIB });
     expect(ruleFor('spec/vectors/nested/x.json').label).toBe('data and config');
-    expect(ruleFor('frontend/sdk/dba.js')).toMatchObject({ label: 'single-file browser SDK', limit: 64 * KIB });
+    expect(ruleFor('frontend/sdk/dba.js')).toMatchObject({ label: 'single-file browser SDK', limit: 80 * KIB });
     expect(ruleFor('packages/browser-sdk/dba.js').limit).toBe(CODE_LIMIT);
   });
 

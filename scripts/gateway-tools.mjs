@@ -7,7 +7,12 @@ import { FIRST_PARTY } from '../src/services/first-party.js';
  * agents do something nobody chose. Read-only tools are offered without being listed.
  */
 const WRITE_TOOLS = Object.freeze({
-  'hashbin.org': { offered: ['publish', 'set_alias', 'delete_content'], left_out: [] },
+  'hashbin.org': {
+    // Owner decision 2026-12-28 (^gateway-hashbin-tools): all of them. register_app works only on
+    // websites the owner named with the connection (src/services/app-websites.js).
+    offered: ['publish', 'set_alias', 'delete_content', 'extend_content', 'buy_download_allowance', 'set_global_alias', 'register_app'],
+    left_out: []
+  },
   'cronly.org': { offered: ['schedule_one_shot', 'cancel_one_shot', 'prose_to_cron', 'apply_change', 'run_job'], left_out: [] },
   'subetha.us': {
     offered: ['publish', 'chat_join', 'chat_link', 'chat_unlink', 'chat_bridge_pair', 'chat_profile', 'chat_post', 'chat_reply', 'chat_react', 'chat_follow', 'chat_remind', 'chat_run_command'],

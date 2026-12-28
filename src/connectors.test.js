@@ -24,9 +24,9 @@ beforeEach(async () => {
   await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
 });
 
-async function connect(resource, scope, client_id = CLAUDE, redirect_uri = CLAUDE_CB, before = () => {}) {
-  const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource, approve: true, ...(scope ? { scope } : {}) } });
-  if (approved.status !== 200 || approved.body.denied) return approved;
+async function connect(resource, scope, client_id = CLAUDE, redirect_uri = CLAUDE_CB, before = () => {}, chosen = {}) {
+  const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource, approve: true, ...(scope ? { scope } : {}), ...chosen } });
+  if (approved.status !== 200 || !approved.body.redirect || approved.body.denied) return approved;
   const code = new URL(approved.body.redirect).searchParams.get('code');
   before();
   return requestToken(env, { grant_type: 'authorization_code', code, client_id, redirect_uri, code_verifier: verifier, resource });
@@ -205,6 +205,27 @@ describe('connector records', () => {
     // Only an explicit null removes one.
     expect((await redeem(await ask(hashbin, { budgets: { 'hashbin.org': null } }))).grants[0].limits).toBeUndefined();
     for (const budgets of [{ 'subetha.us': 1 }, { 'hashbin.org': -1 }, { 'hashbin.org': '5' }, [5]]) expect((await ask(hashbin, { budgets })).body.code).toBe('invalid_request');
+  });
+
+  it('registering apps is granted only on websites the owner names (^gateway-register-app)', async () => {
+    const hashbin = 'https://hashbin.org/mcp'; const scope = 'apps:read apps:register';
+    const grants = async (asked, chosen) => { const tokens = await connect(hashbin, asked, CLAUDE, CLAUDE_CB, undefined, chosen); return { scope: tokens.body.scope, grants: decodeJws(tokens.body.access_token).payload.grants }; };
+    const silent = asked => connect(hashbin, asked, CLAUDE, CLAUDE_CB, undefined, { only_if_granted: true });
+    // Naming none leaves it out; with nothing else asked for, there is nothing to connect.
+    expect(await grants(scope)).toEqual({ scope: 'hashbin:apps:read', grants: [{ actions: ['hashbin:apps:read'] }] });
+    expect((await connect(hashbin, 'apps:register')).body.code).toBe('app_websites_required');
+    expect((await connect(hashbin, scope, CLAUDE, CLAUDE_CB, undefined, { app_websites: ['https://you.example/'] })).body.code).toBe('invalid_app_websites');
+    expect((await silent(scope)).body.consent_required).toBe(true);
+
+    const register = { actions: ['hashbin:apps:register'], resources: ['https://you.example', 'shared:https://you.example'] };
+    const named = await grants(scope, { app_websites: ['https://you.example'], app_websites_shared: true, budgets: { 'hashbin.org': 5 } });
+    expect(named).toEqual({ scope: 'hashbin:apps:read hashbin:apps:register', grants: [{ actions: ['hashbin:apps:read'], limits: { spend_usd_per_month: 5 } }, register] });
+    // Asked again, it is covered with the websites it has; a wider request starts from them.
+    expect(decodeJws((await silent('apps:register')).body.access_token).payload.grants).toEqual(named.grants);
+    expect((await silent(`${scope} content:write`)).body).toMatchObject({ consent_required: true, budgets: { 'hashbin.org': 5 }, app_websites: ['https://you.example'], app_websites_shared: true });
+    // The next consent replaces the websites, or takes the permission away.
+    expect((await grants(scope, { app_websites: ['https://other.example'] })).grants[1].resources).toEqual(['https://other.example']);
+    expect((await grants(scope)).grants).toEqual([{ actions: ['hashbin:apps:read'], limits: { spend_usd_per_month: 5 } }]);
   });
 
   it('one consent connects several sites; the next site needs no second screen', async () => {

@@ -30,7 +30,7 @@ export async function agentKeyCommand(profile, { options, positionals }) {
     return;
   }
   if (sub === 'create') {
-    const body = agentKeyBody({ name: options.name, actions: options.action || [], days: daysOption(options.days), cap: capOption(options.cap) });
+    const body = agentKeyBody({ name: options.name, actions: options.action || [], days: daysOption(options.days), cap: capOption(options.cap), websites: options.website || [], sharedWebsites: options['shared-websites'] === true });
     const { device } = await auth(profile, null);
     const created = await withRecentSignIn(client, device, () => client.request('POST', '/api/v1/agent-keys', { device, body }), { onPending });
     if (options.json) { out(JSON.stringify(created, null, 2)); return; }

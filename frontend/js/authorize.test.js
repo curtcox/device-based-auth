@@ -226,6 +226,40 @@ describe('an app that asks to use the account', () => {
     expect(answer(server)).toMatchObject({ approve: true, also: [], budgets: { 'hashbin.org': 2.5 } });
   });
 
+  describe('registering apps', () => {
+    const registers = { ...connector, namespace: 'hashbin', actions: { ...connector.actions, 'apps:register': 'Register new apps' } };
+    const asks = (answers = {}) => { const base = connects({ [CLIENT]: { ...app, connector: registers }, ...answers }); return { ...base, request: { ...base.request, scope: 'hashbin:apps:register' } }; };
+    const field = '[name="app-websites"]'; const accept = '[name="app-websites-shared"]';
+
+    it('asks where only when it is asked for, and sends the websites named', async () => {
+      await start(connects());
+      expect(shown(field)).toBeNull();
+      const { server, address, text } = await start(asks());
+      await allowed();
+      type(field, 'https://you.example/todo/');
+      press('#allow');
+      await vi.waitFor(() => expect(text()).toContain('Write https://you.example instead'));
+      type(field, 'https://you.example/\nhttps://you.github.io');
+      press('#allow');
+      await vi.waitFor(() => expect(text()).toContain('https://you.github.io is shared'));
+      type(accept, true);
+      press('#allow');
+      await goes(address, 'https://helper.example/cb?code=c');
+      expect(answer(server)).toMatchObject({ approve: true, app_websites: ['https://you.example', 'https://you.github.io'], app_websites_shared: true });
+    });
+
+    it('starts from the websites it has, and leaves them out when blank', async () => {
+      const granted = { consent_required: true, budgets: {}, app_websites: ['https://you.example'], app_websites_shared: true };
+      const { server, address } = await start(asks({ [AUTHORIZE]: ({ body }) => body.only_if_granted ? granted : { redirect: 'https://helper.example/cb?code=c' } }));
+      expect([shown(field).value, shown(accept).checked]).toEqual(['https://you.example', true]);
+      await allowed();
+      type(field, '');
+      press('#allow');
+      await goes(address, 'https://helper.example/cb?code=c');
+      expect(answer(server)).not.toHaveProperty('app_websites');
+    });
+  });
+
   it('tells no limit from a limit it could not read', async () => {
     // The server answered that there is no limit yet: blank means none.
     const known = await start(connects());

@@ -6,16 +6,19 @@ import { callerRecord, chargeConnector, connectedRecord, requireSiteActions } fr
 import { scheduleCompaction } from './shared.js';
 import { FIRST_PARTY } from '../../services/first-party.js';
 import { CONNECTOR_LIFETIME, MAX_CONNECTORS, siteNamespace } from '../../services/connectors.js';
+import { describeWebsites, siteGrants, websitesIn } from '../../services/app-websites.js';
 import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
 import { DAY_SECONDS, monthOf } from '../../utils/time.js';
 
-/** A record's grant for one site (its actions are all in that site's namespace). */
-const siteGrant = (record, site) => { const ns = siteNamespace(record, site); return record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`))); };
+/** A record's grants in one site's namespace: one, or two when it may also register apps (app-websites.js). */
+const grantsIn = (record, ns) => record.grants.filter(g => g.actions.every(a => a.startsWith(`${ns}:`)));
+/** The monthly limits of a site's grants. */
+const limitsOf = grants => grants.find(g => g.limits)?.limits;
 
-/** The `limits` of a site's new grant: the owner's choice on the screen, else what it had. */
+/** The `limits` of a site's new grants: the owner's choice on the screen, else what it had. */
 function siteLimits(budgets, site, before) {
-  if (!Object.hasOwn(budgets, site)) return before?.limits ? { limits: before.limits } : {};
-  return budgets[site] === null ? {} : { limits: { spend_usd_per_month: budgets[site] } };
+  if (!Object.hasOwn(budgets, site)) return limitsOf(before);
+  return budgets[site] === null ? undefined : { spend_usd_per_month: budgets[site] };
 }
 
 /** The client's live record (unrevoked, unexpired), or null. */
@@ -38,16 +41,19 @@ async function newConnector(tx, { client, client_id, client_name, status }, now)
 
 /**
  * The record with one consented { site, actions } added, and whether that `widened` it. `replace`
- * grants the site exactly these actions; otherwise they are added to what it had.
+ * grants the site exactly these actions; otherwise they are added to what it had. `websites`,
+ * when the consent named any, are the only ones its apps may use from now on.
  */
-function withSite(record, { site, actions }, { replace, budgets }) {
+function withSite(record, { site, actions }, { replace, budgets, websites = [] }) {
   const ns = actions[0].split(':')[0];
-  const before = record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`)));
-  const next = replace ? actions : [...new Set([...(before?.actions || []), ...actions])];
-  const granted = { ...record, aud: [...new Set([...record.aud, site])], grants: [...record.grants.filter(g => g !== before), { actions: next, ...siteLimits(budgets, site, before) }] };
+  const before = grantsIn(record, ns);
+  const had = before.flatMap(g => g.actions); const hadWebsites = websitesIn(before);
+  const next = replace ? actions : [...new Set([...had, ...actions])];
+  const grants = siteGrants(next, { websites: websites.length ? websites : hadWebsites, limits: siteLimits(budgets, site, before) });
+  const granted = { ...record, aud: [...new Set([...record.aud, site])], grants: [...record.grants.filter(g => !before.includes(g)), ...grants] };
   // A registered audience's namespace is noted with the record (first-party ones are known).
   if (!FIRST_PARTY.some(s => s.name === site)) granted.sites = { ...record.sites, [site]: ns };
-  return { record: granted, widened: !before || next.some(a => !before.actions.includes(a)) };
+  return { record: granted, widened: next.some(a => !had.includes(a)) || websitesIn(grants).some(w => !hadWebsites.includes(w)) };
 }
 
 const refreshKey = (cid, site) => `${cid}|${site}`;
@@ -63,15 +69,16 @@ export class AccountConnectors {
    * The client's live record, if any (a read; tells the caller whether to allocate a status
    * index). With `actions`, also whether the record already grants all of them (a consent the
    * owner gave before, perhaps for several sites at once, needs no second screen). `budgets` are
-   * the monthly limits it has per site, which the next consent screen starts from.
+   * the monthly limits it has per site, and `websites` where it may register apps, which the next
+   * consent screen starts from.
    */
   async op_connector_find({ client, actions }, now) {
     const cid = await this.storage.get(`connector:${client}`);
     const record = cid ? await this.storage.get(`cred:${cid}`) : null;
     const live = record && !record.revoked_at && record.exp * 1000 > now;
     const granted = new Set(live ? record.grants.flatMap(g => g.actions) : []);
-    const budgets = Object.fromEntries((live ? record.aud : []).map(site => [site, siteGrant(record, site)?.limits?.spend_usd_per_month]).filter(([, usd]) => usd !== undefined));
-    return { cid: live ? record.cid : null, budgets, ...(actions ? { covers: live && actions.length > 0 && actions.every(a => granted.has(a)) } : {}) };
+    const budgets = Object.fromEntries((live ? record.aud : []).map(site => [site, limitsOf(grantsIn(record, siteNamespace(record, site)))?.spend_usd_per_month]).filter(([, usd]) => usd !== undefined));
+    return { cid: live ? record.cid : null, budgets, websites: live ? describeWebsites(record.grants) : {}, ...(actions ? { covers: live && actions.length > 0 && actions.every(a => granted.has(a)) } : {}) };
   }
 
   /**
@@ -83,8 +90,9 @@ export class AccountConnectors {
    * asks for that site. `keep` is a code an earlier consent answered for: nothing is narrowed.
    * `budgets` ({ site: dollars or null }) sets or removes a site's monthly limit, which goes into
    * that site's grant (`limits.spend_usd_per_month`); a site not named keeps the one it has.
+   * `websites` are where it may register apps (app-websites.js).
    */
-  async op_connector_connect({ client, client_id, client_name, site, actions, also = [], budgets = {}, keep = false, exact = false, slot = site, hash, status, price }, now) {
+  async op_connector_connect({ client, client_id, client_name, site, actions, also = [], budgets = {}, websites, keep = false, exact = false, slot = site, hash, status, price }, now) {
     const outcome = await this.tx(async tx => {
       const live = await liveConnector(tx, client, now);
       const created = !live;
@@ -96,7 +104,7 @@ export class AccountConnectors {
         // The site the client asked for gets exactly what was consented (unless an earlier consent
         // answered for it: `keep`); the others only gain, except on the gateway's consent (`exact`),
         // which names every site's actions.
-        const added = withSite(record, entry, { replace: (i === 0 || exact) && !keep, budgets });
+        const added = withSite(record, entry, { replace: (i === 0 || exact) && !keep, budgets, websites });
         record = added.record; widened ||= added.widened;
       }
       const sites = [site, ...also.map(a => a.site)];
@@ -106,7 +114,7 @@ export class AccountConnectors {
         annotate: state => { (state.refresh ||= {})[refreshKey(record.cid, slot)] = { hash, at: now }; } }, now);
       await tx.put(`cred:${record.cid}`, record);
       if (created) await tx.put(`connector:${client}`, record.cid);
-      await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions, ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}) }, { security: widened });
+      await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions, ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(websites?.length ? { websites } : {}) }, { security: widened });
       await scheduleCompaction(tx, now);
       return { record, created, widened, sites, charged: paid.charged };
     });
@@ -203,7 +211,7 @@ export class AccountGateway {
         created_at: now, iat, exp: iat + days * DAY_SECONDS, events: [{ at: now, type: 'issued', source: 'agent_key' }] };
       const paid = await charge(tx, { id: `issue-${cid}`, kind: 'issue', amount: price }, now);
       await tx.put(`cred:${cid}`, record); await tx.put(`agentkey:${cid}`, now);
-      await this.audit(tx, now, 'agent_key.created', { cid, name, actions: grants.flatMap(g => g.actions), days, cap_microdollars: cap });
+      await this.audit(tx, now, 'agent_key.created', { cid, name, actions: grants.flatMap(g => g.actions), ...describeWebsites(grants), days, cap_microdollars: cap });
       await scheduleCompaction(tx, now);
       return { record, charged: paid.charged };
     });
@@ -239,7 +247,7 @@ export class AccountGateway {
 const visibleAgentKey = (r, now = Date.now()) => {
   const month = monthOf(now);
   const spent = r.agent_key?.spend?.month === month ? r.agent_key.spend.microdollars : 0;
-  return { cid: r.cid, name: r.client_name, sites: r.aud, actions: r.grants.flatMap(g => g.actions), created_at: r.created_at, expires_at: r.exp, revoked_at: r.revoked_at ?? null,
+  return { cid: r.cid, name: r.client_name, sites: r.aud, actions: r.grants.flatMap(g => g.actions), ...describeWebsites(r.grants), created_at: r.created_at, expires_at: r.exp, revoked_at: r.revoked_at ?? null,
     cap_microdollars: r.agent_key?.cap ?? null, spent_this_month_microdollars: spent };
 };
 

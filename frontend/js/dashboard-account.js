@@ -82,9 +82,10 @@ function pushSection(subscriptions) {
   if (!state.config.push_public_key) return [intro, h('p', { class: 'muted' }, 'Security notices are not configured on this server.')];
   const mine = store()?.getItem(PUSH_ID);
   const out = h('div', { id: 'push-result' });
-  const offHelp = hint(h('strong', {}, 'Turn off'), ': that browser stops getting security notices. Every subscribed browser is told, so notices cannot be silenced unnoticed. Turn it on again from that browser.');
+  const offHelp = hint(h('strong', {}, 'Turn off'), ': that browser stops getting security notices. Every subscribed browser is told, so notices cannot be silenced unnoticed. Turn it on again from that browser. ',
+    'Revoking a device stops its notices too, and tells every browser the same way. One “not tied to a device” was added without a device credential and goes on until you turn it off; to tie it, sign in there with its device and choose Notify this browser again.');
   const rows = (subscriptions?.items || []).map(s => [
-    [h('strong', {}, s.name), s.id === mine ? [' ', badge('active', 'this browser')] : null], h('span', { class: 'mono small' }, s.push_service), date(s.created_at),
+    [h('strong', {}, s.name), s.id === mine ? [' ', badge('active', 'this browser')] : null, h('div', { class: 'muted small' }, s.device_id ? 'Stops if its device is revoked' : 'Not tied to a device')], h('span', { class: 'mono small' }, s.push_service), date(s.created_at),
     confirmButton('Turn off', `Stop security notices to “${s.name}”? Every subscribed browser is told.`, async () => {
       await disablePush(s); flash('success', `Security notices to ${s.name} are off.`); await render();
     }, { describedBy: offHelp })

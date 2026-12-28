@@ -6,6 +6,7 @@ import { cleanSubscription, vapidKeys, noticeText } from '../services/push.js';
 /**
  * Browsers that get security notices (master plan §10). Signed-in owners only; free, at most
  * MAX_SUBSCRIPTIONS per account. Adding one sends it a first notice; removing one tells them all.
+ * One added with a device's credential belongs to that device and ends when it is revoked.
  */
 export async function pushSubscriptions(route, request, env, auth) {
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'push-list');
@@ -14,7 +15,7 @@ export async function pushSubscriptions(route, request, env, auth) {
   const body = await readJson(request);
   const subscription = cleanSubscription(body.subscription, env);
   const name = noticeText(body.name) || 'Browser';
-  return rpc(env.ACCOUNTS, auth.account, 'push-subscribe', { id: randomId('psh', 12), subscription, name });
+  return rpc(env.ACCOUNTS, auth.account, 'push-subscribe', { id: randomId('psh', 12), subscription, name, device_id: auth.device?.payload.sub });
 }
 
 /** The VAPID public key browsers subscribe with (null when push is not configured). */

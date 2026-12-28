@@ -35,7 +35,7 @@ async function helpProblems(page, { scope = 'main', intro = true } = {}) {
   }, { scope, intro });
 }
 
-/** Fail the test when the current page lacks help (see helpProblems). */
+/** Fail the test when the current page lacks help (see helpProblems), once it had time to finish loading. */
 export async function expectHelp(page, options) {
-  expect(await helpProblems(page, options), 'fields and buttons without help (frontend/js/help.js)').toEqual([]);
+  await expect.poll(() => helpProblems(page, options), { message: 'fields and buttons without help (frontend/js/help.js)' }).toEqual([]);
 }

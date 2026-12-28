@@ -11,6 +11,7 @@ import { mcpResource } from '../auth/mcp-token.js';
 import { mcpClient, mcpScopes, namedAudiences, emaClient, emaSetupEndpoint, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
 import { SECRET_METHODS } from '../auth/client-secrets.js';
 import { findConnectorSite } from '../services/audience-connectors.js';
+import { appWebsites, withNamedWebsites } from '../services/app-websites.js';
 import { connectorActions, connectorAlso, connectorBudgets, gatewayActions } from '../services/connectors.js';
 import { gatewayResource } from '../services/gateway.js';
 import { FIRST_PARTY } from '../services/first-party.js';
@@ -231,18 +232,28 @@ const noTarget = env => `resource must be ${mcpResource(env)}, ${gatewayResource
 /**
  * What an app may do where: `scopes` at `site` (null for DBA's own MCP server), and `also`, the
  * other sites one consent covers. `gateway` when it is the gateway to all of them (VX8), whose
- * consent names every site's actions exactly.
+ * consent names every site's actions exactly. An action to register apps is left out when the owner
+ * named no website for them (`websites`), except from the question whether it was granted before.
  */
 async function connectorTarget(env, body, resource) {
   if (resource === mcpResource(env)) return { site: null, scopes: mcpScopes(body.scope), also: [] };
-  const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope, env) : null;
+  const asking = body.only_if_granted === true;
+  const websites = asking ? [] : appWebsites(body);
+  const given = actions => asking ? actions : withNamedWebsites(actions, websites);
+  const gateway = resource === gatewayResource(env) ? givenAtSites(gatewayActions(body.scope, env), given) : null;
   // A first-party site's MCP server (a connector record, task B17 VX6), or a registered audience's.
   const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : await findConnectorSite(resource, env);
   assert(site, 'invalid_target', noTarget(env));
-  if (gateway) return { gateway: true, site, scopes: gateway[0].actions, also: gateway.slice(1) };
+  if (gateway) return { gateway: true, site, scopes: gateway[0].actions, also: gateway.slice(1), websites };
   // The other sites the owner ticked on the same screen get their read-only defaults (one consent
   // for many audiences); each client still fetches that site's tokens with its own authorization.
-  return { site, scopes: connectorActions(site, body.scope), also: connectorAlso(site, body.also, env) };
+  return { site, scopes: given(connectorActions(site, body.scope)), also: connectorAlso(site, body.also, env), websites };
+}
+
+/** The gateway's sites with the actions `given` leaves; a site left with none is not connected. */
+function givenAtSites(entries, given) {
+  const all = new Set(given(entries.flatMap(e => e.actions)));
+  return entries.map(e => ({ ...e, actions: e.actions.filter(a => all.has(a)) })).filter(e => e.actions.length);
 }
 
 /**
@@ -269,19 +280,19 @@ async function mcpAuthorize(env, auth, app, body, redirect) {
   // A client registered for one resource (Power Platform connectors never send `resource`).
   const resource = body.resource ?? app.resource ?? mcpResource(env);
   if (asksEmaSetup(body.scope)) return setupAuthorize(env, auth, app, body, redirect, resource);
-  const { site, scopes: asked, also, gateway = false } = await connectorTarget(env, body, resource);
+  const { site, scopes: asked, also, websites, gateway = false } = await connectorTarget(env, body, resource);
   const { scopes, ...limits } = site ? { scopes: asked } : namedAudiences(asked, body);
   const silent = site && body.only_if_granted === true;
   if (silent) {
     // The consent page asks first whether an earlier consent already covers this request. It
     // grants nothing new, so it needs no recent sign-in; anything wider goes to the screen.
     const found = await rpc(env.ACCOUNTS, auth.account, 'connector-find', { client: await digest(app.client_id), actions: [...scopes, ...(gateway ? also.flatMap(a => a.actions) : [])] });
-    if (!found.covers) return { consent_required: true, budgets: found.budgets };
+    if (!found.covers) return { consent_required: true, budgets: found.budgets, ...found.websites };
   } else requireRecentSignIn(auth, 'connect an app to your account');
   const budgets = site && !silent ? connectorBudgets(body.budgets, [site.name, ...also.map(a => a.site)]) : {};
   const id = randomId('code', 12);
   const now = Date.now();
-  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...limits, ...(auth.device ? { cid: auth.device.payload.cid } : {}), ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
+  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...limits, ...(auth.device ? { cid: auth.device.payload.cid } : {}), ...(site ? { site: site.name, websites } : {}), ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
   return sendCode(env, redirect, auth.account, id, now);
 }
 

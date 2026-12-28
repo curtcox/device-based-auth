@@ -146,6 +146,10 @@
          "description": "List the content you uploaded."
         },
         {
+         "action": "hashbin:availability:read",
+         "description": "Read how often files you paid for were served or rate limited."
+        },
+        {
          "action": "hashbin:balance:read",
          "description": "Read your hashbin balance.",
          "service": true
@@ -174,6 +178,14 @@
         {
          "action": "hashbin:suppliers:write",
          "description": "Register, change and remove alternate suppliers."
+        },
+        {
+         "action": "hashbin:apps:read",
+         "description": "List the apps (OAuth clients) you registered."
+        },
+        {
+         "action": "hashbin:apps:register",
+         "description": "Register new apps (OAuth clients) that send people back only to the websites named with it (resources: exact origins such as \"https://you.example\"). It cannot change or delete an app."
         }
        ]
       },

@@ -17,6 +17,7 @@ import { FIRST_PARTY, firstPartySiblings } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 import { joinedEndpoint } from './joined-local-origins.js';
 import { connectorToken, connectorMtlsCa } from './connectors.js';
+import { describeWebsites } from './app-websites.js';
 import { clientCertFromRequest, clientCertMatchesCa } from '../../packages/verify/src/client-cert.js';
 import { GATEWAY_SITE_TOOLS } from './gateway-tools.js';
 import { BALANCE_CARD_URI, CRONLY_TIMELINE_URI, HASHBIN_PREVIEW_URI, QUOTE_CARD_URI, toolUiMeta } from './mcp-apps.js';
@@ -37,7 +38,7 @@ export const gatewayMetadataUrl = env => `${env.APP_ORIGIN}/.well-known/oauth-pr
 const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 /** Tools only the gateway can answer; free of site calls. */
 export const COMPOSITE_TOOLS = Object.freeze([
-  { name: 'explain_setup', title: 'Explain setup', invoking: 'Inspecting connected sites and grants…', invoked: 'Connection setup loaded', description: 'What this connection can do: the sites it reaches, the actions granted on each, when it expires, and the sites it does not reach yet (connect them again through the consent screen, or ask the owner for a wider agent key).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: read, third_party_content: [] },
+  { name: 'explain_setup', title: 'Explain setup', invoking: 'Inspecting connected sites and grants…', invoked: 'Connection setup loaded', description: 'What this connection can do: the sites it reaches, the actions granted on each, the websites it may register apps for (app_websites), when it expires, and the sites it does not reach yet (connect them again through the consent screen, or ask the owner for a wider agent key).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: read, third_party_content: [] },
   { name: 'quote_plan', title: 'Quote a plan', ui_resource: QUOTE_CARD_URI, invoking: 'Quoting plan across connected sites…', invoked: 'Plan quote ready', description: 'Before acting, price a planned sequence of gateway tool calls (up to 10 steps: { tool, arguments }) without doing any of them: each step\'s gateway fee, the site\'s own price where the site can quote that tool without side effects (dry run), each site\'s balance against its total, and steps this connection may not call. Costs one gateway call per step the sites are asked to quote.', inputSchema: { type: 'object', properties: { steps: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', properties: { tool: { type: 'string', description: 'A tool name from this gateway\'s tools/list' }, arguments: { type: 'object', description: 'The arguments the call would take' } }, required: ['tool'], additionalProperties: false } } }, required: ['steps'], additionalProperties: false }, annotations: { ...read, openWorldHint: true }, third_party_content: [] },
   { name: 'joined_balances', title: 'Joined balances', ui_resource: BALANCE_CARD_URI, invoking: 'Checking balances across connected sites…', invoked: 'Joined balances loaded', description: 'Every reached site\'s balance in one answer: calls each site\'s own balance tool this connection is granted (one gateway call each) and lists the sites it could not ask, with why.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { ...read, openWorldHint: true }, third_party_content: [] }
 ]);
@@ -100,6 +101,8 @@ export function explainSetup(record, env) {
   return {
     client: record.client_name ?? record.device?.name, expires_at: record.exp,
     sites: record.aud.map(site => ({ site, actions: record.grants.flatMap(g => g.actions).filter(a => a.startsWith(`${sites.find(s => s.name === site)?.namespace}:`)) })),
+    // Where hashbin_register_app may put apps.
+    ...describeWebsites(record.grants),
     not_connected: sites.map(s => s.name).filter(n => !record.aud.includes(n))
   };
 }

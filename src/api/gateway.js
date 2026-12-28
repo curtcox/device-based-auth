@@ -6,6 +6,7 @@ import { randomId } from '../utils/ids.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { allocateStatus } from '../services/credentials.js';
 import { connectorSites, CONNECTOR_TOKEN_SECONDS, connectorActions, connectorToken } from '../services/connectors.js';
+import { appWebsites, REGISTER_APPS, siteGrants } from '../services/app-websites.js';
 import { issuerName } from '../services/issuer.js';
 import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
 import { GATEWAY_TASK_METHODS, handleGatewayTaskCall, handleGatewayTaskMethod } from './gateway-tasks.js';
@@ -152,7 +153,7 @@ const days = value => {
 
 /**
  * Agent keys (task B17 VX9, AN5/OA5): GET lists; POST { name, actions: ["hashbin:content:write",
- * …], days?, monthly_cap_microdollars? } creates one (recent sign-in; issue price) and returns the key once; POST
+ * …], days?, monthly_cap_microdollars?, app_websites?, app_websites_shared? } creates one (recent sign-in; issue price) and returns the key once; POST
  * …/:cid/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/:cid.
  */
 export async function agentKeys(route, request, env, auth) {
@@ -171,9 +172,11 @@ export async function agentKeys(route, request, env, auth) {
     return mine.length ? { site: site.name, actions: connectorActions(site, mine.join(' ')) } : null;
   }).filter(Boolean);
   assert(entries.flatMap(e => e.actions).length === new Set(body.actions).size, 'invalid_actions', `actions must be actions of ${connectorSites(env).map(s => s.site.name).join(', ')}`);
+  const websites = appWebsites(body);
+  assert(!websites.length || body.actions.includes(REGISTER_APPS), 'invalid_app_websites', `app_websites goes with ${REGISTER_APPS}`);
   const cid = randomId('crd');
   const key = await signToken(AGENT_KEY_PREFIX, { a: auth.account, c: cid, n: randomId('k', 16) }, env.TOKEN_SIGNING_KEY);
-  const created = await rpc(env.ACCOUNTS, auth.account, 'agent-key-create', { cid, name, aud: entries.map(e => e.site), grants: entries.map(e => ({ actions: e.actions })), days: days(body.days), cap: cap(body.monthly_cap_microdollars), hash: await digest(key), status: await allocateStatus(env), price: price('issue') });
+  const created = await rpc(env.ACCOUNTS, auth.account, 'agent-key-create', { cid, name, aud: entries.map(e => e.site), grants: entries.flatMap(e => siteGrants(e.actions, { websites })), days: days(body.days), cap: cap(body.monthly_cap_microdollars), hash: await digest(key), status: await allocateStatus(env), price: price('issue') });
   return { ...created, key, gateway: gatewayResource(env) };
 }
 

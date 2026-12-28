@@ -82,13 +82,16 @@ export const FIRST_PARTY = Object.freeze([
       'content:extend': 'Extend how long content is kept, paid from your hashbin balance.',
       'content:delete': 'Delete content you uploaded.',
       'uploads:read': 'List the content you uploaded.',
+      'availability:read': 'Read how often files you paid for were served or rate limited.',
       'balance:read': 'Read your hashbin balance.',
       'account:read': 'Read your hashbin account summary and balance (the cross-site name for balance:read).',
       'transactions:read': 'Read your hashbin balance history.',
       'ratelimit:purchase': 'Buy download allowances, paid from your hashbin balance.',
       'downloads:spend': 'Pay for downloads from your hashbin balance, within your caps.',
       'suppliers:read': 'List your alternate suppliers.',
-      'suppliers:write': 'Register, change and remove alternate suppliers.'
+      'suppliers:write': 'Register, change and remove alternate suppliers.',
+      'apps:read': 'List the apps (OAuth clients) you registered.',
+      'apps:register': 'Register new apps (OAuth clients) that send people back only to the websites named with it (resources: exact origins such as "https://you.example"). It cannot change or delete an app.'
     }),
     summary_url: 'https://hashbin.org/api/dba/summary',
     redirect_uris: ['https://hashbin.org/auth/dba/callback', 'https://hashbin.org/oauth/dba/callback']

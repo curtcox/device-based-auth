@@ -169,6 +169,10 @@ Use the credential:
     --action SITE:ACTION ... [--days N]     prints the key once on stdout (default 30 days, at most
     [--cap USD|none]                        90; --cap: monthly spend cap). Needs a dashboard device;
                                             if its sign-in is not recent, your gates are asked.
+    [--website https://HOST ...]            The websites for hashbin:apps:register: where the apps
+    [--shared-websites]                     the agent registers at hashbin.org may send people back.
+                                            --shared-websites accepts ones other pages share, as
+                                            every github.io address is.
   dba agent-key renew crd_… [--days N] [--cap USD|none]
   dba agent-key revoke crd_…                Revoking also ends every token the key was exchanged for.
   dba mcp [--site dba|hashbin|cronly|subetha|URL]
