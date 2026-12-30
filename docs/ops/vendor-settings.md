@@ -2,7 +2,8 @@
 
 What the Worker reads for the vendor integrations, beside the settings every deploy pushes
 ([deployment.md](deployment.md#how-configuration-reaches-the-worker)). Each stays unset until the owner has
-registered with that vendor; a feature whose setting is missing answers 503 and names it. The flags are
+registered with that vendor ([vendor-registrations.md](vendor-registrations.md) has the LLC entity details,
+callback URLs and submission checklists); a feature whose setting is missing answers 503 and names it. The flags are
 set in `PROVIDER_FLAGS`, and what to check before turning one on is in [live-checks.md](live-checks.md).
 
 None has a GitHub mapping: set one by hand, and it stays through later deploys.

@@ -231,7 +231,7 @@ export class AccountDO {
       if (opening && existing) return {};
       const dashboard = session ? await dashboardState(tx, session, now) : undefined;
       const dashboard_net = session ? await this.dashboardNet(tx, session, addr, now) : undefined;
-      if (opening) { profile = { ...(profile?.linked_to ? { linked_to: profile.linked_to } : {}), account, created_at: now, ...(signup ? { created_via: 'signup', signup: { id: signup.id, jkt: signup.jkt }, terms_accepted_at: now } : {}) }; await tx.put('profile', profile); }
+      if (opening) { profile = { ...(profile?.linked_to ? { linked_to: profile.linked_to } : {}), account, created_at: now, ...(signup ? { created_via: 'signup', signup: { id: signup.id, jkt: signup.jkt }, terms_accepted_at: now, ...(signup.terms_version ? { terms_version: signup.terms_version } : {}) } : {}) }; await tx.put('profile', profile); }
       if (session) profile = await this.noteVisit(tx, profile, now);
       if (address !== undefined) profile = await this.noteProviderEmail(tx, profile, address, link_sub ?? account, now);
       const email_wanted = ask_email ? await this.wantsProviderEmail(tx, profile, opening, now) : false;

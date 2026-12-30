@@ -45,11 +45,13 @@ the detail.
   - [x] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude done:2026-12-15
   2026-12-18: the public books show 2 measured December days totaling 1,548 µ$ of metered cost. A free inspect request reached the handler (invalid_format); alert delivery remains unverified.
   2026-12-18: ALERT_WEBHOOK_URL is absent from the GitHub repository and production environment secrets. The deployed Worker's alert configuration and delivery still need confirmation.
-- [/] Terms, Privacy, acceptable use ^L11 needs:legal who:curt
+- [x] Terms, Privacy, acceptable use ^L11 needs:legal who:curt done:2026-12-30
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
-  - [ ] Finalize `frontend/privacy.html` and take down its DRAFT notice ^privacy-final needs:legal who:curt
+  - [x] Finalize `frontend/privacy.html` and take down its DRAFT notice ^privacy-final needs:legal who:curt done:2026-12-30
     Owner approved on 2026-12-28 the sentence that people download their data on the Account page and ask us to delete the account; the page stays a draft
+    Owner approved 2026-12-30 (hence --force past who:curt): finalized frontend/privacy.html under CONCURRENT VIRTUAL ENTERPRISES LLC with curtcox@gmail.com and effective date 2026-12-30; removed AGENTS.md §10.1/§10.4 deviation.
+  Owner approved 2026-12-30 (hence --force past who:curt): finalized frontend/terms.html (version 2026-12-30) and frontend/privacy.html under CONCURRENT VIRTUAL ENTERPRISES LLC with curtcox@gmail.com, removing DRAFT banners and [LEGAL REVIEW] placeholders.
 - [ ] Security review of issuance, revocation, verification ^L12 needs:review who:curt start:2027-03-27
   Self-review and fixes in [review-log.md](docs/security/review-log.md).
   **Left**: independent review
@@ -87,13 +89,14 @@ the detail.
 
 ## Decisions
 
-- [ ] Operating entity and dormant accounts ^D8 needs:legal,decide who:curt after:llc-formed
+- [x] Operating entity and dormant accounts ^D8 needs:legal,decide who:curt after:llc-formed done:2026-12-30
   Same LLC and Cloudflare account as hashbin and cronly; close zero-balance accounts with no live credentials after 12 months idle, after notice.
   Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
   - [x] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js done:2026-12-16
   - [x] Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
   Owner 2026-12-16 (asked in session): form the LLC first, then fill in the legal pages in its name
   Left: fill in the legal pages in the LLC's name, and have the dormant-account closure reviewed
+  Owner approved 2026-12-30 (hence --force past who:curt): legal pages finalized under CONCURRENT VIRTUAL ENTERPRISES LLC with 12-month dormant-account closure wording; enable in production with GitHub var DBA_DORMANT_CLOSURE=on.
 - [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
 - [-] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
   - [-] Build transfers between one person's own site balances (joined_accounts.md §7) in DBA and tally, switched off until D19's legal review ^own-transfers who:claude needs:js
@@ -101,15 +104,21 @@ the detail.
   the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
 - [ ] GitHub App registration, partner programme, terms ^D23 needs:ops,legal,decide who:curt #external
   App name, owning org and permissions; free Marketplace listing; secret scanning partner programme; Terms/Privacy for GitHub data on all four sites.
+  2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
 - [ ] Anthropic registrations and terms ^D26 needs:ops,legal,decide who:curt #external
   Operator Claude organization, the OAuth app and Linked Billing beta terms, directory submissions, Terms/Privacy on all four sites.
+  2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
 - [ ] OpenAI registrations and terms ^D29 needs:ops,legal,decide who:curt #external
   Operator organization with a hard spend limit; WIF custom issuer enablement; Plugin Directory submission; Sign in with ChatGPT trial; legal review of the operator-paid broker against the no-reselling clause; Terms/Privacy.
+  2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
 - [ ] Microsoft registrations and terms ^D32 needs:ops,legal,decide who:curt #external
   Operator tenant and app, publisher verification, Publisher Attestation, store and Marketplace (list-only) submissions, Azure Bot and subscription, certified connector, External MFA provider, Terms/Privacy.
+  2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
 - [ ] Google registrations and terms ^D35 needs:ops,legal,decide who:curt #external
   Operator Cloud organization and projects, brand and sensitive-scope verification, RISC receiver, Marketplace/Chrome Web Store/Gemini listings, Wallet relying party, Android developer verification, Terms/Privacy under Google's Limited Use rules.
-- [ ] hashbin.org forms the LLC (its ^L21) ^llc-formed who:hashbin #external
+  2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
+- [x] hashbin.org forms the LLC (its ^L21) ^llc-formed who:hashbin #external done:2026-12-30
+  Owner confirmed 2026-12-30 (hence --force past who:hashbin/#external): CONCURRENT VIRTUAL ENTERPRISES LLC exists (same entity as cronly).
 
 ## Backlog
 
@@ -157,6 +166,7 @@ the detail.
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
   Owner 2026-12-16 (asked in session): O2 approved (TOTP re-verifies, never recovers) and O5 approved (sign-up costs the issue price only); O4 goes with ^dormant-close; O3 and O6 wait on legal
+  Owner 2026-12-30: approved O3 (90-day refund to original card by Stripe payment id for unreachable paid-signup balances) and O6 (dated terms version 2026-12-30 recorded as profile.terms_version on paid sign-up). All legal wording and O2-O6 done; only live checks remain.
 - [/] Tally launch and joined accounts ^B11
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
   Full row: [done/status_history.md](done/status_history.md#b11-tally-launch-and-joined-accounts).

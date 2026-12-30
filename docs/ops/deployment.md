@@ -55,7 +55,7 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 | V `DBA_EMAIL_PROVIDER`, `DBA_SES_REGION`, `DBA_EMAIL_FROM`; S `DBA_SES_ACCESS_KEY_ID`, `DBA_SES_SECRET_ACCESS_KEY` (all or none) | `EMAIL_PROVIDER`, `SES_REGION`, `EMAIL_FROM`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY` | §3a |
 | S `DBA_TALLY_KEY` | `TALLY_KEY` (tally's service key for `dba`, `tly_dba_…`; without it paid work answers 503) | §4 |
 | V `DBA_LAUNCH_APPROVED` | `LAUNCH_APPROVED` (`true` opens paid sign-up) | §4 |
-| V `DBA_DORMANT_CLOSURE` | `DORMANT_CLOSURE` (`on` closes dormant accounts, D8; leave unset until legal approves the Terms and Privacy wording) | §8 |
+| V `DBA_DORMANT_CLOSURE` | `DORMANT_CLOSURE` (`on` closes dormant accounts, D8; approved with the 2026-12-30 Terms and Privacy) | §8 |
 | V `DBA_DEPLOY_ENABLED` | — (push deploys on) | §5 |
 | S `ALERT_WEBHOOK_URL` | `ALERT_WEBHOOK_URL` | §7 |
 | V `DBA_PROBLEM_REPORTS` | `PROBLEM_REPORTS` (a variable, not a secret: clearing it turns reports off at the next deploy) | §7a |

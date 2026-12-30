@@ -23,6 +23,8 @@ import { DAY_SECONDS } from '../utils/time.js';
 const TICKET_PREFIX = 'sup_';
 const TICKET_DAYS = 30;
 const POLL_INTERVAL = 3;
+/** Version of frontend/terms.html accepted at paid sign-up (B9 O6). */
+export const TERMS_VERSION = '2026-12-30';
 /** A sign-up always makes a dashboard device, whatever audience and grants the request named. */
 export const DASHBOARD_GRANTS = Object.freeze([{ actions: ['dba:session'] }]);
 
@@ -92,7 +94,7 @@ export async function startSignup(request, env, dryRun) {
   const opened = env.ENVIRONMENT === 'local' ? { url: `${env.APP_ORIGIN}/signup.html#paid`, local_payment: true, ...await quoteDeposit(env, credit) }
     : await openTallySignup(env, { account, credit, id });
   const exp = Math.floor(Date.now() / 1000) + TICKET_DAYS * DAY_SECONDS;
-  const ticket = await signToken(TICKET_PREFIX, { id, account, jwk, jkt, device: cleanDevice(payload.device), attestation, lifetime, credit_cents: credit, exp }, env.TOKEN_SIGNING_KEY);
+  const ticket = await signToken(TICKET_PREFIX, { id, account, jwk, jkt, device: cleanDevice(payload.device), attestation, lifetime, credit_cents: credit, terms_version: TERMS_VERSION, exp }, env.TOKEN_SIGNING_KEY);
   return { account, signup_id: id, ...opened, ticket, complete_url: `${env.APP_ORIGIN}/api/v1/signup/complete`, interval: POLL_INTERVAL, expires_at: exp };
 }
 
@@ -119,7 +121,7 @@ export async function completeSignup(request, env) {
   let state = await rpc(env.ACCOUNTS, data.account, 'signup-status', { id: data.id, jkt: data.jkt });
   if (!state.paid && await signupAllowance(env, data.account) > 0) {
     // The money arrived in tally: create the account, bound to this key, and load its allowance.
-    await rpc(env.ACCOUNTS, data.account, 'init', { account: data.account, signup: { id: data.id, jkt: data.jkt } });
+    await rpc(env.ACCOUNTS, data.account, 'init', { account: data.account, signup: { id: data.id, jkt: data.jkt, ...(data.terms_version ? { terms_version: data.terms_version } : {}) } });
     await rpc(env.ACCOUNTS, data.account, 'tally-refresh');
     state = await rpc(env.ACCOUNTS, data.account, 'signup-status', { id: data.id, jkt: data.jkt });
   }

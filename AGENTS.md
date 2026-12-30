@@ -272,8 +272,6 @@ this repository. Remove an entry when it is fixed.
   origin of the page that loads it, and it keeps working on any origin. Third-party web apps are
   sent to the embeddable frame instead (`frontend/docs/index.html`, "Quick start: browser SDK");
   the SDK is documented for a site's own origin.
-- **§10.1, §10.4** `frontend/privacy.html` is marked "DRAFT — not in effect", with legal-review
-  placeholders, while production is live. Plan: the owner and counsel finalize it. Task: `^privacy-final`.
 
 Every rule has been audited once; the last ones on 2026-12-16 (evidence in
 [`done/principles_audit.md`](done/principles_audit.md)).

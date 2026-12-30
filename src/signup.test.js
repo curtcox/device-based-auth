@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, ORIGIN } from '../test-utils/env.js';
 import { clerkFreeEnv, startSignup, completeSignup, asDevice as asDeviceIn } from '../test-utils/signup.js';
 import { createProof, inspectCredential } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
+import { TERMS_VERSION } from './api/signup.js';
 
 // Paid accounts without Clerk, phase A1 (done/clerk_free_accounts.md §3.2, task B9): a device
 // pays the first money through tally (tally T14), which moves it into the new account's DBA
@@ -106,6 +108,20 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
     const { payload } = inspectCredential((await complete(device, ticket)).body.credential);
     expect(payload.aud).toEqual(['devicebasedauth.org']);
     expect(payload.grants).toEqual([{ actions: ['dba:session'] }]);
+    const profile = env.ACCOUNTS.objects.get(payload.acct).storage.rows.get('profile');
+    expect(profile.terms_version).toBe(TERMS_VERSION);
+    expect(profile.terms_accepted_at).toBeGreaterThan(0);
+  });
+
+  it('publishes finalized Terms and Privacy pages naming the LLC and current terms version (L11, D8, B9 O6)', () => {
+    const terms = readFileSync(new URL('../frontend/terms.html', import.meta.url), 'utf8');
+    const privacy = readFileSync(new URL('../frontend/privacy.html', import.meta.url), 'utf8');
+    for (const [name, html] of [['terms.html', terms], ['privacy.html', privacy]]) {
+      expect(html, name).toContain('CONCURRENT VIRTUAL ENTERPRISES LLC');
+      expect(html, name).toContain('curtcox@gmail.com');
+      expect(html, name).not.toMatch(/DRAFT|\[LEGAL REVIEW|\[LEGAL ENTITY NAME\]|\[POSTAL ADDRESS\]|\[OWNER APPROVAL DATE\]/);
+    }
+    expect(terms).toContain(TERMS_VERSION);
   });
 
   it('completes only for the key that signed up, with a real ticket', async () => {
