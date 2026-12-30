@@ -181,7 +181,7 @@ jobs:
     # (docs/ops/joined-local.md#changing-a-sibling); the nightly run tries the siblings' main.
     uses: ./.github/workflows/joined-stack.yml
     with:
-      hashbin_ref: e888893fb72b3575af8768c859e9101624f576d0
+      hashbin_ref: ca3c221888959918e6d45ca730b243144313a412
       cronly_ref: 0846be43b819e49eb54b968691a875928d141448
       subetha_ref: fd87baeb715cb4c7cc805728cb93e46cdfe21572
       check_pins: true

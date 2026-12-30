@@ -86,6 +86,13 @@ describe('first-party audience seeding', () => {
     expect(upgraded).toEqual({ ...current, catalog: [...current.catalog, ...audience.catalog.filter(entry => added.includes(entry.action))] });
   });
 
+  it('seeds hashbin:account as a gated, fail-closed action', async () => {
+    const hashbin = FIRST_PARTY.find(a => a.name === 'hashbin.org');
+    expect(hashbin.catalog.find(entry => entry.action === 'hashbin:account')).toMatchObject({
+      action: 'hashbin:account', gates: { require: true, fail_open: false }
+    });
+  });
+
   it('migrates v4 summary URLs and service flags without losing operator policies (B11)', async () => {
     const storage = new MemoryStorage();
     for (const audience of FIRST_PARTY) {

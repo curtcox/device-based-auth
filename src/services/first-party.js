@@ -47,6 +47,7 @@ export const DBA_SCOPES = Object.freeze({
 
 const SERVICE_ACTIONS = new Set(['hashbin:balance:read', 'hashbin:transactions:read', 'cronly:account:read', 'subetha:account:read']);
 const GATED_ACTIONS = Object.freeze({
+  'hashbin:account': { require: true, fail_open: false },
   'subetha:tokens:write': { require: true, fail_open: false },
   'subetha:reports:setup': { require: true, fail_open: false },
   'subetha:workspaces:setup': { require: true, fail_open: false },
@@ -70,6 +71,7 @@ export const FIRST_PARTY = Object.freeze([
     name: 'hashbin.org', namespace: 'hashbin', description: 'HashBin: pay-to-publish content addressed by 256t hashes.',
     catalog: catalog('hashbin', {
       session: 'Sign in to hashbin.org.',
+      account: 'Do what otherwise needs your own sign-in, such as making API keys, approving apps, or deleting the account. You approve each use.',
       'circle:read': 'Read one exact HashBin circle attachment and its announced release timing, without publishing or circle-edit powers.',
       'circle:check': 'Update one exact HashBin attachment from its original DBA status. This cannot request release or skip its wait.',
       'circle:manage': 'Attach your HashBin account to one exact DBA circle. This does not grant publishing or circle-edit powers.',

@@ -192,6 +192,14 @@
        "description": "Sign in to hashbin.org."
       },
       {
+       "action": "hashbin:account",
+       "description": "Do what otherwise needs your own sign-in, such as making API keys, approving apps, or deleting the account. You approve each use.",
+       "gates": {
+        "require": true,
+        "fail_open": false
+       }
+      },
+      {
        "action": "hashbin:circle:read",
        "description": "Read one exact HashBin circle attachment and its announced release timing, without publishing or circle-edit powers."
       },
