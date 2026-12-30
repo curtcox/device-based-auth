@@ -30,6 +30,7 @@ the detail.
 - @hashbin hashbin.org, in ../hashbin.org
 - @subetha subetha.us, in ../subetha
 - @notjustme notjustme.us, in ../not-just-me
+- @p2pmfa P2PMFA, in ../P2PMFA
 
 ## Launch blockers
 
@@ -371,7 +372,11 @@ person's identity confirmed by someone else, and some should need proof of where
 Circles (B19) are the base. What they could not do on 2026-12-23, beyond what is ticked below: a site's
 action policy is met by one gate entry (evaluation.md §3.8), so it cannot ask for two separate proofs.
 
-- [ ] Turn on identity gates in production, when an app makes their receipts ^identity-gates-on who:curt needs:decide
+- [ ] Turn on identity gates in production, when an app makes their receipts ^identity-gates-on who:curt needs:ops after:identity-gates-pilot
+  Curt chose “Use a verified P2PMFA pilot as the prerequisite.” This task tracks enabling production after the pilot passes.
+- [ ] P2PMFA ships request-bound receipts and its confirmation flow (its ^identity-receipt and ^identity-screen) ^identity-receipts-p2pmfa who:p2pmfa #external
+- [ ] Verify DBA identity gates in a P2PMFA pilot ^identity-gates-pilot who:curt needs:ops after:identity-receipts-p2pmfa
+  Verify the end-to-end flow accepts a valid receipt and refuses missing, expired, and wrong-request receipts before enabling general production use.
 
 ## Ecosystem principles
 
