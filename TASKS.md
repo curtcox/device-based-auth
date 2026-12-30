@@ -277,10 +277,12 @@ the detail.
   - [x] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt done:2026-12-20
   - [x] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude done:2026-12-20
   - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt #local
-- [ ] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons
+- [x] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons done:2026-12-30
   Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
-  - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt #local
+  - [x] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt #local done:2026-12-30
     2026-12-30: checked ~/me/hashbin.org (ca3c221), ~/me/subetha (f3ce05c), and ~/me/cronly (5691aff) — all three are clean and match origin/main with no unpushed local commits; ready for Curt to tick.
+    Owner approved ticking 2026-12-30 (hence --force past who:curt).
+  All parts finished; archived.
 - [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
