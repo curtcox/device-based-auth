@@ -362,7 +362,7 @@ the detail.
   Owner 2026-12-28: make it work
   Owner asked for it 2026-12-28 (hence --force). A grant of hashbin:apps:register names its websites as resources (src/services/app-websites.js; hashbin e888893 src/auth/dba-app-origins.js); asked for on the consent page, the agent key form and by dba agent-key --website; the joined vendors check registers an app, retries it, and is refused elsewhere
 - [ ] notjustme.us joins and charges, so it can report spend for each credential (its ^F5 and ^PL1) ^notjustme-spend who:notjustme #external
-- [ ] Name the session in sign-in tokens, and send an event when a sign-in is revoked ^session-events needs:js,docs,tests
+- [/] Name the session in sign-in tokens, and send an event when a sign-in is revoked ^session-events needs:js,docs,tests who:claude
   Asked for by subetha (its ^md-dba-session): it cannot end a console session when the device behind it is revoked, because the token names only the account. Done when a site can match a revoked sign-in to its own session.
 
 ## Several approvers and stronger proof of the person
