@@ -52,3 +52,19 @@ it('verifies site-event consent notices and refuses malformed ones', async () =>
     expect(validateEventPayload({ ...consent, ...bad }).length, JSON.stringify(bad)).toBeGreaterThan(0);
   }
 });
+
+it('verifies revoked sign-in session events and refuses malformed ones', async () => {
+  const { jwks, sign } = await issuer();
+  const ended = { iss: ISS, aud: 'subetha.us', iat: now, jti: 'evt_3', type: 'sessions.revoked', sessions: [{ sid: 'sid_7Q2M9X4K1BZ0R3P5', sub: 'acct_alice', revoked_at: now - 2 }] };
+  const { payload } = await verifyEvent(await sign(ended), { jwks, audience: 'subetha.us', now });
+  expect(payload.sessions).toEqual([{ sid: 'sid_7Q2M9X4K1BZ0R3P5', sub: 'acct_alice', revoked_at: now - 2 }]);
+  for (const bad of [
+    { sessions: [] },
+    { sessions: Array.from({ length: 101 }, (_, i) => ({ sid: `sid_${i}`, sub: 'acct_alice', revoked_at: now })) },
+    { sessions: [{ sid: '../bad', sub: 'acct_alice', revoked_at: now }] },
+    { sessions: [{ sid: 'sid_1', sub: '', revoked_at: now }] },
+    { sessions: [{ sid: 'sid_1', sub: 'acct_alice', revoked_at: now + 0.5 }] }
+  ]) {
+    expect(validateEventPayload({ ...ended, ...bad }).length, JSON.stringify(bad)).toBeGreaterThan(0);
+  }
+});

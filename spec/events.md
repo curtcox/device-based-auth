@@ -10,7 +10,9 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 An audience may register a **revocation webhook**. devicebasedauth.org then POSTs a signed event to
 it whenever a credential naming that audience in `aud` is revoked, so an offline verifier can stop
-accepting the credential at once instead of when its cached status list expires.
+accepting the credential at once instead of when its cached status list expires, and whenever a
+device that signed in to the site through OpenID Connect is revoked (§5b), so the site can end that
+device's own session.
 
 Webhooks are an acceleration, not a replacement. Delivery is best effort (§5); the status lists
 remain authoritative and verifiers MUST keep checking them.
@@ -50,8 +52,9 @@ The body is a compact JWS signed with the issuer key, exactly like a credential:
 | `aud` | The one audience this event is for (a string, not a list) |
 | `iat` | When the event was signed (seconds) |
 | `jti` | Event id. A retried delivery of the same batch has a new `jti`. |
-| `type` | `credentials.revoked`, `events.consent`, `account.changed` or `webhook.test` |
+| `type` | `credentials.revoked`, `sessions.revoked`, `events.consent`, `account.changed` or `webhook.test` |
 | `credentials` | `credentials.revoked` only: 1–100 entries `{ cid, jti, exp, revoked_at, status: { idx, uri } }` |
+| `sessions` | `sessions.revoked` only (§5b): 1–100 entries `{ sid, sub, revoked_at }`, naming the `sid` and `sub` from the sign-in's ID token |
 | `account`, `types`, `version` | `events.consent` only (task B11 J7, [site-events.md](site-events.md)): the DBA account, the site-event types this audience may now publish for it (at most 12; empty means none), and a positive integer version (ms). Keep the highest version per account; an older one arriving late changes nothing. A later publish-token refusal (`events_paused`, `source_not_allowed`) also means none. |
 | `account`, `entries` | `account.changed` only (§5a): the DBA account, and 1–100 changes `{ id, type, at }` |
 
@@ -80,7 +83,7 @@ A receiver MUST:
 3. Answer `2xx` once the event is applied. Any other answer, a redirect, or no answer within 5 s
    counts as a failure.
 
-Conformance vectors for all four event types: [`vectors/events.json`](vectors/events.json), regenerated
+Conformance vectors for all five event types: [`vectors/events.json`](vectors/events.json), regenerated
 only explicitly with `node scripts/generate-message-vectors.mjs --resign`.
 
 `verifyEvent` reports failures as `invalid_format`, `wrong_type`, `unknown_kid`,
@@ -160,6 +163,43 @@ More types may be added: a receiver SHOULD treat one it does not know as a chang
   account that cannot pay gets no event, and `account_events.unpaid` in its audit trail.
 - `verifyEvent` accepts this type from the version of `@devicebasedauth/verify` that has it; an
   older copy answers `invalid_claims`, so update the receiver before turning the events on.
+
+## 5b. Revoked sign-in sessions
+
+When a person or device signs in to a registered audience through OpenID Connect with a DBA
+credential (a browser or CLI holding `dba:session`, or a device signing in as itself at
+`POST /api/v1/device-sign-in`), the ID token, access token and `/oauth/userinfo` carry a `sid` claim
+(`sid_…`). `sid` identifies that device credential's session at that audience alone: another site
+sees a different `sid`, another device of the same account sees a different `sid`, and signing in to
+the same site again from the same device returns the same `sid`. Sign-ins backed only by a sign-in
+provider session (no DBA device credential) do not carry `sid`.
+
+When that device credential is revoked (by credential, by device, or by `revoke-all`),
+devicebasedauth.org posts a `sessions.revoked` event to the `revocation_webhook` of each audience
+that device signed in to (up to the 32 most recent sites per credential):
+
+```json
+{
+  "iss": "https://devicebasedauth.org", "aud": "subetha.us", "iat": 1795000001,
+  "jti": "evt_9R3P5T7V98Q2M9X4K1BZ", "type": "sessions.revoked",
+  "sessions": [{ "sid": "sid_7Q2M9X4K1BZ0R3P5", "sub": "acct_4K1BZ0R3P5T7V98Q", "revoked_at": 1795000000 }]
+}
+```
+
+Each entry names the `sid` and `sub` from the sign-in's ID token (`sub` is the account id for
+account sign-ins, or the site-specific `pds_…` id for device sign-ins) and `revoked_at` (seconds).
+A site keeps `sid` beside its own session record and ends every session matching `sid` (and `sub`)
+when the event arrives.
+
+- **Delivery** shares the credential's revocation outbox (§5): batched up to 100 entries per audience
+  on bulk revocation, sent by the account's next alarm, retried after 1 minute, 10 minutes and
+  1 hour, and then dropped.
+- **Key rotation** (`renew` with `new_key_proof`) keeps the credential's `sid`s and sends no
+  `sessions.revoked` event.
+- **Price:** included in the sign-in price (`login`, `login_timed`, `login_device`) and the
+  credential's `issue` price; audiences pay nothing to receive events.
+- `verifyEvent` and `handleEvent` accept `sessions.revoked` from `@devicebasedauth/verify` 0.3.2
+  onwards; older copies answer `invalid_claims` for it without affecting `credentials.revoked`.
 
 ## 6. Gate requests (webhook gates)
 

@@ -1,5 +1,6 @@
 import { it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, meter, settleTally, requestToken } from '../test-utils/env.js';
+import { testEnv, call, meter, settleTally, requestToken, newDevice, enroll } from '../test-utils/env.js';
+import { asDevice } from '../test-utils/signup.js';
 import { sha256b64u, b64u } from '../packages/verify/src/index.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { passesFloor } from './utils/pricing.js';
@@ -38,9 +39,24 @@ it('login timed by a sign-in latency rule (done/signin_latency.md): one 401, one
     const next = await call(env, 'POST', '/api/v1/rtt', { body: { key: body.rtt_key, nonce: first.body.rtt_nonce } });
     const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { ...body, rtt_nonce: next.body.nonce } });
     return requestToken(env, { grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
-  }), 1, 1);
+  }), 1, 0);
 });
 
+it('device-backed login recording a new site sid fits inside login counts (^session-events)', async () => {
+  const device = await newDevice();
+  const credential = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }] })).approve.body.credential;
+  const as = asDevice(env, device, credential);
+  const verifier = b64u(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = await sha256b64u(verifier);
+  let i = 0;
+  // Warm up on cronly.org, then measure a first sign-in to hashbin.org (which writes cred.sign_ins).
+  within('login', await measured(async () => {
+    const client_id = i++ === 0 ? 'cronly.org' : 'hashbin.org';
+    const redirect_uri = `https://${client_id}/auth/dba/callback`;
+    const approved = await as('POST', '/oauth/authorize', { body: { client_id, redirect_uri, response_type: 'code', scope: 'openid', code_challenge: challenge, code_challenge_method: 'S256', approve: true } });
+    return requestToken(env, { grant_type: 'authorization_code', code: new URL(approved.body.redirect).searchParams.get('code'), redirect_uri, client_id, code_verifier: verifier });
+  }), 1, 0);
+});
 
 it('login_timed keeps its price above the floor', () => {
   expect(passesFloor('login_timed')).toBe(true);

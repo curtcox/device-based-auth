@@ -37,10 +37,14 @@ async function envelope(add, sign, base, stale) {
 async function eventCases(add, sign) {
   const credential = { cid: 'crd_vectors', jti: 'crd_vectors.1', exp: now + 3600, revoked_at: now - 10, status: { idx: 4211, uri: 'https://status.devicebasedauth.org/v1/lists/0' } };
   const revoked = { iss: issuer, aud: audience, iat: now, jti: 'evt_vectors', type: 'credentials.revoked', credentials: [credential] };
+  const session = { sid: 'sid_vectors', sub: 'acct_vectors', revoked_at: now - 10 };
+  const sessions = { iss: issuer, aud: audience, iat: now, jti: 'evt_vectors', type: 'sessions.revoked', sessions: [session] };
   const consent = { iss: issuer, aud: audience, iat: now, jti: 'evt_vectors', type: 'events.consent', account: 'acct_vectors', types: ['balance.low'], version: 1798500000123 };
   const changed = { iss: issuer, aud: audience, iat: now, jti: 'evt_vectors', type: 'account.changed', account: 'acct_vectors', entries: [{ id: 'evt_entry', type: 'gate.deleted', at: now - 1 }] };
   await add('one revoked credential', await sign(revoked));
   await add('a full batch of 100', await sign({ ...revoked, credentials: Array.from({ length: 100 }, (_, i) => ({ cid: `crd_${i}`, jti: `crd_${i}.1`, exp: now, revoked_at: now, status: { idx: i, uri: 'https://status.devicebasedauth.org/v1/lists/0' } })) }));
+  await add('one revoked session', await sign(sessions));
+  await add('a full batch of 100 sessions', await sign({ ...sessions, sessions: Array.from({ length: 100 }, (_, i) => ({ sid: `sid_${i}`, sub: 'acct_vectors', revoked_at: now })) }));
   await add('a test event', await sign({ iss: issuer, aud: audience, iat: now, jti: 'evt_vectors', type: 'webhook.test' }));
   await add('site-event consent', await sign(consent));
   await add('site-event consent withdrawn', await sign({ ...consent, types: [] }));
@@ -52,6 +56,11 @@ async function eventCases(add, sign) {
   await add('a credential without its status entry', await sign({ ...revoked, credentials: [{ ...credential, status: undefined }] }), 'invalid_claims');
   await add('a negative status index', await sign({ ...revoked, credentials: [{ ...credential, status: { ...credential.status, idx: -1 } }] }), 'invalid_claims');
   await add('a credential without its expiry', await sign({ ...revoked, credentials: [{ ...credential, exp: undefined }] }), 'invalid_claims');
+  await add('no sessions', await sign({ ...sessions, sessions: [] }), 'invalid_claims');
+  await add('one hundred and one sessions', await sign({ ...sessions, sessions: Array.from({ length: 101 }, (_, i) => ({ sid: `sid_${i}`, sub: 'acct_vectors', revoked_at: now })) }), 'invalid_claims');
+  await add('a session without its sid', await sign({ ...sessions, sessions: [{ ...session, sid: undefined }] }), 'invalid_claims');
+  await add('a session without its sub', await sign({ ...sessions, sessions: [{ ...session, sub: undefined }] }), 'invalid_claims');
+  await add('a session without its revoked_at', await sign({ ...sessions, sessions: [{ ...session, revoked_at: undefined }] }), 'invalid_claims');
   await add('an account change with no entries', await sign({ ...changed, entries: [] }), 'invalid_claims');
   await add('an account change without its account', await sign({ ...changed, account: undefined }), 'invalid_claims');
   await add('an account change whose entry has no id', await sign({ ...changed, entries: [{ type: 'gate.deleted', at: now }] }), 'invalid_claims');

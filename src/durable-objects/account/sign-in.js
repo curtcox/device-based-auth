@@ -17,6 +17,7 @@ import { askGates, newAsking, openAsk, sendAsked, waitingFor } from './gate-aski
 import { dashboardState } from './shared.js';
 import { DASHBOARD_NET_PASS_MS } from './dashboard-net.js';
 import { approvalTimeout } from '../../services/approval-timeout.js';
+import { SIGN_IN_SESSIONS_MAX } from '../../utils/limits.js';
 import { DAY, MINUTE } from '../../utils/time.js';
 
 // A confirmed dashboard session stays confirmed this long (Clerk sessions last at most a week).
@@ -350,16 +351,44 @@ export class AccountSignIn {
     return { ok: true };
   }
 
-  async op_take_code({ id }, now) {
+  async op_take_code({ id, account }, now) {
     return this.tx(async tx => {
       const code = await tx.get(`code:${id}`);
       assert(code && code.expires_at > now && !code.used_at, 'invalid_grant', 'Authorization code is invalid or expired', 400);
-      // Revoking a device ends the sign-in it was in the middle of.
-      if (code.cid) assert(!(await tx.get(`cred:${code.cid}`))?.revoked_at, 'invalid_grant', 'The device that signed in was revoked', 400);
-      code.used_at = now; await tx.put(`code:${id}`, code);
-      return code;
+      let sid;
+      if (code.cid) {
+        const cred = await tx.get(`cred:${code.cid}`);
+        // Revoking a device ends the sign-in it was in the middle of.
+        assert(cred && !cred.revoked_at, 'invalid_grant', 'The device that signed in was revoked', 400);
+        // Registered audiences learn a site-scoped session id so revoking this credential can end
+        // the site's session (spec/events.md §5b). MCP app codes and confidential clients skip it.
+        if (code.kind !== 'mcp' && !code.owner) {
+          const sub = code.subject ?? account ?? (await tx.get('profile'))?.account;
+          const recorded = recordSignInSession(cred, code.client_id, sub, now);
+          sid = recorded.sid;
+          if (recorded.changed) await tx.put(`cred:${code.cid}`, cred);
+        }
+      }
+      // Single-use: delete now instead of waiting for alarm pruning.
+      await tx.delete(`code:${id}`);
+      return sid ? { ...code, sid } : code;
     });
   }
+}
+
+/** Remember this credential's sign-in at `audience`, reusing its sid for repeat sign-ins. */
+function recordSignInSession(cred, audience, sub, now) {
+  const existing = cred.sign_ins?.[audience];
+  if (existing && existing.sub === sub) return { sid: existing.sid, changed: false };
+  const sid = randomId('sid', 16);
+  const entries = Object.entries(cred.sign_ins || {}).filter(([aud]) => aud !== audience);
+  if (entries.length >= SIGN_IN_SESSIONS_MAX) {
+    entries.sort(([, a], [, b]) => (a.at ?? 0) - (b.at ?? 0));
+    entries.splice(0, entries.length - SIGN_IN_SESSIONS_MAX + 1);
+  }
+  entries.push([audience, { sid, sub, at: now }]);
+  cred.sign_ins = Object.fromEntries(entries);
+  return { sid, changed: true };
 }
 
 /** The stored form of a recovery code (any case, with or without dashes). */

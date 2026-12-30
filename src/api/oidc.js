@@ -43,7 +43,7 @@ export function oidcConfiguration(env, { mcp = false } = {}) {
     subject_types_supported: ['public', 'pairwise'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES.filter(s => !mcp || !PERSONAL_SCOPES.includes(s)), 'offline_access', ...KEY_SCOPES, EMA_SCOPE], authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true, ema_setup_endpoint: emaSetupEndpoint(env),
-    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'dba_confirmed_at', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'],
+    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'sid', 'amr', 'acr', 'dba_gates', 'dba_net', 'dba_confirmed_at', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'],
     acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: true, prompt_values_supported: PROMPTS
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
@@ -322,7 +322,7 @@ async function codeGrant(env, params, client) {
   const codeData = await verifyToken(params.code || '', 'dbac_', env.TOKEN_SIGNING_KEY);
   if (!codeData) return oauthError('invalid_grant', 'Code is invalid or expired');
   let code;
-  try { code = await rpc(env.ACCOUNTS, codeData.account, 'take-code', { id: codeData.id }); } catch { return oauthError('invalid_grant', 'Code is invalid, used or expired'); }
+  try { code = await rpc(env.ACCOUNTS, codeData.account, 'take-code', { id: codeData.id, account: codeData.account }); } catch { return oauthError('invalid_grant', 'Code is invalid, used or expired'); }
   if (code.client_id !== params.client_id || code.redirect_uri !== params.redirect_uri) return oauthError('invalid_grant', 'client_id or redirect_uri does not match');
   if (!await provesClient(code, params, client)) return oauthError('invalid_grant', 'PKCE verification failed');
   if (code.kind === 'mcp') {
@@ -350,7 +350,7 @@ async function signInTokens(env, account, code) {
   // `sub` is the account, or the device's own id at a site that signs devices in; `acct` is always
   // the account (there, the one that issued the credential).
   const shared = { iss: issuerName(env), sub: code.subject ?? account, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS };
-  const identity = { acct: account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}), ...(code.home ? { home: code.home } : {}), ...code.shared };
+  const identity = { acct: account, ...(code.sid ? { sid: code.sid } : {}), ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}), ...(code.home ? { home: code.home } : {}), ...code.shared };
   const { auth_time, amr } = code;
   const optional = Object.fromEntries(['acr', 'dba_gates', 'dba_net', 'dba_confirmed_at', 'nonce'].filter(name => code[name]).map(name => [name, code[name]]));
   const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { ...shared, auth_time, amr, ...optional, ...identity }, signer.key);
@@ -392,7 +392,7 @@ async function signInAccess(env, token) {
   return payload.key_id !== undefined || payload.svc !== undefined || payload.aud === mcpResource(env) ? null : payload;
 }
 
-const USERINFO_CLAIMS = ['sub', 'acct', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'];
+const USERINFO_CLAIMS = ['sub', 'acct', 'sid', 'dev', 'cid', 'device_name', 'home', 'name', 'name_verified', 'email', 'email_verified', 'email_verified_by', 'github'];
 
 export async function oidcUserinfo(request, env) {
   const header = request.headers.get('Authorization') || '';

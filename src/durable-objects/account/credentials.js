@@ -75,12 +75,13 @@ function groupBy(items, keys) {
 /** Count a webhook round for an entry whose audiences did not all answer: later, or never again. */
 function backOff(item, now) {
   item.hook_attempts = (item.hook_attempts || 0) + 1;
-  if (item.hook_attempts >= WEBHOOK_ATTEMPTS) item.hooks = [];
+  if (item.hook_attempts >= WEBHOOK_ATTEMPTS) { item.hooks = []; item.sessions = []; }
   else item.hook_next = now + WEBHOOK_BACKOFF_MS[item.hook_attempts - 1];
 }
 
-const outboxDone = item => item.status_done && !item.hooks?.length && (!item.home || item.home_done);
-const outboxChanged = (item, before) => item.status_done !== before.status_done || item.hooks?.length !== before.hooks?.length || item.hook_attempts !== before.hook_attempts || item.home_done !== before.home_done;
+const hasHooks = item => Boolean(item.hooks?.length || item.sessions?.length);
+const outboxDone = item => item.status_done && !hasHooks(item) && (!item.home || item.home_done);
+const outboxChanged = (item, before) => item.status_done !== before.status_done || item.hooks?.length !== before.hooks?.length || item.sessions?.length !== before.sessions?.length || item.hook_attempts !== before.hook_attempts || item.home_done !== before.home_done;
 
 /** Refuse to rotate a credential to a key that a device on this account has or had. */
 async function assertFreshKey(tx, device_id) {
@@ -270,8 +271,10 @@ export class AccountCredentials {
     await tx.put(`cred:${cred.cid}`, cred);
     if (cred.purpose === 'connector') await cancelConnectorTasks(tx, cred.cid, this.mcpTasks);
     // One outbox entry carries both jobs: publish the status bit, and tell each audience that has a
-    // revocation webhook (B1). Sharing the entry keeps the success path free of extra writes.
-    await tx.put(`outbox:${cred.cid}`, { shard: cred.status.shard, idx: cred.status.idx, at: now, cid: cred.cid, jti: cred.jti, exp: cred.exp, uri: cred.status.uri, hooks: [...new Set([...cred.aud, ...(cred.revocation_observers || [])])], ...(cred.home ? { home: cred.home.acct, issuer: cred.issuer_acct } : {}) });
+    // revocation webhook (B1) — for the credential itself and for any sign-in sessions it opened
+    // (spec/events.md §5b). Sharing the entry keeps the success path free of extra writes.
+    const sessions = cred.sign_ins ? Object.entries(cred.sign_ins).map(([aud, { sid, sub }]) => ({ aud, sid, sub })) : [];
+    await tx.put(`outbox:${cred.cid}`, { shard: cred.status.shard, idx: cred.status.idx, at: now, cid: cred.cid, jti: cred.jti, exp: cred.exp, uri: cred.status.uri, hooks: [...new Set([...cred.aud, ...(cred.revocation_observers || [])])], ...(sessions.length ? { sessions } : {}), ...(cred.home ? { home: cred.home.acct, issuer: cred.issuer_acct } : {}) });
     await this.audit(tx, now, 'credential.revoked', { cid: cred.cid, reason });
     return true;
   }
@@ -347,12 +350,12 @@ export class AccountCredentials {
     const homesTold = await this.tellHomes([...items.values()].filter(item => item.home && !item.home_done));
     const failed = !published || !homesTold;
     if (failed) retry();
-    const hooked = [...items.values()].filter(item => item.hooks?.length);
+    const hooked = [...items.values()].filter(hasHooks);
     if (hooked.length && !await this.sendRevocationHooks(hooked, send, now)) retry();
 
     for (const [key, item] of items) {
       if (outboxDone(item)) { await this.storage.delete(key); continue; }
-      if (item.hooks?.length) later(Math.max(item.hook_next ?? 0, now));
+      if (hasHooks(item)) later(Math.max(item.hook_next ?? 0, now));
       if (outboxChanged(item, pending.get(key))) await this.storage.put(key, item);
     }
     return { failed, last: pending.size === 100 ? [...pending.keys()].pop() : null };
@@ -382,15 +385,22 @@ export class AccountCredentials {
 
   /** Post due revocations to their audiences' webhooks (none unless `send`). Could the registry be read? */
   async sendRevocationHooks(items, send, now) {
+    const names = [...new Set(items.flatMap(item => [...(item.hooks || []), ...(item.sessions || []).map(s => s.aud)]))];
     let urls;
-    try { urls = await rpc(this.env.REGISTRY, 'global', 'webhooks', { names: [...new Set(items.flatMap(item => item.hooks))] }); } catch { return false; }
+    try { urls = await rpc(this.env.REGISTRY, 'global', 'webhooks', { names }); } catch { return false; }
     // Most audiences have no webhook: forget them before anything is written.
-    for (const item of items) item.hooks = item.hooks.filter(aud => urls[aud]);
-    const due = send ? items.filter(item => item.hooks.length && (item.hook_next ?? 0) <= now) : [];
-    for (const [aud, group] of groupBy(due, item => item.hooks)) {
+    for (const item of items) {
+      if (item.hooks?.length) item.hooks = item.hooks.filter(aud => urls[aud]);
+      if (item.sessions?.length) item.sessions = item.sessions.filter(s => urls[s.aud]);
+    }
+    const due = send ? items.filter(item => hasHooks(item) && (item.hook_next ?? 0) <= now) : [];
+    for (const [aud, group] of groupBy(due, item => item.hooks || [])) {
       if (await this.postRevoked(aud, urls[aud], group, now)) for (const item of group) item.hooks = item.hooks.filter(name => name !== aud);
     }
-    for (const item of due) if (item.hooks.length) backOff(item, now);
+    for (const [aud, group] of groupBy(due, item => (item.sessions || []).map(s => s.aud))) {
+      if (await this.postRevokedSessions(aud, urls[aud], group, now)) for (const item of group) item.sessions = item.sessions.filter(s => s.aud !== aud);
+    }
+    for (const item of due) if (hasHooks(item)) backOff(item, now);
     return true;
   }
 
@@ -398,6 +408,14 @@ export class AccountCredentials {
     try {
       const credentials = items.map(i => ({ cid: i.cid, jti: i.jti, exp: i.exp, revoked_at: Math.floor(i.at / 1000), status: { idx: i.idx, uri: i.uri } }));
       const event = await signEvent(this.env, aud, 'credentials.revoked', { credentials }, now);
+      return (await postEvent(this.env, url, event.jws)).ok;
+    } catch { return false; }
+  }
+
+  async postRevokedSessions(aud, url, items, now) {
+    try {
+      const sessions = items.flatMap(i => (i.sessions || []).filter(s => s.aud === aud).map(s => ({ sid: s.sid, sub: s.sub, revoked_at: Math.floor(i.at / 1000) })));
+      const event = await signEvent(this.env, aud, 'sessions.revoked', { sessions }, now);
       return (await postEvent(this.env, url, event.jws)).ok;
     } catch { return false; }
   }

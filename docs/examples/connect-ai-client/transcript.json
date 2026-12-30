@@ -195,6 +195,7 @@
       "iat",
       "auth_time",
       "nonce",
+      "sid",
       "amr",
       "acr",
       "dba_gates",

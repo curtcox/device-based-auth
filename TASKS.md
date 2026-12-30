@@ -362,8 +362,9 @@ the detail.
   Owner 2026-12-28: make it work
   Owner asked for it 2026-12-28 (hence --force). A grant of hashbin:apps:register names its websites as resources (src/services/app-websites.js; hashbin e888893 src/auth/dba-app-origins.js); asked for on the consent page, the agent key form and by dba agent-key --website; the joined vendors check registers an app, retries it, and is refused elsewhere
 - [ ] notjustme.us joins and charges, so it can report spend for each credential (its ^F5 and ^PL1) ^notjustme-spend who:notjustme #external
-- [/] Name the session in sign-in tokens, and send an event when a sign-in is revoked ^session-events needs:js,docs,tests who:claude
+- [x] Name the session in sign-in tokens, and send an event when a sign-in is revoked ^session-events needs:js,docs,tests who:claude done:2026-12-30
   Asked for by subetha (its ^md-dba-session): it cannot end a console session when the device behind it is revoked, because the token names only the account. Done when a site can match a revoked sign-in to its own session.
+  Device-backed OIDC sign-ins (dba:session and device-sign-in) emit a site-scoped sid (id_token, access_token, /oauth/userinfo, discovery); revoking the credential sends signed sessions.revoked ({ sid, sub, revoked_at }) to up to 32 recent sites on their revocation_webhook. @devicebasedauth/verify (0.3.2), spec/events.md §5b, spec/vectors/events.json, and login_timed floor (22 µ$, owner decision 2026-12-30) updated. Tests: session-events.test.js, events.test.js, cost-counts-sign-in.test.js.
 
 ## Several approvers and stronger proof of the person
 

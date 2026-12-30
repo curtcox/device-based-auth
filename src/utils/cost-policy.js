@@ -90,11 +90,14 @@ const COUNTED = {
   // same: no registry read, one DER build and signature well inside the CPU allowance.
   token: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 3, cpuMs: 5, storageKBMonths: 0, r2ClassA: 0 }),
   // Consent (session check with the rate limit, registry, code put, code alarm) + token (take
-  // code, registry, charge). Rows: code put, code taken, code deleted, balance, daily aggregate.
+  // code, registry, charge). Rows: code put, code deleted (single-use on take), credential updated
+  // with this site's session id (first sign-in to a site), balance, daily aggregate, month archive.
   // A sign-in network rule (B10) may name up to 8 address lists, read from the account's rows
   // (meta and up to 10 chunks each) and matched (up to 80,000 ranges, ~20 ms); its DNS names are
-  // DoH subrequests (not billed). A sign-in a latency rule timed is login_timed (cost-policy-sign-in.js).
-  login: withNonceChallenge({ workerRequests: 2, doRequests: 7, rowWrites: 6, rowReads: 90, cpuMs: 30, storageKBMonths: 0, r2ClassA: 0 }),
+  // DoH subrequests (not billed). Also prepays up to 4 signing rounds (~8 ms) of this site's
+  // sessions.revoked webhook when the device credential is revoked (spec/events.md §5b). A sign-in
+  // a latency rule timed is login_timed (cost-policy-sign-in.js).
+  login: withNonceChallenge({ workerRequests: 2, doRequests: 7, rowWrites: 6, rowReads: 90, cpuMs: 38, storageKBMonths: 0, r2ClassA: 0 }),
   // One gate contacted by a gate request (task B7, D13), billed to the account whose gates they
   // are. Creating it rides on the decision that asks (no extra request), but adds the charge
   // (balance row and the day's aggregate row) and the request row. Its answer is a request of its

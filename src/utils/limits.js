@@ -69,3 +69,6 @@ export const PAIRING_LIMITS = Object.freeze({ codeMs: 2 * MINUTE, decideMs: 10 *
 
 /** Google and GitHub sign-ins an account may have besides the one it began with. */
 export const LINKED_SIGN_INS = 5;
+
+/** Distinct sites a device credential remembers for `sessions.revoked` notices (spec/events.md §5b). */
+export const SIGN_IN_SESSIONS_MAX = 32;

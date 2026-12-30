@@ -262,11 +262,11 @@
       "status": "in effect"
     },
     "login_timed": {
-      "price_microdollars": 20,
-      "worst_case_cost_microdollars": 11,
-      "floor_microdollars": 20,
-      "ceiling_microdollars": 26,
-      "margin": 0.348,
+      "price_microdollars": 22,
+      "worst_case_cost_microdollars": 12,
+      "floor_microdollars": 22,
+      "ceiling_microdollars": 28,
+      "margin": 0.358,
       "status": "in effect"
     },
     "moderation": {

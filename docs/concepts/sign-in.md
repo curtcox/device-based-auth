@@ -9,7 +9,11 @@ A site's `client_id` is its audience name, and the `redirect_uris` it registered
 places a code is sent. The person approves on devicebasedauth.org, where the account's sign-in
 gates and the site's own `sign_in_gates` are asked first. The site exchanges the code within 60
 seconds at `/oauth/token` with its PKCE verifier and gets an ID token whose `sub` is the opaque
-account id (with `dev` and `cid` when a device signed in), valid for 10 minutes. The `login`
+account id (with `sid`, `dev` and `cid` when a device signed in), valid for 10 minutes. `sid`
+identifies that device's session at your site alone; when the device is revoked,
+devicebasedauth.org posts a signed `sessions.revoked` event naming `{ sid, sub, revoked_at }` to
+your audience's `revocation_webhook` (up to the 32 most recent sites per device credential) so you
+can end that device's session without signing out the person's other devices. The `login`
 price is charged to the site's owner, never to the person signing in. Owner-registered
 confidential clients (Firebase, for example) may use a client secret instead of PKCE.
 

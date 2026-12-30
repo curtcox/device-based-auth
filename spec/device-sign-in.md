@@ -58,6 +58,7 @@ The ID token and `/oauth/userinfo` carry:
 | `acct` | The account that issued the credential. **Not the user:** two devices let in by one account share it, and one device may be let in by several. |
 | `home` | The device's home account, if it linked one ([home-links.md](home-links.md)). |
 | `dev`, `cid`, `device_name` | The device's record in the issuing account, its credential, and its name there. |
+| `sid` | The session id for this credential at this site (`sid_…`). Revoking the credential sends a `sessions.revoked` event naming `{ sid, sub, revoked_at }` to the site's `revocation_webhook` ([events.md §5b](events.md#5b-revoked-sign-in-sessions)). |
 | `amr`, `acr`, `dba_gates` | As for accounts: `dba_device`, and how gates passed. |
 
 `sub` is an HMAC of the [device key id](device-key-ids.md) under a random key kept for that site alone. A

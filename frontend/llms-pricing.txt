@@ -437,9 +437,10 @@ to the owner's vendor account. Creating a link is `trust_change`, as for every l
 A user's sign-in rule may limit the round trip to devicebasedauth.org (done/signin_latency.md).
 Timing it takes a first `/oauth/authorize` answered `401 use_rtt_nonce` and up to one more sample
 (`POST /api/v1/rtt`, Worker only): about 1.1 µ$ more than a sign-in, which `login` (18 µ$, with
-9.83 µ$ worst case) cannot absorb. A timed sign-in is charged `login_timed` instead, at its floor
-(20 µ$), to the site's owner like `login` (owner decision 2026-12-13); samples are capped at 2 to
-keep it there. Untimed sign-ins stay at `login`.
+9.99 µ$ worst case including `sessions.revoked` signing rounds) cannot absorb. A timed sign-in is
+charged `login_timed` instead, at its floor (22 µ$; raised from 20 µ$ for `sessions.revoked`, owner
+decision 2026-12-30), to the site's owner like `login`; samples are capped at 2 to keep it there.
+Untimed sign-ins stay at `login`.
 
 ### Device sign-ins (DP4)
 
