@@ -127,9 +127,6 @@ the detail.
   - [x] Make a refused consent easy to report and to trace ^reports-consent who:claude needs:js,tests done:2026-12-26
     Put the offer beside the error. Add which known client asked, whether for DBA, a built-in or a registered site, and the scopes DBA itself defines; only count the others. Never codes, state, PKCE values, tokens, account ids, site names or addresses: plant each in a test. If SubEtha cannot be reached, say it was not sent and offer Copy and Save; the number in the saved file still finds it if it is sent later.
     Inside the error's notice, one at a time; the number stays there. Tests: authorize-report.test.js, problem-reports.spec.js. Shown once ^reports-on is done.
-- [x] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external done:2026-12-27
-  SubEtha's client is on its main and live, 2026-12-23.
-  Finished in subetha as ^diag-client on 2026-12-23 (tasklines audit --fix)
 - [ ] Add a device by pointing it at one you have ^pair-devices
   Owner request 2026-12-22: "I have two personal devices that are in the same room on the same network. I should be able to use that fact to make this process easier. If nothing else, I should be able to point their screens and cameras at each other." The new device joins the account of the signed-in one. Owner decision: scanning only starts it; the signed-in device names the new one and asks for the passkey, or a plain Approve when the account has none.
   - [x] Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
@@ -283,6 +280,7 @@ the detail.
 - [ ] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons
   Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
   - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt #local
+    2026-12-30: checked ~/me/hashbin.org (ca3c221), ~/me/subetha (f3ce05c), and ~/me/cronly (5691aff) — all three are clean and match origin/main with no unpushed local commits; ready for Curt to tick.
 - [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
@@ -325,27 +323,6 @@ the detail.
     Done in 37fc318: copied-helpers.mjs holds the tests to the same check, and finds none
   - [x] Dashboard pages that are missing ^missing-pages who:claude done:2026-12-27
 
-- [x] Work on these tasks from Claude Code cloud sessions ^cloud-sessions done:2026-12-28
-  Owner request 2026-12-25. What cloud machines have, checked that day: https://code.claude.com/docs/en/cloud-environments.md (Ubuntu 24.04, 4 CPUs, 16 GB)
-  - [x] Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup who:claude needs:js,tests done:2026-12-25
-  - [x] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup done:2026-12-28
-    At claude.ai/code: use the script of ^cloud-setup, and add Playwright's download host (cdn.playwright.dev) to the allowed domains, which the default list lacks. No production secrets: the tests need none
-    Steps, ready to paste: [cloud-sessions.md](docs/ops/cloud-sessions.md). Push ^cloud-setup's commit first
-    Owner said to tick it, 2026-12-28: a cloud session runs in it with GitHub connected
-  - [x] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide done:2026-12-27
-    AGENTS.md says push to main; main has no protection and the cloud does not limit branches. Recommended: a branch and a pull request, except changes to TASKS.md alone, which do not deploy. A GitHub ruleset would enforce it, but for local pushes too
-    Owner, 2026-12-27: "keep pushing to main"
-  - [x] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env done:2026-12-27
-    lint, file sizes, npm test, test:conformance, test:e2e (Chromium and WebKit), test:samples, Python and Go. Record times and what cannot run. Watch: package-lock.json resolves todo over git+ssh; commands stop after 10 minutes in the foreground
-    Started before ^cloud-env was ticked (hence --force): the owner opened a session on an existing environment, allowed cdn.playwright.dev and approved the setup script on 2026-12-26
-    All pass in a cloud session: times, and what cannot run (iOS sample, OS keychain, joined stack), are in docs/ops/cloud-sessions.md
-  - [x] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try done:2026-12-27
-    Changed responses need the joined examples recorded, and that needs hashbin, cronly and subetha. All are public, so cloning should work; test whether scripts/sibling.mjs push can write to them. With several repositories in a session its SessionStart hooks do not run
-    test:joined --strict passes here in 7 minutes with clones made by sibling.mjs, once the port check stopped calling a missing ::1 occupied (scripts/unused-port.mjs); pushing works after add_repo with push access (dry run on cronly). docs/ops/cloud-sessions.md
-  - [x] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push done:2026-12-27
-    Push the claim at once, so that two sessions do not take one task. gh pr and gh issue fail there (no GraphQL); gh api works. Push before stopping: an idle machine can be reclaimed. Mark tasks needing a Mac, a phone, Bluetooth or secrets
-    AGENTS.md "Working from a Claude Code cloud session"; tasks that need hardware or the owner's checkouts carry #local
-  All six parts are finished
 - [ ] Make the Link buttons on the Account page work ^link-buttons needs:js,tests,docs
   Owner request 2026-12-27, in this order: Google, GitHub, Claude, ChatGPT. The first two are built (^link-by-sign-in).
   - [ ] Try both on production ^link-live who:curt needs:ops
@@ -354,17 +331,7 @@ the detail.
     Self-serve now: docs/ops/vendor-settings.md, Turning on Link Claude.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops
     Selected partners only: same page, Link ChatGPT.
-- [x] Choose how the browser SDK may grow: its bundle has 130 bytes left of 64 KiB ^sdk-room who:curt needs:decide done:2026-12-28
-  It is minified already. Either raise the limit in scripts/check-file-sizes.mjs, or serve device-to-device (peer.js, message.js, server-net.js; about 8 KB) as a second file, which changes how sites load it
-  Owner 2026-12-28: raise it. 80 KiB, still one file under one SRI hash
-- [x] Let the gateway offer hashbin's register_app ^gateway-register-app who:curt,claude needs:decide done:2026-12-28
-  hashbin takes it only from a grant whose owner named the app's origins (its app_origins caveat), which a DBA grant cannot carry yet. Proposal: the grant's resources name the origins; hashbin then reads them there and lifts its refusal (EXPLICIT_GRANT_SCOPES). Needs a change in hashbin.org too
-  Owner 2026-12-28: make it work
-  Owner asked for it 2026-12-28 (hence --force). A grant of hashbin:apps:register names its websites as resources (src/services/app-websites.js; hashbin e888893 src/auth/dba-app-origins.js); asked for on the consent page, the agent key form and by dba agent-key --website; the joined vendors check registers an app, retries it, and is refused elsewhere
 - [ ] notjustme.us joins and charges, so it can report spend for each credential (its ^F5 and ^PL1) ^notjustme-spend who:notjustme #external
-- [x] Name the session in sign-in tokens, and send an event when a sign-in is revoked ^session-events needs:js,docs,tests who:claude done:2026-12-30
-  Asked for by subetha (its ^md-dba-session): it cannot end a console session when the device behind it is revoked, because the token names only the account. Done when a site can match a revoked sign-in to its own session.
-  Device-backed OIDC sign-ins (dba:session and device-sign-in) emit a site-scoped sid (id_token, access_token, /oauth/userinfo, discovery); revoking the credential sends signed sessions.revoked ({ sid, sub, revoked_at }) to up to 32 recent sites on their revocation_webhook. @devicebasedauth/verify (0.3.2), spec/events.md §5b, spec/vectors/events.json, and login_timed floor (22 µ$, owner decision 2026-12-30) updated. Tests: session-events.test.js, events.test.js, cost-counts-sign-in.test.js.
 
 ## Several approvers and stronger proof of the person
 

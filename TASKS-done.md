@@ -213,6 +213,40 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
     gates.all, up to three; the page sends owners to the command line
     dashboard-site-policies.js: up to three separate approvals per action, naming only the gate kinds this server has
   Every page was read against the server's flags; the GitHub guide and two concept pages now also say what is not on yet (data-until, not-yet.js)
+- [x] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external done:2026-12-27
+  SubEtha's client is on its main and live, 2026-12-23.
+  Finished in subetha as ^diag-client on 2026-12-23 (tasklines audit --fix)
+- [x] Work on these tasks from Claude Code cloud sessions ^cloud-sessions done:2026-12-28
+  Owner request 2026-12-25. What cloud machines have, checked that day: https://code.claude.com/docs/en/cloud-environments.md (Ubuntu 24.04, 4 CPUs, 16 GB)
+  - [x] Cloud setup script: Node 26, npm ci, test browsers, Python packages ^cloud-setup who:claude needs:js,tests done:2026-12-25
+  - [x] Create the cloud environment and connect GitHub to it ^cloud-env who:curt needs:ops after:cloud-setup done:2026-12-28
+    At claude.ai/code: use the script of ^cloud-setup, and add Playwright's download host (cdn.playwright.dev) to the allowed domains, which the default list lacks. No production secrets: the tests need none
+    Steps, ready to paste: [cloud-sessions.md](docs/ops/cloud-sessions.md). Push ^cloud-setup's commit first
+    Owner said to tick it, 2026-12-28: a cloud session runs in it with GitHub connected
+  - [x] Decide: may a cloud session push to main, which deploys, or only open pull requests? ^cloud-push who:curt needs:decide done:2026-12-27
+    AGENTS.md says push to main; main has no protection and the cloud does not limit branches. Recommended: a branch and a pull request, except changes to TASKS.md alone, which do not deploy. A GitHub ruleset would enforce it, but for local pushes too
+    Owner, 2026-12-27: "keep pushing to main"
+  - [x] Run every check in one cloud session, and fix what fails there ^cloud-try who:claude needs:js,tests after:cloud-env done:2026-12-27
+    lint, file sizes, npm test, test:conformance, test:e2e (Chromium and WebKit), test:samples, Python and Go. Record times and what cannot run. Watch: package-lock.json resolves todo over git+ssh; commands stop after 10 minutes in the foreground
+    Started before ^cloud-env was ticked (hence --force): the owner opened a session on an existing environment, allowed cdn.playwright.dev and approved the setup script on 2026-12-26
+    All pass in a cloud session: times, and what cannot run (iOS sample, OS keychain, joined stack), are in docs/ops/cloud-sessions.md
+  - [x] Joined stack and sibling changes from a cloud session ^cloud-joined who:claude needs:js,tests,docs after:cloud-try done:2026-12-27
+    Changed responses need the joined examples recorded, and that needs hashbin, cronly and subetha. All are public, so cloning should work; test whether scripts/sibling.mjs push can write to them. With several repositories in a session its SessionStart hooks do not run
+    test:joined --strict passes here in 7 minutes with clones made by sibling.mjs, once the port check stopped calling a missing ::1 occupied (scripts/unused-port.mjs); pushing works after add_repo with push access (dry run on cronly). docs/ops/cloud-sessions.md
+  - [x] AGENTS.md: how to work from the cloud, and which tasks cannot be done there ^cloud-guide who:claude needs:docs after:cloud-try,cloud-push done:2026-12-27
+    Push the claim at once, so that two sessions do not take one task. gh pr and gh issue fail there (no GraphQL); gh api works. Push before stopping: an idle machine can be reclaimed. Mark tasks needing a Mac, a phone, Bluetooth or secrets
+    AGENTS.md "Working from a Claude Code cloud session"; tasks that need hardware or the owner's checkouts carry #local
+  All six parts are finished
+- [x] Choose how the browser SDK may grow: its bundle has 130 bytes left of 64 KiB ^sdk-room who:curt needs:decide done:2026-12-28
+  It is minified already. Either raise the limit in scripts/check-file-sizes.mjs, or serve device-to-device (peer.js, message.js, server-net.js; about 8 KB) as a second file, which changes how sites load it
+  Owner 2026-12-28: raise it. 80 KiB, still one file under one SRI hash
+- [x] Let the gateway offer hashbin's register_app ^gateway-register-app who:curt,claude needs:decide done:2026-12-28
+  hashbin takes it only from a grant whose owner named the app's origins (its app_origins caveat), which a DBA grant cannot carry yet. Proposal: the grant's resources name the origins; hashbin then reads them there and lifts its refusal (EXPLICIT_GRANT_SCOPES). Needs a change in hashbin.org too
+  Owner 2026-12-28: make it work
+  Owner asked for it 2026-12-28 (hence --force). A grant of hashbin:apps:register names its websites as resources (src/services/app-websites.js; hashbin e888893 src/auth/dba-app-origins.js); asked for on the consent page, the agent key form and by dba agent-key --website; the joined vendors check registers an app, retries it, and is refused elsewhere
+- [x] Name the session in sign-in tokens, and send an event when a sign-in is revoked ^session-events needs:js,docs,tests who:claude done:2026-12-30
+  Asked for by subetha (its ^md-dba-session): it cannot end a console session when the device behind it is revoked, because the token names only the account. Done when a site can match a revoked sign-in to its own session.
+  Device-backed OIDC sign-ins (dba:session and device-sign-in) emit a site-scoped sid (id_token, access_token, /oauth/userinfo, discovery); revoking the credential sends signed sessions.revoked ({ sid, sub, revoked_at }) to up to 32 recent sites on their revocation_webhook. @devicebasedauth/verify (0.3.2), spec/events.md §5b, spec/vectors/events.json, and login_timed floor (22 µ$, owner decision 2026-12-30) updated. Tests: session-events.test.js, events.test.js, cost-counts-sign-in.test.js.
 
 ## Ecosystem principles
 
