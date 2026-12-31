@@ -52,6 +52,7 @@ the detail.
   2026-12-18: the public books show 2 measured December days totaling 1,548 µ$ of metered cost. A free inspect request reached the handler (invalid_format); alert delivery remains unverified.
   2026-12-18: ALERT_WEBHOOK_URL is absent from the GitHub repository and production environment secrets. The deployed Worker's alert configuration and delivery still need confirmation.
   Owner 2026-12-31 (asked in session): send urgent service alerts to one private SubEtha topic that notifies the owner's phone. Agents may set it up, with the owner approving the topic and token at devicebasedauth.org and confirming one test alert on the owner's phone. Then check the daily cost reports so far.
+  2026-12-31: the code to post alerts to @curtcox/alerts is live. It waits for the token: ^alert-token in hashbin.org. Until then nothing is posted.
 - [ ] Security review of issuance, revocation, verification ^L12 needs:review who:curt start:2027-03-27
   Self-review and fixes in [review-log.md](docs/security/review-log.md).
   **Left**: independent review
