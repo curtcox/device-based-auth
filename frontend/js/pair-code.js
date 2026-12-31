@@ -15,6 +15,8 @@ export const LOOK_TIMEOUT_MS = 15_000;
 
 /** A pairing call of a signed-in device. */
 export const signedIn = (path, body, options) => api(`/api/v1/pairings${path}`, { method: 'POST', body, ...options });
+/** How the pairing of a code this account showed or read stands. */
+export const look = code => signedIn('/status', { code }, { timeoutMs: LOOK_TIMEOUT_MS });
 
 /** Run `step` every `ms` while `box` is on the page, until it says it is done. */
 export function repeat(box, ms, step) {
@@ -41,7 +43,7 @@ export function repeat(box, ms, step) {
  * @param {(take: (read: any) => void) => HTMLElement} [side.also] another way to connect, drawn first; `take` gives onCode what it read
  * @param {string} side.other the other device, as a phrase
  */
-export function codeView(box, { open, look, reads, onCode, how, other, also }) {
+export function codeView(box, { open, look: status, reads, onCode, how, other, also }) {
   const shown = h('div', { class: 'pair-shown' });
   const reading = h('div', { class: 'stack' });
   const said = h('div', { role: 'alert' });
@@ -57,9 +59,9 @@ export function codeView(box, { open, look, reads, onCode, how, other, also }) {
     try { opened = await open(); } catch (error) { replace(shown, errorNotice(error)); return; }
     replace(shown, h('div', { id: 'pair-qr' }, qrSvg(opened.url, { label: 'QR code for the other device' })), h('div', {}, how(opened), h('p', { id: 'pair-code', class: 'pair-code' }, opened.code), opened.nearby_number ? h('p', { id: 'pair-nearby-number' }, 'On the same Wi-Fi? Then there is nothing to scan: on your signed-in device choose Devices, then Add a device, and enter ', h('strong', { class: 'mono' }, String(opened.nearby_number)), '.') : null));
     stop = repeat(box, opened.interval * 1000, async () => {
-      const status = await look(opened);
-      if (status === 'expired') { if (left > 1) await fresh(left - 1); else renew(); return true; }
-      return status !== 'open';
+      const state = await status(opened);
+      if (state === 'expired') { if (left > 1) await fresh(left - 1); else renew(); return true; }
+      return state !== 'open';
     });
   }
   const typed = h('input', { name: 'code', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: 12, placeholder: 'XXXX-XXXX' });

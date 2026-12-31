@@ -2,7 +2,7 @@
 // what it leaves, is not moved out of an account only it can open, and its Google or GitHub sign-in
 // is offered to the new account. Also runs in WebKit at phone size.
 import { test, expect } from './test.js';
-import { anotherBrowser, asLocal, becomeDashboardDevice, fund, passkeysIn, readCode, registerPasskey, separateVisitors, signIn, uniqueName } from './helpers.js';
+import { anotherBrowser, asLocal, becomeDashboardDevice, fits, fund, passkeysIn, readCode, registerPasskey, separateVisitors, signIn, uniqueName } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
@@ -27,7 +27,6 @@ async function inAccount(phone, account) {
   await phone.goto('/app.html#account');
   await expect(phone.locator('#account-id')).toHaveText(account);
 }
-const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 test('a device leaves the wrong account from its Devices page, told what stays there', async ({ page, browser, request }) => {
   const { owner, phone, done } = await wanted({ page, browser, request });

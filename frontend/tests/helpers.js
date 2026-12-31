@@ -22,6 +22,12 @@ const ipFor = testInfo => `2001:db8::${(testInfo.workerIndex + 1).toString(16)}:
 /** Headers for an API call as a local account. */
 export const asLocal = name => ({ Authorization: `LocalDev ${name}` });
 
+/** This browser acts as the account: its dashboard says so. */
+export const onAccount = async (page, account) => { await page.goto('/app.html#account'); await expect(page.locator('#account-id')).toHaveText(account); };
+
+/** Nothing on the page is wider than the screen. */
+export const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
 /** Let a page believe that the server sends email, which the local one does not: only then is an address offered. */
 export const sendsEmail = page => page.route('**/api/public/config', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...(await response.json()), security_email: true } }); });
 

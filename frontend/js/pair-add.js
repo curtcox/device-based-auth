@@ -5,7 +5,7 @@
 import { h, replace, notice, dl } from './html.js';
 import { buttonHelp, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
-import { codeView, LOOK_TIMEOUT_MS, signedIn as call } from './pair-code.js';
+import { codeView, look, signedIn as call } from './pair-code.js';
 import { compareAccounts, devicesInUse, wasCompared } from './pair-compare.js';
 import { joinedNotice } from './pair-new.js';
 import { whyNot } from './pair-neither.js';
@@ -14,7 +14,6 @@ import { distinctName } from './device-name.js';
 import { confirmWithPasskey, passkeyHere } from './passkey.js';
 import { watchReadiness, confirmationStep, confirmedText } from './readiness.js';
 
-const look = code => call('/status', { code }, { timeoutMs: LOOK_TIMEOUT_MS });
 
 /** What to call the new device: its own name, numbered when a device in use here has it already. */
 const suggestedName = async name => distinctName(name || 'New device', await devicesInUse());

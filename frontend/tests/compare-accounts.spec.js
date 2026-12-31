@@ -1,7 +1,7 @@
 // Two devices that are both signed in (^unify-devices, spec/pairing.md §4.1): one reads the other's screen,
 // both say which account they are in, and they end up in one. Also runs in WebKit at phone size.
 import { test, expect } from './test.js';
-import { anotherBrowser, asLocal, codeOn, becomeDashboardDevice, fund, separateVisitors, signIn, uniqueName } from './helpers.js';
+import { anotherBrowser, asLocal, becomeDashboardDevice, codeOn, fits, fund, onAccount, separateVisitors, signIn, uniqueName } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { cameraSeeing, pointAt } from './pair-camera.js';
 
@@ -39,8 +39,6 @@ async function approveOn(approver, other) {
   await expect(approver.locator('#pair-added')).toBeVisible();
   await expect(other.locator('#pair-joined')).toBeVisible();
 }
-const inAccount = async (page, account) => { await page.goto('/app.html#account'); await expect(page.locator('#account-id')).toHaveText(account); };
-const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const devicesOf = async (request, name) => (await (await request.get('/api/v1/devices', { headers: asLocal(name) })).json()).items;
 
 test('the phone scans the computer, sees both accounts, and joins the computer\'s', async ({ page, browser, request }) => {
@@ -57,7 +55,7 @@ test('the phone scans the computer, sees both accounts, and joins the computer\'
   await phone.getByRole('button', { name: 'Use the other account here too' }).click();
   await approveOn(page, phone);
   await expect(phone.locator('#pair-stays')).toContainText(mobile);
-  await inAccount(phone, computer);
+  await onAccount(phone, computer);
   await done();
 });
 
@@ -72,7 +70,7 @@ test('the phone brings the computer to its own account, which leaves its old one
   await page.getByRole('button', { name: 'Move this browser to the other account' }).click();
   await approveOn(phone, page);
   await expect(page.locator('#pair-left')).toContainText(computer);
-  await inAccount(page, mobile);
+  await onAccount(page, mobile);
   await done();
 });
 

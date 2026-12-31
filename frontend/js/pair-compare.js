@@ -12,11 +12,10 @@ import { accountHere } from './accounts-here.js';
 import { accountNow } from './move-account.js';
 import { joinAccount } from './pair-new.js';
 import { neitherHasIt } from './pair-neither.js';
-import { LOOK_TIMEOUT_MS, repeat, signedIn as call } from './pair-code.js';
+import { look, repeat, signedIn as call } from './pair-code.js';
 import { signedInHere } from './signed-in-here.js';
 
 const mono = id => h('span', { class: 'mono' }, id);
-const look = code => call('/status', { code }, { timeoutMs: LOOK_TIMEOUT_MS });
 const otherName = ({ by }) => (by ? `“${by}”` : 'The other device');
 /** Names listed; an account may have many more devices. */
 const NAMED = 5;
