@@ -72,6 +72,7 @@ count as recently confirmed, and the account's browsers get the notice every new
 | Someone photographs the code | A code is read once, within 2 minutes. If theirs is the new device's code, claiming it needs their own signed-in account: the owner's scan then fails, and the new screen names the device that read it and the end of the account id. If it is the owner's code, their device appears for approval under its own number, and the owner's new device is refused |
 | A stranger sends "open this link to continue" (device-code phishing) | The link only asks; the page says to add only a device in front of you, warns when it asked from another network, and asks for the passkey. Codes die in 2 minutes |
 | A link that puts your browser on a stranger's account | Opening a `join` link does nothing until its button is pressed, and the page says whose device showed it and that this browser will leave its present account |
+| A stranger compares: they photograph a signed-in device's code, or send a link to theirs | They learn its name and the last four characters of its account id, as with a join, and the person who pressed learns theirs. Nothing is added: joining needs the approval above, and an invitation a press on the invited screen, which says to agree only to a device in front of you |
 | Guessing a code | 40 bits for 2 minutes, behind the per-address limit on public calls. A hit gives a prompt on someone's screen, never access |
 | The credential or ticket is copied | The credential works only with the new device's key, which never leaves it. The ticket only reads the result |
 | A stranger on the same network takes the new device listed there | They need the number on its screen: 9,000 to guess from, 10 wrong tries per network in 15 minutes. If they hit, the new screen names their device and the end of their account id |
@@ -81,7 +82,7 @@ count as recently confirmed, and the account's browsers get the notice every new
 | The network used as proof | It never is. "Same network" is only shown, a different one only adds a warning, and a device listed because of it still needs its number |
 | Unlocked computer, no passkey | Someone at it can add a device, as they can already use the account. The notice and the Devices page show it; add a passkey to prevent it |
 
-Pairings are kept for 15 minutes, then erased, network address included. The list
+Pairings are erased, network address included, 15 minutes after they were made, compared or read. The list
 of a network is kept under a keyed hash of its address and erased 15 minutes after its last change.
 
 ## 4. A device that is in another account
@@ -93,6 +94,36 @@ a device of that same account, the older key is revoked and replaced.
 Moving is adding, and then leaving the account the browser was acting as: only once the pairing is approved is
 that account's credential for this browser revoked and its key forgotten. Until then, and after a refusal, the
 browser stays signed in as before. The old account keeps its data.
+
+### 4.1 Two devices that are both signed in
+
+A person who holds both cannot tell which account each is in, and so not which should read the other's code. Any
+signed-in device may therefore read the code of another (`#join-…`, by camera, link or typing) with
+`POST /api/v1/pairings/compare { code }`. Both devices then learn `same_account`, the other's name (`by`) and the last four
+characters of its account id (`account_ending`), nothing more: each shows on its own screen, to the person who holds
+both, what its account holds. Comparing adds nothing. A link only offers it; a press compares.
+
+The one that read the code also gets `comparison`, and for 10 minutes the code is its alone. Its owner chooses there:
+
+- **It joins the other account**, staying in its own or leaving it (above): `…/join { code, request, comparison }`.
+- **The other device joins its account**: `…/invite { code, comparison }` makes a code of this account and hands it to the
+  other device in its `…/status` (`invite`). That device joins with it only after a press on its own screen.
+
+From there on it is §1: the same number on both screens, and approval (§2) by the device whose account was chosen.
+
+### 4.2 When it is not possible
+
+The pages say which of these it is, and what to do:
+
+- **Same account:** there is nothing to change; a page that still refuses needs an account neither device is using.
+- **Neither is in the account needed**, which a refusal (`account_mismatch`) names when a page is held to one: only a
+  device in an account can let another in, so what is left is a third device, its Google or GitHub sign-in, or recovery.
+- **The device is the only way into the account it is in:** it can join the other, not leave its own.
+- **Codes of another origin**, such as staging, which has accounts of its own.
+
+Accounts never merge: credentials and API keys are issued for one, and sites know a person by its id.
+
+### 4.3 Moving
 
 `/pair.html#move` starts a move from a browser that is signed in; the Devices page links to it. Before any
 code is shown or read, the page says which account the browser leaves, its balance and what else opens it

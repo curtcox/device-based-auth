@@ -56,6 +56,11 @@ or GitHub sign-in that does not open the right account, and choose **Create a ne
    **Expect:** the Mac says **Added**, the iPhone is signed in to the right account, and the Mac said
    both devices are on the same network.
 
+4. Once more with the iPhone signed in to another account (as in check 1). At the link, press **Compare the two
+   accounts**.
+   **Expect:** both screens name both accounts, and the iPhone offers to use either on both. Press **Use this account
+   on the other device**, then **Stop** or close the page on the Mac: neither account gained a device.
+
 ## 3. The iPhone shows the code, with the Mac's camera covered
 
 1. Sign out on the iPhone. Open <https://devicebasedauth.org/app.html> there and press **Use a device you

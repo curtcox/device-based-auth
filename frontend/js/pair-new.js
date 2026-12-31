@@ -11,6 +11,7 @@ import { errorNotice } from './errors.js';
 import { actingAccount, deviceSlot, adoptDevice, expectedAccount, leaveAccount } from './auth.js';
 import { codeView, LOOK_TIMEOUT_MS, repeat } from './pair-code.js';
 import { deviceName } from './device-name.js';
+import { whyNot } from './pair-neither.js';
 import { leavingHere, settleSignIn } from './move-account.js';
 
 const call = (path, body, options) => api(`/api/v1/pairings${path}`, { method: 'POST', body, auth: false, ...options });
@@ -26,12 +27,13 @@ async function newKey() {
 
 /**
  * @param {HTMLElement} outer drawn into
- * @param {{ onSignedIn: (joined: { left?: any, stays?: string|null, signIn?: string|null }) => void, code?: string, moving?: boolean, bring?: boolean }} options
- *   code: a signed-in device's, already read; moving: this browser leaves the account this tab acts
+ * @param {{ onSignedIn: (joined: { left?: any, stays?: string|null, signIn?: string|null }) => void, code?: string, comparison?: string, moving?: boolean, bring?: boolean }} options
+ *   code: a signed-in device's, already read; comparison: of the account there with the one here
+ *   (pair-compare.js), when that came first; moving: this browser leaves the account this tab acts
  *   as; bring: it has a Google or GitHub sign-in without an account, to offer the new one; onSignedIn
  *   hears the account it left, or the one that stays beside the new one, and the sign-in it brought along
  */
-export async function joinAccount(outer, { onSignedIn, code, moving = false, bring = moving }) {
+export async function joinAccount(outer, { onSignedIn, code, comparison, moving = false, bring = moving }) {
   const box = h('div', { class: 'stack' });
   let key = null;
   const left = moving ? await leavingHere() : null;
@@ -44,14 +46,14 @@ export async function joinAccount(outer, { onSignedIn, code, moving = false, bri
       if (!['open', 'expired'].includes(state.status)) waiting(opened.ticket, state);
       return state.status;
     },
-    reads: 'join',
+    reads: ['join'],
     onCode: join,
     how: () => h('p', {}, h('strong', {}, 'Point your signed-in device at this screen. '), 'Its camera app will do. Or open devicebasedauth.org there and choose Devices, then Add a device. Then approve this device there.'),
     other: 'your signed-in device'
   });
   async function join(read) {
     key = await newKey();
-    const joined = await call('/join', { code: read, request: key.request });
+    const joined = await call('/join', { code: read, request: key.request, ...(read === code && comparison ? { comparison } : {}) });
     waiting(joined.ticket, joined);
   }
   const over = text => replace(box, notice('warn', text), h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', onclick: start }, 'Start again'), 'Shows a new code. This browser has not been added to anything.')));
@@ -82,9 +84,15 @@ export async function joinAccount(outer, { onSignedIn, code, moving = false, bri
   }
 
   replace(outer, left?.said, box);
-  if (code) join(code).catch(error => { replace(box, errorNotice(error)); box.append(h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', onclick: start }, 'Show a code here instead'), 'Shows a code on this screen for your signed-in device to read.'))); });
+  if (code) join(code).catch(error => { replace(box, errorNotice(error), whyNot(error)); box.append(h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', onclick: start }, 'Show a code here instead'), 'Shows a code on this screen for your signed-in device to read.'))); });
   else start();
 }
+
+/** What happened, for onSignedIn to show: the account this browser left, or the one it is in as well. */
+export const joinedNotice = ({ left, stays, signIn }) => [notice('success', h('span', { id: 'pair-joined' }, 'This browser is on your account now.', signIn ? ` ${signIn} opens this account too, in every browser.` : null)),
+  left?.account ? h('p', { id: 'pair-left' }, 'It has left ', h('span', { class: 'mono' }, left.account), ', which keeps its balance and data.', left.opens.length ? ` That account opens with: ${left.opens.join(', ')}.` : null) : null,
+  stays ? h('p', { id: 'pair-stays' }, 'It is still signed in to ', h('span', { class: 'mono' }, stays), ' as well. The dashboard shows both, and signs out of either.') : null,
+  h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard'))];
 
 /** The first choice on a sign-in panel: a button, and the code once it is pressed. `bring`: see joinAccount. */
 export function useAnotherDevice({ onSignedIn, bring }) {

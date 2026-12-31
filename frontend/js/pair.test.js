@@ -45,7 +45,7 @@ describe('a new device reads a signed-in one', () => {
     const answer = {};
     const { dashboard, pairing, server, text } = await start(`#join-${CODE}`, { account: 'acct_old', answers: waits(answer) });
     await appears('#pair-join');
-    expect(shown('#pair-adds').textContent).toBe('This browser stays signed in to acct_old too.');
+    expect(shown('#pair-adds').textContent).toContain('This browser stays signed in to acct_old too.');
     press('#pair-join');
     await appears('#pair-number');
     // The new key asks; the account this browser is in has no part in it.

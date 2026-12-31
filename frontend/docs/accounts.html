@@ -84,6 +84,27 @@
 <li>If the phone was signed in with Google or GitHub, you can let that sign-in open the account you want in the same step. That needs the account's passkey on the phone; without one, the page sends you to the Account page. <a href="#move-sign-in">The same rules</a> apply as when you add it there.</li>
 <li>Either way the phone is signed out of Google or GitHub here, so it cannot slip back into the old account.</li>
 </ul>
+<h3 id="two-accounts">Two devices, both signed in: are they in the same account?</h3>
+<p>When a page says that the account you need is not here, and your other device is signed in, find out in a minute:</p>
+<ol>
+<li>On one of them, open <a href="/pair.html">Add a device</a>. It shows a code.</li>
+<li>Read it with the other one: its camera app will do, or <strong>Scan the other screen instead</strong> on the same page. From a camera app, press <strong>Compare the two accounts</strong>.</li>
+<li>Both screens say which account they are in. The one you read with then offers what can be done:
+<ul>
+<li><strong>Use the other account here too</strong>: this device joins that account and stays in its own as well.</li>
+<li><strong>Move this browser to the other account</strong>: the same, and it leaves the account it was in.</li>
+<li><strong>Use this account on the other device</strong>: the other device is asked to join yours.</li>
+</ul></li>
+<li>Check that both show the same number, and approve on the device whose account you chose.</li>
+</ol>
+<p>Comparing adds nothing and moves nothing. Each device sees the name of the other and the last four characters of its account id. Your two accounts do not become one: you choose which one both devices use, and the other keeps what it has.</p>
+<table><thead><tr><th>If it is not possible</th><th>Why</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Both are in the same account, and a page still refuses it</td><td>That page needs a third account, which neither device is using.</td><td>Compare its id with <strong>accounts are signed in here</strong> at the top of the dashboard on each device.</td></tr>
+<tr><td>Neither device is in the account you need</td><td>Only a device that is in an account can let another in.</td><td>Use a third device that is in it, its Google or GitHub sign-in, or <a href="#recover">recover it</a>. If it has none of these, nothing can open it.</td></tr>
+<tr><td>A device cannot leave its account</td><td>Nothing else opens that account, so you would be locked out of it.</td><td>Join the other account and stay in both, or first make recovery codes or add a passkey.</td></tr>
+<tr><td>The approval asks for a passkey or gate you do not have here</td><td>The account asks for proof that it is you before it takes a device.</td><td><a href="#confirm">Confirm it is you</a> in one of the ways the page lists.</td></tr>
+<tr><td>The code is from another copy of this site, such as staging</td><td>Each copy has accounts of its own.</td><td>Open the same address on both devices.</td></tr>
+</tbody></table>
 </section>
 
 <section id="confirm">

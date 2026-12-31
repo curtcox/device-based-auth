@@ -1,22 +1,23 @@
-/** The signed-in device's side of pairing (spec/pairing.md): read the new device's screen or show it a code, then approve. */
-import { api } from './api.js';
+/**
+ * The signed-in device's side of pairing (spec/pairing.md): read the new device's screen or show it a code,
+ * then approve. When the other device is signed in too, the two accounts are compared first (pair-compare.js).
+ */
 import { h, replace, notice, dl } from './html.js';
 import { buttonHelp, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
-import { codeView, LOOK_TIMEOUT_MS } from './pair-code.js';
+import { codeView, LOOK_TIMEOUT_MS, signedIn as call } from './pair-code.js';
+import { compareAccounts, devicesInUse, wasCompared } from './pair-compare.js';
+import { joinedNotice } from './pair-new.js';
+import { whyNot } from './pair-neither.js';
 import { nearbyDevices } from './pair-nearby.js';
 import { distinctName } from './device-name.js';
 import { confirmWithPasskey, passkeyHere } from './passkey.js';
 import { watchReadiness, confirmationStep, confirmedText } from './readiness.js';
 
-const call = (path, body, options) => api(`/api/v1/pairings${path}`, { method: 'POST', body, ...options });
 const look = code => call('/status', { code }, { timeoutMs: LOOK_TIMEOUT_MS });
 
 /** What to call the new device: its own name, numbered when a device in use here has it already. */
-async function suggestedName(name) {
-  const { items } = await api('/api/v1/devices').catch(() => ({ items: [] }));
-  return distinctName(name || 'New device', items.filter(device => device.credentials.some(c => c.state === 'active')).map(device => device.name));
-}
+const suggestedName = async name => distinctName(name || 'New device', await devicesInUse());
 
 /** What the owner checks before approving. */
 function review(state, name) {
@@ -33,27 +34,36 @@ function review(state, name) {
 
 /**
  * @param {HTMLElement} box drawn into
- * @param {{ code?: string, onAdded?: () => void }} options code: the new device's, already read
+ * @param {{ code?: string, kind?: 'add'|'join', onAdded?: () => void, onRead?: () => void, onSignedIn?: (joined: any) => void }} options
+ *   code: the other device's, already read; kind: 'join' when that device is signed in too;
+ *   onRead: one device has read the other, so this page is about those two from now on;
+ *   onSignedIn: this browser joined the other device's account instead (joinAccount)
  */
-export function addDevice(box, { code, onAdded } = {}) {
+export function addDevice(box, { code, kind, onAdded, onRead, onSignedIn = joined => replace(box, joinedNotice(joined)) } = {}) {
   let nearby = null;
   const start = () => codeView(box, {
     open: () => call('/offer', {}),
     look: async opened => {
       const state = await look(opened.code);
       if (state.status === 'read') decide(opened.code);
+      if (state.status === 'compared') wasCompared(box, { code: opened.code, other: state, ...both });
+      if (state.status !== 'open' && state.status !== 'expired') onRead?.();
       nearby.show(state.nearby ?? []);
       return state.status;
     },
-    reads: 'add',
+    reads: ['add', 'join'],
     onCode: claim,
     also: take => { nearby = nearbyDevices(number => take({ nearby_number: number })); return nearby.box; },
     how: () => h('p', {}, h('strong', {}, 'Point the new device at this screen. '), 'Its camera app will do. In an app on its Home Screen, open the sign-in page there and choose “Use a device you already have”.'),
     other: 'the new device'
   });
-  /** A code as read or typed, or `{ nearby_number }` from a device on this network. */
-  const claim = async read => { const { code: its } = await call('/claim', typeof read === 'string' ? { code: read } : read); decide(its); };
-  const again = label => h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: start }, label), 'Shows a new code for another try. Codes last 2 minutes.'));
+  /** A code as read or typed, or `{ nearby_number }` from a device on this network. A typed one may turn out to be from a device that is signed in too. */
+  const claim = async (read, its = null) => {
+    if (its === 'join') { await compareAccounts(box, { code: read, ...both }); onRead?.(); return; }
+    try { const claimed = await call('/claim', typeof read === 'string' ? { code: read } : read); decide(claimed.code); onRead?.(); }
+    catch (error) { if (error.code !== 'pair_code_wrong_side') throw error; await claim(read, 'join'); }
+  };
+  const again = (label = 'Show a code again') => h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: start }, label), 'Shows a new code for another try. Codes last 2 minutes.'));
 
   function decide(read) {
     const facts = h('div', { class: 'stack' }); const steps = h('div', { 'aria-live': 'polite' }); const out = h('div', {});
@@ -90,6 +100,7 @@ export function addDevice(box, { code, onAdded } = {}) {
     watch.refresh();
   }
 
-  if (code) claim(code).catch(error => replace(box, errorNotice(error), again('Show a code here instead')));
+  const both = { approve: decide, again, onSignedIn };
+  if (code) claim(code, kind).catch(error => replace(box, errorNotice(error), whyNot(error), again('Show a code here instead')));
   else start();
 }

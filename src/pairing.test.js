@@ -138,6 +138,87 @@ describe('pairing (spec/pairing.md)', () => {
   });
 });
 
+describe('two signed-in devices compare their accounts (spec/pairing.md §4.1)', () => {
+  const bob = (path, body) => post(path, body, { auth: 'bob' });
+  /** Alice's device shows a code, and Bob's, signed in too, reads it. */
+  async function compared() {
+    const { code } = (await alice('/offer')).body;
+    const { body } = await bob('/compare', { code });
+    expect(body).toMatchObject({ status: 'compared', comparison: expect.stringMatching(/^cmp_/) });
+    return { code, ...body };
+  }
+
+  it('tells each the end of the other account, and adds nothing', async () => {
+    const { code, ...seen } = await compared();
+    expect(seen).toMatchObject({ account_ending: 'lice', same_account: false });
+    expect(JSON.stringify(seen)).not.toContain('alice');
+    const shower = (await alice('/status', { code })).body;
+    expect(shower).toMatchObject({ status: 'compared', account_ending: 'bob', same_account: false });
+    // The proof that lets the reader join is the reader's alone.
+    expect(JSON.stringify(shower)).not.toContain('cmp_');
+    expect((await alice('/approve', { code })).body).toMatchObject({ code: 'already_decided', error: 'The other device has not asked to join yet' });
+  });
+
+  it('says so when both are in one account', async () => {
+    const { code } = (await alice('/offer')).body;
+    expect((await alice('/compare', { code })).body).toMatchObject({ same_account: true, account_ending: 'lice' });
+    expect((await alice('/status', { code })).body).toMatchObject({ status: 'compared', same_account: true });
+  });
+
+  it('lets the reader join, and nobody who only saw the code', async () => {
+    const { code, comparison } = await compared();
+    const { device, request } = await phoneRequest();
+    for (const wrong of [{}, { comparison: 'cmp_guess' }]) expect((await post('/join', { code, request, ...wrong })).body.code).toBe('pair_code_used');
+    expect((await post('/compare', { code }, { auth: 'eve' })).body.code).toBe('pair_code_used');
+    const joined = (await post('/join', { code, request, comparison })).body;
+    expect((await alice('/status', { code })).body).toMatchObject({ status: 'read', number: joined.number, device: { name: 'iPhone' } });
+    await alice('/approve', { code });
+    expect(inspectCredential((await waited(joined.ticket)).body.credential).payload).toMatchObject({ acct: 'alice', cnf: { jkt: device.jkt } });
+  });
+
+  it('lets the reader bring the other device to its own account, which the reader approves', async () => {
+    const { code, comparison } = await compared();
+    expect((await post('/invite', { code, comparison }, { auth: 'eve' })).body.code).toBe('pairing_not_found');
+    expect((await bob('/invite', { code, comparison: 'cmp_guess' })).body.code).toBe('pairing_not_found');
+    expect((await alice('/status', { code })).body).not.toHaveProperty('invite');
+    const invited = (await bob('/invite', { code, comparison })).body;
+    expect(invited.expires_in).toBe(600);
+    expect((await alice('/status', { code })).body.invite).toBe(invited.code);
+    t += 9 * MINUTE;
+    const { request } = await phoneRequest();
+    const { ticket } = (await post('/join', { code: invited.code, request })).body;
+    expect((await alice('/approve', { code: invited.code })).body.code).toBe('pairing_not_found');
+    await bob('/approve', { code: invited.code });
+    expect(inspectCredential((await waited(ticket)).body.credential).payload.acct).toBe('bob');
+  });
+
+  it('is not erased while someone still has time to decide', async () => {
+    const { code, comparison } = await compared();
+    const object = env.ENROLLMENTS.get(`pair:${code.replace('-', '')}`);
+    t += 9 * MINUTE;
+    const { ticket } = (await post('/join', { code, comparison, request: (await phoneRequest()).request })).body;
+    t += 9 * MINUTE;
+    expect(object.storage.alarm).toBeGreaterThan(t);
+    await alice('/approve', { code });
+    expect((await waited(ticket)).body.status).toBe('approved');
+  });
+
+  it('ends after ten minutes, or when the device that showed the code refuses', async () => {
+    const first = await compared();
+    expect((await alice('/deny', { code: first.code })).body.status).toBe('denied');
+    expect((await bob('/invite', first)).body.code).toBe('pairing_not_found');
+    const second = await compared(); t += 10 * MINUTE;
+    expect((await alice('/status', { code: second.code })).body.status).toBe('expired');
+    expect((await post('/join', { code: second.code, comparison: second.comparison, request: (await phoneRequest()).request })).body.code).toBe('pair_code_expired');
+  });
+
+  it('is for signed-in devices, and only for the code of one', async () => {
+    const phone = await newShows();
+    expect((await alice('/compare', { code: phone.code })).body.code).toBe('pair_code_wrong_side');
+    for (const path of ['/compare', '/invite']) expect((await post(path, { code: phone.code })).status, path).toBe(401);
+  });
+});
+
 describe('new devices nearby (spec/pairing.md §1.1)', () => {
   const NEXT_DOOR = { 'CF-Connecting-IP': '2001:db8:1:3::10' };
   const listed = async (options = {}) => {

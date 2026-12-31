@@ -1,15 +1,20 @@
 /** The parts both sides of a pairing show (spec/pairing.md): a code with its QR, the camera, and a field to type the other screen's code. */
+import { api } from './api.js';
 import { h, replace } from './html.js';
 import { labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { qrSvg } from './qr.js';
 import { cameraView, readPairing } from './pair-scan.js';
+import { whyNot } from './pair-neither.js';
 
 /** Codes replaced by themselves before the page waits for a press, so a forgotten tab stops asking. */
 const FRESH_CODES = 5;
 
 /** A look at a pairing is given up after this long: a phone that changes network can leave one without an end. */
 export const LOOK_TIMEOUT_MS = 15_000;
+
+/** A pairing call of a signed-in device. */
+export const signedIn = (path, body, options) => api(`/api/v1/pairings${path}`, { method: 'POST', body, ...options });
 
 /** Run `step` every `ms` while `box` is on the page, until it says it is done. */
 export function repeat(box, ms, step) {
@@ -30,8 +35,8 @@ export function repeat(box, ms, step) {
  * @param {object} side
  * @param {() => Promise<any>} side.open asks for a code: { code, url, expires_in, interval, … }
  * @param {(opened: any) => Promise<string>} side.look the pairing's status; anything but 'open' or 'expired' ends this view
- * @param {'add'|'join'} side.reads the kind of code this side reads
- * @param {(code: string) => Promise<void>} side.onCode the other screen's code
+ * @param {('add'|'join')[]} side.reads the kinds of code this side reads
+ * @param {(code: string, kind?: 'add'|'join'|null) => Promise<void>} side.onCode the other screen's code; its kind is known when it was scanned
  * @param {(opened: any) => any} side.how what to do with the code shown here
  * @param {(take: (read: any) => void) => HTMLElement} [side.also] another way to connect, drawn first; `take` gives onCode what it read
  * @param {string} side.other the other device, as a phrase
@@ -41,9 +46,9 @@ export function codeView(box, { open, look, reads, onCode, how, other, also }) {
   const reading = h('div', { class: 'stack' });
   const said = h('div', { role: 'alert' });
   let stop = () => {};
-  const take = async code => {
+  const take = async (code, kind) => {
     stop(); replace(said);
-    try { await onCode(code); } catch (error) { replace(said, errorNotice(error)); buttons(); fresh(FRESH_CODES); }
+    try { await onCode(code, kind); } catch (error) { replace(said, errorNotice(error), whyNot(error)); buttons(); fresh(FRESH_CODES); }
   };
   const renew = () => replace(shown, h('p', {}, 'The code ran out.'), withHelp(h('button', { type: 'button', onclick: () => fresh(FRESH_CODES) }, 'Show a new code'), 'Shows another code, good for 2 minutes. Nothing was added.'));
   async function fresh(left) {
@@ -68,7 +73,7 @@ export function codeView(box, { open, look, reads, onCode, how, other, also }) {
     take(pairing.code);
   });
   const buttons = () => replace(reading, h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', id: 'pair-use-camera', onclick: () => {
-    replace(said); replace(reading, cameraView({ kind: reads, onCode: take, onStop: buttons }));
+    replace(said); replace(reading, cameraView({ kinds: reads, onCode: take, onStop: buttons }));
   } }, 'Scan the other screen instead'), `Turns on this device's camera so you can point it at ${other}. The picture stays on this device.`)));
   buttons();
   replace(box, also?.(take), shown, reading, form, said);

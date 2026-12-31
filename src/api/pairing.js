@@ -67,10 +67,10 @@ const twoDigits = () => 10 + crypto.getRandomValues(new Uint32Array(1))[0] % 90;
 /** What to call the signed-in side on the new device's screen. */
 const nameOf = auth => auth.device?.payload?.device?.name ?? null;
 
-async function open(env, entry, link) {
+async function open(env, entry, link, for_ms = PAIRING_LIMITS.codeMs) {
   const code = randomId('c', 8).slice(2);
-  await pairing(env, code, 'pair-open', { entry });
-  return { code: shown(code), url: `${env.APP_ORIGIN}/pair.html#${link}-${shown(code)}`, expires_in: seconds(PAIRING_LIMITS.codeMs), interval: POLL_INTERVAL };
+  await pairing(env, code, 'pair-open', { entry, for_ms });
+  return { code: shown(code), url: `${env.APP_ORIGIN}/pair.html#${link}-${shown(code)}`, expires_in: seconds(for_ms), interval: POLL_INTERVAL };
 }
 
 /**
@@ -87,21 +87,52 @@ export async function startPairing(request, env) {
   return { ...opened, nearby_number: number, ticket: await waitTicket(env, code, id) };
 }
 
-/** POST /api/v1/pairings/offer: a signed-in device shows a code. */
-export async function offerPairing(request, env, auth) {
+/** A code of this account, for a device to join it. */
+async function offer(request, env, auth, for_ms) {
   await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: 'pair-code', limit: PAIRING_LIMITS.codesPerHour, window_ms: HOUR });
-  return open(env, { kind: 'offer', id: randomId('pai'), account: auth.account, by: nameOf(auth), network: networkOf(request) }, 'join');
+  return open(env, { kind: 'offer', id: randomId('pai'), account: auth.account, by: nameOf(auth), network: networkOf(request) }, 'join', for_ms);
 }
 
-/** POST /api/v1/pairings/join { code, request }: the new device read a signed-in one's code. */
+/** POST /api/v1/pairings/offer: a signed-in device shows a code. */
+export const offerPairing = (request, env, auth) => offer(request, env, auth);
+
+/**
+ * POST /api/v1/pairings/compare { code }: a signed-in device read the code of another signed-in one
+ * (spec/pairing.md §4.1). Each hears the other's name and the end of its account id, and whether the
+ * accounts are one; nothing is added. Its `comparison` is what then lets this device, and no other, join.
+ */
+export async function comparePairing(request, env, auth) {
+  const code = readCode((await readJson(request, 1024)).code);
+  await limitClaims(env, auth);
+  const comparison = randomId('cmp');
+  const entry = await pairing(env, code, 'pair-compare', { compared: { id: comparison, account: auth.account, by: nameOf(auth) } });
+  return { status: entry.status, comparison, expires_at: seconds(entry.ends_at), interval: POLL_INTERVAL, ...otherSide(entry, auth.account) };
+}
+
+/**
+ * POST /api/v1/pairings/invite { code, comparison }: after comparing, ask the other device to join
+ * this account instead. Answers as `offer` does; the other device gets the code from its `status`.
+ */
+export async function invitePairing(request, env, auth) {
+  const body = await readJson(request, 1024);
+  const code = readCode(body.code);
+  const opened = await offer(request, env, auth, PAIRING_LIMITS.decideMs);
+  await pairing(env, code, 'pair-invite', { comparison: body.comparison, account: auth.account, invite: opened.code });
+  return opened;
+}
+
+/** POST /api/v1/pairings/join { code, request, comparison? }: the new device read a signed-in one's code. */
 export async function joinPairing(request, env) {
   const body = await readJson(request, 32768);
   const code = readCode(body.code);
   const joining = await newDevice(body.request, env);
   requireWantedAccount(joining, (await pairing(env, code, 'pair-get'))?.account);
-  const entry = await pairing(env, code, 'pair-read', { kind: 'offer', network: networkOf(request), patch: { joining, number: twoDigits() } });
+  const entry = await pairing(env, code, 'pair-read', { kind: 'offer', network: networkOf(request), comparison: body.comparison, patch: { joining, number: twoDigits() } });
   return { status: 'read', ticket: await waitTicket(env, code, entry.id), interval: POLL_INTERVAL, ...readBy(entry) };
 }
+
+/** Codes one account may try a minute, whatever for. */
+const limitClaims = (env, auth) => rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: 'pair-claim', limit: PAIRING_LIMITS.claimsPerMinute, window_ms: MINUTE });
 
 /** The number a new device on the same network shows, as typed. */
 function readNumber(value) {
@@ -118,7 +149,7 @@ export async function claimPairing(request, env, auth) {
   const body = await readJson(request, 1024); const network = networkOf(request);
   const shownNumber = body.nearby_number === undefined ? null : readNumber(body.nearby_number);
   const typed = shownNumber === null ? readCode(body.code) : null;
-  await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: 'pair-claim', limit: PAIRING_LIMITS.claimsPerMinute, window_ms: MINUTE });
+  await limitClaims(env, auth);
   const code = typed ?? (await nearby(env, network, 'nearby-find', { number: shownNumber })).code;
   requireWantedAccount((await pairing(env, code, 'pair-get'))?.joining, auth.account);
   const entry = await pairing(env, code, 'pair-read', { kind: 'request', network, patch: { account: auth.account, by: nameOf(auth), number: shownNumber ?? twoDigits() } });
@@ -139,9 +170,16 @@ export async function waitPairing(request, env) {
   return { status: entry.status, interval: POLL_INTERVAL, ...(entry.account ? readBy(entry) : {}), ...(entry.status === 'approved' ? { credential: entry.credential, account: entry.account } : {}) };
 }
 
+/** What a signed-in device may know of the other one it is compared with: its name, and the end of its account id. */
+const otherSide = (other, mine) => ({ by: other.by, account_ending: accountEnding(other.account), same_account: other.account === mine });
+
+/** Why a pairing that no new device has read cannot be approved. */
+const TOO_EARLY = { open: 'No device has read this code yet', compared: 'The other device has not asked to join yet' };
+
 /** What the signed-in device sees: the new device, and whether approving needs a confirmation first. */
 async function approverView(env, auth, code, entry) {
   const view = { code: shown(code), status: entry.status, expires_at: seconds(entry.ends_at), interval: POLL_INTERVAL };
+  if (entry.status === 'compared') return { ...view, ...otherSide(entry.compared, auth.account), ...(entry.invite ? { invite: entry.invite } : {}) };
   if (entry.status !== 'read') return view;
   const { joining } = entry;
   const state = await confirmation(env, auth);
@@ -173,7 +211,7 @@ export async function pairingStatus(request, env, auth) {
 export async function approvePairing(request, env, auth) {
   const body = await readJson(request, 4096);
   const { code, entry } = await ownPairing(env, auth, body);
-  assert(entry.status === 'read', 'already_decided', entry.status === 'open' ? 'No device has read this code yet' : `This pairing is already ${entry.status}`, 409);
+  assert(entry.status === 'read', 'already_decided', TOO_EARLY[entry.status] ?? `This pairing is already ${entry.status}`, 409);
   if (mustConfirm(auth, await confirmation(env, auth))) requireRecentSignIn(auth, 'add a device to this account');
   await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: 'pair-approve', limit: PAIRING_LIMITS.devicesPerHour, window_ms: HOUR });
   const { joining } = entry;

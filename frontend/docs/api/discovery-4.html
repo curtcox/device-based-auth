@@ -18,7 +18,7 @@
 <h1>Discovery, keys and status (4 of 4)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <a href="discovery-3.html">3</a> <strong>4</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#get_api_v1_audience_delegates"><code>GET /api/v1/audience-delegates</code></a></li><li><a href="#post_api_v1_audience_delegates_name"><code>POST /api/v1/audience-delegates/{name}</code></a></li><li><a href="#delete_api_v1_audience_delegates_name"><code>DELETE /api/v1/audience-delegates/{name}</code></a></li><li><a href="#post_api_v1_audience_delegates_name_accept"><code>POST /api/v1/audience-delegates/{name}/accept</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#delete_api_v1_roles_id_members_device"><code>DELETE /api/v1/roles/{id}/members/{device}</code></a></li><li><a href="#get_api_v1_authorizations"><code>GET /api/v1/authorizations</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_status_v1_roles_id"><code>GET /status/v1/roles/{id}</code></a></li><li><a href="#get_api_v1_audience_takeovers"><code>GET /api/v1/audience-takeovers</code></a></li><li><a href="#get_api_v1_audience_takeovers_name"><code>GET /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name"><code>POST /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#delete_api_v1_audience_takeovers_name"><code>DELETE /api/v1/audience-takeovers/{name}</code></a></li><li><a href="#post_api_v1_audience_takeovers_name_allow"><code>POST /api/v1/audience-takeovers/{name}/allow</code></a></li><li><a href="#get_api_v1_audience_delegates"><code>GET /api/v1/audience-delegates</code></a></li><li><a href="#post_api_v1_audience_delegates_name"><code>POST /api/v1/audience-delegates/{name}</code></a></li><li><a href="#delete_api_v1_audience_delegates_name"><code>DELETE /api/v1/audience-delegates/{name}</code></a></li><li><a href="#post_api_v1_audience_delegates_name_accept"><code>POST /api/v1/audience-delegates/{name}/accept</code></a></li><li><a href="#post_api_v1_pairings"><code>POST /api/v1/pairings</code></a></li><li><a href="#post_api_v1_pairings_join"><code>POST /api/v1/pairings/join</code></a></li><li><a href="#post_api_v1_pairings_wait"><code>POST /api/v1/pairings/wait</code></a></li><li><a href="#post_api_v1_pairings_offer"><code>POST /api/v1/pairings/offer</code></a></li><li><a href="#post_api_v1_pairings_claim"><code>POST /api/v1/pairings/claim</code></a></li><li><a href="#post_api_v1_pairings_compare"><code>POST /api/v1/pairings/compare</code></a></li><li><a href="#post_api_v1_pairings_invite"><code>POST /api/v1/pairings/invite</code></a></li><li><a href="#post_api_v1_pairings_status"><code>POST /api/v1/pairings/status</code></a></li><li><a href="#post_api_v1_pairings_approve"><code>POST /api/v1/pairings/approve</code></a></li><li><a href="#post_api_v1_pairings_deny"><code>POST /api/v1/pairings/deny</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
 <section class="docs-op" id="delete_api_v1_roles_id_members_device" data-op="dba:op/delete_api_v1_roles_id_members_device">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/roles/{id}/members/{device}</code></h2>
 <p>Remove a device from a role, at once and without approval. Charges the address_list price.</p>
@@ -248,6 +248,11 @@
   &quot;request&quot;: {
    &quot;type&quot;: &quot;string&quot;,
    &quot;description&quot;: &quot;A dba-enroll+jwt signed by the new device&#39;s key (as for POST /api/v1/enrollments). Its aud and grants are ignored: pairing always makes a dashboard device.&quot;
+  },
+  &quot;comparison&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 64,
+   &quot;description&quot;: &quot;The cmp_… id that comparing returned to this device. Needed to join with a code that was compared.&quot;
   }
  }
 }</code></pre>
@@ -313,9 +318,61 @@
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/claim">Try it</a></p>
 </section>
+<section class="docs-op" id="post_api_v1_pairings_compare" data-op="dba:op/post_api_v1_pairings_compare">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/compare</code></h2>
+<p>A signed-in device sends the code another signed-in device shows, to find out whether both are in one account: { same_account, account_ending, by, comparison }. Adds nothing. To join the other account, send comparison with the code to /join; to bring the other device to this account, send both to /invite.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_compare</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/compare">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_pairings_invite" data-op="dba:op/post_api_v1_pairings_invite">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/invite</code></h2>
+<p>After comparing: ask the other device to join this account instead. Returns a code like /offer, good for 10 minutes, which the other device finds as invite in its /status; approving it is the usual separate step.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_invite</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;code&quot;,
+  &quot;comparison&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40,
+   &quot;description&quot;: &quot;The 8-character code, like K7QM-2X9D. Case, spaces and dashes do not matter.&quot;
+  },
+  &quot;comparison&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 64,
+   &quot;description&quot;: &quot;The cmp_… id that comparing returned to this device.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/pairings/invite">Try it</a></p>
+</section>
 <section class="docs-op" id="post_api_v1_pairings_status" data-op="dba:op/post_api_v1_pairings_status">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/pairings/status</code></h2>
-<p>Follow a pairing of this account: the new device, whether it asked from the same network, the number both screens show, and what approving still needs. While its own code waits: the new devices waiting on its network (nearby).</p>
+<p>Follow a pairing of this account: the new device, whether it asked from the same network, the number both screens show, and what approving still needs. While its own code waits: the new devices waiting on its network (nearby). After another signed-in device compared: that one&#39;s name (by), the end of its account id, whether the accounts are one, and the code it invites this device with (invite).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_pairings_status</code></dd></dl>
 <h3>Request body</h3><pre data-language="json"><code>{
  &quot;type&quot;: &quot;object&quot;,

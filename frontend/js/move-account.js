@@ -11,8 +11,8 @@ import { errorNotice } from './errors.js';
 import { confirmWithPasskey, passkeyHere } from './passkey.js';
 import { linkSignIn, opensWith, wayInFirst } from './link-sign-in.js';
 
-/** The account this browser is in, as its owner must know it before leaving. */
-async function accountNow() {
+/** The account this browser is in, as its owner must know it before leaving. `only`: nothing else opens it. */
+export async function accountNow() {
   const [{ account, balance_microdollars }, recovery] = await Promise.all([api('/api/v1/account'), api('/api/v1/account/recovery')]);
   const opens = opensWith(recovery.other_ways_in);
   return { account, balance: money(balance_microdollars), opens, only: authMode() === 'device' && !opens.length && !recovery.no_recovery_acknowledged_at };

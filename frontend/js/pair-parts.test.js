@@ -20,7 +20,7 @@ it.each([
 
 describe('the camera', () => {
   /** A camera that sees `sees.text`, and gives its picture when `allow` says so. */
-  async function start({ allow = async () => {}, kind = 'add' } = {}) {
+  async function start({ allow = async () => {}, kinds = ['add', 'join'] } = {}) {
     const track = { stop: vi.fn() }; const sees = { text: null };
     const getUserMedia = vi.fn(async () => { await allow(); return { getTracks: () => [track] }; });
     openPage({ at: '/pair.html', navigator: { mediaDevices: { getUserMedia } } });
@@ -28,7 +28,7 @@ describe('the camera', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async () => {});
     const { cameraView } = await import('./pair-scan.js');
     const onCode = vi.fn(); const onStop = vi.fn();
-    shown('#pair-root').replaceChildren(cameraView({ kind, onCode, onStop }));
+    shown('#pair-root').replaceChildren(cameraView({ kinds, onCode, onStop }));
     await vi.advanceTimersByTimeAsync(0);
     return { track, sees, onCode, onStop, getUserMedia, said: () => shown('#pair-camera-said').textContent };
   }
@@ -38,12 +38,22 @@ describe('the camera', () => {
     const { track, sees, onCode, said } = await start();
     sees.text = 'https://example.com'; await look();
     expect(said()).toContain('different QR code');
-    sees.text = link('join'); await look();
-    expect(said()).toContain('That device is signed in too');
+    sees.text = 'https://staging.example/pair.html#add-K7QM-2X9D'; await look();
+    expect(said()).toContain('That code is from staging.example');
     expect(onCode).not.toHaveBeenCalled();
     sees.text = link('add'); await look(); await look();
-    expect(onCode.mock.calls).toEqual([['K7QM-2X9D']]);
+    expect(onCode.mock.calls).toEqual([['K7QM-2X9D', 'add']]);
     expect(track.stop).toHaveBeenCalledOnce();
+  });
+
+  it('says which kind it took, or that neither device is signed in', async () => {
+    const signedIn = await start();
+    signedIn.sees.text = link('join'); await look();
+    expect(signedIn.onCode.mock.calls).toEqual([['K7QM-2X9D', 'join']]);
+    const fresh = await start({ kinds: ['join'] });
+    fresh.sees.text = link('add'); await look();
+    expect(fresh.said()).toContain('That device is not signed in either');
+    expect(fresh.onCode).not.toHaveBeenCalled();
   });
 
   it('turns itself off when stopped, and when the page moves on', async () => {

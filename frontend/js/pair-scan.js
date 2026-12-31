@@ -21,6 +21,18 @@ export function readPairing(text) {
   return /^[0-9A-Z]{8}$/.test(typed) ? { kind: null, code: `${typed.slice(0, 4)}-${typed.slice(4)}` } : null;
 }
 
+/** The host of a pairing link made for another copy of this site, such as staging, or null. */
+function otherSite(text) {
+  try { const url = new URL(text); return url.origin !== location.origin && /^\/pair(\.html)?$/.test(url.pathname) && /^#(add|join)-/.test(url.hash) ? url.host : null; } catch { return null; }
+}
+
+/** Why a code that was seen is no use here. */
+function notThisCode(text, pairing) {
+  if (pairing) return 'That device is not signed in either. Point this one at a device that is.';
+  const site = otherSite(text);
+  return site ? `That code is from ${site}, and this page is on ${location.host}. Each has accounts of its own: open the same one on both devices.` : 'That is a different QR code. Look for the one on the other device\'s devicebasedauth.org page.';
+}
+
 /** A function that reads the text of a QR code in a video frame, or null. */
 async function frameReader() {
   const Native = globalThis.BarcodeDetector;
@@ -48,11 +60,11 @@ const CAMERA_ERRORS = {
 };
 
 /**
- * The camera's view, looking for a pairing code of `kind` until it finds one or is removed.
- * @param {{ kind: 'add'|'join', onCode: (code: string) => void, onStop: () => void }} options
+ * The camera's view, looking for a pairing code of one of `kinds` until it finds one or is removed.
+ * @param {{ kinds: ('add'|'join')[], onCode: (code: string, kind: 'add'|'join') => void, onStop: () => void }} options
  * @returns {HTMLElement}
  */
-export function cameraView({ kind, onCode, onStop }) {
+export function cameraView({ kinds, onCode, onStop }) {
   const video = h('video', { id: 'pair-camera', class: 'pair-camera', playsinline: true, muted: true, 'aria-label': 'What the camera sees' });
   video.muted = true;
   const said = h('p', { id: 'pair-camera-said', role: 'status' }, 'Point this device at the code on the other screen.');
@@ -63,8 +75,8 @@ export function cameraView({ kind, onCode, onStop }) {
 
   const found = text => {
     const pairing = readPairing(text);
-    if (pairing?.kind === kind) { stop(); onCode(pairing.code); return true; }
-    replace(said, pairing ? (kind === 'add' ? 'That device is signed in too. Point this one at the device you are adding.' : 'That device is not signed in either. Point this one at a device that is.') : 'That is a different QR code. Look for the one on the other device\'s devicebasedauth.org page.');
+    if (kinds.includes(pairing?.kind)) { stop(); onCode(pairing.code, pairing.kind); return true; }
+    replace(said, notThisCode(text, pairing));
     return false;
   };
   const start = async () => {
