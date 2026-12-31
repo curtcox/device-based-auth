@@ -15,7 +15,8 @@ import { links } from './api/links.js';
 const DAY = 86400000;
 let env; let sts; const realNow = Date.now; let t;
 beforeEach(async () => {
-  t = realNow(); Date.now = () => t;
+  // Mid-month: caps are monthly, and these tests move the clock on by hours without meaning to start another month.
+  const now = new Date(realNow()); t = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 15, 12); Date.now = () => t;
   env = await testEnv();
   sts = fakeSts({ issuer: `${ORIGIN}/workload`, jwks: async () => (await call(env, 'GET', '/workload/jwks.json')).body });
   env.PROVIDER_FETCH = combineFetchers(sts.fetcher);
