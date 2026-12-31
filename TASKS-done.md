@@ -23,6 +23,13 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   - [x] Add the LICENSE file both packages name (MIT) who:claude done:2026-12-13
   - [x] Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external done:2026-12-16
 - [x] Records do not outlive what paid for them ^L15
+- [x] Terms, Privacy, acceptable use ^L11 needs:legal who:curt done:2026-12-30
+  Drafts with entity placeholders.
+  **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
+  - [x] Finalize `frontend/privacy.html` and take down its DRAFT notice ^privacy-final needs:legal who:curt done:2026-12-30
+    Owner approved on 2026-12-28 the sentence that people download their data on the Account page and ask us to delete the account; the page stays a draft
+    Owner approved 2026-12-30 (hence --force past who:curt): finalized frontend/privacy.html under CONCURRENT VIRTUAL ENTERPRISES LLC with curtcox@gmail.com and effective date 2026-12-30; removed AGENTS.md §10.1/§10.4 deviation.
+  Owner approved 2026-12-30 (hence --force past who:curt): finalized frontend/terms.html (version 2026-12-30) and frontend/privacy.html under CONCURRENT VIRTUAL ENTERPRISES LLC with curtcox@gmail.com, removing DRAFT banners and [LEGAL REVIEW] placeholders.
 
 ## Soon after launch
 
@@ -45,6 +52,10 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   0.1.0 refuses account.changed events and grants that name where.lists or polygon areas; the version in packages/verify is now 0.2.0, with the CLI's pin. Run npm publish -w packages/verify (docs/ops/deployment.md §6). The CLI itself keeps 0.1.0 on npm until its next release.
   npm answers 0.2.0 for @devicebasedauth/verify (checked 2026-12-20); left for the owner to tick.
   Owner approved in session 2026-12-21; npm serves @devicebasedauth/verify 0.3.0
+- [x] CLI keys in the OS secret store or TPM ^S13 needs:ops who:curt done:2026-12-31
+  macOS, Linux Secret Service, Windows DPAPI, TPM (attested on Linux).
+  **Left**: checks on a Windows PC and a physical Linux TPM
+  Owner 2026-12-31 (asked in session): closed; the docs say what was not tried on real hardware. A bug report reopens it. Built; the live hardware checks were not run.
 
 ## Decisions
 
@@ -92,6 +103,15 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
 - [x] Family prices for vendor operations ^D37 done:2026-12-01
 - [x] Interactive documentation ^D38 done:2026-12-02
   [Plan](todo/interactive_docs.md) §1, §11.
+- [x] Operating entity and dormant accounts ^D8 needs:legal,decide who:curt after:llc-formed done:2026-12-30
+  Same LLC and Cloudflare account as hashbin and cronly; close zero-balance accounts with no live credentials after 12 months idle, after notice.
+  Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
+  - [x] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js done:2026-12-16
+  - [x] Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
+  Owner 2026-12-16 (asked in session): form the LLC first, then fill in the legal pages in its name
+  Left: fill in the legal pages in the LLC's name, and have the dormant-account closure reviewed
+  Owner approved 2026-12-30 (hence --force past who:curt): legal pages finalized under CONCURRENT VIRTUAL ENTERPRISES LLC with 12-month dormant-account closure wording; enable in production with GitHub var DBA_DORMANT_CLOSURE=on.
+- [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
 
 ## Backlog
 
@@ -247,6 +267,15 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
 - [x] Name the session in sign-in tokens, and send an event when a sign-in is revoked ^session-events needs:js,docs,tests who:claude done:2026-12-30
   Asked for by subetha (its ^md-dba-session): it cannot end a console session when the device behind it is revoked, because the token names only the account. Done when a site can match a revoked sign-in to its own session.
   Device-backed OIDC sign-ins (dba:session and device-sign-in) emit a site-scoped sid (id_token, access_token, /oauth/userinfo, discovery); revoking the credential sends signed sessions.revoked ({ sid, sub, revoked_at }) to up to 32 recent sites on their revocation_webhook. @devicebasedauth/verify (0.3.2), spec/events.md §5b, spec/vectors/events.json, and login_timed floor (22 µ$, owner decision 2026-12-30) updated. Tests: session-events.test.js, events.test.js, cost-counts-sign-in.test.js.
+- [x] Device attestation in `device.attestation` ^B5 needs:ops who:curt done:2026-12-31
+  required by grants (`require.attestation`, `verified_boot`, `app_ids`) and checked offline by all three verifiers: Android Key Attestation, Apple App Attest, TPM 2.0 (Microsoft AIK or EK credential activation).
+  **Left**: live checks on a real Android phone, iPhone app, Windows PC and physical TPM; Play Integrity waits on D10
+  Owner 2026-12-31 (asked in session): closed; the docs say what was not tried on real hardware. A bug report reopens it. Built; the live hardware checks were not run.
+- [x] Pending enrollment and confirmation windows; additional gates ^B7 needs:ops after:D13 who:curt done:2026-12-31
+  Pending enrollment/confirmation windows default to 15 minutes and support user preferences up to 96 hours (agent launch work explicitly requests 96 hours; owner request 2026-12-12), with saved CLI enrollment resumption and long decision receipt retention; browser SDK 1.6.1 forwards its selected timeout to the server for enrollment and confirmation; issued confirmation validity and automatic-allow deadlines retain their policies.
+  Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.
+  **Left**: live checks with a real Duo application, Okta org, phone TOTP app and Wallet mDL
+  Owner 2026-12-31 (asked in session): closed; the docs say what was not tried on real hardware. A bug report reopens it. Built; the live hardware checks were not run.
 
 ## Ecosystem principles
 
