@@ -1,6 +1,7 @@
 import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { withdrawnIssuerKeys } from '../services/issuer.js';
+import { postAlert } from '../services/alert-webhook.js';
 import { SHARD_SIZE } from '../durable-objects/status-list-do.js';
 import { HOUR } from '../utils/time.js';
 
@@ -49,6 +50,6 @@ const STATUS_CAPACITY_ALERT = 0.8;
 export async function alertStatusCapacity(env, { used, capacity }) {
   if (used < capacity * STATUS_CAPACITY_ALERT) return false;
   const text = `devicebasedauth.org status lists are ${Math.floor(100 * used / capacity)}% allocated (${used} of ${capacity} indexes); raise STATUS_SHARDS before issuance stops.`;
-  if (env.ALERT_WEBHOOK_URL) await (env.ALERT_FETCH || fetch)(env.ALERT_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (env.ALERT_WEBHOOK_URL) await postAlert(env, 'devicebasedauth.org status lists filling', text, 4);
   return true;
 }

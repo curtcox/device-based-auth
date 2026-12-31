@@ -2,6 +2,7 @@ import { COST_POLICY as C } from '../utils/cost-policy.js';
 import { rpc } from '../utils/rpc.js';
 import { assert } from '../utils/errors.js';
 import { DAY, MINUTE } from '../utils/time.js';
+import { postAlert } from './alert-webhook.js';
 
 // Ported from cronly/hashbin: total CPU (never percentiles); reject missing or truncated data.
 const USAGE_QUERY = `query Costs($account: string!, $start: Time!, $end: Time!, $scripts: [string!], $namespaces: [string!]) {
@@ -39,7 +40,7 @@ export async function runCostMonitor(env, now = Date.now()) {
     report = { checked_at: now, day: new Date(midnight - DAY).toISOString().slice(0, 10), observed_microdollars: observed, projected_month_microdollars: observed * 30, limit_microdollars: limit, brake: observed * 30 > limit };
   } catch (error) { report = { checked_at: now, brake: true, reason: error.message || 'Analytics unavailable' }; }
   await rpc(env.SAFETY, 'global', 'record', { report });
-  if (report.brake && env.ALERT_WEBHOOK_URL) await fetch(env.ALERT_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'devicebasedauth.org cost-safety brake is active; free endpoints are paused.' }), signal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (report.brake && env.ALERT_WEBHOOK_URL) await postAlert(env, 'devicebasedauth.org cost brake', 'devicebasedauth.org cost-safety brake is active; free endpoints are paused.', 5);
   return report;
 }
 
