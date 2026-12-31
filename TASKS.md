@@ -383,5 +383,6 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:claude start:2027-01-25
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
   Owner 2026-12-31 (asked in session): agents do the monthly bookkeeping from one bill the owner downloads (tally ^monthly-bills, from 2027-01-25). Ask the owner before any price changes. Never commit the bill itself.
-- [ ] Say in the docs what has not been tried on real hardware: CLI keys on a Windows PC and a physical Linux TPM; attestation on Android, iPhone, Windows and TPM; Duo, Okta, phone TOTP and Wallet gates; dba peer --ble ^untested-hardware who:claude needs:docs
+- [x] Say in the docs what has not been tried on real hardware: CLI keys on a Windows PC and a physical Linux TPM; attestation on Android, iPhone, Windows and TPM; Duo, Okta, phone TOTP and Wallet gates; dba peer --ble ^untested-hardware who:claude needs:docs done:2026-12-31
   Owner 2026-12-31 (asked in session): closed; the docs say what was not tried on real hardware. A bug report reopens it.
+  Done 2026-12-31: README.md, "Not tried on real hardware".

@@ -83,3 +83,16 @@ npm run test:e2e
 ```
 
 Contributors and agents: start with [AGENTS.md](AGENTS.md).
+
+## Not tried on real hardware
+
+These follow their specifications and pass automated tests with simulated devices, but have not been tried on
+the real thing:
+
+- CLI keys on a Windows PC, or in a physical TPM on Linux
+- attestation from Android, iPhone, Windows and TPM devices
+- Duo, Okta, phone authenticator (TOTP) and Wallet gates
+- `dba peer --ble` between two computers
+- adding a device by pointing it at another, and two accounts in one browser, on a real iPhone and Mac
+
+If you see a problem there, please open an issue.
