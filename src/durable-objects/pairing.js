@@ -60,6 +60,12 @@ export const PAIRING_OPERATIONS = {
     assert(entry?.status === 'compared' && entry.compared.id === comparison && entry.compared.account === account, 'pairing_not_found', 'This comparison is over; start again', 404);
     return save(storage, { ...entry, invite });
   },
+  /** The signed-in device asks its account's gates to confirm it: the new device may hold the passkey, so it gets the link to answer with. */
+  'pair-ask': async (storage, { account, confirm }, now) => {
+    const entry = await current(storage, now);
+    assert(entry?.status === 'read' && entry.account === account, 'pairing_not_found', 'This code is over; start again', 404);
+    return save(storage, { ...entry, confirm });
+  },
   'pair-get': (storage, _args, now) => current(storage, now),
   'pair-decide': async (storage, { account, result }, now) => {
     const entry = await current(storage, now);

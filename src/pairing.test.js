@@ -83,6 +83,7 @@ describe('pairing (spec/pairing.md)', () => {
   it('only the account that read or showed the code decides, once', async () => {
     const phone = await newShows();
     await alice('/claim', { code: phone.code });
+    expect((await alice('/ask', { code: phone.code })).body.code).toBe('device_only');
     for (const path of ['/status', '/approve', '/deny']) expect((await post(path, { code: phone.code }, { auth: 'bob' })).body.code).toBe('pairing_not_found');
     for (const path of ['/offer', '/claim', '/status', '/approve', '/deny']) expect((await post(path, { code: phone.code })).status, path).toBe(401);
     expect((await alice('/deny', { code: phone.code })).body.status).toBe('denied');
@@ -322,27 +323,68 @@ describe('pairing asks for the passkey when the account has one', () => {
 
   });
 
-  it('asks the passkey, then lets the approval through', async () => {
+  /** A laptop whose account has a passkey, an hour after it was made, that read a new phone's code. */
+  async function laptopWithPasskey() {
     const { env: production, tally } = await clerkFreeEnv(); env = production;
     const laptop = await newDevice();
     const { credential } = await signUp(env, tally, laptop);
     const as = asDevice(env, laptop, credential);
     const passkey = await softAuthenticator();
-    const created = (await as('POST', '/api/v1/gates', { body: { kind: 'webauthn', label: 'Passkey' } })).body;
-    await as('POST', `/api/v1/gates/${created.id}/activate`, { body: { registration: await passkey.register(created.setup.public_key, ORIGIN) } });
+    const gate = (await as('POST', '/api/v1/gates', { body: { kind: 'webauthn', label: 'Passkey' } })).body;
+    await as('POST', `/api/v1/gates/${gate.id}/activate`, { body: { registration: await passkey.register(gate.setup.public_key, ORIGIN) } });
     t += 60 * MINUTE;
     const phone = await newShows();
-    const claimed = (await as('POST', '/api/v1/pairings/claim', { body: { code: phone.code } })).body;
-    expect(claimed).toMatchObject({ ready: false, confirmation: { status: 'ask_gate' } });
-    const approve = () => as('POST', '/api/v1/pairings/approve', { body: { code: phone.code } });
-    expect((await approve()).body.code).toBe('reverification_required');
+    const pairs = path => as('POST', `/api/v1/pairings${path}`, { body: { code: phone.code } });
+    const sign = async ({ id, factors }) => passkey.assert({ challenge: await answerChallenge({ requestId: id, entry: 0, decision: 'allow', salt: factors.salt }), rpId: factors.rp_id }, ORIGIN);
+    return { as, gate, phone, pairs, sign };
+  }
+
+  it('asks the passkey, then lets the approval through', async () => {
+    const { as, gate, phone, pairs, sign } = await laptopWithPasskey();
+    expect((await pairs('/claim')).body).toMatchObject({ ready: false, confirmation: { status: 'ask_gate' } });
+    expect((await pairs('/approve')).body.code).toBe('reverification_required');
     expect((await waited(phone.ticket)).body.status).toBe('read');
-    const { factors, id } = (await as('POST', '/api/v1/session/reverify', { body: {} })).body.gate_request;
-    const challenge = await answerChallenge({ requestId: id, entry: 0, decision: 'allow', salt: factors.salt });
-    const webauthn = await passkey.assert({ challenge, rpId: factors.rp_id }, ORIGIN);
-    expect((await as('POST', '/api/v1/session/reverify', { body: { gate: created.id, webauthn } })).body.status).toBe('reverified');
-    expect((await as('POST', '/api/v1/pairings/status', { body: { code: phone.code } })).body.ready).toBe(true);
-    expect((await approve()).status).toBe(200);
+    const asked = (await as('POST', '/api/v1/session/reverify', { body: {} })).body.gate_request;
+    expect((await waited(phone.ticket)).body).not.toHaveProperty('confirm_url');
+    expect((await as('POST', '/api/v1/session/reverify', { body: { gate: gate.id, webauthn: await sign(asked) } })).body.status).toBe('reverified');
+    expect((await pairs('/status')).body.ready).toBe(true);
+    expect((await pairs('/approve')).status).toBe(200);
     expect((await waited(phone.ticket)).body.status).toBe('approved');
+  });
+
+  it('lets the new device answer with the passkey, when it is on that one (§2.1)', async () => {
+    const { as, gate, phone, pairs, sign } = await laptopWithPasskey();
+    expect((await pairs('/ask')).body.code).toBe('pairing_not_found');
+    await pairs('/claim');
+    const asked = (await pairs('/ask')).body;
+    expect(asked).toMatchObject({ status: 'pending', gate_request: { number: expect.stringMatching(/^\d\d$/) } });
+    const told = (await waited(phone.ticket)).body;
+    expect(told).toMatchObject({ status: 'read', confirm_url: expect.stringContaining(`${ORIGIN}/gate.html#dbag_`) });
+    // The new device hears where to answer, and never the number: its owner reads that on the other screen.
+    const link = `/api/v1/gate-links/${told.confirm_url.split('#')[1]}`;
+    const request = (await call(env, 'GET', link)).body;
+    expect(request).toMatchObject({ purpose: 'reverify' });
+    expect(request).not.toHaveProperty('number');
+    const webauthn = await sign(request);
+    const answer = number => call(env, 'POST', `${link}/answer`, { body: { entry: 0, gate: gate.id, decision: 'allow', number, webauthn } });
+    expect((await answer(asked.gate_request.number === '42' ? '43' : '42')).body.code).toBe('wrong_number');
+    expect((await pairs('/approve')).body.code).toBe('reverification_required');
+    expect((await answer(asked.gate_request.number)).status).toBe(200);
+    // It confirmed the signed-in device, which still has to approve.
+    expect((await waited(phone.ticket)).body.status).toBe('read');
+    expect((await as('POST', '/api/v1/session/reverify', { body: {} })).body.status).toBe('reverified');
+    expect((await pairs('/approve')).status).toBe(200);
+    const done = (await waited(phone.ticket)).body;
+    expect(done.status).toBe('approved');
+    expect(done).not.toHaveProperty('confirm_url');
+  });
+
+  it('stops offering it when the request to the passkey has run out', async () => {
+    const { phone, pairs } = await laptopWithPasskey();
+    await pairs('/claim'); await pairs('/ask');
+    t += 5 * MINUTE;
+    const late = (await waited(phone.ticket)).body;
+    expect(late.status).toBe('read');
+    expect(late).not.toHaveProperty('confirm_url');
   });
 });

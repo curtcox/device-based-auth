@@ -65,6 +65,21 @@ a session can already do what the new device will be able to. Pairing is free, s
 never keeps someone out, and an account may add 10 devices an hour this way. The new device does not
 count as recently confirmed, and the account's browsers get the notice every new credential sends.
 
+### 2.1 The passkey may be on the new device
+
+No browser says whether it holds a passkey. One that does not only offers a QR code or a security key, which helps
+nobody who has neither. The approving page therefore says "your passkey" only where one has answered before (remembered
+in that browser alone), and otherwise asks where it is: here, or on the other device.
+
+For the second, `POST /api/v1/pairings/ask { code }` opens the confirmation that `POST /api/v1/session/reverify` opens, and
+answers the same. Until it ends, the new device's `…/wait` also carries `confirm_url`, the signed link of the approval page.
+The new device answers there with its passkey and the two-digit number that only the signed-in device shows, which its
+owner types. That confirms the signed-in device, as an answer on the approval page does; it approves nothing. The
+signed-in device polls `…/session/reverify`, and its owner then presses Approve.
+
+When neither has it, the page lists the account's other gates, and what lets the new device in without this one: a
+Google or GitHub sign-in, or a recovery code.
+
 ## 3. Threats
 
 | Threat | What stops it |
@@ -80,6 +95,7 @@ count as recently confirmed, and the account's browsers get the notice every new
 | Code read twice, or approved twice | One object per code takes one reader and one decision. The issue is keyed by the pairing, so a retry does not make a second credential |
 | Approving from another account | The pairing is bound to the account whose session claimed or offered it |
 | The network used as proof | It never is. "Same network" is only shown, a different one only adds a warning, and a device listed because of it still needs its number |
+| The new device is a stranger's, and is asked for the passkey | It gets a link that shows the request and the names of the account's gates, only after the owner said that the passkey is on that device. Answering needs the passkey itself and the number on the owner's screen |
 | Unlocked computer, no passkey | Someone at it can add a device, as they can already use the account. The notice and the Devices page show it; add a passkey to prevent it |
 
 Pairings are erased, network address included, 15 minutes after they were made, compared or read. The list

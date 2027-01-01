@@ -1,4 +1,5 @@
 import { b64u, unb64u } from '/lib/verify/index.js';
+import { rememberPasskey } from './accounts-here.js';
 
 /**
  * Register a WebAuthn gate using the caller's signed-in API transport.
@@ -36,5 +37,6 @@ export async function finishPasskey(call, gate) {
       attestationObject: b64u(new Uint8Array(attestationObject))
     } }
   });
+  rememberPasskey(gate.id);
   return { ...gate, ...registered };
 }

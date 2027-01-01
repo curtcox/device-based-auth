@@ -3,7 +3,7 @@
  * then approve. When the other device is signed in too, the two accounts are compared first (pair-compare.js).
  */
 import { h, replace, notice, dl } from './html.js';
-import { buttonHelp, labeled, withHelp } from './help.js';
+import { buttonHelp, describe, hint, labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { codeView, look, signedIn as call } from './pair-code.js';
 import { compareAccounts, devicesInUse, wasCompared } from './pair-compare.js';
@@ -11,7 +11,8 @@ import { joinedNotice } from './pair-new.js';
 import { whyNot } from './pair-neither.js';
 import { nearbyDevices } from './pair-nearby.js';
 import { distinctName } from './device-name.js';
-import { confirmWithPasskey, passkeyHere } from './passkey.js';
+import { confirmWithPasskey, passkeyExpected, passkeyHere, passkeysOf } from './passkey.js';
+import { askOtherDevice, passkeyStep } from './pair-passkey.js';
 import { watchReadiness, confirmationStep, confirmedText } from './readiness.js';
 
 
@@ -69,6 +70,9 @@ export function addDevice(box, { code, kind, onAdded, onRead, onSignedIn = joine
     const approve = h('button', { type: 'button', id: 'pair-approve', hidden: true }, 'Approve');
     const deny = h('button', { type: 'button', id: 'pair-deny', class: 'secondary' }, 'Deny');
     const name = h('input', { name: 'device-name', maxlength: 100, autocomplete: 'off' });
+    const there = h('button', { type: 'button', id: 'pair-passkey-there', class: 'secondary', hidden: true }, 'The passkey is on the other device');
+    const thereHelp = hint(h('strong', {}, there.textContent), ': The other screen then asks for the passkey, and for a number shown here. After that, approve here.');
+    const asked = h('div', { 'aria-live': 'polite' });
     let drawn = false; let passkey = false;
     const watch = watchReadiness(steps, {
       load: async () => {
@@ -76,10 +80,13 @@ export function addDevice(box, { code, kind, onAdded, onRead, onSignedIn = joine
         if (state.status !== 'read') { watch.stop(); replace(box, notice('warn', `This request is ${state.status === 'expired' ? 'over: nobody approved it in time' : `already ${state.status}`}.`), again('Add a device')); }
         else if (!drawn) { drawn = true; name.value = await suggestedName(state.device?.name); replace(facts, review(state, name)); }
         passkey = !state.ready && passkeyHere(state.confirmation);
-        approve.textContent = passkey ? 'Approve with your passkey' : 'Approve';
-        return { ...state, ready: state.ready || passkey, passkey };
+        // Whether this device has the passkey shows only when it is asked: do not promise it before it has worked here.
+        const expected = passkeyExpected(state.confirmation);
+        approve.textContent = !passkey ? 'Approve' : expected ? 'Approve with your passkey' : 'Approve with a passkey on this device';
+        there.hidden = thereHelp.hidden = state.ready || !passkeysOf(state.confirmation).length;
+        return { ...state, ready: state.ready || passkey, asksPasskey: !there.hidden, expected };
       },
-      draw: (state, refresh) => (state.passkey ? h('details', {}, h('summary', {}, 'Confirm it is you another way'), confirmationStep(state.confirmation, { refresh, expiresAt: state.expires_at })) : state.ready ? (confirmedText(state.confirmation) ? h('p', { class: 'small muted' }, confirmedText(state.confirmation)) : null)
+      draw: (state, refresh) => (state.asksPasskey ? passkeyStep(state.confirmation, { expected: state.expected, refresh, expiresAt: state.expires_at }) : state.ready ? (confirmedText(state.confirmation) ? h('p', { class: 'small muted' }, confirmedText(state.confirmation)) : null)
         : [h('p', {}, h('strong', {}, 'First, confirm it is you.')), confirmationStep(state.confirmation, { refresh, expiresAt: state.expires_at })]),
       onReady: ready => { approve.hidden = !ready; }
     });
@@ -91,9 +98,14 @@ export function addDevice(box, { code, kind, onAdded, onRead, onSignedIn = joine
       }
       catch (error) { replace(out, errorNotice(error)); approve.disabled = deny.disabled = false; watch.refresh(); }
     };
+    there.addEventListener('click', async () => {
+      there.disabled = true; replace(out);
+      try { await askOtherDevice(asked, { code: read, onConfirmed: () => watch.refresh() }); } catch (error) { replace(out, errorNotice(error)); }
+      there.disabled = false;
+    });
     approve.addEventListener('click', settle('/approve', () => { replace(box, notice('success', h('span', { id: 'pair-added' }, 'Added. The new device signs in by itself in a moment.')), again('Add another device')); onAdded?.(); }));
     deny.addEventListener('click', settle('/deny', () => replace(box, notice('info', 'Denied. The device was not added.'), again('Add a device'))));
-    replace(box, facts, steps, h('div', { class: 'actions' }, approve, deny), buttonHelp([
+    replace(box, facts, steps, asked, h('div', { class: 'actions' }, approve, describe(there, thereHelp), deny), thereHelp, buttonHelp([
       [approve, 'Signs the new device in to this account. You can revoke it at any time on the Devices page.'],
       [deny, 'Refuses it, and tells the device. Deny anything you did not start yourself just now.']]), out);
     watch.refresh();

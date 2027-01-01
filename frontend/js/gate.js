@@ -8,6 +8,7 @@
 import { api } from './api.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { signAnswer } from './passkey.js';
+import { onAnotherDevice } from './passkey-elsewhere.js';
 import { labeled, buttonHelp } from './help.js';
 import { errorNotice } from './errors.js';
 
@@ -67,7 +68,7 @@ function factorForm(entry, gate) {
     h('p', {}, `Security key “${gate.label || 'security key'}”`),
     h('div', { class: 'actions' }, approve, deny),
     buttonHelp([[approve, `Your browser asks for this key; touching it signs the approval. ${APPROVE_HELP}`], [deny, `Your browser asks for this key; touching it signs the denial. ${DENY_HELP}`]]),
-    status);
+    status, onAnotherDevice(location.href));
 }
 
 function entryView(entry, index) {

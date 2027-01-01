@@ -2,13 +2,14 @@ import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { PAIRING_LIMITS } from '../utils/limits.js';
-import { HOUR, MINUTE } from '../utils/time.js';
+import { HOUR, MINUTE, SECOND } from '../utils/time.js';
 import { deriveValue, signToken, verifyToken } from '../auth/tokens.js';
 import { requireRecentSignIn, recentlySignedIn } from '../auth/reverify.js';
 import { appAudience } from '../services/issuer.js';
 import { issueCredential, withAttestation, cleanDevice } from '../services/credentials.js';
 import { readEnrollRequest } from './enrollments.js';
 import { confirmation } from './readiness.js';
+import { askToConfirm } from './sign-in-gates.js';
 import { DASHBOARD_GRANTS } from './signup.js';
 
 /**
@@ -167,7 +168,8 @@ export async function waitPairing(request, env) {
   assert(data, 'invalid_pairing', 'This pairing is over; start again', 410);
   const entry = await pairing(env, data.code, 'pair-get');
   if (!entry || entry.id !== data.id) return { status: 'expired' };
-  return { status: entry.status, interval: POLL_INTERVAL, ...(entry.account ? readBy(entry) : {}), ...(entry.status === 'approved' ? { credential: entry.credential, account: entry.account } : {}) };
+  const asked = entry.status === 'read' && entry.confirm?.until > Date.now() ? { confirm_url: entry.confirm.url } : {};
+  return { status: entry.status, interval: POLL_INTERVAL, ...(entry.account ? readBy(entry) : {}), ...asked, ...(entry.status === 'approved' ? { credential: entry.credential, account: entry.account } : {}) };
 }
 
 /** What a signed-in device may know of the other one it is compared with: its name, and the end of its account id. */
@@ -207,11 +209,32 @@ export async function pairingStatus(request, env, auth) {
   return entry.kind === 'offer' && entry.status === 'open' ? { ...view, nearby: (await nearby(env, networkOf(request), 'nearby-list')).devices } : view;
 }
 
+/** What can be done once the new device and this one have read each other, and not before or after. */
+function requireRead(entry) {
+  assert(entry.status === 'read', 'already_decided', TOO_EARLY[entry.status] ?? `This pairing is already ${entry.status}`, 409);
+}
+
+/**
+ * POST /api/v1/pairings/ask { code }: ask the account's gates to confirm this device, as POST
+ * /api/v1/session/reverify does, and let the new device answer too (spec/pairing.md §2.1): the
+ * passkey may be on that one. It gets the signed link of the approval page in its next /wait, and
+ * never the number, which its owner reads on this device's screen.
+ */
+export async function askPairing(request, env, auth) {
+  assert(auth.kind === 'device' && auth.device?.dba, 'device_only', 'Only a dashboard device confirms through gates; a browser session signs in again', 400);
+  const { code, entry } = await ownPairing(env, auth, await readJson(request, 1024));
+  requireRead(entry);
+  const asked = await askToConfirm(env, auth);
+  const { approve_url: url, entries } = asked.gate_request ?? {};
+  if (url) await pairing(env, code, 'pair-ask', { account: auth.account, confirm: { url, until: Date.now() + entries[0].expires_in * SECOND } });
+  return asked;
+}
+
 /** POST /api/v1/pairings/approve { code, device_name? }: put the new device on the account, free. */
 export async function approvePairing(request, env, auth) {
   const body = await readJson(request, 4096);
   const { code, entry } = await ownPairing(env, auth, body);
-  assert(entry.status === 'read', 'already_decided', TOO_EARLY[entry.status] ?? `This pairing is already ${entry.status}`, 409);
+  requireRead(entry);
   if (mustConfirm(auth, await confirmation(env, auth))) requireRecentSignIn(auth, 'add a device to this account');
   await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: 'pair-approve', limit: PAIRING_LIMITS.devicesPerHour, window_ms: HOUR });
   const { joining } = entry;

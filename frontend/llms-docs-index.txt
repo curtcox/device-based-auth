@@ -415,6 +415,7 @@
 - dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_webhooks
 - dba:op/post_api_v1_pairings: POST /api/v1/pairings https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings
 - dba:op/post_api_v1_pairings_approve: POST /api/v1/pairings/approve https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_approve
+- dba:op/post_api_v1_pairings_ask: POST /api/v1/pairings/ask https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_ask
 - dba:op/post_api_v1_pairings_claim: POST /api/v1/pairings/claim https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_claim
 - dba:op/post_api_v1_pairings_compare: POST /api/v1/pairings/compare https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_compare
 - dba:op/post_api_v1_pairings_deny: POST /api/v1/pairings/deny https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_deny

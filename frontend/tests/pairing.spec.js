@@ -153,7 +153,7 @@ test('a computer whose account has a passkey approves with one touch of it', asy
   await phone.getByRole('button', { name: 'Use this code' }).click();
   await expect(phone.locator('#pair-number')).toHaveText(await tablet.locator('#pair-number').textContent());
   await expectHelp(phone);
-  await phone.getByRole('button', { name: 'Approve with your passkey' }).click();
+  await phone.getByRole('button', { name: 'Approve with a passkey on this device' }).click();
   await expect(phone.locator('#pair-added')).toBeVisible();
   await expect(tablet.locator('#pair-joined')).toBeVisible();
   const devices = (await (await request.get('/api/v1/devices', { headers: { Authorization: `LocalDev ${owner}` } })).json()).items;

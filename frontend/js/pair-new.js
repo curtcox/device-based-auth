@@ -11,6 +11,7 @@ import { errorNotice } from './errors.js';
 import { actingAccount, deviceSlot, adoptDevice, expectedAccount, leaveAccount } from './auth.js';
 import { codeView, LOOK_TIMEOUT_MS, repeat } from './pair-code.js';
 import { deviceName } from './device-name.js';
+import { answerHere } from './pair-passkey.js';
 import { whyNot } from './pair-neither.js';
 import { leavingHere, settleSignIn } from './move-account.js';
 
@@ -73,8 +74,10 @@ export async function joinAccount(outer, { onSignedIn, code, comparison, moving 
       h('p', {}, h('strong', {}, 'Now approve it on the other device. '), 'It should show this number:'),
       h('p', { class: 'pair-number', id: 'pair-number' }, String(first.number)),
       h('p', { class: 'muted small' }, first.by ? `“${first.by}” is adding this device` : 'A signed-in browser is adding this device', ` to the account whose id ends in ${first.account_ending}. If your other device shows no such number, someone else read the code: close this page and start again.`));
-    replace(box, status);
+    const passkey = h('div', { 'aria-live': 'polite' }); let asked = null;
+    replace(box, status, passkey);
     const settle = async state => {
+      if (state.confirm_url && state.confirm_url !== asked) { asked = state.confirm_url; answerHere(passkey, asked); }
       if (state.status === 'approved') { await joined(state.credential); return true; }
       if (state.status === 'denied') { over('The other device refused. This browser was not added.'); return true; }
       if (state.status === 'expired') { over('Nobody approved it within 10 minutes. This browser was not added.'); return true; }

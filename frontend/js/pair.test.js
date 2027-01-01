@@ -61,6 +61,42 @@ describe('a new device reads a signed-in one', () => {
     expect(sessionStorage.getItem('dba-tab-account')).toBe('acct_new');
   });
 
+  describe('whose passkey may be on the new one', () => {
+    const LINK = 'https://devicebasedauth.org/gate.html#dbag_x.y';
+    const REQUEST = { id: 'gr_1', factors: { rp_id: AUDIENCE, salt: 's', entries: [{ gates: [{ id: 'totp_1', kind: 'totp' }, { id: 'gate_1', kind: 'webauthn', credential_id: 'a2V5' }] }] } };
+    const ANSWER = 'POST /api/v1/gate-links/dbag_x.y/answer';
+    const asked = { ...waits({ now: { status: 'read', confirm_url: LINK } }), 'GET /api/v1/gate-links/dbag_x.y': REQUEST, [ANSWER]: { status: 'allowed' } };
+    async function offered(get) {
+      const page = await start(`#join-${CODE}`, { answers: asked, navigator: { credentials: { get } } });
+      await appears('#pair-join'); press('#pair-join');
+      await appears('#pair-number');
+      expect(shown('#pair-answer')).toBeNull();
+      await vi.advanceTimersByTimeAsync(2000);
+      await appears('#pair-answer');
+      type('[name=confirm-number]', '17');
+      // The next look at the pairing leaves what was typed.
+      await vi.advanceTimersByTimeAsync(2000);
+      press('#pair-answer-here');
+      return page;
+    }
+
+    it('answers with it here, and waits for the approval', async () => {
+      const bytes = text => new TextEncoder().encode(text).buffer;
+      const { server } = await offered(async () => ({ rawId: bytes('key'), response: { clientDataJSON: bytes('c'), authenticatorData: bytes('a'), signature: bytes('s') } }));
+      await appears('#pair-answered');
+      expect(server.sent(ANSWER).map(call => call.body)).toMatchObject([{ entry: 0, gate: 'gate_1', decision: 'allow', number: '17', webauthn: { credential_id: 'a2V5' } }]);
+      expect(shown('#pair-number').textContent).toBe('42');
+    });
+
+    it('says where to go on when it is not here either', async () => {
+      const { server } = await offered(async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); });
+      await appears('#pair-not-here');
+      expect(shown('#pair-not-here').textContent).toContain('It is on neither device');
+      expect(server.sent(ANSWER)).toEqual([]);
+      expect(shown('#pair-answer-here').disabled).toBe(false);
+    });
+  });
+
   it('leaves its present account when it asked to move, and only once approved', async () => {
     const answer = {};
     const { dashboard, text } = await start('#move', { account: 'acct_old', answers: { ...waits(answer), 'POST /api/v1/pairings': { code: 'AAAA-1111', url: 'https://devicebasedauth.org/pair.html#add-AAAA-1111', ticket: 't0', interval: 2 } } });
@@ -243,13 +279,16 @@ describe('a signed-in device adds a new one', () => {
     const gate = { id: 'gate_1', kind: 'webauthn', label: 'Key', credential_id: 'a2V5' }; // "key"
     const REVERIFY = 'POST /api/v1/session/reverify';
     const asks = { [REVERIFY]: ({ body }) => (body.gate ? { status: 'reverified' } : { status: 'pending', gate_request: { id: 'gr_1', factors: { rp_id: AUDIENCE, salt: 's', entries: [{ gates: [gate] }] } } }) };
-    const withKey = get => ({ ...adds({ ready: false, confirmation: { status: 'ask_gate', gates: [gate] } }, asks), navigator: { credentials: { get } } });
+    const WAYS = { google_or_github: false, recovery_codes_left: 0, recovery_email: null };
+    const withKey = (get, { ways = WAYS, more = {}, now = {} } = {}) => ({ ...adds(() => state({ ready: false, confirmation: { status: 'ask_gate', gates: [gate], ways }, ...now }), { ...asks, ...more }), navigator: { credentials: { get } } });
+    const silent = async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); };
 
     it('confirms with it first, in the same press', async () => {
       const get = vi.fn(async () => ({ rawId: bytes('key'), response: { clientDataJSON: bytes('c'), authenticatorData: bytes('a'), signature: bytes('s') } }));
       const { server } = await start(`#add-${CODE}`, withKey(get));
       await mayApprove();
-      expect(shown('#pair-approve').textContent).toBe('Approve with your passkey');
+      // Nobody can know yet whether this device has it, so the page does not say so.
+      expect(shown('#pair-approve').textContent).toBe('Approve with a passkey on this device');
       press('#pair-approve');
       await appears('#pair-added');
       expect(get.mock.calls[0][0].publicKey).toMatchObject({ rpId: AUDIENCE, allowCredentials: [{ type: 'public-key' }] });
@@ -258,13 +297,59 @@ describe('a signed-in device adds a new one', () => {
       expect(order).toEqual([REVERIFY, REVERIFY, at('/approve')]);
     });
 
-    it('adds nothing when the passkey does not answer', async () => {
-      const get = async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); };
-      const { server, text } = await start(`#add-${CODE}`, withKey(get));
+    it('expects it here only once it has answered here, and no longer when it does not', async () => {
+      localStorage.setItem('dba-passkeys-here', '["gate_1"]');
+      const { server, text } = await start(`#add-${CODE}`, withKey(silent));
       await mayApprove();
+      expect(shown('#pair-approve').textContent).toBe('Approve with your passkey');
       press('#pair-approve');
-      await vi.waitFor(() => expect(text()).toContain('The security key did not answer'));
+      await vi.waitFor(() => expect(text()).toContain('the passkey is not on it'));
+      await vi.waitFor(() => expect(shown('#pair-approve').textContent).toBe('Approve with a passkey on this device'));
+      expect(text()).toContain('choose where it is');
       expect(server.sent(at('/approve'))).toEqual([]);
+    });
+
+    it('lets the other device answer with it, and can then approve', async () => {
+      const now = {}; let answer = { status: 'pending', gate_request: { number: '17', retry_after: 2 } };
+      const get = vi.fn();
+      const { server } = await start(`#add-${CODE}`, withKey(get, { now, more: { [at('/ask')]: () => answer, [REVERIFY]: () => answer } }));
+      await mayApprove();
+      press('#pair-passkey-there');
+      await appears('#pair-confirm-number');
+      expect(shown('#pair-confirm-number').textContent).toBe('17');
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(shown('#pair-confirm-number')).not.toBeNull();
+      answer = { status: 'reverified' }; Object.assign(now, { ready: true, confirmation: { status: 'confirmed', confirmed_until: Date.now() + 600_000, gates: [gate], ways: WAYS } });
+      await vi.advanceTimersByTimeAsync(2000);
+      await vi.waitFor(() => expect(shown('#pair-approve').textContent).toBe('Approve'));
+      expect(shown('#pair-confirm-number')).toBeNull();
+      expect(shown('#pair-passkey-there').hidden).toBe(true);
+      press('#pair-approve');
+      await appears('#pair-added');
+      expect(get).not.toHaveBeenCalled();
+      expect(server.sent(at('/ask')).map(call => call.body)).toEqual([{ code: CODE }]);
+    });
+
+    it('says so when the other device did not answer either', async () => {
+      const { text, server } = await start(`#add-${CODE}`, withKey(silent, { more: { [at('/ask')]: { status: 'pending', gate_request: { number: '17', retry_after: 2 } }, [REVERIFY]: { status: 'denied' } } }));
+      await mayApprove();
+      press('#pair-passkey-there');
+      await appears('#pair-confirm-number');
+      await vi.advanceTimersByTimeAsync(2000);
+      await vi.waitFor(() => expect(text()).toContain('The passkey did not confirm it in time'));
+      expect(shown('#pair-passkey-there').disabled).toBe(false);
+      expect(server.sent(at('/approve'))).toEqual([]);
+    });
+
+    it.each([
+      [{ recovery_codes_left: 3 }, 'use one of your 3 unused recovery codes'],
+      [{ google_or_github: true }, 'sign in with the Google or GitHub account'],
+      [{}, 'What to do if the passkey is lost']
+    ])('when neither device has it, names what the account has: %j', async (ways, said) => {
+      await start(`#add-${CODE}`, withKey(silent, { ways: { ...WAYS, ...ways } }));
+      await appears('#pair-own-ways');
+      expect(shown('#pair-own-ways').textContent).toContain(said);
+      expect(shown('#pair-other-ways #confirm-now')).not.toBeNull();
     });
   });
 

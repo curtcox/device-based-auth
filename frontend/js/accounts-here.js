@@ -6,6 +6,9 @@
  */
 const KEY = 'dba-accounts-here';
 const OFF = 'dba-accounts-here:off';
+/** Ids of the passkey gates that answered in this browser: no browser says beforehand whether it holds one. */
+const PASSKEYS = 'dba-passkeys-here';
+const MAX_PASSKEYS = 20;
 const MAX_ACCOUNTS = 10;
 const MAX_SITES = 20;
 
@@ -58,7 +61,20 @@ export function forgetSite(account, site) {
 
 /** Remember accounts here, or forget them all and stop. */
 export function setRemembering(on) {
-  try { if (on) localStorage.removeItem(OFF); else { localStorage.setItem(OFF, '1'); save([]); } } catch { /* private mode: nothing is remembered */ }
+  try { if (on) localStorage.removeItem(OFF); else { localStorage.setItem(OFF, '1'); localStorage.removeItem(PASSKEYS); save([]); } } catch { /* private mode: nothing is remembered */ }
+}
+
+function passkeysHere() {
+  try { return JSON.parse(localStorage.getItem(PASSKEYS) ?? '[]').filter(id => ID.test(id)); } catch { return []; }
+}
+
+/** Has this passkey gate answered in this browser before? */
+export const passkeyAnswersHere = gate => passkeysHere().includes(gate);
+
+/** A passkey gate answered in this browser, or (`here` false) did not. */
+export function rememberPasskey(gate, here = true) {
+  const others = passkeysHere().filter(id => id !== gate);
+  try { localStorage.setItem(PASSKEYS, JSON.stringify((here && remembersAccounts() ? [gate, ...others] : others).slice(0, MAX_PASSKEYS))); } catch { /* private mode: nothing is remembered */ }
 }
 
 export const accountHere = account => accountsHere().find(a => a.account === account) ?? null;

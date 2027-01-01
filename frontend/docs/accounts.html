@@ -23,6 +23,7 @@
 <li><a href="#create">Create an account</a></li>
 <li><a href="#add-device">Adding a device</a></li>
 <li><a href="#confirm">Confirming it is you</a></li>
+<li><a href="#passkey-elsewhere">When the passkey is on another device, or lost</a></li>
 <li><a href="#no-gate">When nothing can confirm it is you</a></li>
 <li><a href="#first-passkey">The 72-hour wait for a first passkey</a></li>
 <li><a href="#first-passkey-warning">“A passkey is about to get control”</a></li>
@@ -73,7 +74,7 @@
 <li>On the signed-in device, open <a href="/app.html#devices">Devices</a> and press <strong>Add a device</strong>. It shows a code.</li>
 <li>On the new one, press <strong>Use a device you already have</strong> wherever you are asked to sign in. It shows a code too.</li>
 <li>Read one screen with the other device: with its camera app, with the camera button on the page, or by typing the 8 characters. On the same Wi-Fi there is usually nothing to scan: the signed-in device lists the new one, and you type the 4 digits the new one shows.</li>
-<li>Both screens now show the same number. Approve on the signed-in device, with your passkey if the account has one.</li>
+<li>Both screens now show the same number. Approve on the signed-in device, with your passkey if the account has one. <a href="#passkey-elsewhere">It may be on the other device</a>.</li>
 </ol>
 <p>It is free, and the new device is signed in at once, also at the site that asked you to sign in. An app on an iPhone's Home Screen is signed in separately from Safari: open the app and use the code or the camera button inside it.</p>
 <p>A code works once, for 2 minutes, and reading it gives nobody access. <strong>Add only a device in front of you.</strong> Someone who sends you a link or a code to approve is asking for your account.</p>
@@ -102,7 +103,7 @@
 <tr><td>Both are in the same account, and a page still refuses it</td><td>That page needs a third account, which neither device is using.</td><td>Compare its id with <strong>accounts are signed in here</strong> at the top of the dashboard on each device.</td></tr>
 <tr><td>Neither device is in the account you need</td><td>Only a device that is in an account can let another in.</td><td>Use a third device that is in it, its Google or GitHub sign-in, or <a href="#recover">recover it</a>. If it has none of these, nothing can open it.</td></tr>
 <tr><td>A device cannot leave its account</td><td>Nothing else opens that account, so you would be locked out of it.</td><td>Join the other account and stay in both, or first make recovery codes or add a passkey.</td></tr>
-<tr><td>The approval asks for a passkey or gate you do not have here</td><td>The account asks for proof that it is you before it takes a device.</td><td><a href="#confirm">Confirm it is you</a> in one of the ways the page lists.</td></tr>
+<tr><td>The approval asks for a passkey or gate you do not have here</td><td>The account asks for proof that it is you before it takes a device.</td><td>If the passkey is on the other device, press <strong>The passkey is on the other device</strong>. If it is on neither, see <a href="#passkey-elsewhere">the other ways</a>.</td></tr>
 <tr><td>The code is from another copy of this site, such as staging</td><td>Each copy has accounts of its own.</td><td>Open the same address on both devices.</td></tr>
 </tbody></table>
 </section>
@@ -127,6 +128,16 @@
 <p>The <a href="/app.html#account">Account page</a> has a section, <strong>Confirming it is you</strong>, that says whether this browser is ready, how it will ask, and what to set up if it is not. You can confirm there ahead of time; it lasts ten minutes. When you approve a device or allow an app, that page lists anything still missing, such as a confirmation or credit, before it offers the button. Your request and the changes you made to it are kept while you do the steps. In the API, <code>GET /api/v1/session/confirmation</code> answers without asking any gate, and <code>POST /api/v1/enrollments/readiness</code> says what approving a request still needs.</p>
 <h3 id="confirm-read-only">When no confirmation is needed</h3>
 <p>Approving a device that can only read this account (<code>dba:…:read</code> permissions, named one by one) for 24 hours or less needs no confirmation, because the signed-in browser can already read all of it. Such a device stops after 24 hours and cannot renew past that.</p>
+</section>
+<section id="passkey-elsewhere">
+<h2>When the passkey is on another device, or lost</h2>
+<p>A passkey is on the device that made it, and on those that share its password manager, such as iCloud Keychain or Google Password Manager. No browser tells a website beforehand whether it has one. If yours does not, it offers only to <strong>scan a QR code</strong> or to <strong>use a security key</strong>. Close that window: nothing has happened yet.</p>
+<ul>
+<li><strong>Adding a device, and the passkey is on that other device:</strong> press <strong>The passkey is on the other device</strong>. The other screen then asks for the passkey and for the two digits your signed-in device shows. Afterwards, approve on the signed-in device.</li>
+<li><strong>Anywhere else, or the passkey is on a third device:</strong> press <strong>Confirm it is you</strong> and open <strong>The passkey is on another device?</strong>. Point that device's camera at the QR code there, or send it the link. It asks for the number your screen shows.</li>
+<li><strong>You no longer have the passkey:</strong> use another way this account has. An <strong>authenticator app</strong>, <strong>another device</strong> added as a gate, or the account's <strong>Google or GitHub sign-in</strong> can confirm it is you. An unused <strong>recovery code</strong> lets another browser in at <a href="/recover.html">the recovery page</a>; within ten minutes, open <a href="/app.html#gates">Gates</a> there, add a new passkey and delete the lost one.</li>
+<li><strong>The lost passkey was the only way:</strong> this device stays signed in and goes on working, but it cannot add devices or change gates. An API key with <code>gates:write</code> can still <a href="#gates-key">add an authenticator app</a>. Without one, make a new account and move the balance there.</li>
+</ul>
 </section>
 <section id="no-gate">
 <h2>When nothing can confirm it is you</h2>

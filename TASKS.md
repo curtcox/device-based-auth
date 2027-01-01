@@ -363,8 +363,9 @@ the detail.
   Owner request 2026-12-31: with two devices in hand, both signed in, and one camera, a person can quickly get them into one account or learn why they cannot. Today the camera view refuses the other code, and the link joins whichever account showed it.
   Built: /pair.html on both, read one with the other; compare and invite routes, pair-compare.js, pair-neither.js, spec/pairing.md 4.1-4.2, docs accounts.html#two-accounts. A real camera is check 2 step 4 of docs/ops/device-checks.md (^md-real-devices). openapi.json was at its size limit: routes for anyone signed in now inherit the default security.
   Evidence: src/pairing.test.js, pair-compare.test.js, compare-accounts.spec.js in Chromium and WebKit at phone size.
-- [/] Approve with a passkey that is on another device, instead of a dead end ^passkey-elsewhere who:claude needs:js,tests
+- [x] Approve with a passkey that is on another device, instead of a dead end ^passkey-elsewhere who:claude needs:js,tests done:2027-01-01
   Owner report 2027-01-01: "Approve with your passkey" on the phone leads to the system sheet with only Scan QR Code and Use Security Key, because the passkey is not on that phone: "it is just a dead end".
+  Built: the pairing page asks where the passkey is; POST /pairings/ask lets the new device answer with its own; dashboard, recovery and approval pages show a QR code and link for the device that has it. spec/pairing.md 2.1, docs accounts.html#passkey-elsewhere. Evidence: src/pairing.test.js, pair.test.js, passkey-elsewhere.spec.js in Chromium and WebKit. Real iPhone: check 2 step 5 of device-checks.md (^md-real-devices).
 
 ## Several approvers and stronger proof of the person
 
