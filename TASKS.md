@@ -59,6 +59,7 @@ the detail.
   - [x] Online /authorize refuses a proof used before its account object restarted, from the decision log (no price or protocol change) ^authorize-replay who:claude needs:js done:2026-12-16
   Owner 2026-12-16 (asked in session): outside security reviews are deferred
   Put off by the owner, as noted above. No date was named, so this returns for a look on 2027-03-27
+  Owner 2026-12-31 (asked in session): “Plan all three together with a shared reviewer shortlist and separate scopes. Bring me the plan before any outreach or spending.” Planning is tracked in P2PMFA's ^review-planning.
 
 ## Soon after launch
 
@@ -67,9 +68,10 @@ the detail.
   **Left**: live link/sign-in/revoke check (deferred by the owner after Clerk refused their sign-in; don't switch accounts without permission).
   [Rollout](integrations/README.md)
   Put off by the owner, as noted above. No date was named, so this returns for a look on 2027-03-27
-- [ ] Recalibrate prices from a month of measured costs ^S3 needs:decide who:curt start:2027-02-01
+- [ ] Recalibrate prices from a month of measured costs ^S3 needs:decide who:curt start:2027-02-01 after:s3-price-review
   2026-12-18: the public books have 2 measured days in December and no earlier measured month. Wait for a full month of data.
   January 2027 is the first month that can be measured in full
+  Owner 2026-12-31 (asked in session): “Have the agent log the full price review and bring me only proposed price changes, missing evidence, or reserve questions.”
 - [ ] Mobile samples (iOS Secure Enclave, Android Keystore) ^S4 needs:ops who:curt start:2027-07-01
   Run in CI on a JVM and a macOS simulator build.
   **Left**: run on a real iPhone and Android phone
@@ -90,6 +92,8 @@ the detail.
   Deployed releases: 1.2, 1.3 (B19 circle-policy read), 1.4 (durable gate requests, B20 FK1), 1.5 (both) and 1.6 (asks again after a revocation), each at `/frame/v<release>/`.
   **Left**: live check with a real embedder on cronly or subetha
   Owner 2026-12-31 (asked in session): agents may do this, production steps included. Limits: at most $25 in total across all repositories, from credit already there; never add money; no test that trips the emergency brake; the owner approves sign-ins. Hand back what only the owner can do.
+- [ ] Reconcile January costs and log the full price review ^s3-price-review who:claude needs:docs start:2027-02-01
+  With January's invoice and usage data, reconcile costs, invoice share and tally revenue (docs/business/reserve.md). Log the full review in docs/business/reviews.md, including the pricing rules and available reserve evidence. Bring Curt only proposed price changes, missing evidence or reserve questions. Record the result if there are no exceptions.
 
 ## Decisions
 
@@ -101,14 +105,17 @@ the detail.
   App name, owning org and permissions; free Marketplace listing; secret scanning partner programme; Terms/Privacy for GitHub data on all four sites.
   2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
   Owner 2026-12-31 (asked in session): Claude and GitHub now; OpenAI, Microsoft and Google from 2027-07-01, or when a user asks. Listings and partner programmes are optional.
+  Owner 2026-12-31 (asked in session): “Start with one test repo for account linking, repository reads, and a check-run write. Add permissions only as needed.”
 - [ ] Anthropic registrations and terms ^D26 needs:ops,legal,decide who:curt #external
   Operator Claude organization, the OAuth app and Linked Billing beta terms, directory submissions, Terms/Privacy on all four sites.
   2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
   Owner 2026-12-31 (asked in session): Claude and GitHub now; OpenAI, Microsoft and Google from 2027-07-01, or when a user asks. Listings and partner programmes are optional.
+  Owner 2026-12-31 (asked in session): “Start with sign-in using test accounts. Bring Linked Billing back for a separate decision after sign-in works.”
 - [ ] OpenAI registrations and terms ^D29 needs:ops,legal,decide who:curt #external start:2027-07-01
   Operator organization with a hard spend limit; WIF custom issuer enablement; Plugin Directory submission; Sign in with ChatGPT trial; legal review of the operator-paid broker against the no-reselling clause; Terms/Privacy.
   2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
   Owner 2026-12-31 (asked in session): Claude and GitHub now; OpenAI, Microsoft and Google from 2027-07-01, or when a user asks.
+  Owner 2026-12-31 (asked in session): “Check eligibility for Sign in with ChatGPT first. If approved, test linking and unlinking with test accounts. Keep directory submission and operator-paid usage separate.”
 - [ ] Microsoft registrations and terms ^D32 needs:ops,legal,decide who:curt #external start:2027-07-01
   Operator tenant and app, publisher verification, Publisher Attestation, store and Marketplace (list-only) submissions, Azure Bot and subscription, certified connector, External MFA provider, Terms/Privacy.
   2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
@@ -358,6 +365,7 @@ the detail.
   - [ ] Ask OpenAI for a website client id ^link-chatgpt who:curt needs:ops start:2027-07-01
     Selected partners only: same page, Link ChatGPT.
     Owner 2026-12-31 (asked in session): Claude and GitHub now; OpenAI, Microsoft and Google from 2027-07-01, or when a user asks.
+    First OpenAI pilot (^D29): check Sign in with ChatGPT eligibility; if approved, verify linking and unlinking with test accounts.
 - [ ] notjustme.us joins and charges, so it can report spend for each credential (its ^F5 and ^PL1) ^notjustme-spend who:notjustme #external
 - [/] Compare two signed-in devices by scanning, and end up in one account ^unify-devices needs:js,tests who:claude
   Owner request 2026-12-31: with two devices in hand, both signed in, and one camera, a person can quickly get them into one account or learn why they cannot. Today the camera view refuses the other code, and the link joins whichever account showed it.

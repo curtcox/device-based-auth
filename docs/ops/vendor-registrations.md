@@ -28,14 +28,20 @@ against code in [vendor-settings.md](vendor-settings.md); live checks after enab
 
 ## 1. GitHub (`^D23`, plan [github_integration.md](../../todo/github_integration.md))
 
+**The short way** makes the App with the settings below and gives the Worker its six secrets without
+showing them: `node scripts/create-github-app.mjs` (add `--org NAME` for an organization). Confirm on
+GitHub's page, then do the flag in step 3. It needs `npx wrangler login` and Node 26. Its tests use a
+stand-in for GitHub; the first real run is the owner's. The rest of this section is the same by hand.
+
 1. **Create the GitHub App** (under a GitHub org owned by `CONCURRENT VIRTUAL ENTERPRISES LLC` or your operator org):
    - **App name:** `devicebasedauth.org` (slug becomes `GITHUB_APP_SLUG`)
    - **Homepage URL:** `https://devicebasedauth.org`
    - **Callback URL (User authorization):** `https://devicebasedauth.org/app.html`
    - **Webhook URL:** `https://devicebasedauth.org/api/v1/github/webhook`
    - **Webhook secret:** generate 32 random bytes (`GITHUB_WEBHOOK_SECRET`)
-   - **Webhook events:** `installation`, `installation_repositories`, `organization`, `membership`, plus the repository events you expose to event routes (`push`, `pull_request`, `issues`, `release`, `workflow_run`, `check_run`, `check_suite`)
-   - **Permissions:** minimum read/write scopes matching the catalog actions (`contents`, `issues`, `pull_requests`, `checks`, `actions`, `attestations: read`, `members: read`, `metadata: read`)
+   - **First pilot:** install on one test repository. Verify account linking, repository reads, and creating one check run. Request only the permissions these checks need, including Contents read and Checks write.
+   - **Webhook events:** receive `installation` and `installation_repositories` events. As the live checks expand, add `organization`, `membership`, and repository events as needed (`push`, `pull_request`, `issues`, `release`, `workflow_run`, `check_run`, `check_suite`).
+   - **Additional permissions:** use the minimum level each new catalog action requires (`contents`, `issues`, `pull_requests`, `checks`, `actions`, `attestations: read`, `members: read`, `metadata: read`).
    - Generate a private key (convert PKCS #1 to PKCS #8 PEM if needed: `openssl pkcs8 -topk8 -nocrypt -in key.pem -out pkcs8.pem`)
 2. **Optional listings & partner programmes:**
    - Free GitHub Marketplace listing (requires verified publisher domain `devicebasedauth.org`)
@@ -52,22 +58,24 @@ against code in [vendor-settings.md](vendor-settings.md); live checks after enab
 2. **Register the OAuth app ("Link Claude" — self-serve beta):**
    - Portal: [platform.claude.com/customers/oauth-apps](https://platform.claude.com/customers/oauth-apps) (Admin role)
    - **App name:** `devicebasedauth.org`
-   - **Type:** Confidential client, **Sign in with Claude for individuals** (add Linked Billing scope only when ready for `anthropic_linked_billing`)
+   - **Type:** Confidential client, **Sign in with Claude for individuals**. Use test accounts for the first pilot. Once sign-in works, bring Linked Billing back to Curt for a separate decision.
    - **Redirect URI:** `https://devicebasedauth.org/app.html`
    - **Homepage / Terms / Privacy:** the URLs in the table above
    - Create a client secret (or configure workload key federation with issuer `https://devicebasedauth.org/workload`, subject `dba:operator:anthropic`)
-   - Verify domain `devicebasedauth.org` via DNS and submit for review to open beyond 10 test users.
+   - When opening beyond test accounts, verify domain `devicebasedauth.org` via DNS and submit for review.
 3. **Operator-paid broker (`operator_payers`, optional):**
    - Add a federation rule in the operator Claude org matching issuer `https://devicebasedauth.org/workload` and subject `dba:operator:anthropic`.
    - Record `{ "anthropic": { "organization_id": "…", "federation_rule_id": "…" } }` in `DBA_OPERATOR_PAYERS`.
 4. **Wire secrets & flags:**
    - `npx wrangler secret put` for `ANTHROPIC_OAUTH_CLIENT_ID`, `ANTHROPIC_OAUTH_CLIENT_SECRET`
-   - Add `"anthropic_signin": true` (and `"anthropic_linked_billing": true` / `"operator_payers": true` when ready) to `DBA_PROVIDER_FLAGS`.
+   - Add `"anthropic_signin": true` to `DBA_PROVIDER_FLAGS` for the pilot. Enable `anthropic_linked_billing` only after Curt approves it. Enable `operator_payers` when its separate setup is ready.
    - Directory submissions: Claude Connectors directory and MCP registry entry.
 
 ---
 
 ## 3. OpenAI / ChatGPT / Codex (`^D29`, `^link-chatgpt`, plan [openai_integration.md](../../todo/openai_integration.md))
+
+**First pilot (owner, 2026-12-31):** check eligibility for Sign in with ChatGPT first. If approved, verify linking and unlinking with test accounts. Directory submission and operator-paid usage each require a separate owner decision.
 
 1. **Operator OpenAI organization:** billed to `CONCURRENT VIRTUAL ENTERPRISES LLC` with a hard monthly spend cap.
 2. **Sign in with ChatGPT (`^link-chatgpt`):**
