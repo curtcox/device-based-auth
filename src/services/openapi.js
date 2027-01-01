@@ -55,10 +55,8 @@ Object.assign(BODIES, PAIRING_BODIES);
 BODIES['service-circle-bind'] = BODIES.authorize;
 BODIES['service-circle-status'] = serviceCircleStatusBody;
 
-const SECURITY = {
-  [PUBLIC]: [], [SESSION]: [{ Session: [] }, { DeviceCredential: [] }], [DEVICE]: [{ DeviceCredential: [] }],
-  [AUTHENTICATED]: [{ Session: [] }, { ApiKey: [] }, { DeviceCredential: [] }]
-};
+/** Who may call, where that is narrower or wider than the document's own `security` (every kind of sign-in), which the rest inherit. */
+const SECURITY = { [PUBLIC]: [], [SESSION]: [{ Session: [] }, { DeviceCredential: [] }], [DEVICE]: [{ DeviceCredential: [] }] };
 
 const ERROR_RESPONSES = {
   401: { description: 'Missing or invalid credential', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
@@ -155,7 +153,7 @@ export function openapi(routes) {
         default: { $ref: '#/components/responses/Error' }
       }
     };
-    if (route.access !== PUBLIC && !SECURITY[route.access]) operation.description = `Requires scope \`${route.access}\` (API key), a signed-in session, or a device credential with \`dba:${route.access}\`.`;
+    if (route.access !== AUTHENTICATED && !SECURITY[route.access]) operation.description = `Requires scope \`${route.access}\` (API key), a signed-in session, or a device credential with \`dba:${route.access}\`.`;
     // Shared parameters are references, like the responses: one copy keeps the file small.
     if (route.idempotent) operation.parameters.push({ $ref: '#/components/parameters/IdempotencyKey' });
     const body = Object.hasOwn(BODIES, route.handler) ? BODIES[route.handler] : undefined;
@@ -174,7 +172,7 @@ export function openapi(routes) {
   return {
     openapi: '3.1.0',
     info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Any authenticated request may name the one account it is for in a `DBA-Account` header; a caller signed in to another is refused (409 account_mismatch). Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
-    // Scoped routes inherit this; the others say who may call them (an empty list: anyone).
+    // Scoped routes, and those for anyone signed in, inherit this; the others say who may call them (an empty list: anyone).
     security: [{ ApiKey: [] }, { Session: [] }, { DeviceCredential: [] }],
     // Relative, so the same document describes any instance that serves it (PRINCIPLES.md §3.3.4).
     servers: [{ url: '/' }], paths,

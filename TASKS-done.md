@@ -112,6 +112,8 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Left: fill in the legal pages in the LLC's name, and have the dormant-account closure reviewed
   Owner approved 2026-12-30 (hence --force past who:curt): legal pages finalized under CONCURRENT VIRTUAL ENTERPRISES LLC with 12-month dormant-account closure wording; enable in production with GitHub var DBA_DORMANT_CLOSURE=on.
 - [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
+- [x] hashbin.org forms the LLC (its ^L21) ^llc-formed who:hashbin #external done:2026-12-30
+  Owner confirmed 2026-12-30 (hence --force past who:hashbin/#external): CONCURRENT VIRTUAL ENTERPRISES LLC exists (same entity as cronly).
 
 ## Backlog
 
@@ -276,6 +278,13 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.
   **Left**: live checks with a real Duo application, Okta org, phone TOTP app and Wallet mDL
   Owner 2026-12-31 (asked in session): closed; the docs say what was not tried on real hardware. A bug report reopens it. Built; the live hardware checks were not run.
+- [x] Compare two signed-in devices by scanning, and end up in one account ^unify-devices needs:js,tests who:claude done:2026-12-31
+  Owner request 2026-12-31: with two devices in hand, both signed in, and one camera, a person can quickly get them into one account or learn why they cannot. Today the camera view refuses the other code, and the link joins whichever account showed it.
+  Built: /pair.html on both, read one with the other; compare and invite routes, pair-compare.js, pair-neither.js, spec/pairing.md 4.1-4.2, docs accounts.html#two-accounts. A real camera is check 2 step 4 of docs/ops/device-checks.md (^md-real-devices). openapi.json was at its size limit: routes for anyone signed in now inherit the default security.
+  Evidence: src/pairing.test.js, pair-compare.test.js, compare-accounts.spec.js in Chromium and WebKit at phone size.
+- [x] Approve with a passkey that is on another device, instead of a dead end ^passkey-elsewhere who:claude needs:js,tests done:2027-01-01
+  Owner report 2027-01-01: "Approve with your passkey" on the phone leads to the system sheet with only Scan QR Code and Use Security Key, because the passkey is not on that phone: "it is just a dead end".
+  Built: the pairing page asks where the passkey is; POST /pairings/ask lets the new device answer with its own; dashboard, recovery and approval pages show a QR code and link for the device that has it. spec/pairing.md 2.1, docs accounts.html#passkey-elsewhere. Evidence: src/pairing.test.js, pair.test.js, passkey-elsewhere.spec.js in Chromium and WebKit. Real iPhone: check 2 step 5 of device-checks.md (^md-real-devices).
 
 ## Ecosystem principles
 
@@ -325,6 +334,9 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Extracted x509-verify.js, identity-key.js, provider-ids.js, google-call.js; moved shared AccountDO helpers and dashboard takeoverWarning; scripts/import-cycles.test.js keeps cycles at 0
 - [x] Provider links: build what the page offers but cannot do ^provider-links-real who:claude needs:js,tests,docs done:2026-12-27
   The form offers only vendors the server can link; Anthropic, OpenAI, Twilio and ElevenLabs links fixed against their docs and SDKs (Anthropic takes its rule id at the first Verify); GitHub and group sync hidden while off. Not yet tried live: docs/ops/live-checks.md 2.3
+- [x] Say in the docs what has not been tried on real hardware: CLI keys on a Windows PC and a physical Linux TPM; attestation on Android, iPhone, Windows and TPM; Duo, Okta, phone TOTP and Wallet gates; dba peer --ble ^untested-hardware who:claude needs:docs done:2026-12-31
+  Owner 2026-12-31 (asked in session): closed; the docs say what was not tried on real hardware. A bug report reopens it.
+  Done 2026-12-31: README.md, "Not tried on real hardware".
 
 ## Several approvers and stronger proof of the person
 

@@ -1,7 +1,7 @@
 // Adding a device by pointing one at the other (spec/pairing.md): two browsers, each direction, by
 // camera and by typing. The camera is a canvas read by the vendored reader, as in Safari.
 import { test, expect } from './test.js';
-import { anotherBrowser, codeOn, passkeysIn, readCode, registerPasskey, uniqueName, signIn, separateVisitors } from './helpers.js';
+import { anotherBrowser, codeOn, onAccount, passkeysIn, readCode, registerPasskey, separateVisitors, signIn, uniqueName } from './helpers.js';
 import { expectHelp } from './help-check.js';
 import { cameraSeeing, pointAt } from './pair-camera.js';
 
@@ -27,7 +27,6 @@ async function approve(page, phone) {
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(page.locator('#pair-added')).toBeVisible();
 }
-const onAccount = async (page, account) => { await page.goto('/app.html#account'); await expect(page.locator('#account-id')).toHaveText(account); };
 
 test('the computer scans the phone\'s screen', async ({ page, browser, request }) => {
   const { account, phone, context } = await twoDevices({ page, browser, request }, 'pair-scan');
@@ -154,7 +153,7 @@ test('a computer whose account has a passkey approves with one touch of it', asy
   await phone.getByRole('button', { name: 'Use this code' }).click();
   await expect(phone.locator('#pair-number')).toHaveText(await tablet.locator('#pair-number').textContent());
   await expectHelp(phone);
-  await phone.getByRole('button', { name: 'Approve with your passkey' }).click();
+  await phone.getByRole('button', { name: 'Approve with a passkey on this device' }).click();
   await expect(phone.locator('#pair-added')).toBeVisible();
   await expect(tablet.locator('#pair-joined')).toBeVisible();
   const devices = (await (await request.get('/api/v1/devices', { headers: { Authorization: `LocalDev ${owner}` } })).json()).items;

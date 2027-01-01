@@ -11,6 +11,7 @@ import { h, replace, notice } from './html.js';
 import { labeled, withHelp, hint, describe } from './help.js';
 import { errorNotice, errorDocsLink } from './errors.js';
 import { signInToConfirm } from './confirm-sign-in.js';
+import { onAnotherDevice } from './passkey-elsewhere.js';
 import { firstPasskeyOffer, firstPasskeyWait } from './first-passkey.js';
 
 /**
@@ -128,7 +129,7 @@ export async function reverifyPanel({ onDone, retry, beforeLeaving } = {}) {
       return form;
     });
     const keys = factors.some(g => g.kind === 'webauthn') && req.approve_url
-      ? h('p', {}, h('a', { href: req.approve_url, target: '_blank', rel: 'noopener' }, 'Confirm with a passkey or security key'), ` (opens the approval page; type the number ${req.number} there).`)
+      ? [h('p', {}, h('a', { href: req.approve_url, target: '_blank', rel: 'noopener' }, 'Confirm with a passkey or security key'), ` (opens the approval page; type the number ${req.number} there).`), onAnotherDevice(req.approve_url, req.number)]
       : null;
     const devices = req.entries[0]?.gates.some(g => g.kind === 'dba-device')
       ? h('p', {}, 'Or approve on another of your devices, typing the number shown here.')

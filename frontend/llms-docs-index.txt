@@ -415,8 +415,11 @@
 - dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_webhooks
 - dba:op/post_api_v1_pairings: POST /api/v1/pairings https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings
 - dba:op/post_api_v1_pairings_approve: POST /api/v1/pairings/approve https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_approve
+- dba:op/post_api_v1_pairings_ask: POST /api/v1/pairings/ask https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_ask
 - dba:op/post_api_v1_pairings_claim: POST /api/v1/pairings/claim https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_claim
+- dba:op/post_api_v1_pairings_compare: POST /api/v1/pairings/compare https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_compare
 - dba:op/post_api_v1_pairings_deny: POST /api/v1/pairings/deny https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_deny
+- dba:op/post_api_v1_pairings_invite: POST /api/v1/pairings/invite https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_invite
 - dba:op/post_api_v1_pairings_join: POST /api/v1/pairings/join https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_join
 - dba:op/post_api_v1_pairings_offer: POST /api/v1/pairings/offer https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_offer
 - dba:op/post_api_v1_pairings_status: POST /api/v1/pairings/status https://devicebasedauth.org/docs/api/discovery-4.html#post_api_v1_pairings_status
@@ -898,7 +901,7 @@
 - dba:error/store_not_allowed: store_not_allowed https://devicebasedauth.org/docs/api/errors-5.html#store_not_allowed
 - dba:error/subetha_ingest_failed: subetha_ingest_failed https://devicebasedauth.org/docs/api/errors-5.html#subetha_ingest_failed
 - dba:error/superseded: superseded https://devicebasedauth.org/docs/api/errors-5.html#superseded
-- dba:error/takeover_pending: takeover_pending https://devicebasedauth.org/docs/api/errors-5.html#takeover_pending
+- dba:error/takeover_pending: takeover_pending https://devicebasedauth.org/docs/api/errors-6.html#takeover_pending
 - dba:error/takeover_refused: takeover_refused https://devicebasedauth.org/docs/api/errors-6.html#takeover_refused
 - dba:error/takeover_too_soon: takeover_too_soon https://devicebasedauth.org/docs/api/errors-6.html#takeover_too_soon
 - dba:error/takeover_waiting: takeover_waiting https://devicebasedauth.org/docs/api/errors-6.html#takeover_waiting

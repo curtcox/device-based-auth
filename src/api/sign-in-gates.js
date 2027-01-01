@@ -177,7 +177,13 @@ export async function sessionReverify(request, env, auth) {
     assert(age !== null && age <= REVERIFY_MINUTES, 'reverification_required', `That sign-in is more than ${REVERIFY_MINUTES} minutes old. Sign in with Google or GitHub again`, 403);
     return rpc(env.ACCOUNTS, auth.account, 'session-confirm-sign-in', { account: auth.account, cid: payload.cid, sub: claims.sub, signed_in_at: Date.now() - age * MINUTE });
   }
-  return rpc(env.ACCOUNTS, auth.account, 'session-reverify', { account: auth.account, cid: payload.cid, device_id: payload.sub, device_name: payload.device?.name ?? null, answer: factorAnswer(body) });
+  return askToConfirm(env, auth, factorAnswer(body));
+}
+
+/** Ask the owner's gates to confirm this dashboard device, or read how that stands; `answer`: its own factor. */
+export function askToConfirm(env, auth, answer = null) {
+  const { payload } = auth.device;
+  return rpc(env.ACCOUNTS, auth.account, 'session-reverify', { account: auth.account, cid: payload.cid, device_id: payload.sub, device_name: payload.device?.name ?? null, answer });
 }
 
 /** POST /api/v1/settings/recovery-codes: 10 new one-time codes, shown once (recent sign-in). */

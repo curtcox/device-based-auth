@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.14",
  "operations_with_examples": {
-  "total": 374,
+  "total": 377,
   "covered": 46,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -282,8 +282,11 @@
    "dba:op/post_api_v1_openai_webhooks",
    "dba:op/post_api_v1_pairings",
    "dba:op/post_api_v1_pairings_approve",
+   "dba:op/post_api_v1_pairings_ask",
    "dba:op/post_api_v1_pairings_claim",
+   "dba:op/post_api_v1_pairings_compare",
    "dba:op/post_api_v1_pairings_deny",
+   "dba:op/post_api_v1_pairings_invite",
    "dba:op/post_api_v1_pairings_join",
    "dba:op/post_api_v1_pairings_offer",
    "dba:op/post_api_v1_pairings_status",

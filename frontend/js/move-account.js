@@ -11,8 +11,8 @@ import { errorNotice } from './errors.js';
 import { confirmWithPasskey, passkeyHere } from './passkey.js';
 import { linkSignIn, opensWith, wayInFirst } from './link-sign-in.js';
 
-/** The account this browser is in, as its owner must know it before leaving. */
-async function accountNow() {
+/** The account this browser is in, as its owner must know it before leaving. `only`: nothing else opens it. */
+export async function accountNow() {
   const [{ account, balance_microdollars }, recovery] = await Promise.all([api('/api/v1/account'), api('/api/v1/account/recovery')]);
   const opens = opensWith(recovery.other_ways_in);
   return { account, balance: money(balance_microdollars), opens, only: authMode() === 'device' && !opens.length && !recovery.no_recovery_acknowledged_at };
@@ -42,7 +42,7 @@ export async function leavingHere() {
     now.opens.length ? `, and still opens with: ${now.opens.join(', ')}.` : authMode() === 'device' ? '. Nothing else opens it, which you accepted on its Account page.' : '.', ' If both devices are in the same account already, there is nothing to do.')) };
 }
 
-/** Where the rest is done when it needs more than a passkey here. */
+/** Where the rest is done when it needs more than a passkey here: that page also takes one on another device. */
 const onAccountPage = name => notice('info', h('span', { id: 'sign-in-later' }, h('strong', {}, 'This needs to know it is you first. '), 'Open the ', h('a', { href: '/app.html#account' }, 'Account page'), ` in this browser and confirm it is you there. Then press “Add a Google or GitHub sign-in” and choose ${name}.`));
 
 /** Link the sign-in still open here, with one touch of the account's passkey when the server asks who it is. */
@@ -74,7 +74,7 @@ const ask = (box, { name }) => new Promise(answer => {
       if (error.code === 'old_sign_in') { end(onAccountPage(name)); return; }
       const first = wayInFirst(error);
       if (first) { end(first); return; }
-      replace(out, errorNotice(error)); link.disabled = skip.disabled = false;
+      replace(out, errorNotice(error), error.code === 'passkey_unanswered' ? onAccountPage(name) : null); link.disabled = skip.disabled = false;
     }
   });
   replace(box, h('section', { class: 'stack', id: 'sign-in-left' }, h('h3', {}, 'This browser is on your account. Bring its sign-in too?'),

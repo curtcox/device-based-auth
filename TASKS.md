@@ -124,8 +124,6 @@ the detail.
   Operator Cloud organization and projects, brand and sensitive-scope verification, RISC receiver, Marketplace/Chrome Web Store/Gemini listings, Wallet relying party, Android developer verification, Terms/Privacy under Google's Limited Use rules.
   2026-12-30: LLC registration packet ready in docs/ops/vendor-registrations.md (CONCURRENT VIRTUAL ENTERPRISES LLC).
   Owner 2026-12-31 (asked in session): Claude and GitHub now; OpenAI, Microsoft and Google from 2027-07-01, or when a user asks.
-- [x] hashbin.org forms the LLC (its ^L21) ^llc-formed who:hashbin #external done:2026-12-30
-  Owner confirmed 2026-12-30 (hence --force past who:hashbin/#external): CONCURRENT VIRTUAL ENTERPRISES LLC exists (same entity as cronly).
 
 ## Backlog
 
@@ -367,8 +365,6 @@ the detail.
     Owner 2026-12-31 (asked in session): Claude and GitHub now; OpenAI, Microsoft and Google from 2027-07-01, or when a user asks.
     First OpenAI pilot (^D29): check Sign in with ChatGPT eligibility; if approved, verify linking and unlinking with test accounts.
 - [ ] notjustme.us joins and charges, so it can report spend for each credential (its ^F5 and ^PL1) ^notjustme-spend who:notjustme #external
-- [/] Compare two signed-in devices by scanning, and end up in one account ^unify-devices needs:js,tests who:claude
-  Owner request 2026-12-31: with two devices in hand, both signed in, and one camera, a person can quickly get them into one account or learn why they cannot. Today the camera view refuses the other code, and the link joins whichever account showed it.
 
 ## Several approvers and stronger proof of the person
 
@@ -394,6 +390,3 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:claude start:2027-01-25
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
   Owner 2026-12-31 (asked in session): agents do the monthly bookkeeping from one bill the owner downloads (tally ^monthly-bills, from 2027-01-25). Ask the owner before any price changes. Never commit the bill itself.
-- [x] Say in the docs what has not been tried on real hardware: CLI keys on a Windows PC and a physical Linux TPM; attestation on Android, iPhone, Windows and TPM; Duo, Okta, phone TOTP and Wallet gates; dba peer --ble ^untested-hardware who:claude needs:docs done:2026-12-31
-  Owner 2026-12-31 (asked in session): closed; the docs say what was not tried on real hardware. A bug report reopens it.
-  Done 2026-12-31: README.md, "Not tried on real hardware".

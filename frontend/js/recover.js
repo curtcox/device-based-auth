@@ -10,6 +10,7 @@ import { labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
 import { deviceAccounts, getConfig, joiningSlot, settleDevice } from './auth.js';
 import { deviceName } from './device-name.js';
+import { onAnotherDevice } from './passkey-elsewhere.js';
 
 const root = $('#recover-root');
 /** The slot this recovery waits in, then the browser's device for the account. */
@@ -69,7 +70,7 @@ async function waiting() {
     byEmail
       ? notice('info', 'If that address belongs to an account, a link is on its way. After the link is used, this browser gets in after 72 hours; you can close this page and come back.')
       : [h('p', {}, 'Number ', h('strong', { class: 'mono', id: 'recover-number' }, pending.number), ' — type it wherever you approve.'),
-        pending.approve_url ? h('p', {}, h('a', { href: pending.approve_url, target: '_blank', rel: 'noopener' }, 'Approve with a passkey or security key'), ' (opens the approval page).') : null,
+        pending.approve_url ? [h('p', {}, h('a', { href: pending.approve_url, target: '_blank', rel: 'noopener' }, 'Approve with a passkey or security key'), ' (opens the approval page).'), onAnotherDevice(pending.approve_url, pending.number)] : null,
         h('p', {}, 'Or approve on another of your devices.')],
     status,
     h('p', { class: 'muted small' }, withHelp(h('button', { type: 'button', class: 'link', onclick: async () => { await dba.forget(); await choose(); } }, 'Try another way'),

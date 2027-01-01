@@ -17,8 +17,8 @@ import { pageIntro, labeled, withHelp, hint } from './help.js';
 function addDeviceSection() {
   const box = h('div', { class: 'stack' });
   replace(box, h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', id: 'add-device', onclick: () => addDevice(box) }, 'Add a device'),
-    'Signs a phone or another computer in to this account: point one at the other\'s screen, then approve it here. Free.')),
-    h('p', { class: 'small' }, 'Is this browser the one in the wrong account? ', h('a', { href: '/pair.html#move', id: 'move-browser' }, 'Move it to the account of another device'), '.'));
+    'Signs a phone or another computer in to this account: point one at the other\'s screen, then approve it here. If that device is signed in too, you first see whether both are in the same account. Free.')),
+    h('p', { class: 'small' }, 'Not sure that two devices are in the same account? Press Add a device on this one and read its code with the other. Is this browser the one in the wrong account? ', h('a', { href: '/pair.html#move', id: 'move-browser' }, 'Move it to the account of another device'), '.'));
   return h('section', { class: 'panel', id: 'add-device-section' }, h('h2', {}, 'Add a device'), box);
 }
 
