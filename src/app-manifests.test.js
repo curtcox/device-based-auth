@@ -135,7 +135,9 @@ describe('composite app enrollment and soft budgets (B11 J5)', () => {
     const month = new Date(); const next = Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1);
     // Calling the account confirmation operation avoids making the unchanged credential appear
     // expired when a test happens to run at the start of a 31-day month.
-    expect((await object().op_confirm_credential({ account: 'alice', cid: app.cid }, next)).status).toBe('pending');
+    // The ledger's clock goes along: on the 1st of a 31-day month, next month is past the 30-day lease.
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(next);
+    try { expect((await object().op_confirm_credential({ account: 'alice', cid: app.cid }, next)).status).toBe('pending'); } finally { clock.mockRestore(); }
   });
   it('revokes an exact app across credentials while leaving other apps and accounts alone', async () => {
     const one = await issued(); const two = await issued();
