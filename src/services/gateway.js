@@ -80,11 +80,11 @@ const SIBLING_UI_RESOURCE = Object.freeze({
 });
 
 const listed = tool => {
-  const { name, title, description, inputSchema, annotations, site } = tool;
+  const { name, title, description, inputSchema, outputSchema, annotations, site } = tool;
   const ui_resource = tool.ui_resource || SIBLING_UI_RESOURCE[name];
   const _meta = toolUiMeta(ui_resource ? { ...tool, ui_resource } : tool);
   return {
-    name, title, description, inputSchema, annotations: { title, ...annotations },
+    name, title, description, inputSchema, ...(outputSchema ? { outputSchema } : {}), annotations: { title, ...annotations },
     ...(site || name === 'joined_balances' || name === 'quote_plan' ? { execution: { taskSupport: 'optional' } } : {}),
     ...(_meta ? { _meta } : {})
   };

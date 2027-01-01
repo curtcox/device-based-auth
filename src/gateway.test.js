@@ -64,7 +64,13 @@ describe('gateway connector (VX8)', () => {
     const unspent = await funds();
     for (const method of ['server/discover', 'events/list', 'events/subscribe']) expect((await rpc(tokens.access_token, method, {})).body.error.code, method).toBe(-32601);
     expect(await funds()).toBe(unspent);
-    const listed = (await rpc(tokens.access_token, 'tools/list')).body.result.tools.map(t => t.name);
+    const tools = (await rpc(tokens.access_token, 'tools/list')).body.result.tools;
+    const listed = tools.map(t => t.name);
+    // A site's output schemas come with its tools: the gateway passes structuredContent on as it came.
+    const published = JSON.parse(readFileSync('spec/tools/subetha.us.json', 'utf8')).tools.find(t => t.name === 'publish').outputSchema;
+    expect(published).toMatchObject({ type: 'object' });
+    expect(tools.find(t => t.name === 'subetha_publish').outputSchema).toEqual(published);
+    expect(tools.find(t => t.name === 'explain_setup')).not.toHaveProperty('outputSchema');
     expect(listed).toEqual(['explain_setup', 'quote_plan', 'joined_balances', ...GATEWAY_SITE_TOOLS.map(t => t.name)]);
     expect(listed).toContain('hashbin_balance');
     const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;

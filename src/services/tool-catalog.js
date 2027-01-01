@@ -1,7 +1,7 @@
 /**
  * Tool catalogs (task B17 VX8, todo/vendor_integrations.md §4): one `dba-tools/1` document per
  * site describing its MCP tools for every AI client at once (Claude, ChatGPT, Copilot, Gemini):
- * name, title, description, input schema, all four annotation hints set explicitly, the OAuth
+ * name, title, description, input schema, output schema where the site has one, all four annotation hints set explicitly, the OAuth
  * scopes a call needs, and which result fields carry third-party content. A tool name never
  * changes meaning; a removed tool is listed under `removed` through its deprecation window.
  * Each site generates its own catalog; DBA keeps copies in spec/tools/ (scripts/sync-tool-catalogs.mjs)
@@ -23,6 +23,7 @@ const TOOL_RULES = [
   [t => isText(t.title, 60), 'title is required (at most 60 characters)'],
   [t => typeof t.description === 'string' && t.description.length >= 10, 'description is required'],
   [t => t.inputSchema?.type === 'object', 'inputSchema must be an object schema'],
+  [t => optional(t.outputSchema, v => v?.type === 'object'), 'outputSchema must be an object schema (structuredContent is always an object)'],
   ...HINTS.map(hint => [t => typeof t.annotations?.[hint] === 'boolean', `annotations.${hint} must be set explicitly`]),
   [t => !(t.annotations?.readOnlyHint && t.annotations.destructiveHint), 'a read-only tool cannot be destructive'],
   [t => Array.isArray(t.securitySchemes) && t.securitySchemes.length > 0 && t.securitySchemes.every(s => ['oauth2', 'noauth'].includes(s?.type)), 'securitySchemes must list oauth2 and/or noauth'],
@@ -63,7 +64,7 @@ export function validateToolCatalog(catalog) {
 
 /** The tools/list entry an MCP server returns for a catalog tool (annotations and UI metadata included). */
 export function listedTool(tool) {
-  const { name, title, description, inputSchema, annotations } = tool;
+  const { name, title, description, inputSchema, outputSchema, annotations } = tool;
   const _meta = toolUiMeta(tool);
-  return { name, title, description, inputSchema, annotations: { title, ...annotations }, ...(_meta ? { _meta } : {}) };
+  return { name, title, description, inputSchema, ...(outputSchema ? { outputSchema } : {}), annotations: { title, ...annotations }, ...(_meta ? { _meta } : {}) };
 }

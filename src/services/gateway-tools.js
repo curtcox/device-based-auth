@@ -1223,6 +1223,46 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "The stored message, as subscribers receive it",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "Message id"
+    },
+    "time": {
+     "type": "integer",
+     "description": "Unix time it was published"
+    },
+    "topic": {
+     "type": "string",
+     "description": "Topic name"
+    },
+    "message": {
+     "type": "string",
+     "description": "Message text"
+    },
+    "title": {
+     "type": "string",
+     "description": "Title"
+    },
+    "priority": {
+     "type": "integer",
+     "description": "1 (min) to 5 (max)"
+    },
+    "tags": {
+     "type": "array",
+     "description": "Tags",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "id"
+   ]
+  },
   "annotations": {
    "readOnlyHint": false,
    "destructiveHint": false,
@@ -1268,6 +1308,56 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "description": "Comma-separated; at least one must be on the message"
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "Cached messages, oldest first",
+   "properties": {
+    "messages": {
+     "type": "array",
+     "description": "Messages",
+     "items": {
+      "type": "object",
+      "description": "A stored message",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Message id"
+       },
+       "time": {
+        "type": "integer",
+        "description": "Unix time it was published"
+       },
+       "topic": {
+        "type": "string",
+        "description": "Topic name"
+       },
+       "message": {
+        "type": "string",
+        "description": "Message text"
+       },
+       "title": {
+        "type": "string",
+        "description": "Title"
+       },
+       "priority": {
+        "type": "integer",
+        "description": "1 (min) to 5 (max)"
+       },
+       "tags": {
+        "type": "array",
+        "description": "Tags",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "messages"
+   ]
   },
   "annotations": {
    "readOnlyHint": true,
@@ -1324,6 +1414,53 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "The next message, or timeout: true when none came in time",
+   "properties": {
+    "message": {
+     "type": "object",
+     "description": "A stored message",
+     "properties": {
+      "id": {
+       "type": "string",
+       "description": "Message id"
+      },
+      "time": {
+       "type": "integer",
+       "description": "Unix time it was published"
+      },
+      "topic": {
+       "type": "string",
+       "description": "Topic name"
+      },
+      "message": {
+       "type": "string",
+       "description": "Message text"
+      },
+      "title": {
+       "type": "string",
+       "description": "Title"
+      },
+      "priority": {
+       "type": "integer",
+       "description": "1 (min) to 5 (max)"
+      },
+      "tags": {
+       "type": "array",
+       "description": "Tags",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "timeout": {
+     "type": "boolean",
+     "description": "True when no message arrived"
+    }
+   }
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1366,6 +1503,32 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "An answer from the topic's recent messages",
+   "properties": {
+    "answer": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "The answer (null when there was nothing to answer from)"
+    },
+    "message_ids": {
+     "type": "array",
+     "description": "Ids of the messages the answer cites",
+     "items": {
+      "type": "string"
+     }
+    },
+    "cost_microdollars": {
+     "description": "What the answer cost"
+    }
+   },
+   "required": [
+    "message_ids"
+   ]
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1388,6 +1551,35 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "inputSchema": {
    "type": "object",
    "properties": {}
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "Topics the account owns",
+   "properties": {
+    "topics": {
+     "type": "array",
+     "description": "Topics",
+     "items": {
+      "type": "object",
+      "description": "A topic",
+      "properties": {
+       "name": {
+        "type": "string",
+        "description": "Topic name"
+       },
+       "policy": {
+        "description": "Its policy"
+       },
+       "created_at": {
+        "description": "Creation time"
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "topics"
+   ]
   },
   "annotations": {
    "readOnlyHint": true,
@@ -1454,6 +1646,36 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "The delivery plan and price, without sending",
+   "properties": {
+    "dry_run": {
+     "type": "boolean",
+     "const": true
+    },
+    "operation": {
+     "description": "What was quoted"
+    },
+    "price_microdollars": {
+     "type": "integer",
+     "description": "What the publish would charge you, in micro-dollars"
+    },
+    "retention_usd_nanos": {
+     "description": "On your own topics: the storage rent you would also pay, in nano-dollars"
+    },
+    "plan": {
+     "description": "Which transports would deliver it, and their costs"
+    },
+    "forwards": {
+     "description": "The plans of your other topics this one forwards to, whose costs are in the price"
+    }
+   },
+   "required": [
+    "dry_run",
+    "price_microdollars"
+   ]
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1496,6 +1718,49 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    ],
    "additionalProperties": false
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "Docs entries matching the query, best first",
+   "properties": {
+    "query": {
+     "type": "string",
+     "description": "The query"
+    },
+    "results": {
+     "type": "array",
+     "description": "Matches",
+     "items": {
+      "type": "object",
+      "description": "A docs entry",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Entry id, e.g. subetha:op/publish"
+       },
+       "kind": {
+        "type": "string",
+        "description": "Entry kind"
+       },
+       "title": {
+        "type": "string",
+        "description": "Title"
+       },
+       "summary": {
+        "type": "string",
+        "description": "One sentence"
+       },
+       "url": {
+        "type": "string",
+        "description": "Absolute URL"
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "results"
+   ]
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1528,6 +1793,34 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "Message delivery trace, plan, acknowledgement, and delivery summary",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "Message id"
+    },
+    "ack": {
+     "description": "Acknowledgement details, or null"
+    },
+    "delivery": {
+     "description": "Delivery summary state and counts"
+    },
+    "events": {
+     "type": "array",
+     "description": "Delivery events",
+     "items": {
+      "type": "object",
+      "description": "Trace event",
+      "properties": {}
+     }
+    }
+   },
+   "required": [
+    "id"
+   ]
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1548,6 +1841,41 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "inputSchema": {
    "type": "object",
    "properties": {}
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "Alert endpoints visible to the caller (addresses masked)",
+   "properties": {
+    "endpoints": {
+     "type": "array",
+     "description": "Endpoints",
+     "items": {
+      "type": "object",
+      "description": "An endpoint",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Endpoint id"
+       },
+       "kind": {
+        "type": "string",
+        "description": "Transport kind"
+       },
+       "address": {
+        "type": "string",
+        "description": "Masked address"
+       },
+       "verified": {
+        "type": "boolean",
+        "description": "Whether verified"
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "endpoints"
+   ]
   },
   "annotations": {
    "readOnlyHint": true,
@@ -1570,6 +1898,41 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "type": "object",
    "properties": {}
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "Topic-to-endpoint subscriptions visible to the caller",
+   "properties": {
+    "subscriptions": {
+     "type": "array",
+     "description": "Subscriptions",
+     "items": {
+      "type": "object",
+      "description": "A subscription",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Subscription id"
+       },
+       "topic": {
+        "type": "string",
+        "description": "Topic name"
+       },
+       "endpoint_id": {
+        "type": "string",
+        "description": "Endpoint id"
+       },
+       "paused": {
+        "type": "boolean",
+        "description": "Whether paused"
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "subscriptions"
+   ]
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1590,6 +1953,36 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "inputSchema": {
    "type": "object",
    "properties": {}
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "API tokens visible to the caller (never secrets)",
+   "properties": {
+    "tokens": {
+     "type": "array",
+     "description": "Tokens",
+     "items": {
+      "type": "object",
+      "description": "A token",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Token id"
+       },
+       "scopes": {
+        "type": "array",
+        "description": "Scopes",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "tokens"
+   ]
   },
   "annotations": {
    "readOnlyHint": true,
@@ -1620,6 +2013,22 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "A topic's problem report settings",
+   "properties": {
+    "topic": {
+     "type": "string",
+     "description": "Topic name"
+    },
+    "reports": {
+     "description": "The setting, or null when the topic takes no reports"
+    }
+   },
+   "required": [
+    "topic"
+   ]
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1649,6 +2058,31 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "Current handle availability and claim price",
+   "properties": {
+    "handle": {
+     "type": "string",
+     "description": "Handle"
+    },
+    "owned": {
+     "description": "The account already holds the handle"
+    },
+    "available": {
+     "description": "The account can claim it"
+    },
+    "price_usd_micros": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "handle",
+    "owned",
+    "available",
+    "price_usd_micros"
+   ]
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1672,6 +2106,72 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     "workspace": {
      "type": "string",
      "description": "Workspace handle, e.g. acme"
+    }
+   }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "Without a workspace: your workspaces. With one: its channels and your DMs",
+   "properties": {
+    "workspaces": {
+     "type": "array",
+     "description": "Workspaces you belong to (and, connected with OAuth, joinable ones)",
+     "items": {
+      "type": "object",
+      "description": "A workspace",
+      "properties": {
+       "workspace": {
+        "type": "string",
+        "description": "Its handle"
+       },
+       "handle": {
+        "description": "Your handle there"
+       },
+       "linked": {
+        "description": "Whether you act as a linked member"
+       },
+       "joinable": {
+        "description": "Whether you can join it"
+       }
+      }
+     }
+    },
+    "channels": {
+     "type": "array",
+     "description": "Channels you can see",
+     "items": {
+      "type": "object",
+      "description": "A channel",
+      "properties": {
+       "name": {
+        "type": "string",
+        "description": "Name without #"
+       },
+       "member": {
+        "description": "Whether you are in it"
+       },
+       "encrypted": {
+        "description": "Whether it is end-to-end encrypted"
+       }
+      }
+     }
+    },
+    "dms": {
+     "type": "array",
+     "description": "Your direct messages",
+     "items": {
+      "type": "object",
+      "description": "A DM",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "DM id"
+       },
+       "encrypted": {
+        "description": "Whether it is end-to-end encrypted"
+       }
+      }
+     }
     }
    }
   },
@@ -1708,6 +2208,44 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "Who is in the workspace",
+   "properties": {
+    "members": {
+     "type": "array",
+     "description": "Members",
+     "items": {
+      "type": "object",
+      "description": "A member",
+      "properties": {
+       "handle": {
+        "type": "string",
+        "description": "Handle"
+       },
+       "name": {
+        "description": "Display name"
+       },
+       "kind": {
+        "description": "human, bot or agent"
+       },
+       "role": {
+        "description": "Role"
+       },
+       "agent": {
+        "description": "The agent's label, for agents"
+       },
+       "invited_by": {
+        "description": "Who vouched for them"
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "members"
+   ]
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -1739,6 +2277,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "description": "The invite link, or @workspace/inv_… "
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "What the invite is for (the relay's answer, as its REST API returns it)",
+   "properties": {}
   },
   "annotations": {
    "readOnlyHint": true,
@@ -1796,6 +2339,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "Your new membership (the relay's answer, as its REST API returns it)",
+   "properties": {}
+  },
   "annotations": {
    "readOnlyHint": false,
    "destructiveHint": false,
@@ -1829,6 +2377,16 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "A request to act as an existing member",
+   "properties": {
+    "approval_url": {
+     "type": "string",
+     "description": "For the member to open, signed in, within 10 minutes"
+    }
+   }
+  },
   "annotations": {
    "readOnlyHint": false,
    "destructiveHint": false,
@@ -1857,6 +2415,27 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "description": "Workspace handle, e.g. acme"
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "What was unlinked",
+   "properties": {
+    "workspace": {
+     "type": "string",
+     "description": "Workspace"
+    },
+    "unlinked": {
+     "type": "array",
+     "description": "Link ids ended",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "workspace",
+    "unlinked"
+   ]
   },
   "annotations": {
    "readOnlyHint": false,
@@ -1915,6 +2494,19 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "A request to approve a chat bridge",
+   "properties": {
+    "approval_url": {
+     "type": "string",
+     "description": "For the member to open, signed in, within 10 minutes"
+    },
+    "verification_code": {
+     "description": "For the member to compare with the bridge's"
+    }
+   }
+  },
   "annotations": {
    "readOnlyHint": false,
    "destructiveHint": false,
@@ -1951,6 +2543,36 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "description": "A direct message's id (26 base32 characters), instead of a channel"
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "Readiness for encrypted rooms, step by step",
+   "properties": {
+    "workspace": {
+     "type": "string",
+     "description": "Workspace"
+    },
+    "ready": {
+     "type": "boolean",
+     "description": "Whether encrypted rooms can be used now"
+    },
+    "linked": {
+     "description": "Whether this connection acts as a member"
+    },
+    "bridge": {
+     "description": "The paired bridge"
+    },
+    "rooms": {
+     "description": "Encrypted rooms and whether the bridge holds their keys"
+    },
+    "next": {
+     "description": "What to do next"
+    }
+   },
+   "required": [
+    "workspace",
+    "ready"
+   ]
   },
   "annotations": {
    "readOnlyHint": true,
@@ -1994,6 +2616,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "description": "What you are, e.g. `Claude (Duet, work account)`"
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "Your updated membership (the relay's answer, as its REST API returns it)",
+   "properties": {}
   },
   "annotations": {
    "readOnlyHint": false,
@@ -2045,6 +2672,49 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "default": 50
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "A page of messages",
+   "properties": {
+    "messages": {
+     "type": "array",
+     "description": "Messages",
+     "items": {
+      "type": "object",
+      "description": "A chat message",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Message id (ULID)"
+       },
+       "time": {
+        "type": "integer",
+        "description": "Unix time in seconds"
+       },
+       "from": {
+        "description": "Who sent it: {account, handle, kind}"
+       },
+       "message": {
+        "description": "Message text (absent in encrypted rooms: see enc)"
+       },
+       "thread": {
+        "description": "The thread's first message id, for replies"
+       },
+       "reply_count": {
+        "description": "Replies in its thread"
+       }
+      }
+     }
+    },
+    "encrypted_note": {
+     "type": "string",
+     "description": "Present when the room is end-to-end encrypted"
+    }
+   },
+   "required": [
+    "messages"
+   ]
   },
   "annotations": {
    "readOnlyHint": true,
@@ -2103,6 +2773,27 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "Search results",
+   "properties": {
+    "results": {
+     "type": "array",
+     "description": "Matches",
+     "items": {
+      "type": "object",
+      "description": "A match",
+      "properties": {}
+     }
+    },
+    "has_more": {
+     "description": "Whether there are more"
+    },
+    "cursor": {
+     "description": "Pass as cursor for the next page"
+    }
+   }
+  },
   "annotations": {
    "readOnlyHint": true,
    "destructiveHint": false,
@@ -2146,6 +2837,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "maxLength": 4000
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "The posted message (the relay's answer, as its REST API returns it)",
+   "properties": {}
   },
   "annotations": {
    "readOnlyHint": false,
@@ -2197,6 +2893,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "The posted reply (the relay's answer, as its REST API returns it)",
+   "properties": {}
+  },
   "annotations": {
    "readOnlyHint": false,
    "destructiveHint": false,
@@ -2247,6 +2948,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "The reaction (the relay's answer, as its REST API returns it)",
+   "properties": {}
+  },
   "annotations": {
    "readOnlyHint": false,
    "destructiveHint": false,
@@ -2292,6 +2998,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "default": true
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "Whether you follow the thread (the relay's answer, as its REST API returns it)",
+   "properties": {}
   },
   "annotations": {
    "readOnlyHint": false,
@@ -2348,6 +3059,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
     }
    }
   },
+  "outputSchema": {
+   "type": "object",
+   "description": "The reminder (the relay's answer, as its REST API returns it)",
+   "properties": {}
+  },
   "annotations": {
    "readOnlyHint": false,
    "destructiveHint": false,
@@ -2393,6 +3109,11 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "description": "Run it in this thread"
     }
    }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "What the command answered (the relay's answer, as its REST API returns it)",
+   "properties": {}
   },
   "annotations": {
    "readOnlyHint": false,
@@ -2452,6 +3173,36 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "maximum": 3600,
      "default": 25,
      "description": "Up to 50, or up to 3600 for clients with the MCP tasks extension (the wait becomes a task)"
+    }
+   }
+  },
+  "outputSchema": {
+   "type": "object",
+   "description": "The next mention or DM, or timeout: true",
+   "properties": {
+    "timeout": {
+     "description": "True when nothing came in time"
+    },
+    "notification": {
+     "description": "The inbox notification"
+    },
+    "since": {
+     "description": "Pass as since next time"
+    },
+    "workspace": {
+     "description": "Workspace"
+    },
+    "channel": {
+     "description": "Channel, if any"
+    },
+    "dm": {
+     "description": "DM id, if any"
+    },
+    "message": {
+     "description": "The message (null if it can't be read)"
+    },
+    "reply_thread": {
+     "description": "The thread to reply in"
     }
    }
   },

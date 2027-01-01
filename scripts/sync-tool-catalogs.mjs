@@ -11,6 +11,8 @@ const { root: rootDir, site: only } = parseArgs({ options: { root: { type: 'stri
 const root = resolve(rootDir);
 const SOURCES = { 'hashbin.org': 'hashbin.org/frontend/mcp/tools.json', 'cronly.org': 'cronly/frontend/mcp/tools.json', 'subetha.us': 'subetha/spec/tools.json' };
 if (only && !Object.hasOwn(SOURCES, only)) throw new Error(`--site must be one of ${Object.keys(SOURCES).join(', ')}`);
+// One tool a line: a sync's diff names the tools that changed, and indentation is not half the file.
+const catalogText = ({ tools, ...rest }) => `${JSON.stringify(rest, null, 1).slice(0, -2)},\n "tools": [\n${tools.map(t => `  ${JSON.stringify(t)}`).join(',\n')}\n ]\n}\n`;
 let failed = false;
 for (const [site, path] of Object.entries(SOURCES).filter(([name]) => !only || name === only)) {
   let catalog;
@@ -18,7 +20,7 @@ for (const [site, path] of Object.entries(SOURCES).filter(([name]) => !only || n
   const problems = validateToolCatalog(catalog);
   if (catalog.site !== site) problems.push(`site is ${catalog.site}, expected ${site}`);
   if (problems.length) { console.error(`${site}:\n  ${problems.join('\n  ')}`); failed = true; continue; }
-  await writeFile(`spec/tools/${site}.json`, JSON.stringify(catalog, null, 1) + '\n');
+  await writeFile(`spec/tools/${site}.json`, catalogText(catalog));
   console.log(`copied ${site} (${catalog.tools.length} tools)`);
 }
 process.exitCode = failed ? 1 : 0;

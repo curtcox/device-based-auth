@@ -236,6 +236,8 @@ the detail.
     Eight of nine offered; seeded v33 adds hashbin:availability:read and hashbin:apps:read. Used through the gateway on the real Hashbin by docs/samples/joined-vendors.mjs. Owner's decision, so --force past who:curt
   - [x] Register the SubEtha workspace setup scopes and refresh its tool catalog ^subetha-workspace-scopes needs:js,tests who:codex done:2026-12-28
     subetha:workspaces:setup (your approval each time, never fail-open) and subetha:workspaces:channels:write are in the catalog, seeded v35. The gateway offers only chat_workspace_quote; making workspaces, invites and channels stays at SubEtha. Started by Codex 2026-12-27, finished by Claude 2026-12-28; owner asked for it to be finished and shipped
+  - [x] Carry output schemas in the copied tool catalogs and the gateway's tools/list ^gateway-output-schemas who:claude needs:js,tests done:2027-01-01
+    outputSchema is an optional field of dba-tools/1; the gateway lists SubEtha's for the 31 tools it offers and passes structuredContent on unchanged, as before. Asked for by subetha ^mcp-dba-schemas
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [done/status_history.md](done/status_history.md#b18-interactive-documentation-for-the-four-sites).

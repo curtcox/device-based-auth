@@ -48,7 +48,7 @@ export function buildGatewayTools(read) {
   for (const site of FIRST_PARTY.filter(s => s.namespace !== 'dba')) {
     for (const tool of offeredTools(site.name, read(site.name))) {
       tools.push({
-        name: `${site.namespace}_${tool.name}`, site: site.name, tool: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: tool.annotations, scopes: toolScopes(site, tool), third_party_content: tool.third_party_content,
+        name: `${site.namespace}_${tool.name}`, site: site.name, tool: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}), annotations: tool.annotations, scopes: toolScopes(site, tool), third_party_content: tool.third_party_content,
         ...(tool.dry_run === true ? { dry_run: true } : {}),
         ...(tool.ui_resource ? { ui_resource: tool.ui_resource } : {}),
         ...(tool.invoking ? { invoking: tool.invoking } : {}),
