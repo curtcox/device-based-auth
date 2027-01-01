@@ -133,8 +133,7 @@ the detail.
     Deployment.md §7a; it shows after the next deploy. One topic for all the public apps (subetha ^diag-owner-topics). Then send one from a page and read it by its number.
     Owner 2026-12-31 (asked in session): agents may do this, production secret and deploy included; the owner approves each key or setting. After subetha ^diag-owner-topics makes the shared topic.
   - [x] Make a refused consent easy to report and to trace ^reports-consent who:claude needs:js,tests done:2026-12-26
-    Put the offer beside the error. Add which known client asked, whether for DBA, a built-in or a registered site, and the scopes DBA itself defines; only count the others. Never codes, state, PKCE values, tokens, account ids, site names or addresses: plant each in a test. If SubEtha cannot be reached, say it was not sent and offer Copy and Save; the number in the saved file still finds it if it is sent later.
-    Inside the error's notice, one at a time; the number stays there. Tests: authorize-report.test.js, problem-reports.spec.js. Shown once ^reports-on is done.
+    History: [task notes](todo/task_notes.md).
 - [ ] Add a device by pointing it at one you have ^pair-devices
   Owner request 2026-12-22: "I have two personal devices that are in the same room on the same network. I should be able to use that fact to make this process easier. If nothing else, I should be able to point their screens and cameras at each other." The new device joins the account of the signed-in one. Owner decision: scanning only starts it; the signed-in device names the new one and asks for the passkey, or a plain Approve when the account has none.
   - [x] Design pairing in both directions ^pair-design needs:docs who:claude done:2026-12-22
@@ -305,12 +304,6 @@ the detail.
   - [x] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude done:2026-12-20
   - [-] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt #local
     Owner 2026-12-31 (asked in session): closed; the docs say what was not tried on real hardware. A bug report reopens it.
-- [x] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons done:2026-12-30
-  Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
-  - [x] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt #local done:2026-12-30
-    2026-12-30: checked ~/me/hashbin.org (ca3c221), ~/me/subetha (f3ce05c), and ~/me/cronly (5691aff) — all three are clean and match origin/main with no unpushed local commits; ready for Curt to tick.
-    Owner approved ticking 2026-12-30 (hence --force past who:curt).
-  All parts finished; archived.
 - [ ] Drop Node 22 support from the published packages, and CI's node-22 job, at its end of life ^node-22-eol needs:js,tests,docs start:2027-04-30
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
@@ -367,6 +360,16 @@ the detail.
     Owner 2026-12-31 (asked in session): Claude and GitHub now; OpenAI, Microsoft and Google from 2027-07-01, or when a user asks.
     First OpenAI pilot (^D29): check Sign in with ChatGPT eligibility; if approved, verify linking and unlinking with test accounts.
 - [ ] notjustme.us joins and charges, so it can report spend for each credential (its ^F5 and ^PL1) ^notjustme-spend who:notjustme #external
+- [ ] Make every page work well on a phone ([plan](todo/phone_layout.md)) ^phone-layout
+  - [ ] Shared layout: words, tables as cards, grids, rows, field text ^phone-css needs:js,tests
+  - [ ] Check every page state at phone width: overflow, broken words, hidden buttons, small targets, zoom ^phone-check needs:js,tests after:phone-css
+  - [ ] Dashboard on a phone: a menu button, a one-line account box, and the heading in view after a tap ^phone-nav needs:js,tests after:phone-css
+  - [ ] Touch targets of 44 px, and checkbox labels that hold together ^phone-touch needs:js,tests after:phone-css
+  - [ ] Approve, consent and gate pages: what is asked and the decision first, technical details after ^phone-decide needs:js,tests after:phone-css
+  - [ ] The right keyboard for ids, domains, codes, money and numbers ^phone-keys needs:js,tests
+  - [ ] The same in the docs kit, released for the sibling sites ^phone-docs needs:js,docs,tests after:phone-css,phone-touch
+  - [ ] Home Screen icon and manifest, and how to get notices on an iPhone ^phone-icon needs:js,docs,tests
+  - [ ] Try the phone layout on a real iPhone, with larger text too ^phone-real needs:ops who:curt #local after:phone-nav,phone-touch,phone-decide
 
 ## Several approvers and stronger proof of the person
 

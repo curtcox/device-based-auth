@@ -285,6 +285,12 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
 - [x] Approve with a passkey that is on another device, instead of a dead end ^passkey-elsewhere who:claude needs:js,tests done:2027-01-01
   Owner report 2027-01-01: "Approve with your passkey" on the phone leads to the system sheet with only Scan QR Code and Use Security Key, because the passkey is not on that phone: "it is just a dead end".
   Built: the pairing page asks where the passkey is; POST /pairings/ask lets the new device answer with its own; dashboard, recovery and approval pages show a QR code and link for the device that has it. spec/pairing.md 2.1, docs accounts.html#passkey-elsewhere. Evidence: src/pairing.test.js, pair.test.js, passkey-elsewhere.spec.js in Chromium and WebKit. Real iPhone: check 2 step 5 of device-checks.md (^md-real-devices).
+- [x] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons done:2026-12-30
+  Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
+  - [x] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt #local done:2026-12-30
+    2026-12-30: checked ~/me/hashbin.org (ca3c221), ~/me/subetha (f3ce05c), and ~/me/cronly (5691aff) — all three are clean and match origin/main with no unpushed local commits; ready for Curt to tick.
+    Owner approved ticking 2026-12-30 (hence --force past who:curt).
+  All parts finished; archived.
 
 ## Ecosystem principles
 
