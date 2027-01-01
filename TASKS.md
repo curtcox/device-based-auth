@@ -361,7 +361,8 @@ the detail.
     First OpenAI pilot (^D29): check Sign in with ChatGPT eligibility; if approved, verify linking and unlinking with test accounts.
 - [ ] notjustme.us joins and charges, so it can report spend for each credential (its ^F5 and ^PL1) ^notjustme-spend who:notjustme #external
 - [ ] Make every page work well on a phone ([plan](todo/phone_layout.md)) ^phone-layout
-  - [ ] Shared layout: words, tables as cards, grids, rows, field text ^phone-css needs:js,tests
+  - [x] Shared layout: words, tables as cards, grids, rows, field text ^phone-css needs:js,tests who:claude done:2027-01-01
+    Tests: phone.spec.js, html.test.js; details in the plan.
   - [ ] Check every page state at phone width: overflow, broken words, hidden buttons, small targets, zoom ^phone-check needs:js,tests after:phone-css
   - [ ] Dashboard on a phone: a menu button, a one-line account box, and the heading in view after a tap ^phone-nav needs:js,tests after:phone-css
   - [ ] Touch targets of 44 px, and checkbox labels that hold together ^phone-touch needs:js,tests after:phone-css

@@ -48,7 +48,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 var(--sans);
+  margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 var(--sans); overflow-wrap: break-word;
   display: flex; flex-direction: column; min-height: 100vh;
 }
 main { flex: 1; width: 100%; max-width: var(--max); margin: 0 auto; padding: 24px 16px 48px; }
@@ -140,7 +140,7 @@ legend { font-weight: 700; padding: 0 6px; }
 .account-card .account-id { font-size: 1.25rem; overflow-wrap: anywhere; }
 .requested-origin { font-size: 1.35rem; margin: 0 0 8px; overflow-wrap: anywhere; }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
 .grid-2 > *, .grid > * { min-width: 0; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
 .card h3 { margin-top: 0; }
@@ -189,10 +189,29 @@ table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--surface-2); }
 tbody tr:last-child td { border-bottom: 0; }
-td { overflow-wrap: anywhere; }
+/* Not "anywhere", which lets a column shrink to one letter and breaks numbers and dates. Ids (.mono) may break. */
+td, td code, th code { overflow-wrap: break-word; }
 td button { overflow-wrap: normal; }
 td.num, th.num { text-align: right; white-space: nowrap; }
+td:has(.mono) { min-width: 9em; }
 .nowrap { white-space: nowrap; }
+/* table() in html.js: where a table of several columns has little room (a phone, or a tablet beside the
+   dashboard's menu), one card per row, each value under its column's name. */
+.table-wrap:has(> .cards) { container-type: inline-size; border: 0; background: none; }
+.cards { border: 1px solid var(--border); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; background: var(--surface); }
+@container (max-width: 560px) {
+  .cards { border: 0; background: none; }
+  .cards, .cards tbody, .cards td { display: block; }
+  .cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cards tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 0 0 10px; }
+  .cards td { border: 0; padding: 4px 0; min-width: 0; }
+  .cards td:empty { display: none; }
+  .cards td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.8rem; }
+  .cards td:is([data-label=""], :not([data-label]))::before { content: none; }
+  .cards tbody .separate-approvals { margin-top: -11px; border-top: 0; }
+}
+/* The column's name is already read out with the cell. */
+@supports (content: "a" / "") { @container (max-width: 560px) { .cards td[data-label]:not([data-label=""])::before { content: attr(data-label) / ""; } } }
 .facts { display: grid; grid-template-columns: minmax(110px, max-content) 1fr; gap: 6px 16px; margin: 8px 0 16px; }
 .facts dt { color: var(--muted); font-size: 0.9rem; }
 .facts dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
@@ -244,6 +263,13 @@ td.num, th.num { text-align: right; white-space: nowrap; }
   .facts { grid-template-columns: 1fr; gap: 0 0; }
   .facts dd { margin-bottom: 8px; }
   .site-nav { margin-left: 0; }
+  h1 { font-size: 1.5rem; }
+  .row > * { flex-basis: 100%; }
+  /* An iPhone zooms in on a field with smaller text, and stays there. */
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px; }
+
+  /* Any other table scrolls in its own box. */
+  main table:not(.table-wrap > table) { display: block; overflow-x: auto; }
 }
 
 /* Docs code blocks and wide tables stay inside the page at phone width. */

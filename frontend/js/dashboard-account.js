@@ -6,7 +6,7 @@ import { rememberedSection } from './remembered-panel.js';
 import { confirmationSection } from './readiness.js';
 import { api } from './api.js';
 import { signedInLabel, currentDevice } from './auth.js';
-import { h, replace, usd, money, num, date, badge, notice, table, dl, field } from './html.js';
+import { h, replace, usd, money, num, date, badge, notice, table, tableRow, dl, field } from './html.js';
 import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { emailSection, recoverySection } from './dashboard-recovery.js';
 import { signInSection } from './dashboard-sign-ins.js';
@@ -219,7 +219,7 @@ export async function transactions(arg) {
     more.addEventListener('click', async () => {
       const next = await api(`${path}?cursor=${enc(cursor)}`);
       const tbody = t.querySelector('tbody');
-      for (const cells of rows(next.items)) tbody.append(h('tr', {}, cells.map((cell, i) => h('td', { 'data-label': headers[i] }, cell))));
+      for (const cells of rows(next.items)) tbody.append(tableRow(headers, cells));
       cursor = next.next_cursor; if (!cursor) moreHelp.remove();
     });
     wrap.append(moreHelp);

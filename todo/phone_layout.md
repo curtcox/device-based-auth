@@ -1,6 +1,6 @@
 # Make every page work well on a phone
 
-Status: **planned 2027-01-01, nothing built.** Written to be picked up cold. Tasks: `^phone-layout` and its
+Status: **part 1 is built (2027-01-01); the rest is planned.** Written to be picked up cold. Tasks: `^phone-layout` and its
 parts in [TASKS.md](../TASKS.md). Owner request 2027-01-01: "Audit the site for layout and usability issues
 when used on phones. Make a plan to consistently address any issues found site wide."
 
@@ -57,21 +57,20 @@ These go in AGENTS.md ("Conventions") with the check that enforces them.
 
 Each part can ship alone. Parts 1 to 3 remove most of the trouble.
 
-### Part 1. Shared layout (`^phone-css`)
+### Part 1. Shared layout (`^phone-css`): built 2027-01-01
 
-All in `site.css`, with `html.js` for the labels. Solves 2, 3, 4, 7 and 8.
+In `site.css`, with `table()` and `tableRow()` in `html.js`. Solves 2, 3, 4 and 8, and 7 except in the docs'
+example editor (part 7). Tests: `frontend/js/html.test.js`, `frontend/tests/phone.spec.js` (Chromium and WebKit).
 
-- `body { overflow-wrap: break-word; }`, and the same for `td` and for `code` in tables, instead of `anywhere`.
-  `anywhere` lets a column shrink to one letter; `break-word` does not.
-- Tables of **three or more columns** become one card per row up to 760 px. `table()` already writes
-  `data-label` on each cell and nothing uses it: show it above the value. Tables of two columns stay tables.
-  Have `table()` mark the wide ones with a class and set `role` on the table, rows and cells, because
-  `display: block` takes a table's meaning away from screen readers.
-- Any other table scrolls in its own box, wherever it stands. Today only those in `.docs-body` and `.prose` do,
-  so the reference pages would overflow once words stop breaking.
-- `.grid-2`: `minmax(min(320px, 100%), 1fr)`. `.row` is one column up to 760 px. `h1` is 1.5rem there.
-- `input, select, textarea { font-size: 16px; }` up to 760 px, with a selector that also wins inside a `label`.
-- `dashboard-site-policies.js` builds its own table: use `table()`.
+- Body text, `td` and `code` in tables wrap with `break-word` instead of `anywhere`, which lets a column shrink
+  to one letter. Ids (`.mono`) may still break, and their cells keep at least 9em.
+- Tables of **three or more columns** are one card per row where the table has 560 px or less: a phone, and also
+  a tablet beside the dashboard's menu, where the first version, which asked for the width of the screen, made
+  Roles and Devices worse. Two fields of a card stand side by side when there is room.
+- Tables of two columns stay tables. Any other table scrolls in its own box up to 760 px.
+- The table's parts carry roles, because `display: block` takes its meaning away from screen readers.
+- Make every row with `tableRow()`, also one added to a list later, or it has no labels in its card.
+- `.grid-2` fits 320 px; `.row` is one column and `h1` 1.5rem up to 760 px; fields have 16 px text there.
 
 ### Part 2. The check (`^phone-check`)
 
@@ -79,6 +78,7 @@ All in `site.css`, with `html.js` for the labels. Solves 2, 3, 4, 7 and 8.
 
 - Call it from `expectHelp()`, which the tests already call in nearly every state of every page; that is what
   made this audit possible. Put the viewport back after.
+- Start from `phone.spec.js`, which checks a few pages for rules 1 to 3 and for zoom; its checks move there.
 - One test walks every static page, from the files and not from a list. Replace the lists in `site.spec.js` and
   the copies of `scrollWidth <= innerWidth` (about 20) with it.
 - Rule 4 is a test of its own: tap each menu entry at 390 × 664, and the `h1` is in view.
@@ -144,7 +144,7 @@ device, approve a request, type in a grants field (no zoom), and do it once with
 
 ## 5. What the prototype showed
 
-Parts 1, 3 and 4 as plain CSS, measured like the audit. It is not in the repository.
+Parts 1, 3 and 4 as plain CSS, measured like the audit, before any of it was built.
 
 | | Before | After |
 |---|---|---|

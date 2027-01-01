@@ -5,7 +5,7 @@
 import { api } from './api.js';
 import { appGroups, appBudgetPanel } from './dashboard-apps.js';
 import { currentDevice } from './auth.js';
-import { h, replace, date, relative, duration, jsonBlock, copyButton, badge, notice, table, dl, field, describeKey } from './html.js';
+import { h, replace, date, relative, duration, jsonBlock, copyButton, badge, notice, table, tableRow, dl, field, describeKey } from './html.js';
 import { download, stamp } from './download.js';
 import { inspectCredential, evaluateGrants } from '/lib/verify/index.js';
 import { credentialsCsv, credentialsJson } from './export.js';
@@ -87,7 +87,7 @@ export async function credentials() {
       more.addEventListener('click', async () => {
         const next = await api(`/api/v1/credentials?${new URLSearchParams({ ...Object.fromEntries(query), cursor })}`);
         const tbody = t.querySelector('tbody');
-        for (const cells of credentialRows(next.items)) tbody.append(h('tr', {}, cells.map((cell, i) => h('td', { 'data-label': headers[i] }, cell))));
+        for (const cells of credentialRows(next.items)) tbody.append(tableRow(headers, cells));
         cursor = next.next_cursor; if (!cursor) moreHelp.remove();
       });
       body.append(moreHelp);

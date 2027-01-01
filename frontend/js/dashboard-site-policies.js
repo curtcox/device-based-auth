@@ -1,11 +1,12 @@
 /** The approvals an owned site asks for, per action and for signing in (spec/evaluation.md §3.8), on the Audiences page. */
 import { api } from './api.js';
-import { h, usd, notice, splitList } from './html.js';
+import { h, usd, notice, splitList, table, tableRow } from './html.js';
 import { describeGateRequirement, policyRequirements, POLICY_REQUIREMENTS } from '/lib/verify/index.js';
 import { state, enc, flash, errorBox, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { withHelp, describe, helpId } from './help.js';
 
 const MINUTE_SECONDS = 60;
+const COLUMNS = ['Action', 'Require gates', 'Of kinds', 'No allow by timeout'];
 
 /** A catalog gate policy in words. */
 export function describeGatePolicy(policy) {
@@ -56,7 +57,7 @@ function policyRows(key, label, policy, help) {
   const button = (text, act) => describe(h('button', { type: 'button', class: 'secondary small', 'aria-label': `${text}: ${label}`, onclick: act }, text), help.several);
   const add = button('Add an approval', () => addRequirement({}));
   const several = button('Several approvals', () => { require.checked = true; addRequirement({ kinds: splitList(kinds.value) }); addRequirement({}); });
-  const below = h('tr', { class: 'separate-approvals' }, h('td', { colspan: 4 }, list, h('div', { class: 'actions' }, add)));
+  const below = h('tr', { class: 'separate-approvals', role: 'row' }, h('td', { role: 'cell', colspan: COLUMNS.length }, list, h('div', { class: 'actions' }, add)));
   const show = () => {
     const many = list.childElementCount > 0;
     below.hidden = !many; said.hidden = !many; kinds.hidden = many; several.hidden = many;
@@ -67,9 +68,8 @@ function policyRows(key, label, policy, help) {
     list.append(box); show();
   };
   (policy?.all ?? []).forEach(addRequirement); show();
-  const row = h('tr', { dataset: { key } }, h('td', {}, key ? h('code', {}, key) : label), h('td', {}, require), h('td', {}, kinds, said, ' ', several),
-    h('td', {}, describe(h('input', { type: 'checkbox', class: 'policy-strict', checked: policy?.fail_open === false, 'aria-label': `Refuse allow by timeout for ${label}` }), help.strict)));
-  return [row, below];
+  const strict = describe(h('input', { type: 'checkbox', class: 'policy-strict', checked: policy?.fail_open === false, 'aria-label': `Refuse allow by timeout for ${label}` }), help.strict);
+  return [tableRow(COLUMNS, [key ? h('code', {}, key) : label, require, [kinds, said, ' ', several], strict], { dataset: { key } }), below];
 }
 
 /** The policy a row and the separate approvals under it say, or null when it asks for nothing. */
@@ -89,11 +89,11 @@ function readPolicy(row) {
 export function sitePolicies(audience) {
   const out = h('div', {});
   const help = policyHints();
-  const rows = [...(audience.catalog || []).map(c => policyRows(c.action, c.action, c.gates, help)), policyRows('', 'Signing in (OpenID Connect)', audience.sign_in_gates, help)];
+  const rows = [...(audience.catalog || []).flatMap(c => policyRows(c.action, c.action, c.gates, help)), ...policyRows('', 'Signing in (OpenID Connect)', audience.sign_in_gates, help)];
   const form = h('details', { class: 'gate-policies' }, h('summary', {}, 'Gate policies'),
     h('p', { class: 'hint' }, 'Require that grants for an action name gates (an approval from the owner, a phone, a security key…), optionally of certain kinds or several separate ones, and refuse approvals that passed only because nobody answered. Policies apply at once, also to credentials already issued; offline verifiers that load your catalog deny those actions with online_required.'),
     h('ul', { class: 'button-help' }, Object.values(help)),
-    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Action'), h('th', {}, 'Require gates'), h('th', {}, 'Of kinds'), h('th', {}, 'No allow by timeout'))), h('tbody', {}, rows)),
+    table(COLUMNS, rows),
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'save-policies' }, `Save for ${usd(state.config.prices.audience)}`),
       `Saves every row at once. Takes effect immediately for all credentials, including ones already issued: uses that no longer meet a policy are refused. Charges ${usd(state.config.prices.audience)}.`)), out);
   form.querySelector('.save-policies').addEventListener('click', () => busy(form, async () => {

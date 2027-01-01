@@ -122,11 +122,29 @@ export function mono(text) { return h('span', { class: 'mono small' }, text); }
 /** A notice box; kind is "info", "error", "success" or "warn". */
 export function notice(kind, ...children) { return h('div', { class: `notice ${kind}`, role: kind === 'error' ? 'alert' : 'status' }, ...children); }
 
-/** A responsive table: headers (strings) and rows (arrays of cell content). */
+/**
+ * One row of a table(), for a list that grows after it was drawn: each cell knows its column's name.
+ * @param {string[]} headers
+ * @param {any[]} cells
+ * @param {object} [attrs] attributes for the row
+ */
+export function tableRow(headers, cells, attrs = {}) {
+  return h('tr', { role: 'row', ...attrs }, cells.map((cell, i) => h('td', { role: 'cell', 'data-label': headers[i] }, cell)));
+}
+
+// On a phone, more columns than this do not fit side by side.
+const COLUMNS_ON_A_PHONE = 2;
+
+/**
+ * A responsive table: headers (strings) and rows (arrays of cell content, or rows made already). On a
+ * phone a wide one shows each row as a card (.cards in site.css). The roles say what the elements are
+ * anyway: a browser forgets that it is a table once its parts are not displayed as one.
+ */
 export function table(headers, rows, attrs = {}) {
-  return h('div', { class: 'table-wrap' }, h('table', attrs,
-    h('thead', {}, h('tr', {}, headers.map(text => h('th', { scope: 'col' }, text)))),
-    h('tbody', {}, rows.map(cells => h('tr', {}, cells.map((cell, i) => h('td', { 'data-label': headers[i] }, cell)))))));
+  const classes = [attrs.class, headers.length > COLUMNS_ON_A_PHONE ? 'cards' : null].filter(Boolean).join(' ');
+  return h('div', { class: 'table-wrap' }, h('table', { role: 'table', ...attrs, class: classes || null },
+    h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, headers.map(text => h('th', { scope: 'col', role: 'columnheader' }, text)))),
+    h('tbody', { role: 'rowgroup' }, rows.map(row => row instanceof Node ? row : tableRow(headers, row)))));
 }
 
 /** A definition list from [term, value] pairs (values may be nodes). */

@@ -29,8 +29,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium', launchOptions: chromium } },
-    // An iPhone as near as a computer comes to one: how devices join an account and live side by side.
-    { name: 'iphone', testMatch: /(compare-accounts|join-account|move-account|pair-nearby|passkey-elsewhere|side-by-side)\.spec\.js/, use: devices['iPhone 15'] }
+    // An iPhone as near as a computer comes to one: how devices join an account and live side by side, and the shared layout.
+    { name: 'iphone', testMatch: /(compare-accounts|join-account|move-account|pair-nearby|passkey-elsewhere|phone|side-by-side)\.spec\.js/, use: devices['iPhone 15'] }
   ],
   // Money lives in tally: a fake one (scripts/fake-tally-server.mjs) stands in for it.
   webServer: [{
