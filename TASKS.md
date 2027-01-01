@@ -380,6 +380,8 @@ action policy is met by one gate entry (evaluation.md §3.8), so it cannot ask f
 - [ ] Verify DBA identity gates in a P2PMFA pilot ^identity-gates-pilot who:curt needs:ops after:identity-receipts-p2pmfa start:2027-07-01
   Verify the end-to-end flow accepts a valid receipt and refuses missing, expired, and wrong-request receipts before enabling general production use.
   Owner 2026-12-31 (asked in session): put off; agents may do the work it waits for before then.
+- [ ] Ask a confirmer without telling them exactly what the person does ^private-identity-question needs:js,tests,docs
+  Today the question (spec/identity-checks.md §1) and its notice give a confirmer the exact action, resource, site and device name, so a controlling relative learns what the person does. Add a private form: the site and one kind from a short fixed list (money, account access, private records, something else), with the rest bound by a salted digest that the confirmer cannot open. A new version string, dba-identity-question/2, and the person who asks sees what the confirmer will see. Why: P2PMFA docs/abuse-analysis-identity.md §3.2. Needed before real use outside one trusting household.
 
 ## Ecosystem principles
 

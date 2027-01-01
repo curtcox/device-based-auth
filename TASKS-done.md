@@ -369,3 +369,6 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   - [x] Answer the six questions of the multi-party plan (todo/multi_party.md §11), or let its assumed answers stand ^mp-answers who:curt needs:decide done:2026-12-25
     Owner, 2026-12-25: "The assumed answers stand"
   All 12 parts; plan in done/multi_party.md, rules in spec/circles.md and spec/identity-checks.md
+- [x] Tell the owner of every confirmed identity check, as well as of a refusal ^identity-yes-notice needs:js,tests,docs who:claude done:2027-01-01
+  group-invites.js alerts the owner when a confirmer refuses, and says nothing on a yes. Someone who lives with the owner can use their unlocked phone and confirm it from their own, unnoticed. Same push and email as a refusal, naming who confirmed, how and for what. Why: P2PMFA docs/abuse-analysis-identity.md §3.5.
+  confirmedNotice in identity-checks.js: push and email to the owner for each yes, naming the member as the owner calls them, the method, the action, the site and the device. Spec, gates page and a test.

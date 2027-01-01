@@ -71,7 +71,8 @@ and offers three answers:
 
 They go to `POST /api/v1/group-invites/:id/answer`. A refusal needs no receipt and no device, because
 nothing may stand in its way; without a `reason` it counts as `wrong`. Either refuses the whole request
-at once, whatever its other gates say, and the owner's browsers and email are told.
+at once, whatever its other gates say, and the owner's browsers and email are told. They are told of each
+"yes" too, with who gave it and how they checked: whoever holds the owner's phone may also be a confirmer.
 
 ## 3. The receipt
 

@@ -96,6 +96,19 @@ describe('an identity gate', () => {
     expect(await last('alice')).toMatchObject({ title: 'Someone you chose says it is not you', body: expect.stringContaining('hashbin:content:delete at hashbin.org, from Test device') });
   });
 
+  it('tells the owner\'s browsers and email of a "yes" too, with who gave it and how they checked', async () => {
+    const service = pushService(() => 201); env = await testEnv({ PUSH_FETCH: service.fetch });
+    for (const auth of ['alice', 'bob', 'operator']) await post(auth, '/api/v1/dev/deposit', { amount_microdollars: 5000000 });
+    const alice = await pushBrowser('https://fcm.googleapis.com/fcm/send/alice');
+    await post('alice', '/api/v1/push-subscriptions', { subscription: alice.subscription, name: 'Laptop' });
+    const bob = await confirmer('bob');
+    await asked(await identityGate({ bob: 'person' }));
+    await bob.confirm({ method: 'in_person' }); await settle(env);
+    const told = await alice.decrypt(service.sent.filter(s => s.url === alice.subscription.endpoint).at(-1).init.body);
+    expect(told.title).toMatch(/^bob confirmed it is you$/i);
+    expect(told.body).toContain('checked in person that it is you who wants to hashbin:content:delete at hashbin.org, from Test device');
+  });
+
   it('still stops when somebody says "not them" after enough others confirmed, until everything has settled', async () => {
     const gate = await identityGate({ bob: 'person', carol: 'person' }); const others = await daveApproves();
     const bob = await confirmer('bob');

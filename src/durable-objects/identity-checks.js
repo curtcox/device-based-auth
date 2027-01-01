@@ -77,9 +77,19 @@ export const checksExpired = req => req.outcome === 'deny' && req.entries.some(e
 /** How long an approval may be kept for others to arrive, at most `until`: not longer than its checks count. */
 export const checksHoldUntil = (req, until) => Math.min(until, ...req.entries.flatMap(e => e.answer?.approvers ?? []).filter(a => a.checked).map(a => a.checked.at * 1000 + CHECK_TTL_MS));
 
+/** What was asked, as the owner's notices say it. */
+const asked = req => `${noticeText(req.action, 120)}${req.resource ? ` on ${noticeText(req.resource, 120)}` : ''} at ${noticeText(req.audience)}${req.device_name ? `, from ${noticeText(req.device_name)}` : ''}`;
+
+/** The security notice for the owner when somebody they chose confirms that it is them. */
+export const confirmedNotice = (req, method, who) => ({
+  title: `${noticeText(who, 80)} confirmed it is you`,
+  body: `They say they checked ${method === 'in_person' ? 'in person' : 'on a call they placed'} that it is you who wants to ${asked(req)}. If you did not ask for it, someone may be using that device or your account: revoke it.`,
+  path: '#devices', tag: `identity-${req.id}`
+});
+
 /** The security notice for the owner when somebody they chose says that it is not them. */
 export const refusalNotice = (req, reason) => ({
   title: reason === 'not_them' ? 'Someone you chose says it is not you' : 'Someone you chose says something is wrong',
-  body: `They were asked whether it is really you who wants to ${noticeText(req.action, 120)}${req.resource ? ` on ${noticeText(req.resource, 120)}` : ''} at ${noticeText(req.audience)}${req.device_name ? `, from ${noticeText(req.device_name)}` : ''}, and refused. The request was stopped. If you did not ask for it, someone may be using that device or your account: revoke it.`,
+  body: `They were asked whether it is really you who wants to ${asked(req)}, and refused. The request was stopped. If you did not ask for it, someone may be using that device or your account: revoke it.`,
   path: '#devices', tag: `identity-${req.id}`
 });

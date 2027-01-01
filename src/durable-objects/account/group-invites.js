@@ -7,7 +7,7 @@ import { charge, readBalance } from '../ledger.js';
 import { gateKey } from '../gates.js';
 import { circleConsentKey, mayApprove } from '../circle-gates.js';
 import { hasChosenMembers } from '../circle-people.js';
-import { identityCheckOf, refusalNotice } from '../identity-checks.js';
+import { confirmedNotice, identityCheckOf, refusalNotice } from '../identity-checks.js';
 import { countsVotes } from '../circle-votes.js';
 import { answerRequest, liveRequest, requestKey, visibleRequest } from '../gate-requests.js';
 import { chargePayer } from './extra-gates.js';
@@ -148,9 +148,16 @@ export class AccountGroupInvites {
     });
     this.announceTimeouts(byTimeout, now);
     if (proof?.reason) await this.alert(refusalNotice(req, proof.reason), now);
+    // A yes is told too: whoever holds the owner's phone may also be the one who confirms.
+    else if (proof?.check) await this.alert(confirmedNotice(req, proof.check.method, await this.memberLabel(gate, answerer)), now);
     if (req.outcome) this.background(this.settleGroupInvites(req, account));
     const visible = visibleRequest(req, now);
     return { status: visible.status, entry: visible.entries[entry ?? 0] ? { outcome: visible.entries[entry ?? 0].outcome } : null };
+  }
+
+  /** What the owner calls a member of one of their gates. */
+  async memberLabel(gate, { subject }) {
+    return (await this.storage.get(gateKey(gate)))?.members?.find(m => m.account === subject)?.label ?? subject;
   }
 
   /** Tell every invitee of a settled request to drop its invite. */
