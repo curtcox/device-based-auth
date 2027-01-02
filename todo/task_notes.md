@@ -24,3 +24,15 @@ Notes moved out of [TASKS.md](../TASKS.md) on 2026-12-28, as they were, so that 
 
 - Put the offer beside the error. Add which known client asked, whether for DBA, a built-in or a registered site, and the scopes DBA itself defines; only count the others. Never codes, state, PKCE values, tokens, account ids, site names or addresses: plant each in a test. If SubEtha cannot be reached, say it was not sent and offer Copy and Save; the number in the saved file still finds it if it is sent later.
 - Inside the error's notice, one at a time; the number stays there. Tests: authorize-report.test.js, problem-reports.spec.js. Shown once ^reports-on is done.
+
+## ^ra-release
+
+- Now also publishes verify 0.3.1, which cli 0.3.0 pins (one run of publish-npm.yml)
+- Also has ^ra-cli: publish after 2026-12-24's commits
+- Published 2026-12-24 with the owner's go-ahead (workflow run 51719506348): verify 0.3.1 and cli 0.3.0 install cleanly and their signatures verify. Yours to tick
+- Owner said to tick it, 2026-12-28
+
+## ^ra-clerk-several
+
+- Clerk needs Pro for it ($25/mo, $20 yearly) and production is in single-session mode; devices need nothing from Clerk. Yours to decide: stay free (recommended) or pay. todo/right_account.md has the steps
+- Owner 2026-12-28: stay on the free plan. Several accounts in one browser stay a device feature

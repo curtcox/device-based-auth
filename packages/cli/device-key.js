@@ -152,20 +152,21 @@ export function osSecretStore({ platform, run, files, dir }) {
     };
   }
   if (platform === 'linux' || platform === 'freebsd' || platform === 'openbsd') {
+    // `--`: one thumbprint in 64 starts with "-", which secret-tool would take for an option.
     return {
       backend: 'secret-service',
       name: STORE_NAMES['secret-service'],
       async save(account, secret) {
         check(account); checkSecret(secret);
-        const result = await run('secret-tool', ['store', '--label=dba CLI device key', 'service', SECRET_SERVICE, 'account', account], secret);
+        const result = await run('secret-tool', ['store', '--label=dba CLI device key', '--', 'service', SECRET_SERVICE, 'account', account], secret);
         return result.code === 0;
       },
       async load(account) {
         check(account);
-        const result = await run('secret-tool', ['lookup', 'service', SECRET_SERVICE, 'account', account], '');
+        const result = await run('secret-tool', ['lookup', '--', 'service', SECRET_SERVICE, 'account', account], '');
         return result.code === 0 ? result.stdout.trim() || null : null;
       },
-      async remove(account) { check(account); await run('secret-tool', ['clear', 'service', SECRET_SERVICE, 'account', account], ''); }
+      async remove(account) { check(account); await run('secret-tool', ['clear', '--', 'service', SECRET_SERVICE, 'account', account], ''); }
     };
   }
   if (platform === 'win32' && files && dir) return windowsDpapiStore({ run, files, dir, check, checkSecret });

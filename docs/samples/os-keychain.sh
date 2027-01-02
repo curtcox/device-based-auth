@@ -21,7 +21,7 @@ key_json() { node -e 'const k = JSON.parse(require("fs").readFileSync(process.ar
 in_store() {
   case "$(uname -s)" in
     Darwin) security find-generic-password -s org.devicebasedauth.dba -a "$1" >/dev/null 2>&1 ;;
-    *) [ -n "$(secret-tool lookup service org.devicebasedauth.dba account "$1" 2>/dev/null)" ] ;;
+    *) [ -n "$(secret-tool lookup -- service org.devicebasedauth.dba account "$1" 2>/dev/null)" ] ;;
   esac && echo yes || echo no
 }
 

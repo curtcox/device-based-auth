@@ -308,10 +308,7 @@ the detail.
 - [ ] Sign in to the account asked for, or to none ^right-account
   Owner request 2026-12-24; plan and order: [todo/right_account.md](todo/right_account.md)
   - [x] Approve a CLI release: npm's lacks --account and --site ^ra-release needs:release who:curt done:2026-12-28
-    Now also publishes verify 0.3.1, which cli 0.3.0 pins (one run of publish-npm.yml)
-    Also has ^ra-cli: publish after 2026-12-24's commits
-    Published 2026-12-24 with the owner's go-ahead (workflow run 51719506348): verify 0.3.1 and cli 0.3.0 install cleanly and their signatures verify. Yours to tick
-    Owner said to tick it, 2026-12-28
+    History: [task notes](todo/task_notes.md).
   - [x] CLI: remember the profile's account; store no other's credential ^ra-cli needs:js,tests who:claude done:2026-12-24
   - [x] Server: refuse another account before opening or storing one ^ra-server needs:js,tests who:claude done:2026-12-24
   - [x] Pages: a wrong sign-in opens nothing ^ra-pages needs:js,tests who:claude after:ra-server done:2026-12-24
@@ -321,8 +318,7 @@ the detail.
   - [x] Remember a browser's accounts and how each signs in ^ra-remember needs:js,tests who:claude after:ra-pages done:2026-12-24
   - [x] Approval links name their account ^ra-links needs:js,tests who:claude after:ra-pages done:2026-12-24
   - [x] Can Clerk hold several sessions here, and at what cost? ^ra-clerk-several needs:ops who:curt done:2026-12-28
-    Clerk needs Pro for it ($25/mo, $20 yearly) and production is in single-session mode; devices need nothing from Clerk. Yours to decide: stay free (recommended) or pay. todo/right_account.md has the steps
-    Owner 2026-12-28: stay on the free plan. Several accounts in one browser stay a device feature
+    History: [task notes](todo/task_notes.md).
   - [x] Design several accounts in one browser ^ra-several-design needs:docs who:claude after:ra-clerk-several done:2026-12-25
   - [x] Several accounts in one browser ^ra-several needs:js,tests who:claude after:ra-several-design,ra-remember done:2026-12-25
   - [x] Test every way in with the wrong account ^ra-tests needs:js,tests who:claude after:ra-site,ra-links,ra-several done:2026-12-25
@@ -397,3 +393,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:claude start:2027-01-25
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
   Owner 2026-12-31 (asked in session): agents do the monthly bookkeeping from one bill the owner downloads (tally ^monthly-bills, from 2027-01-25). Ask the owner before any price changes. Never commit the bill itself.
+- [ ] Publish dba CLI 0.3.3: keys whose name starts with "-" in a Linux keyring ^cli-0-3-3 who:curt needs:release
+  With 0.3.2, `dba enroll --key-store os` and a key rotation fail on Linux for one key in 64, and `auto` keeps that key in the file instead. Fixed on main 2027-01-02. Run `Publish npm packages` on main (docs/ops/deployment.md §6).

@@ -42,9 +42,9 @@ describe('OS secret store', () => {
     expect(await store.load(account)).toBe('c2VjcmV0');
     await store.remove(account);
     expect(calls.map(call => [call.command, ...call.args])).toEqual([
-      ['secret-tool', 'store', '--label=dba CLI device key', 'service', SECRET_SERVICE, 'account', account],
-      ['secret-tool', 'lookup', 'service', SECRET_SERVICE, 'account', account],
-      ['secret-tool', 'clear', 'service', SECRET_SERVICE, 'account', account]
+      ['secret-tool', 'store', '--label=dba CLI device key', '--', 'service', SECRET_SERVICE, 'account', account],
+      ['secret-tool', 'lookup', '--', 'service', SECRET_SERVICE, 'account', account],
+      ['secret-tool', 'clear', '--', 'service', SECRET_SERVICE, 'account', account]
     ]);
     expect(calls[0].input).toBe('c2VjcmV0');
   });
