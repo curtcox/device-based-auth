@@ -29,7 +29,7 @@ const vendorDocs = new Set(read('docs/ops/vendor-settings.md').split('\n').filte
 /** Named in the prose of a page about deploying, hosting or running it locally. */
 const elsewhere = all([deployment, read('docs/ops/self-hosting.md'), read('docs/ops/joined-local.md')].join('\n'), /(?<![SV] )`?\b([A-Z][A-Z0-9_]{4,})\b/g);
 const pushed = all(read('scripts/push-worker-secrets.mjs').split('\n').find(l => l.startsWith('const names')), /'([A-Z][A-Z0-9_]+)'/g);
-const workflow = all(read('.github/workflows/deploy.yml'), /^ {6}([A-Z][A-Z0-9_]+): \$\{\{/gm);
+const workflow = all(read('.github/workflows/deploy.yml'), /^ {10}([A-Z][A-Z0-9_]+): \$\{\{ (?:secrets|vars)\./gm);
 
 describe('Worker settings', () => {
   it('reads none under the name GitHub keeps it by', () => {
