@@ -33,7 +33,7 @@ gh workflow run deploy.yml --ref main
 |-------|------|
 | `wrangler.toml` `[vars]` | `ENVIRONMENT`, `APP_ORIGIN`, `ISSUER`, `STATUS_ORIGIN`, `APP_AUDIENCE`, `STATUS_SHARDS`, `WORKER_NAME` |
 | `wrangler.toml` bindings | Durable Objects `ACCOUNTS`, `STATUS`, `REGISTRY`, `ENROLLMENTS`, `SAFETY`; R2 `STATUS_BUCKET` (`dba-status-prod`); rate limit `PUBLIC_LIMITER`; static assets `ASSETS`; hourly cron `7 * * * *` |
-| GitHub secrets and variables (environment `production`) | Mapped to Worker names in `deploy.yml`'s `env` (mostly by dropping the `DBA_` prefix) and pushed by `scripts/push-worker-secrets.mjs` with `wrangler secret bulk` on every deploy |
+| GitHub secrets and variables (environment `production`) | Mapped to Worker names in the `env` of `deploy.yml`'s steps that use them (mostly by dropping the `DBA_` prefix) and pushed by `scripts/push-worker-secrets.mjs` with `wrangler secret bulk` on every deploy |
 
 GitHub name → Worker name (S = secret, V = variable; **required** ones are checked by
 `check-deployment-secrets.mjs` before anything changes):

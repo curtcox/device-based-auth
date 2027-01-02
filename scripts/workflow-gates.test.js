@@ -30,3 +30,10 @@ it('runs the quick checks itself when deployed by hand', () => {
   const beforeDeploy = DEPLOY.slice(0, DEPLOY.indexOf('- run: npx wrangler deploy'));
   expect(runs(beforeDeploy).filter(step => GATE.test(step))).toEqual(ciGate);
 });
+
+it('gives production\'s secrets only to the steps that check, deploy and push them', () => {
+  const [job, ...steps] = DEPLOY.slice(DEPLOY.indexOf('\njobs:\n')).split(/^ {6}- /m);
+  expect(job).not.toContain('secrets.');
+  const holding = steps.filter(step => /secrets\.|\*production/.test(step)).map(step => step.match(/^\s*run: (?:node|npx) (\S+(?: deploy)?)/m)?.[1]);
+  expect(holding).toEqual(['scripts/check-deployment-secrets.mjs', 'wrangler deploy', 'scripts/push-worker-secrets.mjs', 'wrangler deploy']);
+});
