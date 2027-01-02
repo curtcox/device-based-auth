@@ -72,6 +72,7 @@ export const ERROR_HINTS = {
   invalid_auth: { summary: 'The sign-in, key or credential sent with the request was not accepted.', hint: 'For an API key, send the whole key as Authorization: ApiKey dbak_…; the answer\'s reason says what is wrong. wrong_scheme or malformed: it was sent another way, or is not an API key. altered: part of it was lost or changed in copying (the message counts the characters that arrived; macOS\'s security password prompt keeps only 128), so store it again from where you saved it. not_accepted: it was revoked, so make a new one on the API keys page. For a browser session, sign in again. For a device, send Authorization: DBA with a DPoP proof.' },
   auth_required: { hint: 'Sign in, or send Authorization with a credential, API key or session.' },
   unauthorized: { hint: 'Sign in again, or send a current token for the service the message names.' },
+  caller_not_recognized: { hint: 'Try the same request again in a few seconds. It happens only while the service changes a key of its own.' },
   cost_brake: { hint: 'Wait and try again later. Free routes stop for a while when the site\'s costs jump; paid ones keep working.' },
   launch_pending: { hint: 'This opens later; nothing was charged. Sign in with a Google or GitHub sign-in until then.' },
   capacity: { hint: 'The server is out of room for new credentials, which only its operator can fix. Nothing was charged; try again later.' },

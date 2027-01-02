@@ -33,7 +33,7 @@ local ledger. `npm run dev:joined` adds local copies of the sibling sites (see
 | An R2 bucket and a public origin for it | Status lists and address lists, fetched by verifiers | `[[r2_buckets]]`, `STATUS_ORIGIN` |
 | Your own origin | Issuer name, dashboard, approval pages | `ISSUER`, `APP_ORIGIN`, `APP_AUDIENCE` |
 | An issuer key | Signs every credential | `ISSUER_KEYS` (`node scripts/generate-issuer-key.mjs <kid>`) |
-| A token signing key | API keys, tickets, links | `TOKEN_SIGNING_KEY` (32+ random characters) |
+| A token signing key | API keys, tickets, links, the Worker's calls to its own Durable Objects | `TOKEN_SIGNING_KEY` (32+ random characters) |
 | A ledger | Money: balances and allowances live in a tally instance, not here | `TALLY_ORIGIN` and its service key `TALLY_KEY` ([tally](https://github.com/curtcox/tally)) |
 | An operator account | Owns the first-party audiences and pays for their decisions: an `acct_…` account (sign up by paying with a device) | `OPERATOR_ACCOUNT` |
 

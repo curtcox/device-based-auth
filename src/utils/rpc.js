@@ -1,10 +1,11 @@
 import { ApiError } from './errors.js';
+import { CALLER_KEY_HEADER, callerKey } from './caller-key.js';
 import { currentVia } from './request-context.js';
 /** Invoke an internal DO operation through its private namespace binding. */
 export async function rpc(namespace, id, op, args = {}) {
-  const via = currentVia();
+  const via = currentVia(); const key = callerKey(namespace);
   const response = await namespace.get(namespace.idFromName(id)).fetch(new Request('https://internal/', {
-    method: 'POST', body: JSON.stringify({ ...args, op }), ...(via ? { headers: { 'DBA-Via': via } } : {})
+    method: 'POST', body: JSON.stringify({ ...args, op }), headers: { ...(via ? { 'DBA-Via': via } : {}), ...(key ? { [CALLER_KEY_HEADER]: key } : {}) }
   }));
   const data = await response.json();
   if (!response.ok) {

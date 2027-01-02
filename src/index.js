@@ -1,6 +1,7 @@
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, canAccess, paysForReads, requireDashboardUnlocked, requireSiteKeyRoute } from './auth/scopes.js';
 import { requireAccess } from './auth/dba-net.js';
 import { authenticate } from './auth/middleware.js';
+import { identifyCalls, ownCallersOnly } from './auth/own-callers.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
 import { clerkWebhook } from './providers/sign-in/clerk-webhook.js';
 import { joined } from './api/joined.js';
@@ -52,13 +53,22 @@ import { VENDOR_ROUTES, VENDOR_HANDLERS, requireSettledPrices } from './api/vend
 import { health, jwksResponse, publicConfig, quote } from './api/service-info.js';
 import { devDeposit, devFreshObject } from './api/dev-tools.js';
 import { ACCOUNT_READ_HANDLERS } from './api/account-reads.js';
-export { AccountDO } from './durable-objects/account-do.js';
-export { StatusListDO } from './durable-objects/status-list-do.js';
-export { RegistryDO } from './durable-objects/registry-do.js';
-export { EnrollmentDO } from './durable-objects/enrollment-do.js';
-export { SafetyDO } from './durable-objects/safety-do.js';
-export { RosterDO } from './durable-objects/roster-do.js';
-export { ProviderDO } from './durable-objects/provider-do.js';
+import { AccountDO as AccountObject } from './durable-objects/account-do.js';
+import { StatusListDO as StatusListObject } from './durable-objects/status-list-do.js';
+import { RegistryDO as RegistryObject } from './durable-objects/registry-do.js';
+import { EnrollmentDO as EnrollmentObject } from './durable-objects/enrollment-do.js';
+import { SafetyDO as SafetyObject } from './durable-objects/safety-do.js';
+import { RosterDO as RosterObject } from './durable-objects/roster-do.js';
+import { ProviderDO as ProviderObject } from './durable-objects/provider-do.js';
+
+// Named in wrangler.toml; each answers only this Worker (auth/own-callers.js).
+export const AccountDO = ownCallersOnly(AccountObject);
+export const StatusListDO = ownCallersOnly(StatusListObject);
+export const RegistryDO = ownCallersOnly(RegistryObject);
+export const EnrollmentDO = ownCallersOnly(EnrollmentObject);
+export const SafetyDO = ownCallersOnly(SafetyObject);
+export const RosterDO = ownCallersOnly(RosterObject);
+export const ProviderDO = ownCallersOnly(ProviderObject);
 
 const V1 = '/api/v1';
 // The route table is the only dispatch source: an undeclared endpoint cannot execute.
@@ -335,11 +345,13 @@ function refusal(error, request, route, env) {
 
 const worker = {
   async scheduled(event, env, ctx) {
+    identifyCalls(env);
     const daily = new Date(event.scheduledTime ?? Date.now()).getUTCHours() === DAILY_CRON_UTC_HOUR;
     ctx.waitUntil(republishStatusLists(env).then(capacity => daily ? alertStatusCapacity(env, capacity) : false));
     ctx.waitUntil(costMonitorDue(env, daily).then(due => due ? runCostMonitor(env) : null));
   },
   async fetch(request, env) {
+    identifyCalls(env);
     const url = new URL(request.url); const path = url.pathname; const { method } = request;
     let route = null;
     try {
